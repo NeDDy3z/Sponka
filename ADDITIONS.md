@@ -1,59 +1,99 @@
 # Additions to the original xnotes
 
 - **Cloud sync**: Filen and Nextcloud, with more services on the way. Works like any cloud sync you know: notes, settings and trash sync, changes from two devices are merged, and you choose when and how often it runs.
+- **Sync log**: a page that lists every sync run with what changed and any errors.
+- **Sync notifications**: see a running or failed sync, and get warned when Android limits battery use.
+- **Reading position sync**: where you stopped reading a file syncs between devices.
 - **Handwriting to text**: turn handwriting into a text box, in a language you pick.
-- **Handwriting to math**: turn handwritten formulas into LaTeX with an on-device model or your own LLM API, and train it on your handwriting.
-- **File reader**: open docx, odt, pptx, xlsx, csv, md, html, epub, mobi, images and more as they are, with contents, bookmarks, search and themes.
-- **Tabs and split screen**: keep several notes and files open as tabs, and put two side by side.
-- **File import**: create notes from images, docx, odt, pptx, xlsx, csv, txt, rtf, html and more.
-- **Import into a note**: add files, images or photos to an existing note, or drop images in.
-- **Tables**: a table shape on the page with resizable rows and columns, styles and cell colours.
+- **Handwriting to math**: turn handwritten formulas into LaTeX with an on-device model or your own LLM API.
+- **Math training**: teach the math model your handwriting, and it learns from your fixes too.
+- **Equation detection**: turn automatic equation detection and display equations on or off.
+- **File reader**: open files as they are, with page views, contents, bookmarks, search and themes.
+- **More file formats**: read docx, odt, rtf, txt, xml, tex, html, pptx, ppt, odp, xlsx, csv, epub, fb2, mobi, azw and images.
+- **Reader autoscroll**: the reader scrolls by itself at a speed you set.
+- **Book covers**: books show their cover in the explorer.
+- **Tabs**: keep several notes and files open as colour-coded tabs.
+- **Split screen**: put two tabs side by side and swap them.
+- **Read-only files side by side**: open a file next to a note or another file.
+- **File import**: create notes from images, docx, odt, pptx, xlsx, csv, txt, rtf, html, xml and tex.
+- **Receive from xnotes**: open notes and canvases shared from xnotes.
+- **Import into a note**: add a file to an existing note.
+- **Images as pages**: add images or photos as new pages.
+- **Several images at once**: import many images in one go.
+- **Drag and drop**: drop images from other apps into a note.
+- **Animated GIFs**: GIFs play on the page.
+- **Tables**: a table shape on the page with resizable rows and columns.
+- **Table styles**: dashed or neon lines, fill, borders, corners and single cell colours.
 - **Pencilcase**: a floating bar of saved tools with their settings and colours.
 - **Note templates**: save a note as a template and start new notes from it.
+- **Editable stickers**: stickers stay editable after you insert them.
 - **Shape snapping**: held strokes also snap to squares, triangles, waves, parabolas and other curves.
 - **Function curves**: graphs of powers, roots, logs, exponentials and trig with an editable formula.
 - **Smooth curve**: a curve through points you can add, move and remove.
-- **First-run setup**: a short setup on first launch that can be run again.
-- **Updates**: check for, download and install new releases in the app.
-- **Finger drag options**: pick what a one- or two-finger drag does.
+- **Circles from the centre**: circles grow out from where you start.
+- **Captions**: add a caption under an image or shape.
+- **Item links**: add links to shapes, images and text.
+- **Document links**: link to another note or file and jump back with one tap.
 - **Plain text to equation**: turn typed maths like `int_0^1 x^2 dx` into a formula.
 - **Maths keyboard**: a keyboard for equations.
-- **Document links**: link to another note or file and jump back with one tap.
-- **Page curl**: pages curl like paper when turned, with more page modes.
-- **Selection and eraser filters**: pick which kinds of items the select tool and eraser take.
+- **Rich paste**: pasted text keeps its formatting and LaTeX, with Paste as plain text as an option.
+- **Horizontal line**: insert a line from the / menu.
+- **Text box corners**: corner presets for text boxes.
+- **Text toolbar**: ordered like Google Docs or Word, with a / button.
+- **Automatic text colour**: text colour follows the page background.
 - **Colour drop**: drag a colour onto the page to fill an area or recolour items.
 - **Lasso eraser**: erase everything inside a drawn loop.
-- **Editable stickers**: stickers stay editable after you insert them.
-- **Hide files**: hide files and folders on one device, and hide dot files.
-- **Item links**: add links to shapes, images and text.
-- **Sidebar layout**: a folder tree, Sync now, Templates and other optional sections.
-- **Preferences categories**: Preferences split into categories, with search.
-- **Find**: search text in the reader.
-- **Rich paste**: pasted text keeps its formatting and LaTeX.
-- **Captions**: add a caption under an image or shape.
-- **Hide and reorder shapes**: choose which shapes the shape picker shows, and in what order.
-- **Selection toolbar**: mirror and lock in the bar, and pick which actions it shows.
-- **Change style**: recolour text boxes and links, and set dashed, neon, fill and glow.
-- **Text toolbar**: ordered like Google Docs or Word.
-- **Zoom menu**: zoom lock, starred zoom levels and a zoom bar.
-- **Pan menu**: lock panning to one axis and set its speed.
-- **Angles**: see and snap the angle when rotating or drawing lines.
-- **Precise resize**: set an exact size in px or mm.
-- **Margin snapping**: images and shapes snap to the page margins and centre.
-- **Translations**: Czech, Spanish, French, Russian and Ukrainian.
-- **Home swipes**: pick what a swipe left or right on Home does.
-- **Read-only files side by side**: open a file next to a note or another file.
-- **Port old notes**: update notes with old shapes to the current ones.
+- **Eraser filter**: pick which kinds of items the eraser takes.
+- **Speed eraser**: the eraser grows the faster you move it.
+- **Area eraser cuts strokes**: the area eraser cuts strokes instead of removing them whole.
+- **Selection filter**: pick which kinds of items the select tool takes.
+- **Merged tools**: one pen tool for all pens, and select and lasso in one tool.
 - **Whole selection**: select only items fully inside the lasso.
 - **Finger tap to select**: tap with a finger to select, drag to pan.
+- **Finger drag options**: pick what a one- or two-finger drag does.
 - **Move grip**: drag small selections without hitting the resize handles.
 - **Readable selection**: the selection colour always stands out from the page.
-- **Automatic text colour**: text colour follows the page background.
-- **Circles from the centre**: circles grow out from where you start.
-- **Animated GIFs**: GIFs play on the page.
+- **Selection toolbar**: mirror and lock in the bar, and pick which actions it shows.
+- **Change style**: recolour text boxes and links, and set dashed, neon, fill and glow.
+- **Precise resize**: set an exact size in px or mm.
+- **Margin snapping**: images and shapes snap to the page margins and centre.
+- **Rotation snapping**: snap rotation to 90 degrees, or 45 degrees on quick turns.
+- **Angle readout**: see the angle when rotating or drawing lines, and snap lines to it.
+- **Keep drawn shape selected**: a switch to keep a shape selected after drawing it.
+- **Hide and reorder shapes**: choose which shapes the shape picker shows, and in what order.
+- **Zoom menu**: zoom lock, starred zoom levels and a zoom bar.
+- **Pan menu**: lock panning to one axis and set its speed.
+- **Page curl**: pages curl like paper when turned.
+- **Page modes**: more page modes, tap to turn and a horizontal page strip.
+- **Add page below**: add a page under the current one from the toolbar.
+- **Margins per side**: set each page margin on its own, with defaults for new notes.
+- **Background presets**: page background presets with a theme tint.
+- **Optional toolbar items**: put Margins and View in the toolbar.
+- **Pen preview**: switch the pen preview between light and dark, and preview tape.
+- **PDF export with page expand**: page expand is kept in exported PDFs.
+- **Hide files**: hide files and folders on one device only.
+- **Hide dot files**: hide .obsidian, .git and other dot files.
 - **Folder descriptions**: add a short description to a folder.
+- **File info**: see a file's details from its menu.
+- **Page count pill**: page counts on notes in gallery view.
+- **Pinned folder colours**: pinned folders show their colour.
+- **Home swipes**: pick what a swipe left or right on Home does.
+- **Sidebar layout**: a folder tree, Sync now, Templates, Hidden and other optional sections.
+- **Floating sidebar**: an optional floating sidebar on Home.
+- **Preferences categories**: Preferences split into categories with icons.
+- **Find in Preferences**: search every setting, checkboxes included.
+- **Find in the reader**: search the text of a read-only file.
+- **General settings**: a General section in Preferences for app-wide options.
+- **Permissions**: see and change what the app is allowed to do.
+- **First-run setup**: a short setup on first launch that can be run again.
+- **Update check**: check GitHub for a new release, or get a popup when one is out.
+- **In-app updates**: download and install new releases in the app.
+- **Export with notes**: export settings together with all notes.
+- **Time format**: pick a 12 or 24 hour clock.
 - **Keep screen on**: keep the screen awake while the app is open.
 - **Disable back button**: stop Back from closing a note.
+- **Port old notes**: update notes with old shapes to the current ones.
+- **Translations**: Czech, Spanish, French, Russian and Ukrainian.
 - **Side-by-side install**: installs next to the original xnotes.
 - ~~**Reader mode**: lock a note for reading.~~
 - ~~**Eyedropper**: pick a colour from anywhere on screen.~~
