@@ -348,7 +348,7 @@ class TableItem(
             return (if (atEnd) origin else origin + old - span) to total
         }
 
-        private fun renormalize(fr: MutableList<Double>) {
+        internal fun renormalize(fr: MutableList<Double>) {
             val sum = fr.sum()
             if (sum <= 0) { val e = 1.0 / fr.size; for (i in fr.indices) fr[i] = e } else for (i in fr.indices) fr[i] = fr[i] / sum
         }
