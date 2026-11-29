@@ -105,6 +105,17 @@ import com.xnotes.ui.Editor
 import com.xnotes.ui.importIntoNoteFile
 import com.xnotes.ui.importIntoOpenNote
 import com.xnotes.ui.insertImagePage
+import com.xnotes.ui.colorTab
+import com.xnotes.ui.keepOnlyTabs
+import com.xnotes.ui.moveTab
+import com.xnotes.ui.moveTabFirst
+import com.xnotes.ui.openTabs
+import com.xnotes.ui.pairTabs
+import com.xnotes.ui.setPairRatio
+import com.xnotes.ui.swapTabPair
+import com.xnotes.ui.tabPair
+import com.xnotes.ui.tabPairSwapped
+import com.xnotes.ui.unpairTab
 import com.xnotes.ui.Toolbar
 import com.xnotes.ui.ReadingIslands
 import com.xnotes.ui.ToolbarAround
