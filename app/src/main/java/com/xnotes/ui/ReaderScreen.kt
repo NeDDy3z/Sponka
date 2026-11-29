@@ -11,6 +11,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.xnotes.platform.readEntry
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -300,7 +301,8 @@ internal fun ReaderScreen(
                             ReaderHtml.readerPage(chunks[part], colors, view, paper, nonce, look, c.wide, smooth).replaceFirst("<body", "<body data-first=\"$first\"")
                         }
                         // Pages cut to the screen are cut for its width less the side panel, so either changing cuts them again.
-                        val cutFor = if (paged && !slides && paper == "screen" && "<article class=\"doc\" data-page=" !in chunks[part]) "${sideRoom.value}|$pageBox" else ""
+                        val ownPages = remember(chunks, part) { "<article class=\"doc\" data-page=" in chunks[part] }
+                        val cutFor = if (paged && !slides && paper == "screen" && !ownPages) "${sideRoom.value}|$pageBox" else ""
                         ReaderWebView(
                             html, c.zip, appPalette.bg, prefs.readerTextZoom, view, prefs.readerTapToTurn, smooth, curl, colors.background, enterAt, sideRoom.value.roundToInt(), cutFor,
                             zoomSpec, zoomLocked, zoomRange,
@@ -968,8 +970,8 @@ private fun ReaderWebView(
                     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = bookImage(request)
 
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                        val url = request.url.toString()
-                        onLinkNow.value(url)
+                        // A page may not navigate on its own (a Markdown file's meta refresh), only on a tap.
+                        if (request.hasGesture()) onLinkNow.value(request.url.toString())
                         return true
                     }
 
@@ -1077,7 +1079,7 @@ private fun ReaderWebView(
             wv.zoomLocked = zoomLocked
             wv.zoomRange = zoomRange
             // Pages are cut for one text size, so a new size cuts them again.
-            val tag = if (view == "scroll") "$view|$html" else "$view|$textZoom|$cutFor|$html"
+            val tag = if (view == "scroll") "$view|${html.hashCode()}" else "$view|$textZoom|$cutFor|${html.hashCode()}"
             if (wv.tag != tag) {
                 wv.restoreAt = enterAt ?: if (wv.tag != null) wv.fraction() else null
                 onEntered()
@@ -1124,7 +1126,7 @@ private fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int
         update = { wv ->
             wv.zip = zip
             if (wv.settings.textZoom != textZoom) wv.settings.textZoom = textZoom
-            val tag = "$view|$textZoom|$inset|$html"
+            val tag = "$view|$textZoom|$inset|${html.hashCode()}"
             if (wv.tag != tag) {
                 wv.tag = tag
                 wv.view = view

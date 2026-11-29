@@ -10,8 +10,8 @@ import org.xmlpull.v1.XmlPullParser
 import java.util.Base64
 
 /**
- * Turns the reader's file kinds into one HTML body each, for a WebView with scripts off. Office
- * files are read entry by entry through [ZipRead]; nothing is ever written back.
+ * Turns the reader's file kinds into one HTML body each, for a WebView whose scripts run only with
+ * the page's nonce (CSP). Office files are read entry by entry through [ZipRead]; nothing is ever written back.
  */
 object ReaderHtml {
 
@@ -34,6 +34,10 @@ object ReaderHtml {
     /** Reads a ZIP entry by path, or null when it is absent. */
     fun interface ZipRead { fun read(path: String): ByteArray? }
 
+    /** Office XML is read with prefixed names (w:p, r:id), which the converters match on. */
+    fun newParser(): XmlPullParser =
+        android.util.Xml.newPullParser().apply { setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) }
+
     /** Where a book's pictures are asked for by the page, the path in the book following; the reader serves them. */
     const val BOOK_IMAGES = "https://book.local/"
 
@@ -54,8 +58,8 @@ object ReaderHtml {
     class Colors(val background: String, val text: String, val muted: String, val accent: String, val surface: String, val border: String)
 
     private const val MAX_CSV_ROWS = 10_000
-    private const val MAX_IMAGE_BYTES = 6 * 1024 * 1024
-    private const val MAX_IMAGE_TOTAL = 40 * 1024 * 1024
+    internal const val MAX_IMAGE_BYTES = 6 * 1024 * 1024
+    internal const val MAX_IMAGE_TOTAL = 40 * 1024 * 1024
 
     // --- page shell ---
 
@@ -71,7 +75,7 @@ object ReaderHtml {
     }
 
     private val tagToken = Regex("<!--.*?-->|<(/?)([a-zA-Z][\\w:-]*)[^>]*>", RegexOption.DOT_MATCHES_ALL)
-    private val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
+    internal val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
 
     /**
      * [html] with every end tag matched: one with nothing open to close is dropped and what is left open
@@ -680,12 +684,12 @@ object ReaderHtml {
         "<blockquote class=\"callout callout-$type\"><p class=\"callout-title\">$title</p>$rest"
     }
 
-    private val imgTag = Regex("<img\\s[^>]*>")
+    internal val imgTag = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val attr = { name: String -> Regex("\\s$name=\"([^\"]*)\"") }
 
     /** Local images are embedded through [read]; the rest (not synced, or remote with the network off) become their alt text. */
     private fun localImages(html: String, labels: Labels, read: ZipRead?): String {
-        val images = read?.let { Images(it, labels) }
+        val images = read?.let { Images(labels, it) }
         return imgTag.replace(html) { m ->
             val src = attr("src").find(m.value)?.groupValues?.get(1).orEmpty()
             val local = images != null && !src.contains("://") && mimeOf(src) != null
@@ -775,9 +779,9 @@ object ReaderHtml {
 
     // --- shared XML helpers ---
 
-    private fun local(name: String?): String = name?.substringAfterLast(':') ?: ""
+    internal fun local(name: String?): String = name?.substringAfterLast(':') ?: ""
 
-    private fun XmlPullParser.attr(localName: String): String? {
+    internal fun XmlPullParser.attr(localName: String): String? {
         for (i in 0 until attributeCount) if (local(getAttributeName(i)) == localName) return getAttributeValue(i)
         return null
     }
@@ -834,17 +838,29 @@ object ReaderHtml {
         return parts.joinToString("/")
     }
 
-    /** Embeds images as data URIs within an overall byte budget. */
-    private class Images(private val zip: ZipRead, private val labels: Labels) {
+    /** Embeds images as data URIs within an overall budget; the type is read from the bytes. */
+    internal class Images(private val labels: Labels, private val zip: ZipRead? = null) {
         private var spent = 0L
-        fun tag(path: String, alt: String = ""): String {
-            val mime = mimeOf(path)
-            val bytes = if (mime == null) null else zip.read(path)
-            if (bytes == null || bytes.size > MAX_IMAGE_BYTES || spent + bytes.size > MAX_IMAGE_TOTAL) {
-                return "<span class=\"missing\">[${alt.ifEmpty { esc(labels.image) }}]</span>"
-            }
+
+        fun tag(path: String, alt: String = ""): String = zip?.read(path)?.let { tag(it, alt) } ?: missing(alt)
+
+        fun tag(bytes: ByteArray, alt: String = ""): String {
+            val mime = sniff(bytes) ?: return ""
+            if (bytes.size > MAX_IMAGE_BYTES || spent + bytes.size > MAX_IMAGE_TOTAL) return missing(alt)
             spent += bytes.size
-            return "<img src=\"data:$mime;base64,${Base64.getEncoder().encodeToString(bytes)}\" alt=\"$alt\">"
+            return "<img src=\"data:$mime;base64,${Base64.getEncoder().encodeToString(bytes)}\" alt=\"${esc(alt)}\">"
+        }
+
+        private fun missing(alt: String) = "<span class=\"missing\">[${esc(alt.ifEmpty { labels.image })}]</span>"
+
+        private fun sniff(b: ByteArray): String? = when {
+            b.size > 3 && b[0] == 0xFF.toByte() && b[1] == 0xD8.toByte() -> "image/jpeg"
+            b.size > 8 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte() && b[2] == 'N'.code.toByte() -> "image/png"
+            b.size > 6 && String(b, 0, 3, Charsets.ISO_8859_1) == "GIF" -> "image/gif"
+            b.size > 12 && String(b, 0, 4, Charsets.ISO_8859_1) == "RIFF" && String(b, 8, 4, Charsets.ISO_8859_1) == "WEBP" -> "image/webp"
+            b.size > 2 && b[0] == 'B'.code.toByte() && b[1] == 'M'.code.toByte() -> "image/bmp"
+            b.size > 5 && String(b, 0, minOf(b.size, 256), Charsets.ISO_8859_1).let { it.contains("<svg") } -> "image/svg+xml"
+            else -> null
         }
     }
 
@@ -881,7 +897,7 @@ object ReaderHtml {
         var pageSize = 21.0 to 29.7
         var margins = listOf(2.54, 2.54, 2.54, 2.54)
         val ordered = docxNumbering(newParser, zip.read("word/numbering.xml"))
-        val images = Images(zip, labels)
+        val images = Images(labels, zip)
 
         val out = StringBuilder()
         val lists = ArrayList<Boolean>() // open list levels, true = ordered
@@ -1140,7 +1156,7 @@ object ReaderHtml {
             if (name == "sldSz") size = (p.attr("cx")?.toLongOrNull() ?: 0L) to (p.attr("cy")?.toLongOrNull() ?: 0L)
         })
         if (order.isEmpty()) return "<p class=\"missing\">${esc(labels.empty)}</p>"
-        val images = Images(zip, labels)
+        val images = Images(labels, zip)
         val deck = size?.takeIf { it.first > 0 && it.second > 0 }?.let { Deck(zip, newParser, it.first, it.second) }
         val out = StringBuilder()
         order.forEachIndexed { i, path ->
@@ -1202,7 +1218,7 @@ object ReaderHtml {
             }
             return null
         }
-        val images = Images(zip, labels)
+        val images = Images(labels, zip)
         var size = 28.0 to 21.0
         fun pct(v: Double, of: Double) = String.format(java.util.Locale.ROOT, "%.3f%%", v * 100 / of)
         fun textCss(style: String?): String {
@@ -1898,7 +1914,7 @@ object ReaderHtml {
         walk(newParser, bytes, onStart = { p, name ->
             when (name) {
                 "col" -> {
-                    val min = (p.attr("min")?.toIntOrNull() ?: 1) - 1
+                    val min = ((p.attr("min")?.toIntOrNull() ?: 1) - 1).coerceAtLeast(0)
                     val max = ((p.attr("max")?.toIntOrNull() ?: 1) - 1).coerceAtMost(MAX_SHEET_COLS)
                     for (c in min..max) {
                         if (p.attr("hidden") == "1") hiddenCols.add(c)
@@ -1920,9 +1936,10 @@ object ReaderHtml {
                 "t" -> if (inInline) inValue = true
                 "mergeCell" -> p.attr("ref")?.split(':')?.takeIf { it.size == 2 }?.let { (a, b) ->
                     val r0 = a.filter(Char::isDigit).toIntOrNull() ?: return@let
-                    val r1 = b.filter(Char::isDigit).toIntOrNull() ?: return@let
-                    val c0 = columnIndex(a)
-                    val c1 = columnIndex(b)
+                    // Clamped to what the sheet shows, so a merge over the whole sheet stays cheap.
+                    val r1 = b.filter(Char::isDigit).toIntOrNull()?.coerceAtMost(MAX_SHEET_ROWS) ?: return@let
+                    val c0 = columnIndex(a).coerceAtLeast(0)
+                    val c1 = columnIndex(b).coerceAtMost(MAX_SHEET_COLS - 1)
                     merges[r0 to c0] = (r1 - r0 + 1) to (c1 - c0 + 1)
                     for (r in r0..r1) for (c in c0..c1) if (r != r0 || c != c0) covered.add(r to c)
                 }

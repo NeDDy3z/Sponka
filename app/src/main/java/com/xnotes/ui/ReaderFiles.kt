@@ -10,15 +10,12 @@ import com.xnotes.platform.AndroidText
 import com.xnotes.platform.MathRendering
 import com.xnotes.platform.ReaderHtml
 import com.xnotes.platform.ReaderPrint
+import com.xnotes.platform.asZipRead
+import com.xnotes.platform.decodeText
 import com.xnotes.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.xmlpull.v1.XmlPullParser
 import java.io.File
-import java.nio.charset.CharacterCodingException
-import java.nio.charset.Charset
-import java.nio.charset.CodingErrorAction
-import java.util.Locale
 import java.util.zip.ZipFile
 import kotlin.math.abs
 
@@ -82,19 +79,19 @@ internal fun readerHtmlBody(context: Context, editor: Editor, file: ReaderFile, 
         )
         ReaderKind.IMAGE -> ReaderContent.Html(ReaderHtml.image(readBytes(context, uri), file.name), wide = false)
         ReaderKind.CSV -> ReaderContent.Html(ReaderHtml.csv(readText(context, uri), labels), wide = true)
-        ReaderKind.DOCX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.docx(it, ::newParser, labels) }, wide = false)
-        ReaderKind.PPTX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.pptx(it, ::newParser, labels) }, wide = false)
-        ReaderKind.XLSX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.xlsx(it, ::newParser, labels) }, wide = true)
+        ReaderKind.DOCX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.docx(it, ReaderHtml::newParser, labels) }, wide = false)
+        ReaderKind.PPTX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.pptx(it, ReaderHtml::newParser, labels) }, wide = false)
+        ReaderKind.XLSX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.xlsx(it, ReaderHtml::newParser, labels) }, wide = true)
         ReaderKind.TXT -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.text(readText(context, uri), labels), wide = false)
         ReaderKind.RTF -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.rtf(readText(context, uri), labels), wide = false)
         ReaderKind.TEX -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.tex(readText(context, uri), labels), wide = false)
         ReaderKind.XML -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.xml(readText(context, uri), labels), wide = true)
         ReaderKind.HTML -> ReaderContent.Html(com.xnotes.platform.BookHtml.html(readText(context, uri), labels), wide = false)
-        ReaderKind.ODT -> ReaderContent.Html(withZip(context, uri) { com.xnotes.platform.OfficeHtml.odt(it, ::newParser, labels) }, wide = false)
-        ReaderKind.ODP -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.odp(it, ::newParser, labels) }, wide = false)
+        ReaderKind.ODT -> ReaderContent.Html(withZip(context, uri) { com.xnotes.platform.OfficeHtml.odt(it, ReaderHtml::newParser, labels) }, wide = false)
+        ReaderKind.ODP -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.odp(it, ReaderHtml::newParser, labels) }, wide = false)
         ReaderKind.PPT -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.ppt(readBytes(context, uri), labels), wide = false)
         ReaderKind.EPUB -> ReaderContent.Html(withZip(context, uri) { com.xnotes.platform.BookHtml.epub(it, labels) }, wide = false)
-        ReaderKind.FB2 -> ReaderContent.Html(com.xnotes.platform.BookHtml.fb2(readBytes(context, uri), ::newParser, labels), wide = false)
+        ReaderKind.FB2 -> ReaderContent.Html(com.xnotes.platform.BookHtml.fb2(readBytes(context, uri), ReaderHtml::newParser, labels), wide = false)
         ReaderKind.MOBI -> ReaderContent.Html(com.xnotes.platform.BookHtml.mobi(readBytes(context, uri), labels), wide = false)
         null -> null
     }
@@ -112,10 +109,6 @@ private fun readerMath(latex: String, display: Boolean): String? {
 // The reader's body font size in CSS px.
 private const val READER_MATH_PX = 17.0
 
-/** Office XML is read with prefixed names (w:p, r:id), which the converters match on. */
-private fun newParser(): XmlPullParser =
-    android.util.Xml.newPullParser().apply { setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) }
-
 private fun openEpub(context: Context, uri: Uri, labels: ReaderHtml.Labels): ReaderContent.Html {
     val temp = File.createTempFile("reader", ".zip", context.cacheDir)
     try {
@@ -123,7 +116,7 @@ private fun openEpub(context: Context, uri: Uri, labels: ReaderHtml.Labels): Rea
             ?: throw IllegalStateException("cannot read file")
         val zip = ZipFile(temp)
         val body = runCatching {
-            com.xnotes.platform.BookHtml.epub(ReaderHtml.ZipRead { zip.readEntry(it) }, labels) { ReaderHtml.BOOK_IMAGES + Uri.encode(it, "/") }
+            com.xnotes.platform.BookHtml.epub(zip.asZipRead(), labels) { ReaderHtml.BOOK_IMAGES + Uri.encode(it, "/") }
         }.onFailure { zip.close() }.getOrThrow()
         return ReaderContent.Html(body, wide = false, zip)
     } finally {
@@ -132,16 +125,12 @@ private fun openEpub(context: Context, uri: Uri, labels: ReaderHtml.Labels): Rea
     }
 }
 
-internal fun ZipFile.readEntry(path: String): ByteArray? = getEntry(path)?.let { e -> getInputStream(e).use { it.readBytes() } }
-
 private fun <T> withZip(context: Context, uri: Uri, block: (ReaderHtml.ZipRead) -> T): T {
     val temp = File.createTempFile("reader", ".zip", context.cacheDir)
     try {
         context.contentResolver.openInputStream(uri)?.use { input -> temp.outputStream().use { input.copyTo(it) } }
             ?: throw IllegalStateException("cannot read file")
-        return ZipFile(temp).use { zip ->
-            block(ReaderHtml.ZipRead { path -> zip.getEntry(path)?.let { e -> zip.getInputStream(e).use { it.readBytes() } } })
-        }
+        return ZipFile(temp).use { block(it.asZipRead()) }
     } finally {
         temp.delete()
     }
@@ -165,13 +154,4 @@ private fun readLinkedImage(context: Context, editor: Editor, md: Uri, path: Str
 private fun readBytes(context: Context, uri: Uri): ByteArray =
     context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IllegalStateException("cannot read file")
 
-/** UTF-8, falling back to the local legacy code page for files that are not (Excel's CSV export). */
-private fun readText(context: Context, uri: Uri): String {
-    val bytes = readBytes(context, uri)
-    return try {
-        Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
-    } catch (_: CharacterCodingException) {
-        val legacy = if (Locale.getDefault().language in setOf("cs", "sk", "pl", "hu", "sl", "hr")) "windows-1250" else "windows-1252"
-        String(bytes, Charset.forName(legacy))
-    }
-}
+private fun readText(context: Context, uri: Uri): String = decodeText(readBytes(context, uri))

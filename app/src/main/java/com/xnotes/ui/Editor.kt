@@ -131,6 +131,7 @@ import com.xnotes.format.XnotesPdf
 import com.xnotes.platform.AndroidImageCodec
 import com.xnotes.platform.AndroidSurfaceFactory
 import com.xnotes.platform.AndroidTextMeasurer
+import com.xnotes.platform.asZipRead
 import com.xnotes.settings.ExplorerSortKey
 import com.xnotes.settings.ExplorerView
 import com.xnotes.sync.LocalNoteStore
@@ -5159,7 +5160,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 try {
                     appContext.contentResolver.openInputStream(u)?.use { input -> temp.outputStream().use { input.copyTo(it) } } ?: return null
                     java.util.zip.ZipFile(temp).use { zip ->
-                        com.xnotes.platform.BookHtml.epubCover(com.xnotes.platform.ReaderHtml.ZipRead { path -> zip.getEntry(path)?.let { e -> zip.getInputStream(e).use { it.readBytes() } } })
+                        com.xnotes.platform.BookHtml.epubCover(zip.asZipRead())
                     }
                 } finally {
                     temp.delete()
@@ -6087,13 +6088,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      *  content, laid out across as many pages as it needs. Markdown is parsed into rich text (headings,
      *  bold/italic, lists, code); the other formats are extracted as plain paragraphs. Returns its URI. IO. */
     fun createTextNoteFile(treeUri: String, parentDocId: String, rawName: String, file: java.io.File, sourceName: String, mime: String): String? {
-        val doc = textDocument(file, sourceName.ifEmpty { rawName }, mime)
+        val doc = textDocument(file, sourceName.ifEmpty { rawName }, mime) ?: return null
         val docName = uniqueDocumentName(treeUri, parentDocId, rawName, com.xnotes.core.util.DocumentKind.NOTE)
         return createNoteFile(treeUri, parentDocId, docName) { codec.write(doc, it) { importCancelled.get() } }
     }
 
-    /** A new note whose flow text holds [file]'s content (named [name] for its type), paginated. IO. */
-    private fun textDocument(file: java.io.File, name: String, mime: String): Document {
+    /** A new note whose flow text holds [file]'s content (named [name] for its type), paginated; null when it will not read. IO. */
+    private fun textDocument(file: java.io.File, name: String, mime: String): Document? {
         val ext = name.substringAfterLast('.', "").lowercase()
         val isMarkdown = ext == "md" || ext == "markdown" || mime == "text/markdown" || mime == "text/x-markdown"
         val doc = blankDocument()
@@ -6102,7 +6103,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val text = runCatching { file.readText() }.getOrDefault("")
             com.xnotes.core.text.MarkdownParser.parse(text, newTableDefaults.style)
         } else {
-            com.xnotes.platform.DocImport.extract(file, name, mime)
+            (com.xnotes.platform.DocImport.extract(file, name, mime) ?: return null)
                 .map { com.xnotes.core.text.Paragraph().apply { runs.add(com.xnotes.core.text.Run(it)) } }
         }
         if (paragraphs.isNotEmpty()) {

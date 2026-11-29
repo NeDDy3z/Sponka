@@ -260,6 +260,24 @@ class ReaderHtmlTest {
         assertEquals("2024-01-01 12:00", ReaderHtml.excelDate(45292.5))
     }
 
+    @Test(timeout = 5000)
+    fun aMergeOverTheWholeSheetStaysWithinTheShownCells() {
+        val wb = """<workbook xmlns:r="r"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>"""
+        val wbRels = """<Relationships><Relationship Id="rId1" Type="x/worksheet" Target="worksheets/sheet1.xml"/></Relationships>"""
+        val sheet = """<worksheet><cols><col min="-5" max="1"/></cols><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>All</t></is></c></row></sheetData>
+            <mergeCells><mergeCell ref="A1:XFD1048576"/></mergeCells></worksheet>"""
+        val html = ReaderHtml.xlsx(zip("xl/workbook.xml" to wb, "xl/_rels/workbook.xml.rels" to wbRels, "xl/worksheets/sheet1.xml" to sheet), parser)
+        assertTrue(html, html.contains("rowspan=\"2000\" colspan=\"100\">All</td>"))
+    }
+
+    @Test
+    fun legacyTextFallsBackToTheLocalCodePage() {
+        val czech = byteArrayOf(0x9E.toByte(), 0x6C, 0x75, 0x9D.toByte(), 0x6F, 0x75, 0xE8.toByte(), 0x6B, 0xFD.toByte())
+        assertEquals("\u017elu\u0165ou\u010dk\u00fd", decodeText(czech, "cs"))
+        assertEquals('\u00e8', decodeText(czech, "en")[6])
+        assertEquals("\u017elu\u0165ou\u010dk\u00fd", decodeText("\u017elu\u0165ou\u010dk\u00fd".toByteArray(), "en"))
+    }
+
     @Test
     fun resolvesRelativePartPaths() {
         assertEquals("ppt/media/image1.png", ReaderHtml.resolvePath("ppt/slides", "../media/image1.png"))
@@ -268,10 +286,12 @@ class ReaderHtmlTest {
 
     @Test
     fun markdownEmbedsLocalImagesAndObsidianEmbeds() {
-        val read = ReaderHtml.ZipRead { path -> if (path == "img/a b.png" || path == "pic.jpg") byteArrayOf(1, 2, 3) else null }
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0)
+        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
+        val read = ReaderHtml.ZipRead { path -> mapOf("img/a b.png" to png, "pic.jpg" to jpeg)[path] }
         val html = ReaderHtml.markdown("![alt](<img/a b.png>)\n\n![[pic.jpg|300]]\n\n![gone](none.png)\n\n![web](https://x.org/a.png)", image = read)
-        assertTrue(html, html.contains("<img src=\"data:image/png;base64,AQID\" alt=\"alt\">"))
-        assertTrue(html, html.contains("<img src=\"data:image/jpeg;base64,AQID\""))
+        assertTrue(html, html.contains("<img src=\"data:image/png;base64,iVBORw0KGgoA\" alt=\"alt\">"))
+        assertTrue(html, html.contains("<img src=\"data:image/jpeg;base64,/9j/4A==\""))
         assertTrue(html, html.contains("<span class=\"missing\">[gone]</span>"))
         assertTrue(html, html.contains("<span class=\"missing\">[web]</span>"))
     }
