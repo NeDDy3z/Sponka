@@ -9,10 +9,8 @@ import org.commonmark.renderer.html.HtmlRenderer
 import org.xmlpull.v1.XmlPullParser
 import java.util.Base64
 
-/**
- * Turns the reader's file kinds into one HTML body each, for a WebView whose scripts run only with
- * the page's nonce (CSP). Office files are read entry by entry through [ZipRead]; nothing is ever written back.
- */
+/** One HTML body per file kind, for a WebView whose scripts need the page nonce (CSP).
+ * Office files are read entry by entry through [ZipRead]. Nothing is written back. */
 object ReaderHtml {
 
     private val MATH_FENCE = Regex("^\\s{0,3}\\\$\\\$\\s*$")
@@ -77,10 +75,8 @@ object ReaderHtml {
     private val tagToken = Regex("<!--.*?-->|<(/?)([a-zA-Z][\\w:-]*)[^>]*>", RegexOption.DOT_MATCHES_ALL)
     internal val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
 
-    /**
-     * [html] with every end tag matched: one with nothing open to close is dropped and what is left open
-     * is closed, so a broken book or a part cut inside a box never closes the page's own #src early.
-     */
+    /** Drops end tags with nothing open and closes the rest. Broken HTML then never closes
+     * the page's own #src early. */
     internal fun balanced(html: String): String {
         val open = ArrayList<String>()
         val out = StringBuilder(html.length + 64)
@@ -243,10 +239,8 @@ object ReaderHtml {
         body.horizontal #pages{box-sizing:border-box}
     """.trimIndent()
 
-    // Moves the content into fixed-size pages, splitting lists, tables and long paragraphs between
-    // them, then fits the pages to the screen; a scroll or a deck is left as it flows. It tells the
-    // app through the title: "count|page", and "count|page|edge|n" when a turn runs past either end.
-    // The app drives it with R.go(page), R.turn(by), R.heading(n), R.find(text, nth), R.anchor(id), R.inset(px) and R.zoom(spec), and reads R.box().
+    // Splits the content into fixed-size pages and reports "count|page" through the title, adding
+    // "|edge|n" when a turn runs past an end. The app drives it through R.
     private val PAGER_JS = """
         (function(){
         var b=document.body,de=document.documentElement,src=document.getElementById('src'),out=document.getElementById('pages');
@@ -541,10 +535,7 @@ object ReaderHtml {
     private val mdParser: Parser by lazy { Parser.builder().extensions(mdExtensions).build() }
     private val mdRenderer: HtmlRenderer by lazy { HtmlRenderer.builder().extensions(mdExtensions).build() }
 
-    /**
-     * [markdown] typesets LaTeX through this: the formula and whether it is display maths, to HTML
-     * (see [mathHtml]), or null to leave its source as written.
-     */
+    /** Typesets a LaTeX formula to HTML for [markdown], or null to keep its source as written. */
     fun interface MathTypeset { fun html(latex: String, display: Boolean): String? }
 
     /** [source] is the Markdown file; [image] reads a local image it links to (path as written), or null. */
@@ -588,10 +579,8 @@ object ReaderHtml {
     private val wikiLink = Regex("\\[\\[([^\\]\\n]+)]]")
     private val highlight = Regex("==([^=\\n](?:[^\\n]*?[^=\\n])?)==")
 
-    /**
-     * Rewrites Obsidian-only syntax ([[links]], ![[embeds]], ==highlights==) into CommonMark, and
-     * $maths$ into HTML through [math], leaving code alone.
-     */
+    /** Rewrites Obsidian syntax ([[links]], ![[embeds]], ==marks==) to CommonMark. $maths$ goes
+     * through [math]; code is left alone. */
     internal fun obsidianSyntax(body: String, math: MathTypeset? = null): String {
         val out = StringBuilder(body.length + 64)
         var fence: String? = null
@@ -1015,10 +1004,8 @@ object ReaderHtml {
 
     internal fun cssOf(css: Map<String, String>) = esc(css.entries.joinToString("") { "${it.key}:${it.value};" })
 
-    /**
-     * A document laid out on pages: its page size and margins in cm for the reader's pages, and
-     * its base look ([css]). It keeps its own colours, like paper, whatever the reader's theme.
-     */
+    /** Lays out a document on pages of [size] cm with [margins] and the base [css]. Pages keep their own
+     * colours, like paper, whatever the reader theme. */
     internal fun docPage(size: Pair<Double, Double>, margins: List<Double>, css: String, body: String): String {
         fun cm(v: Double) = String.format(java.util.Locale.ROOT, "%.3f", v)
         val page = (listOf(size.first, size.second) + margins).joinToString(" ") { cm(it) }

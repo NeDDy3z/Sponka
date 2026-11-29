@@ -102,10 +102,7 @@ fun InteractionController.captionSelection() {
 /** The selected handwriting on one page for an async convert; [strokes] may include [shapes]' outlines. */
 class InkSelection(val pageIndex: Int, val strokes: List<Stroke>, val bounds: Rect, val shapes: List<ShapeItem> = emptyList())
 
-/**
- * The selected ink strokes on the primary selected page, or null when nothing selected is a
- * stroke. Snapshotted so the caller can run recognition off-thread while the selection stands.
- */
+/** Selected ink strokes on the primary page, or null. A snapshot, so recognition can run off-thread. */
 fun InteractionController.inkSelection(): InkSelection? {
     if (selection.isEmpty()) return null
     val pi = selection.first().pageIndex
@@ -115,10 +112,7 @@ fun InteractionController.inkSelection(): InkSelection? {
     return InkSelection(pi, strokes, bounds)
 }
 
-/**
- * [inkSelection] for maths: selected shapes count too, since shape recognition and hold-to-shape
- * turn a fraction bar, root or arrow into one. Their outlines join the strokes as pen lines.
- */
+/** [inkSelection] for maths. Selected shapes count too, and their outlines join the strokes as pen lines. */
 fun InteractionController.mathInkSelection(): InkSelection? {
     val ink = inkSelection() ?: return null
     val shapes = selection.filter { it.pageIndex == ink.pageIndex }.mapNotNull { it.item as? ShapeItem }
@@ -135,10 +129,7 @@ fun InteractionController.mathInkSelection(): InkSelection? {
     return InkSelection(ink.pageIndex, ink.strokes + outlines, bounds, shapes)
 }
 
-/**
- * Replace [sel]'s strokes with a text box holding [text], as one undoable step. The box sits at
- * the ink's top-left and wraps to its width. Strokes gone since the snapshot are simply skipped.
- */
+/** Replaces [sel]'s strokes with a text box of [text], as one undo step. Strokes gone since the snapshot are skipped. */
 fun InteractionController.replaceInkWithText(sel: InkSelection, text: String) {
     val page = state.document.pages.getOrNull(sel.pageIndex) ?: return
     val strokes = sel.strokes.filter { s -> page.items.any { it === s } }

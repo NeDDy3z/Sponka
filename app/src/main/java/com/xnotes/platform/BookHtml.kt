@@ -11,11 +11,7 @@ import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 
-/**
- * E-books as one HTML body for the reader: EPUB chapters in reading order, FictionBook (FB2) and
- * unprotected Mobipocket / Kindle files (MOBI, PRC, AZW, AZW3). The book's own stylesheets and
- * inline styles are left out so its text takes the reader's colours in either theme.
- */
+/** E-books as one HTML body for the reader: EPUB, FB2 and unprotected MOBI, PRC, AZW and AZW3. Book styles are dropped so text takes the reader's colours. */
 object BookHtml {
 
     /** The EXTH record holding a Mobipocket book's cover, as an offset into its images. */
@@ -358,10 +354,7 @@ object BookHtml {
         return html.substring(open.range.last + 1, close)
     }
 
-    /**
-     * The book's markup made safe to show as HTML in the reader's colours: no scripts, styles or
-     * handlers, and XHTML's self-closed elements (`<a id="x"/>`) closed as HTML reads them.
-     */
+    /** The book's markup made safe for the reader: no scripts, styles or handlers, and self-closed XHTML tags closed as HTML reads them. */
     internal fun clean(html: String): String = html
         .replace(Regex("<(script|style|head|title)\\b.*?</\\1\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)), "")
         .replace(Regex("<(link|meta)\\b[^>]*>", RegexOption.IGNORE_CASE), "")

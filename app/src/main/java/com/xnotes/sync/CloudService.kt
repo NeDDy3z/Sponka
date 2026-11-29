@@ -4,10 +4,7 @@ import android.content.Context
 import com.xnotes.sync.filen.FilenService
 import com.xnotes.sync.nextcloud.NextcloudService
 
-/**
- * A cloud provider notes can sync with. Each one owns its sign-in and session storage and hands the
- * shared [SyncEngine] a [CloudStorage]; the engine, baseline, settings sync and scheduling stay generic.
- */
+/** A cloud provider notes can sync with. It owns its sign-in and hands the shared [SyncEngine] a [CloudStorage]. */
 interface CloudService {
     /** Stable id, stored in preferences and used to name the per-service sync files. */
     val id: String

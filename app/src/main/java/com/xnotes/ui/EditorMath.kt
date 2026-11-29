@@ -49,10 +49,7 @@ private fun Editor.showMathError(message: String) {
     }
 }
 
-/**
- * Recognize the selected ink (and drawn shapes) in the background while the user keeps working,
- * then put the best reading in its place, selected, with the other readings offered below it.
- */
+/** Recognizes the selected ink and shapes in the background, then puts the best reading in its place, selected, with the others below. */
 fun Editor.recognizeInkAsMath() {
     val sel = controller.mathInkSelection() ?: return
     val model = settings.prefs.let { p ->

@@ -7,33 +7,14 @@ import com.xnotes.sync.SyncConflict.Reason
 import com.xnotes.sync.merge.XnoteBundle
 import java.io.File
 
-/**
- * Two-way reconciliation between the local note tree and a folder on a [CloudService].
- *
- * Change detection compares each side to the recorded baseline (see [SyncState]).
- * Conflicts (both sides changed) are resolved losslessly. A note (.xnote) is merged page by page
- * when it can be (see [XnoteBundle]); changes on different pages merge cleanly with no copy. Where
- * both changed the same page, or nothing could be merged, the local version stays and the remote
- * one is saved beside it under a "(Sync Conflict ...)" name, with a [SyncConflict.Record] saying why.
- *
- * Deletions DO propagate: a note that was synced before and is now gone on one side is
- * removed on the other, unless that other side changed since the baseline (an edit always
- * beats a delete, and the mismatch is reported instead). The recycle bin (`.trash`) is a
- * normal synced folder, so a soft delete, a restore, and a permanent delete are all just
- * ordinary moves/deletes this same logic replicates. A run that finds one whole side empty
- * while the baseline is not is treated as a transient read failure and propagates no deletes.
- *
- * Folders are mirrored too, empty ones included, with their own baseline. A folder deleted on one
- * side is removed on the other only once nothing is left in it there (never unsynced files).
- */
+/** Two-way sync of the local tree and a [CloudService] folder, against each side's baseline. Conflicts keep both copies; deletes propagate unless the other side changed. */
 class SyncEngine(
     private val context: Context,
     private val treeUri: String,
     private val storage: CloudStorage,
     private val remoteRootId: String,
-    // Direction gates. [up] permits changes to the remote (uploads, remote deletes); [down]
-    // permits changes to the local tree (downloads, local deletes). A conflict is resolved
-    // toward whichever side is allowed; with both on it keeps the lossless conflict copy.
+    // Direction gates: [up] allows remote changes, [down] allows local ones.
+    // A conflict goes to the allowed side; with both on, the lossless copy is kept.
     private val up: Boolean = true,
     private val down: Boolean = true,
     /** Called after each file is reconciled with how many are done out of the total. */
@@ -105,9 +86,8 @@ class SyncEngine(
         log("Listed ${remote.size} files in ${remoteTree.folders.size + 1} cloud folders in ${secondsSince(phase)}")
         phase = System.currentTimeMillis()
 
-        // Guard: if one whole side comes back empty while the baseline is not, the enumeration
-        // almost certainly failed transiently (root permission lost, folder unmounted, offline).
-        // Propagating deletes then would wipe everything, so suppress them for this run.
+        // One empty side while the baseline is not means a transient failure (lost permission, unmounted, offline).
+        // Deleting then would wipe everything, so deletes are skipped for this run.
         val hadBaseline = state.filePaths().any { LocalNoteStore.syncsFile(it) }
         val suppressDeletes = hadBaseline && (local.isEmpty() || remote.isEmpty())
 
@@ -157,10 +137,7 @@ class SyncEngine(
 
     private fun secondsSince(ms: Long) = "%.1f s".format(java.util.Locale.US, (System.currentTimeMillis() - ms) / 1000.0)
 
-    /**
-     * Mirrors folders both ways, matched case-insensitively. Deepest first, so a parent is judged only after
-     * its subfolders were settled: a deleted folder goes on the other side only when it is empty there.
-     */
+    /** Mirrors folders both ways, deepest first. A deleted folder goes on the other side only when it is empty there. */
     private fun reconcileFolders(localFolders: Set<String>, remote: RemoteTree, state: SyncState, summary: Summary, suppressDeletes: Boolean) {
         val local = localFolders.associateBy { it.lowercase() }
         val remoteByKey = remote.folders.keys.associateBy { it.lowercase() }
@@ -266,10 +243,7 @@ class SyncEngine(
         }
     }
 
-    /**
-     * Whether the local file already holds the remote bytes; if so the baseline is set to both. Null when the
-     * local file can't be read. Prefers the remote hash; when it's absent (older uploads, other clients) the bytes are compared.
-     */
+    /** Whether the local file already has the remote bytes, setting the baseline if so. Null if unreadable. Compares bytes when there is no remote hash. */
     private fun matchesRemote(path: String, loc: LocalNoteStore.LocalEntry, rem: CloudStorage.RemoteFile, state: SyncState): Boolean? = Temps(tmpDir).use { t ->
         val file = t.file()
         if (!LocalNoteStore.copyTo(context, loc.documentUri, file)) return null

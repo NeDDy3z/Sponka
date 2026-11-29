@@ -7,10 +7,7 @@ import java.net.URL
 
 class FilenException(message: String, val code: String? = null) : IOException(message)
 
-/**
- * Thin Filen HTTP API over HttpURLConnection (no networking library is pulled in for one feature).
- * Responses use the {status,message,code,data} envelope except raw chunk downloads.
- */
+/** Thin Filen HTTP API over HttpURLConnection, so no networking library is needed. Responses use a status/data envelope, except raw chunk downloads. */
 class FilenApi(@Volatile var apiKey: String? = null) {
     private val gateway = listOf("https://gateway.filen.io", "https://gateway.filen.net")
     private val ingest = listOf("https://ingest.filen.io", "https://ingest.filen.net")

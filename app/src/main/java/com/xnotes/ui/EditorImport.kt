@@ -15,10 +15,7 @@ import com.xnotes.core.text.FlowPos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * How a picked file should be imported: as a PDF-backed note, an image note, a text note (extracted
- * from txt/csv/rtf/html/docx/xlsx/epub), or an existing `.xnote`/`.xcanvas` opened as-is.
- */
+/** How a picked file is imported: as a PDF, image or extracted text note, or opened as-is when it is already a note. */
 enum class ImportKind {
     PDF, IMAGE, TEXT, OPEN,
 
@@ -68,9 +65,7 @@ internal fun Editor.imageDocument(imgFile: java.io.File): Document? {
     return doc
 }
 
-/** Imports [file] (txt/csv/rtf/html/md/docx/xlsx/epub) as a new `.xnote` whose flow text holds the
- *  content, laid out across as many pages as it needs. Markdown is parsed into rich text (headings,
- *  bold/italic, lists, code); the other formats are extracted as plain paragraphs. Returns its URI. IO. */
+/** Imports [file] as a new .xnote whose flow text holds its content. Markdown keeps its formatting, other formats become plain paragraphs. Returns its URI. IO. */
 fun Editor.createTextNoteFile(treeUri: String, parentDocId: String, rawName: String, file: java.io.File, sourceName: String, mime: String): String? {
     val doc = textDocument(file, sourceName.ifEmpty { rawName }, mime) ?: return null
     val docName = uniqueDocumentName(treeUri, parentDocId, rawName, com.xnotes.core.util.DocumentKind.NOTE)
@@ -113,10 +108,7 @@ private fun Editor.paginateFlow(doc: Document) {
 
 // --- putting one note or file into another ---
 
-/**
- * The picked [staged] file built into a note whose files (source PDF, images) live in this
- * editor's own dirs, so they outlive the staged copy; null when it will not read. IO.
- */
+/** Builds the picked [staged] file into a note whose files live in this editor's dirs, so they outlive the staged copy. Null if unreadable. IO. */
 private fun Editor.buildImportedDocument(kind: ImportKind, staged: java.io.File, sourceName: String, mime: String): Document? {
     fun keep(dir: java.io.File, suffix: String) =
         java.io.File.createTempFile("imp", suffix, dir).also { staged.copyTo(it, overwrite = true) }
@@ -278,11 +270,7 @@ private fun Editor.writeDocument(uri: String, doc: Document): Boolean = runCatch
     }
 }.getOrDefault(false)
 
-/**
- * Put [src]'s pages into [target] before page [at], as one undoable command (already applied).
- * A source PDF is merged into the target's so its pages stay vector; the source's flowing text
- * follows the target's and is pushed down to start on the first page put in. IO for PDF merges.
- */
+/** Puts [src]'s pages into [target] before page [at], as one undo step. A source PDF merges in so pages stay vector; flow text starts on the first page put in. */
 private fun Editor.appendDocument(target: Document, src: Document, at: Int, plan: PdfPlan, onPdfSwap: () -> Unit): Command {
     val cmds = ArrayList<Command>()
     val insertAt = at.coerceIn(0, target.pages.size)

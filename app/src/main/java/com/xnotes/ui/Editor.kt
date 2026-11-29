@@ -1772,11 +1772,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         flowText.replaceExternal(flowText.selection, text)
     }
 
-    /**
-     * Paste keeping what the clipboard's formatting says: raw markdown (AI chats), rich text
-     * (headings, emphasis, lists, tables, maths) from another app, or plain text with TeX maths or
-     * bullet lines in it; anything else verbatim.
-     */
+    /** Pastes keeping the clipboard's formatting: raw markdown, rich text as formatted, or plain text with maths or bullets. Anything else verbatim. */
     fun pasteAtCaret() {
         if (!flowText.active) return
         val text = clipboardText()
@@ -2877,10 +2873,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         return item
     }
 
-    /**
-     * Place a link to the stored file at [path] (below the top folder) on the current page and select
-     * it so it can be dragged into place: its [label] as underlined text, or a small icon when null.
-     */
+    /** Places a link to the stored file at [path] on the current page and selects it so it can be dragged. Shows [label] underlined, or an icon when null. */
     fun insertDocumentLink(path: String, label: String?) {
         val link = DOCUMENT_LINK + path
         val index = state.currentPageIndex().coerceIn(0, state.document.pages.lastIndex)
@@ -5303,11 +5296,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         settingsRepo.save(settings)
     }
 
-    /**
-     * Copies everything under [fromTree]'s root into [toTree]'s root and keeps the originals. Byte streams,
-     * not DocumentsContract.copyDocument, because the two trees usually live in different providers.
-     * Returns (copied, failed) counts. IO, call off-thread.
-     */
+    /** Copies everything under [fromTree] into [toTree], keeping originals. Uses byte streams, since the trees may be in different providers. Returns (copied, failed). IO, off-thread. */
     fun copyStorage(fromTree: String, toTree: String): Pair<Int, Int> {
         val resolver = appContext.contentResolver
         var copied = 0
@@ -8262,10 +8251,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         return TreeFiles(files, names)
     }
 
-    /**
-     * The file an Obsidian [[link]] points at: [target] by name (a bare name also matches "name.md"), nearest the
-     * top folder first, since links name files, not paths. Null when nothing matches. IO.
-     */
+    /** The file an Obsidian [[link]] points at. Matches by name, nearest the top folder first. Null if none. IO. */
     fun findLinkedFile(treeUri: String, target: String): BrowseEntry? {
         val base = target.substringAfterLast('/').trim().lowercase()
         if (base.isEmpty()) return null
@@ -8585,9 +8571,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val grid = FillGrid.fitting(state.footprint(page), DROP_CELLS_PER_PX, DROP_CELL_BUDGET)
             val reach = DROP_REACH_DP * state.devicePxPerDp / state.zoom
             val at = state.toPageSpace(pi, content)
-            // The drop decides over the drawing's ink; a PDF page's text markups paint under it, so
-            // the topmost one under the point is the fallback a drop finds when nothing drawn is
-            // there. Their quads live in points; the test and its reach are folded into that space.
+            // Ink wins a drop. Else the topmost PDF markup under the point is the fallback.
+            // Markup quads live in points, so the hit test is scaled to match.
             val ptPerPx = 72.0 / state.document.dpi
             // Markups lie on the page as it was before room was inserted, and room holds none.
             val source = page.sourcePoint(at)
@@ -9338,11 +9323,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         goToPage(firstAt)
     }
 
-    /**
-     * Bake each of [pages] backed by [srcPdf], a PDF the current note does not share, into a background
-     * image with its markups, and drop the [Page.pdfPage] link so the page stands alone. A page that
-     * will not render just loses its background, leaving the copied items. IO.
-     */
+    /** Bakes [pages] of a PDF this note does not share into background images with their markups, then unlinks them. A page that will not render just loses its background. IO. */
     internal fun flattenForeignPdfPages(pages: List<Page>, srcPdf: java.io.File?) {
         val linked = pages.filter { it.pdfPage != null }
         if (linked.isEmpty()) return
@@ -10245,11 +10226,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun flowShownSizePt(): Double =
         flowCaretStyle().sizePt ?: flowCaretParagraph()?.textSizePt(barFlow()) ?: flowDefaultSizePt()
 
-    /**
-     * Set, edit or remove ([url] == null) the hyperlink on the flow text. With a selection it links
-     * that span. From a bare caret it edits the whole link the caret sits on, or, with no link and a
-     * given [url], inserts the url itself as new linked text.
-     */
+    /** Sets, edits or removes ([url] == null) the link on flow text. With a selection it links that span; from a caret it edits the link there, or inserts [url] as new text. */
     fun flowSetCharLink(url: String?) {
         if (!flowText.active) return
         val link = url?.trim()?.ifEmpty { null }

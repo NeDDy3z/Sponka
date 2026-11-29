@@ -15,11 +15,8 @@ import kotlin.math.min
 /** These points without the breaks a fork graph's samples had. */
 internal fun List<Pt>.solid(): List<Pt> = filterNot { it.x.isNaN() }
 
-/**
- * Shapes that n-notes wrote before it took upstream's shape kinds: its X-Y axes, number line and
- * smooth curve, and function graphs saved as samples broken by empty points. Each one is read back
- * as the upstream kind that replaced it, so old notes keep drawing what they drew.
- */
+/** Shapes that older n-notes versions wrote, before upstream had its own shape kinds. Each is read
+ * back as the upstream kind that replaced it, so old notes still draw the same. */
 internal object ForkShapes {
 
     /** Kind ids only the fork wrote. */
@@ -30,11 +27,8 @@ internal object ForkShapes {
         id in IDS || (id == ShapeKind.FUNCTION.id && frame == null) ||
             ((id == ShapeKind.POLYLINE.id || id == ShapeKind.FUNCTION.id) && points?.any { it.x.isNaN() } == true)
 
-    /**
-     * The shape a fork-era item stands for, in [stroke] colour and [width] wide, or null when the
-     * item is not one. [angle] is the turn the fork kept on its axes; [function] what a graph plots.
-     * [fill] applies only to a closed result; glow and dashes always carry over.
-     */
+    /** The shape a fork-era item stands for, or null when it is not one. [angle] is the turn kept on its
+     * axes, [function] what a graph plots. [fill] applies only to closed shapes. */
     fun build(
         id: String?,
         start: Pt?,

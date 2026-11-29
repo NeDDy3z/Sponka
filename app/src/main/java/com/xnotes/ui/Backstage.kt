@@ -2870,10 +2870,8 @@ private fun SyncRailItem(onOpenSettings: () -> Unit) {
 private fun syncProgress(status: SyncManager.Status): String =
     if (status.total > 0) "${status.done}/${status.total}" else "0/${status.fileCount}"
 
-/**
- * A quiet line at the foot of the sidebar: when cloud sync is set up, how long ago the last sync
- * ran and how many files are tracked. Nothing shows until the account is configured.
- */
+/** Sidebar line with the time since the last sync and the tracked file count. Hidden until
+ * cloud sync is set up. */
 @Composable
 private fun SyncSidebarStatus() {
     val palette = LocalPalette.current
@@ -2916,11 +2914,8 @@ private fun SyncSidebarStatus() {
     }
 }
 
-/**
- * A popup on Home when the last sync found a note that was changed on two devices (merged page by page
- * where possible; the other device's version is always kept beside it as a "Sync Conflict" copy).
- * Lists the affected notes; either button clears them so it shows only once.
- */
+/** Home popup for notes changed on two devices. Pages merge where possible, and the other version
+ * stays as a "Sync Conflict" copy. Either button clears it, so it shows once. */
 @Composable
 private fun SyncConflictDialog(onSeeLog: () -> Unit) {
     val palette = LocalPalette.current

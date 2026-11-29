@@ -4,12 +4,8 @@ import android.text.Html
 import java.io.File
 import java.util.zip.ZipFile
 
-/**
- * Lightweight text extraction for imported documents. No third-party libraries: office/epub files
- * are ZIP+XML read with the platform pull parser, HTML goes through [android.text.Html], and the
- * plain formats are read as UTF-8 or the local legacy code page. The output is a list of paragraphs
- * (plain strings) to seed a note's flow text; formatting beyond paragraph breaks is intentionally dropped.
- */
+/** Text extraction for imported documents, without third-party libraries. Office and epub files are
+ * read as XML, HTML goes through [android.text.Html]. Only paragraph breaks are kept. */
 object DocImport {
     /** Caps so a pathological file can't build an unbounded note. */
     private const val MAX_PARAGRAPHS = 20000

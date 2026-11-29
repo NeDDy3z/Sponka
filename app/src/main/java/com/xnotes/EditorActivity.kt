@@ -445,10 +445,8 @@ private fun EditorScreen(
         }
     }
 
-    // "Import file" takes one file or many. One remembers the pick and shows the name dialog at once, with
-    // the (possibly large) copy + conversion happening at Save under the "Importing…" loader. Many skips
-    // naming (each note takes its source file's name) and the explorer imports them one at a time. The
-    // format (pdf / image / text) is classified from each picked file here.
+    // One picked file shows the name dialog at once and the copy runs at Save. Many files skip
+    // naming and import one at a time. The format is read from each picked file here.
     fun pendingOf(u: android.net.Uri): com.xnotes.ui.PendingImport {
         val name = displayNameOf(resolver, u) ?: "Document"
         val mime = runCatching { resolver.getType(u) }.getOrNull() ?: ""
@@ -466,9 +464,7 @@ private fun EditorScreen(
             editor.goHomeAll() // land on backstage to name the single pick, or to run the batch
         }
     }
-    // Exact MIME types the "Import file" picker offers, so it only shows files we can actually
-    // import (an explicit allowlist rather than image/* + text/* wildcards, which some pickers
-    // expand to unrelated files).
+    // Exact MIME types, not image/* or text/* wildcards, which some pickers widen to unrelated files.
     val importMimeTypes = arrayOf(
         "application/pdf",
         // images
@@ -1836,9 +1832,7 @@ private fun SplitHost(
             val fullW = maxWidth
             val fullH = maxHeight
             val full = if (sideBySide) fullW else fullH
-            // The panes meet along the split axis and take all of it; the divider is not a gap between
-            // them but a handle floating over the seam, so there is no strip of its own colour to show
-            // beside the toolbars. Across the axis both run full.
+            // Panes fill the split axis. The divider floats over the seam, so no gap shows beside the toolbars.
             val firstExtent = if (split) full * ratio else full
             val secondExtent = if (split) full - firstExtent else full
 

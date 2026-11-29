@@ -2,11 +2,8 @@ package com.xnotes.sync.filen
 
 import org.json.JSONObject
 
-/**
- * High-level Filen operations built on [FilenApi] + [FilenCrypto]: login, folder
- * resolution, and whole-file upload/download. Only the v2 data scheme is used; on a
- * v3 account the Argon2id login still works and files round-trip within this app.
- */
+/** Filen login, folder lookup and whole-file upload and download, on [FilenApi] and [FilenCrypto].
+ * Only the v2 data scheme is used. v3 accounts log in, and files round-trip within this app. */
 class FilenClient(private val api: FilenApi, private val session: FilenSession) {
 
     // The current (last) master key encrypts new metadata; all keys are tried when decrypting.

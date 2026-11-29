@@ -4,10 +4,7 @@ import com.xnotes.platform.ReaderHtml.attr
 import com.xnotes.platform.ReaderHtml.local
 import org.xmlpull.v1.XmlPullParser
 
-/**
- * The reader's other text and office kinds as HTML bodies: plain text, XML, RTF, OpenDocument
- * text (ODT) and the old binary PowerPoint (PPT), whose slide text is read out of its record stream.
- */
+/** Plain text, XML, RTF, ODT and old binary PPT as HTML bodies. PPT slide text is read from its record stream. */
 object OfficeHtml {
 
     private fun empty(labels: ReaderHtml.Labels) = "<p class=\"missing\">${ReaderHtml.esc(labels.empty)}</p>"

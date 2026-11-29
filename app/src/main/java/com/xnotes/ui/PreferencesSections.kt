@@ -251,10 +251,8 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
     }
 }
 
-/**
- * The custom LLM option: where the API is, the key (kept on this device), the model and the prompt,
- * plus a test that sends a sample formula and shows what came back.
- */
+/** The custom LLM option: API address, key (kept on this device), model and prompt, plus a test
+ * that sends a sample formula and shows the reply. */
 @Composable
 private fun MathLlmControls(prefs: Preferences, update: (Preferences) -> Unit, installed: List<MathModel>) {
     val context = LocalContext.current
@@ -478,11 +476,8 @@ internal fun PortSection(editor: Editor) {
     }
 }
 
-/**
- * The content y the sections panel marks the section above: [top] below the top of the view, until
- * the last screenful, where it slides down to the bottom as fast as the page scrolls, so the short
- * sections at the end, which can never reach the top, still each get marked, the last at the very end.
- */
+/** Content y of the section marked above: [top] below the view top, until the last screenful. There
+ * it slides down to the bottom, so short end sections still get marked. */
 internal fun sectionLine(scroll: Int, maxScroll: Int, height: Float, top: Float): Float =
     scroll + top + (height - top - (maxScroll - scroll)).coerceAtLeast(0f)
 
@@ -502,10 +497,8 @@ private fun nativeName(tag: String): String {
     return locale.getDisplayName(locale).replaceFirstChar { it.titlecase(locale) }
 }
 
-/**
- * The supported languages. Android 13+ sets the per-app language directly (the activity is rebuilt in it);
- * older versions only follow the system language, so the list is shown for reference.
- */
+/** Supported languages. Android 13+ sets the app language directly and rebuilds the activity.
+ * Older versions follow the system language, so this list is for reference only. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LanguageSection() {
@@ -927,10 +920,8 @@ internal fun ToolbarSettings(editor: Editor, prefs: Preferences, updateHome: (Pr
     drag.SelectionBody()
 }
 
-/**
- * The Preferences search: every section title and setting label registers where it sits in the
- * scrolled column, so a query can light up the matches and step the scroll from one to the next.
- */
+/** Preferences search. Section titles and setting labels register their place in the scrolled column,
+ * so a query can light up matches and step the scroll between them. */
 internal class PrefSearch {
     var open by mutableStateOf(false)
     var query by mutableStateOf("")

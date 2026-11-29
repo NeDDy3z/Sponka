@@ -17,10 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/**
- * The training data of the math models on this device, in one file that settings backups carry
- * and cloud sync merges. Deleting or switching a model never touches it.
- */
+/** Training data of the math models. Settings backups carry it and cloud sync merges it.
+ * Deleting or switching a model never touches it. */
 object MathTraining {
 
     private var data: MathTrainingData? = null

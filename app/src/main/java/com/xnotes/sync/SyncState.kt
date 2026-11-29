@@ -5,11 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/**
- * The per-file sync baseline: what we last saw on each side, keyed by the note's path
- * relative to the browse root. Change detection compares each side to its own baseline,
- * so clock skew between device and cloud does not matter.
- */
+/** Per-file baseline: each side's state at the last sync, keyed by path. Each side is compared to itself, so clock skew does not matter. */
 class SyncState(private val map: MutableMap<String, Entry> = HashMap(), private var scope: Scope? = null) {
     /** The local tree and cloud folder this baseline belongs to; another pair starts from an empty one. */
     data class Scope(val tree: String, val folder: String)

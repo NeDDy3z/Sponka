@@ -2520,10 +2520,7 @@ class InteractionController(
         if (moved) maybeSwitchBackAfterSelect()
     }
 
-    /**
-     * [raw] nudged so the moved box's sides or centre land on the text margins or centre lines
-     * of the page under it, when one is within [MARGIN_SNAP_PX] on screen. Sets [snapGuides].
-     */
+    /** Snaps the moved box's edges or centre to the page margins within [MARGIN_SNAP_PX]. Sets [snapGuides]. */
     private fun snapMove(raw: Pt): Pt {
         snapGuides = emptyList()
         if (!configFor(Tool.SELECT).snapToMargins) return raw

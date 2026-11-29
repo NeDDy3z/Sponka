@@ -1,11 +1,6 @@
 package com.xnotes.core.text
 
-/**
- * Turns maths typed as plain text into LaTeX: "lim x->0 sin(x)/x" becomes
- * "\lim_{x \to 0} \frac{\sin(x)}{x}", "int_0^1 x^2 dx" an integral with its limits,
- * "d/dx x^2" and "dy/dx" fractions, and "x^(1/2)" a braced exponent. Text that already
- * holds a LaTeX command (a backslash) is taken to be LaTeX and handed back as it is.
- */
+/** Turns plain-text maths into LaTeX. Text that already has a backslash is LaTeX and comes back unchanged. */
 object PlainMath {
 
     fun toLatex(input: String): String {

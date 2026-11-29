@@ -5,11 +5,8 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.xnotes.core.util.ReaderKind
 
-/**
- * Reads and writes the note files under the explorer browse root (a SAF tree uri, which
- * also covers the app's internal DocumentsProvider). Mirrors the DocumentsContract calls
- * the Editor already uses, but without depending on it, so background sync can run.
- */
+/** Reads and writes note files under the explorer browse root, a SAF tree uri.
+ * Works without the Editor, so background sync can run. */
 object LocalNoteStore {
     private val NOTE_EXTENSIONS = listOf(".xnote", ".xcanvas")
     private const val SIDECAR_DIR = ".xnote"
@@ -105,10 +102,8 @@ object LocalNoteStore {
         return parentId
     }
 
-    /**
-     * Deletes the folder at [relativePath] when nothing is left in it but the app's hidden colour sidecar.
-     * True when the folder is gone afterwards; false when it still holds something (kept, never emptied here).
-     */
+    /** Deletes [relativePath] when only the app's hidden colour sidecar is left in it.
+     * Returns true when the folder is gone; it never empties a folder. */
     fun deleteDirIfEmpty(context: Context, treeUri: String, relativePath: String): Boolean {
         val tree = Uri.parse(treeUri)
         var id = DocumentsContract.getTreeDocumentId(tree)
@@ -204,10 +199,8 @@ object LocalNoteStore {
     /** What finishing a crashed swap does with one leftover: rename it to [to], or delete it when [to] is null. */
     data class SwapFix(val name: String, val to: String?)
 
-    /**
-     * A leftover backup means the crash came mid-swap: the original comes back, so the next sync simply
-     * downloads again. A temp is always dropped, as it may have been cut off mid-write.
-     */
+    /** A backup left by a crash mid-swap restores the original, so the next sync downloads again.
+     * Temps are always dropped, as they may be cut off mid-write. */
     fun swapFixes(names: List<String>): List<SwapFix> {
         val present = names.mapTo(HashSet()) { it.lowercase() }
         val fixes = ArrayList<SwapFix>()
@@ -246,10 +239,8 @@ object LocalNoteStore {
         return fixes.isNotEmpty()
     }
 
-    /**
-     * Where the document at [documentUri] lies under [treeUri], when the provider's ids are paths (this app's
-     * storage, the device's shared storage); null for other providers, which then wait for the full sync.
-     */
+    /** The path of [documentUri] under [treeUri], when the provider's ids are paths (this app, shared storage).
+     * Null for other providers, which then wait for the full sync. */
     fun relativePathOf(treeUri: String, documentUri: String): String? {
         val root = DocumentsContract.getTreeDocumentId(Uri.parse(treeUri))
         val id = runCatching { DocumentsContract.getDocumentId(Uri.parse(documentUri)) }.getOrNull() ?: return null

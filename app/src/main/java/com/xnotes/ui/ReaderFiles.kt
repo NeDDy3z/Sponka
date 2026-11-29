@@ -43,11 +43,7 @@ internal fun readerColors(p: Palette, background: String = Rgba.toHex(p.paper)) 
     background, Rgba.toHex(p.text), Rgba.toHex(p.textDim), Rgba.toHex(p.accent), Rgba.toHex(raisedOnPaper(p)), Rgba.toHex(p.border),
 )
 
-/**
- * Prints a reader file as the light reader shows it, on white paper, into an A4 PDF in the
- * cache (turned sideways for wide content), for reading or turning into a note; null when it will
- * not open. Without [to], each call replaces the previous one's file.
- */
+/** Prints a reader file as the light reader shows it, into an A4 PDF in the cache (sideways when wide). Null if it will not open. Without [to], each call replaces the last file. */
 internal suspend fun readerFileToPdf(context: Context, editor: Editor, file: ReaderFile, to: File? = null, preview: Boolean = false): File? {
     val content = withContext(Dispatchers.IO) { runCatching { readerHtmlBody(context, editor, file, readerLabels(context)) }.getOrNull() } ?: return null
     // A preview needs the first page only, so a long book prints just its start.
@@ -138,10 +134,7 @@ private fun <T> withZip(context: Context, uri: Uri, block: (ReaderHtml.ZipRead) 
     }
 }
 
-/**
- * An image a Markdown file at [md] links to: [path] beside it first (tree ids are paths on local storage),
- * then any file of that name in the vault, the way Obsidian finds attachments.
- */
+/** An image a Markdown file links to: first beside the file, then any file of that name in the vault, the way Obsidian finds it. */
 private fun readLinkedImage(context: Context, editor: Editor, md: Uri, path: String): ByteArray? {
     val besideMd = runCatching {
         val dir = DocumentsContract.getDocumentId(md).substringBeforeLast('/', "")

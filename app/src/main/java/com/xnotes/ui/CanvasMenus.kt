@@ -542,10 +542,8 @@ private val ARRANGE_ROWS = listOf(
     com.xnotes.core.model.Arrange.BACK to R.string.send_to_back,
 )
 
-/**
- * The selection's exact width and height, typed in px (document units) or mm. While the aspect
- * ratio is kept, the other side follows; a flat side (a straight line) is left to itself.
- */
+/** Exact width and height in px or mm. With the aspect ratio kept, the other side follows.
+ * A flat side, like a straight line, is left alone. */
 @Composable
 private fun SizeDialog(initial: Pair<Double, Double>, dpi: Int, onConfirm: (Double, Double) -> Unit, onDismiss: () -> Unit) {
     val ratio = if (initial.first > 0.0 && initial.second > 0.0) initial.second / initial.first else null
@@ -627,10 +625,8 @@ private fun AudioNameDialog(initial: String, onConfirm: (String) -> Unit, onDism
     }
 }
 
-/**
- * Retype what a function curve plots, e.g. sin(2x) or x^3 - x, and over which x range. The range
- * fields take expressions too, so "2pi" works. Save stays disabled until the curve can be drawn.
- */
+/** Edit what a function curve plots and over which x range. The range fields take expressions.
+ * Save stays disabled until the curve can be drawn. */
 @Composable
 private fun FunctionDialog(initial: FunctionSpec, onConfirm: (FunctionSpec) -> Unit, onDismiss: () -> Unit) {
     var expr by remember { mutableStateOf(initial.expr) }
@@ -682,12 +678,8 @@ private fun insertLatex(value: TextFieldValue, template: String): TextFieldValue
     return TextFieldValue(text, TextRange(sel.min + cursor))
 }
 
-/**
- * Edit a formula box's LaTeX: a live preview over the source, typed on the maths keyboard (numbers
- * and functions, as in flowing text) with the soft keyboard kept down until ABC asks for it. On a
- * tablet the dialog and its keys grow to use the room. Save stays on the dialog when the renderer
- * cannot set the result.
- */
+/** Edits a formula box's LaTeX with a live preview, typed on the maths keyboard. The soft keyboard
+ * stays down until ABC asks for it. Save stays on the dialog when the renderer cannot set the result. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun LatexDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
@@ -810,11 +802,8 @@ private fun formatBound(v: Double): String {
     return v.toString().removeSuffix(".0")
 }
 
-/**
- * Add/edit a hyperlink on the selected item. A blank field with Save clears the link; the Remove
- * button (shown only when one exists) does the same. Only http/https/mailto actually open on tap
- * (the opener rejects the rest), so no scheme validation is forced here.
- */
+/** Add or edit a hyperlink. A blank field clears it, as does Remove. Only http, https and mailto
+ * open on tap, so no scheme check is done here. */
 @Composable
 private fun LinkDialog(initial: String, onConfirm: (String) -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(initial) }

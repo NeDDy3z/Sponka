@@ -1,11 +1,6 @@
 package com.xnotes.core.text
 
-/**
- * Tidies what the handwritten-maths model returns. It emits one token per space
- * ("x ^ { 2 }"), spells operator names letter by letter ("\operatorname* { l i m }")
- * and wraps runs in font commands learned from printed formulas, which a
- * handwritten formula never meant.
- */
+/** Tidies handwritten maths model output: one token per space, spelled-out operator names joined, font wrappers from print removed. */
 object RecognizedLatex {
 
     private val FONT_WRAPPERS = listOf("\\mathrm", "\\mathbf", "\\mathit", "\\textsc", "\\boldsymbol", "\\textrm", "\\textbf")

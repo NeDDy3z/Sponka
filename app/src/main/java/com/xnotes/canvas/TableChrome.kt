@@ -104,11 +104,7 @@ internal fun InteractionController.tableChromeHit(content: Pt): Boolean {
         listOf(c.colMinus, c.colPlus, c.rowMinus, c.rowPlus).any { it.contains(local) }
 }
 
-/**
- * Handle a press on the selected table's chrome: a -/+ button, a bar-end grip (resize the picked
- * columns or rows), a line's tick on a bar (move that line), or the bar itself (pick columns or rows). Returns false when
- * the press missed all of them, so the caller moves or reselects as usual.
- */
+/** Handles a press on the selected table's buttons, grips or bars. Returns false on a miss, so the caller moves or reselects. */
 internal fun InteractionController.beginTableChrome(content: Pt): Boolean {
     val (t, local) = tableAt(content) ?: return false
     val c = tableChrome(t)

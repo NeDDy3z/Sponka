@@ -3,10 +3,8 @@ package com.xnotes.core.text
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * What the math models learned from this user, kept as facts with ids so devices merge by union;
- * a deleted fact leaves its id behind so a merge does not bring it back.
- */
+/** What the math models learned from this user, as facts with ids so devices merge by union.
+ * A deleted fact keeps its id, so a merge does not bring it back. */
 class MathTrainingData {
 
     /** One written training formula: [xy] holds each stroke as x0, y0, x1, y1, ... in content px. */

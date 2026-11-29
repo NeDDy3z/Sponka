@@ -62,11 +62,8 @@ import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * The read-only reader: Markdown, Office files, books and images as HTML in an offline WebView, one
- * long scroll or pages in several layouts, with the notes' side panel for contents, bookmarks and
- * search. Its colours, where the reader got to and its bookmarks are app preferences and never touch the file.
- */
+/** Read-only reader for Markdown, Office files, books and images, shown as offline HTML.
+ * Colours, position and bookmarks are app preferences and never touch the file. */
 @Composable
 internal fun ReaderScreen(
     editor: Editor,
@@ -470,10 +467,8 @@ private fun mix(a: Int, b: Int, t: Float): Int {
 
 private fun luma(argb: Int) = (((argb shr 16) and 0xff) * 299 + ((argb shr 8) and 0xff) * 587 + (argb and 0xff) * 114) / 1000
 
-/**
- * The colours a file is shown in for the reader's theme, and how a document's own white pages and a
- * book's paper follow it. What is behind the content always keeps the app's own theme.
- */
+/** Colours for the reader's theme, including how a document's white pages and book paper follow it.
+ * What sits behind the content always keeps the app's own theme. */
 private fun readerTheme(editor: Editor, p: Preferences, app: Palette): Pair<ReaderHtml.Colors, ReaderHtml.Look> {
     val accent = Rgba.toHex(app.accent)
     fun preset(paper: Int, text: Int) = ReaderHtml.Colors(hex(paper), hex(text), hex(mix(text, paper, 0.4f)), accent, hex(mix(paper, text, 0.08f)), hex(mix(paper, text, 0.2f)))
@@ -505,10 +500,8 @@ private fun ReaderMessage(message: String, palette: Palette) {
     }
 }
 
-/**
- * A WebView that tells where the reader is: scrolling, how far down it is; in pages, the page in
- * view of how many, which the page script reports through the page title.
- */
+/** A WebView that reports the reader's position: scroll depth, or the page in view when paged.
+ * In paged views the page script reports the page through the page title. */
 internal class ReaderWebView(context: Context) : WebView(context) {
     /** "scroll", "slides", or one of the page views. */
     var view = "scroll"
@@ -648,8 +641,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
     }
 
     // --- page curl ---
-    // The page script turns at once; the turn shows as the old screen, caught as a bitmap, rolling
-    // over onto the new one, caught once the WebView has drawn it.
+    // The page turns at once; the old screen is a bitmap that rolls over the drawn new one.
 
     /** Whole pages roll over like paper (the page curl preference). */
     var curl = false
@@ -732,10 +724,8 @@ internal class ReaderWebView(context: Context) : WebView(context) {
         invalidate()
     }
 
-    /**
-     * The finger let go. A flick on turns the page and a flick back uncurls it; a finger that stopped
-     * turns it once it is a quarter of the way over.
-     */
+    /** The finger lifted: a flick turns the page, or uncurls it when flicked back.
+     * A finger that stopped turns it once it is a quarter of the way over. */
     fun releaseCurl() {
         val speed = if (android.os.SystemClock.uptimeMillis() - curlDragAt > 150) 0f else curlSpeed
         val on = when {

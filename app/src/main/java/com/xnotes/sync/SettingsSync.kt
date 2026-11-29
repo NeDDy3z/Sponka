@@ -8,10 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/**
- * Syncs config/settings.json through a hidden .xnote-config folder in the cloud. Each key takes the side that
- * changed since the last sync; device-local keys never travel, and both devices' recents are merged.
- */
+/** Syncs config/settings.json via a hidden .xnote-config folder. Each key takes the side changed since the last sync; device-local keys never travel. */
 object SettingsSync {
     const val REMOTE_DIR = ".xnote-config"
     const val REMOTE_FILE = "settings.json"
@@ -31,10 +28,7 @@ object SettingsSync {
     /** As many as the explorer's Recent keeps. */
     private const val RECENT_MAX = 40
 
-    /**
-     * Reconcile the settings blob. [localUris] gives each note's document uri by its path under the notes
-     * folder, so recents can travel between devices. Returns true if local settings were replaced from the cloud.
-     */
+    /** Reconciles the settings blob. [localUris] maps note paths to document uris so recents can travel. Returns true if local settings were replaced. */
     fun sync(context: Context, storage: CloudStorage, rootId: String, state: SyncState, localUris: Map<String, String>): Boolean {
         val store = JsonStore.settings(context)
         val localPaths = localUris.entries.associate { (path, uri) -> docId(uri) to path }
