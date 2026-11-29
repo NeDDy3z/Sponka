@@ -102,6 +102,9 @@ import com.xnotes.ui.CanvasToastPill
 import com.xnotes.canvas.StylusButtonLatch
 import com.xnotes.ui.DialogButton
 import com.xnotes.ui.Editor
+import com.xnotes.ui.importIntoNoteFile
+import com.xnotes.ui.importIntoOpenNote
+import com.xnotes.ui.insertImagePage
 import com.xnotes.ui.Toolbar
 import com.xnotes.ui.ReadingIslands
 import com.xnotes.ui.ToolbarAround
