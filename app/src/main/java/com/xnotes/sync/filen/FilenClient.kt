@@ -43,14 +43,6 @@ class FilenClient(private val api: FilenApi, private val session: FilenSession) 
             decryptName(f.name)?.let { it to f }
         }
 
-    /** Decrypted (name, file, metadata) triples for the files directly in a folder. */
-    fun listFiles(parentUuid: String): List<Triple<String, FilenApi.RemoteFile, FileMetadata>> =
-        api.dirContent(parentUuid).files.mapNotNull { file ->
-            decryptFileMetadata(file.metadata)?.let { meta -> Triple(meta.name, file, meta) }
-        }
-
-    fun dirContent(parentUuid: String): FilenApi.DirContent = api.dirContent(parentUuid)
-
     data class DecryptedContent(
         val folders: List<Pair<String, FilenApi.RemoteFolder>>,
         val files: List<Triple<String, FilenApi.RemoteFile, FileMetadata>>,
@@ -59,9 +51,11 @@ class FilenClient(private val api: FilenApi, private val session: FilenSession) 
     /** One request per folder: decrypted subfolder names and file metadata together. */
     fun listDecrypted(parentUuid: String): DecryptedContent {
         val content = api.dirContent(parentUuid)
-        val folders = content.folders.mapNotNull { f -> decryptName(f.name)?.let { it to f } }
-        val files = content.files.mapNotNull { file ->
-            decryptFileMetadata(file.metadata)?.let { meta -> Triple(meta.name, file, meta) }
+        // A name that cannot be decrypted fails the run; dropping it would read as a delete.
+        val folders = content.folders.map { f -> (decryptName(f.name) ?: undecryptable(f.uuid)) to f }
+        val files = content.files.map { file ->
+            val meta = decryptFileMetadata(file.metadata) ?: undecryptable(file.uuid)
+            Triple(meta.name, file, meta)
         }
         return DecryptedContent(folders, files)
     }
@@ -128,7 +122,13 @@ class FilenClient(private val api: FilenApi, private val session: FilenSession) 
                 out.write(FilenCrypto.decryptChunk(enc, meta.key))
             }
         }
+        if (meta.hash != null && !meta.hash.equals(FilenCrypto.sha512Hex(to), ignoreCase = true)) {
+            to.delete()
+            throw FilenException("Downloaded ${meta.name} does not match its hash")
+        }
     }
+
+    private fun undecryptable(uuid: String): Nothing = throw FilenException("Cannot decrypt the name of $uuid")
 
     fun trashFile(uuid: String) = api.trashFile(uuid)
 

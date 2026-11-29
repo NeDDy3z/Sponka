@@ -287,8 +287,8 @@ object LocalNoteStore {
     private fun children(context: Context, tree: Uri, parentDocId: String): List<Child> {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId)
         val out = ArrayList<Child>()
-        runCatching {
-            context.contentResolver.query(
+        // Not caught: a failed read must fail the run, not look like an empty folder whose files were deleted.
+        val cursor = context.contentResolver.query(
                 childrenUri,
                 arrayOf(
                     DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -298,16 +298,16 @@ object LocalNoteStore {
                     DocumentsContract.Document.COLUMN_LAST_MODIFIED,
                 ),
                 null, null, null,
-            )?.use { c ->
-                while (c.moveToNext()) {
-                    val name = c.getString(0) ?: continue
-                    val id = c.getString(1) ?: continue
-                    val isDir = c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
-                    val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
-                    val size = if (!c.isNull(3)) c.getLong(3) else 0L
-                    val modified = if (!c.isNull(4)) c.getLong(4) else 0L
-                    out.add(Child(name, id, uri, isDir, size, modified))
-                }
+            ) ?: throw java.io.IOException("cannot list folder $parentDocId")
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                val name = c.getString(0) ?: continue
+                val id = c.getString(1) ?: continue
+                val isDir = c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
+                val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
+                val size = if (!c.isNull(3)) c.getLong(3) else 0L
+                val modified = if (!c.isNull(4)) c.getLong(4) else 0L
+                out.add(Child(name, id, uri, isDir, size, modified))
             }
         }
         return out

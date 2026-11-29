@@ -48,8 +48,8 @@ interface CloudStorage {
     /** Resolves (creating as needed) a chain of subfolders, matched case-insensitively. Returns the deepest id. */
     fun ensureFolderPath(parentId: String, segments: List<String>): String
 
-    /** Uploads [file] as [name]. Streamed, so a note's size is not bound by memory. */
-    fun upload(parentId: String, name: String, file: java.io.File, lastModified: Long): Uploaded
+    /** Streamed upload of [file] as [name]. Where supported, fails if [replacing] changed or, with [onlyIfNew], the name now exists. */
+    fun upload(parentId: String, name: String, file: java.io.File, lastModified: Long, replacing: RemoteFile? = null, onlyIfNew: Boolean = false): Uploaded
 
     /** Writes [file]'s content into [to], replacing what it held. Streamed, like [upload]. */
     fun download(file: RemoteFile, to: java.io.File)

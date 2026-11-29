@@ -17,7 +17,7 @@ class FilenApi(@Volatile var apiKey: String? = null) {
     private val egest = listOf("https://egest.filen.io", "https://egest.filen.net")
 
     data class AuthInfo(val authVersion: Int, val salt: String)
-    data class LoginResult(val apiKey: String, val masterKeys: String?, val publicKey: String?, val privateKey: String?)
+    data class LoginResult(val apiKey: String, val masterKeys: String?)
     data class RemoteFolder(val uuid: String, val name: String, val parent: String)
     data class RemoteFile(
         val uuid: String, val metadata: String, val parent: String, val chunks: Int,
@@ -38,8 +38,6 @@ class FilenApi(@Volatile var apiKey: String? = null) {
         return LoginResult(
             data.getString("apiKey"),
             data.optStringOrNull("masterKeys"),
-            data.optStringOrNull("publicKey"),
-            data.optStringOrNull("privateKey"),
         )
     }
 

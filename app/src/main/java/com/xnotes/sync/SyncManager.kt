@@ -144,7 +144,8 @@ object SyncManager {
             while (rerun.getAndSet(false) || priority.isNotEmpty()) result = syncPass(context, "rerun")
             result
         } finally {
-            active.decrementAndGet()
+            // A trigger that came after the last check but before this decrement would otherwise wait for the next one.
+            if (active.decrementAndGet() == 0 && (rerun.get() || priority.isNotEmpty())) requestSync(context, "rerun")
         }
     }
 
@@ -168,7 +169,7 @@ object SyncManager {
                 require(folderId.isNotEmpty()) { context.getString(R.string.sync_err_no_folder, service.displayName) }
                 val treeUri = effectiveTreeUri(context)
                 val storage = service.storage(context)
-                val state = SyncState.load(context, service.id)
+                val state = SyncState.load(context, service.id, SyncState.Scope(treeUri, folderId))
                 val up = prefs.syncDirection == "both" || prefs.syncDirection == "up"
                 val down = prefs.syncDirection == "both" || prefs.syncDirection == "down"
                 var lastSave = System.currentTimeMillis()
