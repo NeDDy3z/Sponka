@@ -1419,59 +1419,11 @@ private fun EditorScreen(
                     imagePageLauncher.launch(arrayOf("image/*"))
                 },
             )
-            fun followWikiLink(target: String) {
-                scope.launch {
-                    val root = editor.browseRoot
-                    val hit = root?.let { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { editor.findLinkedFile(it, target) } }
-                    when {
-                        hit == null -> editor.say(context.getString(R.string.reader_link_missing, target))
-                        com.xnotes.core.util.ReaderKind.isReadable(hit.name) -> readerStack.add(com.xnotes.ui.ReaderFile(hit.documentUri, hit.name))
-                        else -> { readerStack.clear(); readerSplit.clear(); guarded(editor) { openTreeFile(hit.documentUri) } }
-                    }
-                }
-            }
+            val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair)
             // A split reader left with no note beside it goes on alone, full screen.
             val besideFits = editor.noteOpen && editor.secondary?.noteOpen != true
             LaunchedEffect(readerSplit.size, besideFits) {
                 if (readerSplit.size == 1 && !besideFits) readerStack.add(readerSplit.removeAt(0))
-            }
-            fun shownIn(uri: String) = editor.openPanes.firstOrNull { p -> p.shownUri?.let { p.isSameDocument(it, uri) } == true }
-            // A split tab opens as a split; any other tab opens on its own, the split waiting under its tab.
-            fun switchTab(uri: String, after: () -> Unit = {}) {
-                editor.tabPair(uri)?.let { showPair(it, uri, after); return }
-                shownIn(uri)?.let { editor.focusPane(it.pane); after(); return }
-                editor.secondary?.takeIf { it.noteOpen }?.let { second ->
-                    guardedAll { second.goHome(); scope.launch { openInto(editor, uri); after() } }
-                    return
-                }
-                val pane = editor.active
-                guarded(pane) { scope.launch { openInto(pane, uri); after() } }
-            }
-            fun closeTab(uri: String) {
-                val pane = editor.active
-                // In a split, closing a tab on screen closes its pane; the other pane stays.
-                if (editor.openPanes.size > 1) shownIn(uri)?.let { p -> guarded(p) { editor.unpairTab(uri); p.goHome(); editor.closeTab(uri) }; return }
-                if (pane.shownUri?.let { editor.isSameDocument(it, uri) } != true) { editor.unpairTab(uri); editor.closeTab(uri); return }
-                val tabs = editor.openTabs
-                val at = tabs.indexOfFirst { editor.isSameDocument(it.uri, uri) }
-                val next = tabs.getOrNull(at + 1) ?: tabs.getOrNull(at - 1)
-                if (next == null) guarded(pane) { editor.unpairTab(uri); pane.goHome(); editor.closeTab(uri) }
-                else switchTab(next.uri) { editor.unpairTab(uri); editor.closeTab(uri) }
-            }
-            /** Open [uri] in the second pane beside the note, or in place of what the second pane shows. */
-            fun splitTab(uri: String) {
-                val second = editor.secondaryPane()
-                readerSplit.clear()
-                if (!second.noteOpen) { editor.splitRatio = 0.5f; editor.splitSwapped = false }
-                guarded(second) {
-                    scope.launch {
-                        openInto(second, uri)
-                        if (second.noteOpen) {
-                            editor.focusPane(com.xnotes.ui.Pane.SECONDARY)
-                            editor.shownUri?.let { first -> second.shownUri?.let { editor.pairTabs(first, it, editor.splitRatio) } }
-                        } else { editor.abandonSecondary(); editor.message = context.getString(R.string.err_open_second) }
-                    }
-                }
             }
             // The divider of a split tab on screen is kept with it, once it settles.
             val shownPair = editor.shownUri?.takeIf { editor.inSplit }?.let(editor::tabPair)
@@ -1479,11 +1431,6 @@ private fun EditorScreen(
                 if (shownPair == null) return@LaunchedEffect
                 kotlinx.coroutines.delay(400)
                 editor.setPairRatio(shownPair.first, editor.splitRatio)
-            }
-            /** Trade the panes' places, and with them the halves of their split tab. */
-            fun swapSides() {
-                editor.splitSwapped = !editor.splitSwapped
-                editor.shownUri?.let { if (editor.tabPair(it) != null) editor.swapTabPair(it) }
             }
             val tabStrip: @Composable () -> Unit = {
                 val tabs = editor.openTabs
@@ -1502,17 +1449,17 @@ private fun EditorScreen(
                         shown = pane.shownUri,
                         onScreen = editor.openPanes.mapNotNull { it.shownUri },
                         same = editor::isSameDocument,
-                        onSelect = { switchTab(it.uri) },
-                        onClose = { closeTab(it.uri) },
+                        onSelect = { tabActions.switchTab(it.uri) },
+                        onClose = { tabActions.closeTab(it.uri) },
                         onMove = { t, to -> editor.moveTab(t.uri, to) },
                         onMoveFirst = { editor.moveTabFirst(it.uri) },
-                        onSplit = { splitTab(it.uri) },
+                        onSplit = { tabActions.splitTab(it.uri) },
                         onSwap = { lead ->
-                            if (second != null && editor.tabPair(lead.uri)?.second?.let { shownIn(it) } === second) swapSides()
+                            if (second != null && editor.tabPair(lead.uri)?.second?.let { tabActions.shownIn(it) } === second) tabActions.swapSides()
                             else editor.swapTabPair(lead.uri)
                         },
                         onUnsplit = { lead ->
-                            if (second != null && editor.tabPair(lead.uri)?.second?.let { shownIn(it) } === second) closePane(second)
+                            if (second != null && editor.tabPair(lead.uri)?.second?.let { tabActions.shownIn(it) } === second) closePane(second)
                             else editor.unpairTab(lead.uri)
                         },
                         onCloseSplit = second?.let { p -> { closePane(p) } },
@@ -1522,10 +1469,10 @@ private fun EditorScreen(
                     )
                 }
             }
-            SplitHost(editor, actions, readerSplit, tabStrip, ::swapSides) { file, modifier ->
+            SplitHost(editor, actions, readerSplit, tabStrip, tabActions::swapSides) { file, modifier ->
                 Box(modifier) {
                     androidx.compose.runtime.key(file.uri) {
-                        com.xnotes.ui.ReaderScreen(editor, file, actions.fullscreen, actions.onToggleFullscreen, onClose = { readerSplit.remove(file) }, onWikiLink = ::followWikiLink)
+                        com.xnotes.ui.ReaderScreen(editor, file, actions.fullscreen, actions.onToggleFullscreen, onClose = { readerSplit.remove(file) }, onWikiLink = tabActions::followWikiLink)
                     }
                 }
             }
@@ -1538,7 +1485,7 @@ private fun EditorScreen(
                         fullscreen = actions.fullscreen,
                         onToggleFullscreen = actions.onToggleFullscreen,
                         onClose = { readerStack.removeLastOrNull() },
-                        onWikiLink = ::followWikiLink,
+                        onWikiLink = tabActions::followWikiLink,
                     )
                 }
             }
