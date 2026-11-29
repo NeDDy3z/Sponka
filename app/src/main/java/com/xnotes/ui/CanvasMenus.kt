@@ -137,46 +137,46 @@ interface SelectionMenuHost : SwatchHost {
     fun setSelectionFunction(spec: FunctionSpec): Boolean
 
     /** True when the selection is a single text box (shows the Edit action). */
-    val selectionIsText: Boolean
+    val selectionIsText: Boolean get() = false
 
     /** Reopen the text editor on the selected text box. */
-    fun editSelectionText()
+    fun editSelectionText() {}
 
     /** The LaTeX of the lone selected formula box, or null when the selection is not one. */
-    val selectionMath: String?
+    val selectionMath: String? get() = null
 
     /** Replace the selected formula's LaTeX; false when it does not set. */
-    fun setSelectionMath(latex: String): Boolean
+    fun setSelectionMath(latex: String): Boolean = false
 
     /** True when exactly one item is selected (it can carry a hyperlink). */
-    val selectionCanLink: Boolean
+    val selectionCanLink: Boolean get() = false
 
     /** The selected item's hyperlink, or null when none / not a single item. */
-    val selectionLink: String?
+    val selectionLink: String? get() = null
 
     /** Set (or clear, when null) the selected item's hyperlink. */
-    fun setSelectionLink(url: String?)
+    fun setSelectionLink(url: String?) {}
 
     /** True when the lone selected item is an image or shape that can take a caption below it. */
-    val selectionCanCaption: Boolean
+    val selectionCanCaption: Boolean get() = false
 
     /** True when the selection is an image or shape grouped with its caption. */
-    val selectionHasCaption: Boolean
+    val selectionHasCaption: Boolean get() = false
 
     /** Start typing a caption under the selected image or shape. */
-    fun captionSelection()
+    fun captionSelection() {}
 
     /** True when the selection contains handwriting (shows the Convert to text action). */
-    val selectionHasInk: Boolean
+    val selectionHasInk: Boolean get() = false
 
     /** Recognize the selected handwriting and replace it with a text box (async). */
-    fun convertSelectionToText()
+    fun convertSelectionToText() {}
 
     /** True when the handwritten-maths add-on is downloaded (shows Convert to math). */
-    val canConvertToMath: Boolean
+    val canConvertToMath: Boolean get() = false
 
     /** Recognize the selected handwriting as a formula and replace it with a formula box (async). */
-    fun convertSelectionToMath()
+    fun convertSelectionToMath() {}
 
     /** The colour and width of every selected stroke/shape, for the restyle popup to open on. */
     fun selectionStyles(): List<DrawStyle>
