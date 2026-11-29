@@ -10,6 +10,8 @@ import com.xnotes.platform.AndroidText
 import com.xnotes.platform.MathRendering
 import com.xnotes.platform.ReaderHtml
 import com.xnotes.platform.ReaderPrint
+import com.xnotes.platform.ReaderSheets
+import com.xnotes.platform.ReaderSlides
 import com.xnotes.platform.asZipRead
 import com.xnotes.platform.decodeText
 import com.xnotes.ui.theme.Palette
@@ -80,15 +82,15 @@ internal fun readerHtmlBody(context: Context, editor: Editor, file: ReaderFile, 
         ReaderKind.IMAGE -> ReaderContent.Html(ReaderHtml.image(readBytes(context, uri), file.name), wide = false)
         ReaderKind.CSV -> ReaderContent.Html(ReaderHtml.csv(readText(context, uri), labels), wide = true)
         ReaderKind.DOCX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.docx(it, ReaderHtml::newParser, labels) }, wide = false)
-        ReaderKind.PPTX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.pptx(it, ReaderHtml::newParser, labels) }, wide = false)
-        ReaderKind.XLSX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.xlsx(it, ReaderHtml::newParser, labels) }, wide = true)
+        ReaderKind.PPTX -> ReaderContent.Html(withZip(context, uri) { ReaderSlides.pptx(it, ReaderHtml::newParser, labels) }, wide = false)
+        ReaderKind.XLSX -> ReaderContent.Html(withZip(context, uri) { ReaderSheets.xlsx(it, ReaderHtml::newParser, labels) }, wide = true)
         ReaderKind.TXT -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.text(readText(context, uri), labels), wide = false)
         ReaderKind.RTF -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.rtf(readText(context, uri), labels), wide = false)
         ReaderKind.TEX -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.tex(readText(context, uri), labels), wide = false)
         ReaderKind.XML -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.xml(readText(context, uri), labels), wide = true)
         ReaderKind.HTML -> ReaderContent.Html(com.xnotes.platform.BookHtml.html(readText(context, uri), labels), wide = false)
         ReaderKind.ODT -> ReaderContent.Html(withZip(context, uri) { com.xnotes.platform.OfficeHtml.odt(it, ReaderHtml::newParser, labels) }, wide = false)
-        ReaderKind.ODP -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.odp(it, ReaderHtml::newParser, labels) }, wide = false)
+        ReaderKind.ODP -> ReaderContent.Html(withZip(context, uri) { ReaderSlides.odp(it, ReaderHtml::newParser, labels) }, wide = false)
         ReaderKind.PPT -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.ppt(readBytes(context, uri), labels), wide = false)
         ReaderKind.EPUB -> ReaderContent.Html(withZip(context, uri) { com.xnotes.platform.BookHtml.epub(it, labels) }, wide = false)
         ReaderKind.FB2 -> ReaderContent.Html(com.xnotes.platform.BookHtml.fb2(readBytes(context, uri), ReaderHtml::newParser, labels), wide = false)
