@@ -165,11 +165,11 @@ data class TextBar(
  * shapes, long-press and text are layered on in later commits.
  */
 class InteractionController(
-    private val state: CanvasState,
+    internal val state: CanvasState,
     val history: History,
     private val textMeasurer: TextMeasurer,
-    private val requestRender: () -> Unit,
-    private val onContentChanged: () -> Unit = {},
+    internal val requestRender: () -> Unit,
+    internal val onContentChanged: () -> Unit = {},
     private val onViewChanged: () -> Unit = {},
     /** A pinch just snapped the view to fit-to-width (newly): surface the lock hint. */
     private val onFitWidthSnapped: () -> Unit = {},
@@ -180,7 +180,7 @@ class InteractionController(
     private val onTextEditStart: (EditingField?) -> Unit = {},
     private val onTextEditEnd: () -> Unit = {},
     /** Selection menu: a viewport rect to show it anchored to, or null to hide. */
-    private val onSelectionMenu: (Rect?) -> Unit = {},
+    internal val onSelectionMenu: (Rect?) -> Unit = {},
     /** Screenshot menu: a viewport rect to anchor the "copy as image" bar to, or null to hide. */
     private val onScreenshotMenu: (Rect?) -> Unit = {},
     /** Long-press on empty space: open a context menu at (viewport, content). */
@@ -317,7 +317,7 @@ class InteractionController(
     private val toolConfigs: MutableMap<Tool, ToolConfig> =
         Tool.entries.associateWith { ToolDefaults.configFor(it) }.toMutableMap()
 
-    private var mode = PointerMode.IDLE
+    internal var mode = PointerMode.IDLE
 
     // DRAW
     private var liveStrokeField: Stroke? = null
@@ -434,12 +434,12 @@ class InteractionController(
     private class FadingStroke(val stroke: Stroke, val pageIndex: Int)
 
     // SELECTION
-    private val selection = mutableListOf<Selected>()
+    internal val selection = mutableListOf<Selected>()
     private val lassoPoints = mutableListOf<Pt>()
     private var lassoErasing = false
     private var bandRect: Rect? = null
     private var moveOrigin = Pt.ZERO
-    private var moveOffset = Pt.ZERO
+    internal var moveOffset = Pt.ZERO
     /** Content-space guide lines (from, to) shown while a move is snapped to the margins or centre. */
     private var snapGuides: List<Pair<Pt, Pt>> = emptyList()
 
@@ -550,23 +550,10 @@ class InteractionController(
     private var resizeOldGeom: GeoHandle? = null
     private var resizePageIndex: Int = -1
 
-    // TABLE_LINE (dragging an interior row/column boundary of the selected table)
-    private var tableLineItem: TableItem? = null
-    private var tableLineBefore: GeometrySnapshot? = null
-    private var tableLineIsColumn = false
-    private var tableLineIndex = -1
-    private var tableLinePageIndex = -1
-
-    // The columns and rows picked on the selected table's handle bars; null means all of them.
-    private var tableColPick: IntRange? = null
-    private var tableRowPick: IntRange? = null
-    // TABLE_GRIP (dragging a bar end, resizing the picked range) and TABLE_PICK (dragging along a bar).
-    private var tableGripAtEnd = true
-    private var tablePickAnchor = -1
-    private var tablePickPrior: IntRange? = null
+    internal val tableState = TableChromeState()
 
     // GENERIC TRANSFORM (resize + rotate for any single non-line / multi / mixed selection)
-    private var selObb: Obb? = null // the tilting selection box; null when nothing is selected
+    internal var selObb: Obb? = null // the tilting selection box; null when nothing is selected
     private var txItems: List<Selected> = emptyList()
     private var txSnaps: List<GeometrySnapshot> = emptyList()
     private var txStartObb: Obb? = null
@@ -2735,32 +2722,6 @@ class InteractionController(
         requestRender()
     }
 
-    // --- TABLE_LINE (drag one interior row/column line by its tick on the handle bar) ---
-
-    private fun extendTableLine(content: Pt) {
-        val t = tableLineItem ?: return
-        if (state.pageRects.getOrNull(tableLinePageIndex) == null) return
-        val local = state.toPageSpace(tableLinePageIndex, content)
-        if (tableLineIsColumn) t.moveColumnLine(tableLineIndex, local.x) else t.moveRowLine(tableLineIndex, local.y)
-        requestRender()
-    }
-
-    private fun endTableLine() {
-        val t = tableLineItem
-        val before = tableLineBefore
-        if (t != null && before != null && t.snapshotGeometry() != before) {
-            history.push(TransformItems(listOf(t), listOf(before), listOf(t.snapshotGeometry())))
-            state.document.dirty = true
-            onContentChanged()
-        }
-        tableLineItem = null
-        tableLineBefore = null
-        selObb = selectionBox()
-        mode = PointerMode.IDLE
-        refreshSelectionMenu()
-        requestRender()
-    }
-
     /** One undo step for a shape [before] a point edit, and the connectors that followed it. */
     private fun commitPointEdit(shape: ShapeItem, before: GeometrySnapshot) {
         val cmds = listOfNotNull(TransformItems(listOf(shape), listOf(before), listOf(shape.snapshotGeometry())), followCommand())
@@ -2812,219 +2773,6 @@ class InteractionController(
             r.fillPolygon(diamond, ot.KNOB_FILL)
             r.strokePolygon(diamond, Pen(ot.KNOB_EDGE, ot.KNOB_EDGE_PX, cosmetic = true))
         }
-    }
-
-    /** Page-local geometry of a selected table's handle bars: a bar above the columns and one left
-     *  of the rows, each with grips at the ends of the picked range and a -/+ pair past its end. */
-    class TableChrome(
-        val topBar: Rect, val leftBar: Rect,
-        val barY: Double, val barX: Double,
-        val colStart: Pt, val colEnd: Pt,
-        val rowStart: Pt, val rowEnd: Pt,
-        val colMinus: Rect, val colPlus: Rect,
-        val rowMinus: Rect, val rowPlus: Rect,
-    )
-
-    private fun colPick(t: TableItem): IntRange = tableColPick?.takeIf { it.first >= 0 && it.last < t.cols } ?: 0 until t.cols
-    private fun rowPick(t: TableItem): IntRange = tableRowPick?.takeIf { it.first >= 0 && it.last < t.rows } ?: 0 until t.rows
-
-    private fun tableChrome(t: TableItem): TableChrome {
-        val gap = HANDLE_SIZE * 0.9 / state.zoom
-        val hit = HANDLE_HIT / state.zoom
-        val bs = HANDLE_SIZE * 1.1 / state.zoom
-        fun sq(cx: Double, cy: Double) = Rect(cx - bs / 2, cy - bs / 2, bs, bs)
-        val barY = t.rect.top - gap
-        val barX = t.rect.left - gap
-        val cols = colPick(t)
-        val rows = rowPick(t)
-        return TableChrome(
-            topBar = Rect(t.rect.left, barY - hit / 2, t.rect.w, hit),
-            leftBar = Rect(barX - hit / 2, t.rect.top, hit, t.rect.h),
-            barY = barY, barX = barX,
-            colStart = Pt(t.colX(cols.first), barY), colEnd = Pt(t.colX(cols.last + 1), barY),
-            rowStart = Pt(barX, t.rowY(rows.first)), rowEnd = Pt(barX, t.rowY(rows.last + 1)),
-            colMinus = sq(t.rect.right + gap + bs * 0.5, barY), colPlus = sq(t.rect.right + gap + bs * 1.7, barY),
-            rowMinus = sq(barX, t.rect.bottom + gap + bs * 0.5), rowPlus = sq(barX, t.rect.bottom + gap + bs * 1.7),
-        )
-    }
-
-    /** The selected table and [content] in its page space, or null when the selection isn't one table. */
-    private fun tableAt(content: Pt): Pair<TableItem, Pt>? {
-        val sel = selection.singleOrNull() ?: return null
-        val t = sel.item as? TableItem ?: return null
-        if (state.pageRects.getOrNull(sel.pageIndex) == null) return null
-        return t to state.toPageSpace(sel.pageIndex, content)
-    }
-
-    /** True when [content] lands on the selected table's bars, grips or -/+ buttons. */
-    private fun tableChromeHit(content: Pt): Boolean {
-        val (t, local) = tableAt(content) ?: return false
-        val c = tableChrome(t)
-        val tol = HANDLE_HIT / state.zoom
-        return c.topBar.outset(tol / 2).contains(local) || c.leftBar.outset(tol / 2).contains(local) ||
-            listOf(c.colMinus, c.colPlus, c.rowMinus, c.rowPlus).any { it.contains(local) }
-    }
-
-    /**
-     * Handle a press on the selected table's chrome: a -/+ button, a bar-end grip (resize the picked
-     * columns or rows), a line's tick on a bar (move that line), or the bar itself (pick columns or rows). Returns false when
-     * the press missed all of them, so the caller moves or reselects as usual.
-     */
-    private fun beginTableChrome(content: Pt): Boolean {
-        val (t, local) = tableAt(content) ?: return false
-        val c = tableChrome(t)
-        val tol = HANDLE_HIT / state.zoom
-        when {
-            c.colPlus.contains(local) -> {
-                val at = tableColPick?.let { colPick(t).last + 1 } ?: t.cols
-                editSelectedTable { it.insertColumn(at) }
-                if (tableColPick != null) tableColPick = at..at
-                return true
-            }
-            c.colMinus.contains(local) -> {
-                val drop = tableColPick?.let { colPick(t) } ?: (t.cols - 1..t.cols - 1)
-                editSelectedTable { it.removeColumns(drop) }
-                tableColPick = null
-                return true
-            }
-            c.rowPlus.contains(local) -> {
-                val at = tableRowPick?.let { rowPick(t).last + 1 } ?: t.rows
-                editSelectedTable { it.insertRow(at) }
-                if (tableRowPick != null) tableRowPick = at..at
-                return true
-            }
-            c.rowMinus.contains(local) -> {
-                val drop = tableRowPick?.let { rowPick(t) } ?: (t.rows - 1..t.rows - 1)
-                editSelectedTable { it.removeRows(drop) }
-                tableRowPick = null
-                return true
-            }
-        }
-        val grips = listOf(c.colStart, c.colEnd, c.rowStart, c.rowEnd)
-        val g = grips.indices.minByOrNull { grips[it].distanceTo(local) }
-        if (g != null && grips[g].distanceTo(local) <= tol) {
-            tableLineIsColumn = g < 2
-            tableGripAtEnd = g % 2 == 1
-            beginTableDrag(t, PointerMode.TABLE_GRIP)
-            return true
-        }
-        val tickCol = if (c.topBar.contains(local)) t.columnLineNear(Pt(local.x, t.rect.top), tol / 2) else -1
-        val tickRow = if (c.leftBar.contains(local)) t.rowLineNear(Pt(t.rect.left, local.y), tol / 2) else -1
-        if (tickCol >= 0 || tickRow >= 0) {
-            tableLineIsColumn = tickCol >= 0
-            tableLineIndex = if (tableLineIsColumn) tickCol else tickRow
-            beginTableDrag(t, PointerMode.TABLE_LINE)
-            return true
-        }
-        if (c.topBar.contains(local) || c.leftBar.contains(local)) {
-            tableLineIsColumn = c.topBar.contains(local)
-            tablePickPrior = if (tableLineIsColumn) tableColPick else tableRowPick
-            tablePickAnchor = if (tableLineIsColumn) columnAt(t, local.x) else rowAt(t, local.y)
-            setTablePick(tablePickAnchor..tablePickAnchor)
-            beginTableDrag(t, PointerMode.TABLE_PICK)
-            return true
-        }
-        return false
-    }
-
-    private fun beginTableDrag(t: TableItem, dragMode: PointerMode) {
-        tableLineItem = t
-        tableLinePageIndex = selection.single().pageIndex
-        tableLineBefore = t.snapshotGeometry()
-        mode = dragMode
-        onSelectionMenu(null)
-        requestRender()
-    }
-
-    private fun columnAt(t: TableItem, x: Double): Int = (0 until t.cols).firstOrNull { x < t.colX(it + 1) } ?: (t.cols - 1)
-    private fun rowAt(t: TableItem, y: Double): Int = (0 until t.rows).firstOrNull { y < t.rowY(it + 1) } ?: (t.rows - 1)
-
-    private fun setTablePick(range: IntRange?) {
-        if (tableLineIsColumn) tableColPick = range else tableRowPick = range
-    }
-
-    /** Drag a bar-end grip: the picked columns (or rows) share the new span, the rest keep their size. */
-    private fun extendTableGrip(content: Pt) {
-        val t = tableLineItem ?: return
-        if (state.pageRects.getOrNull(tableLinePageIndex) == null) return
-        val local = state.toPageSpace(tableLinePageIndex, content)
-        if (tableLineIsColumn) {
-            val r = colPick(t)
-            t.resizeColumnRange(r.first, r.last, local.x, tableGripAtEnd)
-        } else {
-            val r = rowPick(t)
-            t.resizeRowRange(r.first, r.last, local.y, tableGripAtEnd)
-        }
-        selObb = selectionBox()
-        requestRender()
-    }
-
-    /** Drag along a bar: pick the columns (or rows) between the press and the pointer. */
-    private fun extendTablePick(content: Pt) {
-        val t = tableLineItem ?: return
-        if (state.pageRects.getOrNull(tableLinePageIndex) == null) return
-        val local = state.toPageSpace(tableLinePageIndex, content)
-        val at = if (tableLineIsColumn) columnAt(t, local.x) else rowAt(t, local.y)
-        setTablePick(minOf(at, tablePickAnchor)..maxOf(at, tablePickAnchor))
-        requestRender()
-    }
-
-    /** A pick covering the whole side means all of it; tapping the lone picked segment again clears it. */
-    private fun endTablePick() {
-        val t = tableLineItem
-        if (t != null) {
-            val picked = if (tableLineIsColumn) tableColPick else tableRowPick
-            val all = if (tableLineIsColumn) 0 until t.cols else 0 until t.rows
-            if (picked == all || (picked == tablePickPrior && picked?.first == picked?.last)) setTablePick(null)
-        }
-        tableLineItem = null
-        tableLineBefore = null
-        mode = PointerMode.IDLE
-        refreshSelectionMenu()
-        requestRender()
-    }
-
-    /** Draw the selected table's handle bars (content space): each bar with a tick at every line,
-     *  the picked range solid between its two grips, and the -/+ pair past the bar's end. */
-    private fun drawTableChrome(r: Renderer) {
-        val t = singleSelectedTable() ?: return
-        val pi = selection.firstOrNull()?.pageIndex ?: return
-        if (state.pageRects.getOrNull(pi) == null) return
-        val c = tableChrome(t)
-        val sel = state.selectionAccent(pi)
-        val onSel = state.onSelectionAccent(pi)
-        fun at(p: Pt): Pt = state.fromPageSpace(pi, p).let { Pt(it.x + moveOffset.x, it.y + moveOffset.y) }
-        val tick = HANDLE_SIZE * 0.3 / state.zoom
-        val grip = HANDLE_SIZE * 0.42 / state.zoom
-        r.strokePolyline(listOf(at(Pt(t.rect.left, c.barY)), at(Pt(t.rect.right, c.barY))), Pen(sel.withAlpha(110), 4.0, cosmetic = true))
-        r.strokePolyline(listOf(at(Pt(c.barX, t.rect.top)), at(Pt(c.barX, t.rect.bottom))), Pen(sel.withAlpha(110), 4.0, cosmetic = true))
-        val tickPen = Pen(sel, 1.3, cosmetic = true)
-        for (i in 0..t.cols) r.strokePolyline(listOf(at(Pt(t.colX(i), c.barY - tick)), at(Pt(t.colX(i), c.barY + tick))), tickPen)
-        for (j in 0..t.rows) r.strokePolyline(listOf(at(Pt(c.barX - tick, t.rowY(j))), at(Pt(c.barX + tick, t.rowY(j)))), tickPen)
-        // Interior ticks drag their line, so they get a knob like the grips, only smaller.
-        for (i in 1 until t.cols) r.fillCircle(at(Pt(t.colX(i), c.barY)), grip * 0.85, sel)
-        for (j in 1 until t.rows) r.fillCircle(at(Pt(c.barX, t.rowY(j))), grip * 0.85, sel)
-        if (mode == PointerMode.TABLE_LINE && tableLineItem === t) {
-            val guide = Pen(sel, 2.0, cosmetic = true)
-            if (tableLineIsColumn) r.strokePolyline(listOf(at(Pt(t.colX(tableLineIndex), c.barY)), at(Pt(t.colX(tableLineIndex), t.rect.bottom))), guide)
-            else r.strokePolyline(listOf(at(Pt(c.barX, t.rowY(tableLineIndex))), at(Pt(t.rect.right, t.rowY(tableLineIndex)))), guide)
-        }
-        r.strokePolyline(listOf(at(c.colStart), at(c.colEnd)), Pen(sel, 4.0, cosmetic = true))
-        r.strokePolyline(listOf(at(c.rowStart), at(c.rowEnd)), Pen(sel, 4.0, cosmetic = true))
-        for (p in listOf(c.colStart, c.colEnd, c.rowStart, c.rowEnd)) r.fillCircle(at(p), grip, sel)
-        fun button(localRect: Rect, plus: Boolean) {
-            val tl = at(localRect.topLeft)
-            val box = Rect(tl.x, tl.y, localRect.w, localRect.h)
-            r.fillRect(box, sel)
-            val pad = box.w * 0.28
-            val pen = Pen(onSel, 1.6, cosmetic = true)
-            r.strokePolyline(listOf(Pt(box.left + pad, box.centerY), Pt(box.right - pad, box.centerY)), pen)
-            if (plus) r.strokePolyline(listOf(Pt(box.centerX, box.top + pad), Pt(box.centerX, box.bottom - pad)), pen)
-        }
-        button(c.colMinus, false)
-        button(c.colPlus, true)
-        button(c.rowMinus, false)
-        button(c.rowPlus, true)
     }
 
     // --- TRANSFORM (generic resize + rotate) ---
@@ -4381,8 +4129,8 @@ class InteractionController(
         val touched = selection + items
         // The picked table columns and rows belong to that table's selection; a new one starts over.
         if (items.singleOrNull()?.item !== selection.singleOrNull()?.item) {
-            tableColPick = null
-            tableRowPick = null
+            tableState.tableColPick = null
+            tableState.tableRowPick = null
         }
         selection.clear()
         selection.addAll(items)
@@ -4597,8 +4345,8 @@ class InteractionController(
             onToolChanged(tool)
         }
         onSelectionMenu(null)
-        tableColPick = null
-        tableRowPick = null
+        tableState.tableColPick = null
+        tableState.tableRowPick = null
         selObb = null
         if (selection.isEmpty()) return
         val regions = dirtyRegions(selection) // where the now-unlifted items sit (before clearing)
@@ -4696,7 +4444,7 @@ class InteractionController(
     }
 
     /** A lone shape's or rectangle of tape's own turned frame, or else the upright box around everything selected. */
-    private fun selectionBox(): Obb? {
+    internal fun selectionBox(): Obb? {
         val one = selection.singleOrNull()
         val frame = (one?.item as? ShapeItem)?.frameObb() ?: loneTapeBox()?.shape?.frame()
         if (one != null && frame != null && state.pageRects.getOrNull(one.pageIndex) != null) {
@@ -4841,7 +4589,7 @@ class InteractionController(
     /** The first picked cell's own style when the lone selected table has columns or rows picked on its bars, else null. */
     fun selectionTableCells(): com.xnotes.core.model.CellStyle? {
         val t = singleSelectedTable() ?: return null
-        if (tableColPick == null && tableRowPick == null) return null
+        if (tableState.tableColPick == null && tableState.tableRowPick == null) return null
         return t.cells[rowPick(t).first to colPick(t).first] ?: com.xnotes.core.model.CellStyle()
     }
 
@@ -5092,7 +4840,7 @@ class InteractionController(
     // --- selection menu ---
 
     /** Show the selection menu when a selection is settled (idle), else hide it. */
-    private fun refreshSelectionMenu() {
+    internal fun refreshSelectionMenu() {
         onSelectionMenu(if (selection.isNotEmpty() && mode == PointerMode.IDLE) selectionBoundsViewport() else null)
     }
 
