@@ -1192,7 +1192,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val canvas = infinite
         canvas.replaceDocument(doc)
         canvas.applyPalette(palette)
-        canvas.applyInputPrefs(settings.prefs.fingerDraws, controller.penButtonTool, settings.prefs.zoomLockPan, settings.prefs.detectShapes, settings.prefs.snapRotation90, controller.fingerTool, controller.twoFingerTool)
+        applyInputPrefs(canvas, settings.prefs)
         canvas.applyZoomRange(settings.prefs.canvasMinZoomPercent, settings.prefs.canvasMaxZoomPercent)
         canvas.hiddenShapes = { settings.prefs.hiddenShapes }
         canvas.shapeOrder = { settings.prefs.shapeOrder }
@@ -2084,6 +2084,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         view.hover = { controller.onHover(it) }
         view.genericMotion = { controller.onGenericMotion(it) }
         view.drawOverlay = { renderer, _ -> controller.drawOverlay(renderer) }
+        view.inking = { controller.inking }
         controller.frontInk = com.xnotes.canvas.FrontInk(state, view, pad)
         pad.onSurfaceLost = { controller.frontInk?.surfaceLost() }
         view.debugOverlay.frontHud = { controller.frontInk?.hud }
@@ -3380,6 +3381,16 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         thumbnailVersion++
     }
 
+    private fun applyInputPrefs(canvas: InfiniteEditor, p: Preferences) = canvas.applyInputPrefs(
+        p.fingerDraws,
+        if (p.penButtonTool == "none") null else (Tool.fromId(p.penButtonTool) ?: Tool.ERASER),
+        p.zoomLockPan,
+        p.detectShapes,
+        p.snapRotation90,
+        Tool.fromId(p.oneFingerDrag) ?: Tool.PAN,
+        Tool.fromId(p.twoFingerDrag),
+    )
+
     private fun applyPagePrefsToState(p: Preferences) {
         palette = buildPalette(p)
         com.xnotes.platform.AppNightMode.follow(appContext, p.uiAppearance)
@@ -3393,15 +3404,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         state.cornerScale = p.cornerStyle.scale.toDouble()
         com.xnotes.core.model.AudioLook.current = palette.audioLook()
         infiniteOrNull?.applyPalette(palette)
-        infiniteOrNull?.applyInputPrefs(
-            p.fingerDraws,
-            if (p.penButtonTool == "none") null else (Tool.fromId(p.penButtonTool) ?: Tool.ERASER),
-            p.zoomLockPan,
-            p.detectShapes,
-            p.snapRotation90,
-            Tool.fromId(p.oneFingerDrag) ?: Tool.PAN,
-            Tool.fromId(p.twoFingerDrag),
-        )
+        infiniteOrNull?.let { applyInputPrefs(it, p) }
         infiniteOrNull?.applyZoomRange(p.canvasMinZoomPercent, p.canvasMaxZoomPercent)
         // Both surfaces' pads: the switch is about the device, not about one of them.
         pad.frontBuffering = !p.disableFrontBuffering
@@ -5459,10 +5462,25 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** Re-reads [pinColors] from each pin's parent sidecar, one read per parent. IO. */
     fun loadPinColors() {
-        val root = browseRoot ?: run { pinColors = emptyMap(); return }
+        pinColors = readPinColors()
+    }
+
+    private var pinColorsJob: kotlinx.coroutines.Job? = null
+
+    private fun reloadPinColorsSoon() {
+        pinColorsJob?.cancel()
+        pinColorsJob = autosaveScope.launch {
+            delay(100)
+            val colors = withContext(Dispatchers.IO) { readPinColors() }
+            pinColors = colors
+        }
+    }
+
+    private fun readPinColors(): Map<String, Rgba> {
+        val root = browseRoot ?: return emptyMap()
         val tree = android.net.Uri.parse(root)
         val colors = HashMap<String, Map<String, Rgba>>()
-        pinColors = sidebarPins.mapNotNull { pin ->
+        return sidebarPins.mapNotNull { pin ->
             val parent = parentDocIdOf(pin.uri) ?: return@mapNotNull null
             val name = queryDisplayName(android.net.Uri.parse(pin.uri)) ?: pin.name
             val color = colors.getOrPut(parent) { findChildDocId(tree, parent, SIDECAR_DIR, dir = true)?.let { readSidecarColors(tree, it) }.orEmpty() }[name]
@@ -6176,8 +6194,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         } ?: return false
         if (state.document !== doc) return false
         val i = at.coerceIn(0, doc.pages.size)
-        doc.pages.add(i, page)
-        history.push(AddPage(doc, page, i))
+        history.push(AddPage(doc, page, i).also { it.redo() })
         afterPageEdit()
         goToPage(i)
         return true
@@ -6296,10 +6313,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val page = p.deepCopy(textMeasurer)
             page.style = page.style.over(src.style)
             page.pdfPage = page.pdfPage?.let { it + plan.offset }
-            target.pages.add(insertAt + k, page)
-            cmds.add(AddPage(target, page, insertAt + k))
+            cmds.add(AddPage(target, page, insertAt + k).also { it.redo() })
         }
-        for (b in target.bookmarks) if (b.page >= insertAt) b.page += src.pages.size
         src.bookmarks.forEach { target.bookmarks.add(Bookmark(it.page + insertAt, it.label)) }
         target.templates = src.templates + target.templates
         if (!src.flow.isEmpty) cmds.addAll(appendFlow(target, src, insertAt))
@@ -8157,7 +8172,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             ?: return@runCatching true // nothing stored, nothing to clear
         val map = readSidecarColors(tree, sidecarId).toMutableMap()
         for ((name, c) in changes) if (c == null) map.remove(name) else map[name] = c
-        writeSidecarColors(tree, sidecarId, map).also { loadPinColors() }
+        writeSidecarColors(tree, sidecarId, map).also { reloadPinColorsSoon() }
     }.getOrDefault(false)
 
     /** Reads the description map (item name -> text) from sidecar dir [sidecarDocId]. Forgiving. */
@@ -10200,17 +10215,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         afterReshape(pages)
     }
 
-    /** The current page's size, as Page size... offers it. */
-    val currentPageSizeChoice: PageSizeChoice? get() = pageSizeChoice(state.currentPageIndex())
-
-    fun resizeCurrentPage(choice: PageSizeChoice) = resizePages(listOf(state.currentPageIndex()), choice)
-
-    /** Styles "All Pages": every page takes [choice], and so do the pages added after. */
-    fun setPageFormat(choice: PageSizeChoice) {
-        setNewPageSize(choice)
-        resizePages(state.document.pages.indices.toList(), choice)
-    }
-
     /** Lay the note out again round [pages], whose shape changed, and repaint them whole. */
     private fun afterReshape(pages: List<Page>) {
         controller.clearSelection()
@@ -10745,9 +10749,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** The size the bar shows: the caret style's own, else the one its paragraph sets text at. */
     fun flowShownSizePt(): Double =
         flowCaretStyle().sizePt ?: flowCaretParagraph()?.textSizePt(barFlow()) ?: flowDefaultSizePt()
-
-    /** The hyperlink covering the caret / selection start, or null (drives the bar's link state). */
-    fun flowCaretLink(): String? = flowCaretStyle().link
 
     /**
      * Set, edit or remove ([url] == null) the hyperlink on the flow text. With a selection it links

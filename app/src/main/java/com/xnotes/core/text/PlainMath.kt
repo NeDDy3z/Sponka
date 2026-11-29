@@ -108,7 +108,7 @@ object PlainMath {
                 if (stop(t)) break
                 val piece = item()
                 if (t.spaceBefore && out.isNotEmpty()) out.append(' ')
-                append(out, piece)
+                RecognizedLatex.append(out, piece)
             }
             return out.toString()
         }
@@ -132,12 +132,12 @@ object PlainMath {
         /** Terms glued together with no space or operator between them, e.g. "2x", "d^2y", "sin(x)". */
         private fun tight(): String {
             val out = StringBuilder()
-            append(out, term())
+            RecognizedLatex.append(out, term())
             while (true) {
                 val t = peek() ?: break
                 // "partial f" reads as one piece, so "partial f/partial x" is one fraction.
                 if (t.spaceBefore && out.toString() != "\\partial" || t.type == T.OP || t.type == T.CLOSE) break
-                append(out, term())
+                RecognizedLatex.append(out, term())
             }
             return out.toString()
         }
@@ -220,9 +220,9 @@ object PlainMath {
             // Bare: the variable, the arrow and one target term, e.g. "x->0", "n -> inf", "x->0+".
             if (!toks.drop(i).take(3).any { isOp(it, "->") }) return "\\lim"
             val sb = StringBuilder()
-            while (peek() != null && !isOp(peek(), "->")) append(sb, term())
+            while (peek() != null && !isOp(peek(), "->")) RecognizedLatex.append(sb, term())
             i++
-            append(sb, "\\to")
+            RecognizedLatex.append(sb, "\\to")
             sb.append(' ')
             val sign = if (isOp(peek(), "-", "+")) peek()!!.text.also { i++ } else ""
             sb.append(sign).append(if (peek() != null) term() else "")
@@ -248,7 +248,7 @@ object PlainMath {
                         lower = expr(stopAtClose = true) { it.type == T.WORD && it.text == "to" }
                         if (peek()?.text == "to") {
                             i++
-                            upper = tight()
+                            if (peek() != null) upper = tight()
                         }
                     }
                     else -> break
@@ -271,13 +271,6 @@ object PlainMath {
                 if (c == ')' && --depth < 0) return false
             }
             return depth == 0
-        }
-
-        /** Join, keeping a command name from running into the letters after it ("\sin x", not "\sinx"). */
-        private fun append(sb: StringBuilder, piece: String) {
-            if (piece.isEmpty()) return
-            if (sb.isNotEmpty() && piece[0].isLetter() && Regex("\\\\[A-Za-z]+$").containsMatchIn(sb)) sb.append(' ')
-            sb.append(piece)
         }
     }
 }

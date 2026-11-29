@@ -1449,15 +1449,14 @@ private fun EditorScreen(
             }
             fun closeTab(uri: String) {
                 val pane = editor.active
-                editor.unpairTab(uri)
                 // In a split, closing a tab on screen closes its pane; the other pane stays.
-                if (editor.openPanes.size > 1) shownIn(uri)?.let { p -> guarded(p) { p.goHome(); editor.closeTab(uri) }; return }
-                if (pane.shownUri?.let { editor.isSameDocument(it, uri) } != true) { editor.closeTab(uri); return }
+                if (editor.openPanes.size > 1) shownIn(uri)?.let { p -> guarded(p) { editor.unpairTab(uri); p.goHome(); editor.closeTab(uri) }; return }
+                if (pane.shownUri?.let { editor.isSameDocument(it, uri) } != true) { editor.unpairTab(uri); editor.closeTab(uri); return }
                 val tabs = editor.openTabs
                 val at = tabs.indexOfFirst { editor.isSameDocument(it.uri, uri) }
                 val next = tabs.getOrNull(at + 1) ?: tabs.getOrNull(at - 1)
-                if (next == null) guarded(pane) { pane.goHome(); editor.closeTab(uri) }
-                else switchTab(next.uri) { editor.closeTab(uri) }
+                if (next == null) guarded(pane) { editor.unpairTab(uri); pane.goHome(); editor.closeTab(uri) }
+                else switchTab(next.uri) { editor.unpairTab(uri); editor.closeTab(uri) }
             }
             /** Open [uri] in the second pane beside the note, or in place of what the second pane shows. */
             fun splitTab(uri: String) {

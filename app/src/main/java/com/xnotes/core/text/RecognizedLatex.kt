@@ -29,11 +29,14 @@ object RecognizedLatex {
     /** Glue tokens back, keeping a space only where a command name would run into letters. */
     internal fun join(toks: List<String>): String {
         val sb = StringBuilder()
-        for (t in toks) {
-            if (sb.isNotEmpty() && t[0].isLetter() && Regex("\\\\[A-Za-z]+$").containsMatchIn(sb)) sb.append(' ')
-            sb.append(t)
-        }
+        for (t in toks) append(sb, t)
         return sb.toString()
+    }
+
+    internal fun append(sb: StringBuilder, piece: String) {
+        if (piece.isEmpty()) return
+        if (sb.isNotEmpty() && piece[0].isLetter() && Regex("\\\\[A-Za-z]+$").containsMatchIn(sb)) sb.append(' ')
+        sb.append(piece)
     }
 
     /** Split into command names, single characters and backslash-escaped symbols. */

@@ -333,6 +333,8 @@ class InteractionController(
             liveStrokeField = value
             if (value == null) frontInk?.abandon()
         }
+    val inking: Boolean get() = liveStroke != null
+
     private var strokePageIndex: Int? = null
 
     /** Event time of the live stroke's first sample; later samples store `eventTime − this` (the speed pen reads it). */
@@ -4408,6 +4410,8 @@ class InteractionController(
         val item = singleSelectedItem() ?: return
         item.link = url
         state.document.dirty = true
+        onContentChanged()
+        requestRender()
     }
 
     /** Retype the selected formula box's LaTeX as one undoable edit; false (unchanged) when it will not set. */

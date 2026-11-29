@@ -79,7 +79,9 @@ class MathModel(
                 (0 until arr.length()).map { i ->
                     val f = arr.getJSONObject(i)
                     val size = f.getLong("size")
-                    File(f.getString("name"), size, f.getString("sha256"), f.optLong("installedSize", size), f.optString("url").ifEmpty { null })
+                    val name = f.getString("name")
+                    require('/' !in name && '\\' !in name && ".." !in name) { "Bad model file name: $name" }
+                    File(name, size, f.getString("sha256"), f.optLong("installedSize", size), f.optString("url").ifEmpty { null })
                 }
             }
             return MathModel(

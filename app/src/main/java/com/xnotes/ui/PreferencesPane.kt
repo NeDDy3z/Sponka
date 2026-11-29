@@ -60,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -801,8 +802,10 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
         if (here != null && MathModel.newer(model.version, here.version)) {
             TextButton(onClick = { MathOcr.startDownload(context, model) }, enabled = !busy) { Text(stringResource(R.string.math_model_update, model.version, sizeMb), fontSize = 13.sp) }
         }
-        val trained = remember(usedId, trainedVersion, learning) { MathTraining.trainedCount(context, usedId) }
-        val unlearned = remember(usedId, trainedVersion, learning) { MathTraining.unlearnedCount(context, usedId) }
+        val counts by produceState(0 to 0, usedId, trainedVersion) {
+            value = withContext(Dispatchers.IO) { MathTraining.trainedCount(context, usedId) to MathTraining.unlearnedCount(context, usedId) }
+        }
+        val (trained, unlearned) = counts
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (trained > 0) pluralStringResource(R.plurals.math_model_trained, trained, trained) else stringResource(R.string.math_model_untrained),
