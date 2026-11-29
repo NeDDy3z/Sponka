@@ -69,6 +69,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.res.stringResource
@@ -112,6 +113,7 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
     val onSelect: (String) -> Unit = { update(prefs.copy(mathModel = it)) }
     val custom = selected == MathOcr.CUSTOM_LLM
     val context = LocalContext.current
+    val resources = LocalResources.current
     val palette = LocalPalette.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -156,7 +158,7 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
             withContext(Dispatchers.IO) {
                 runCatching {
                     MathTraining.trainFromSamples(context, id) { done, total ->
-                        scope.launch { learning = context.getString(R.string.math_model_learning, done, total) }
+                        scope.launch { learning = resources.getString(R.string.math_model_learning, done, total) }
                     }
                 }
             }
@@ -427,6 +429,7 @@ internal fun HandwritingLanguageControls(selected: String, onSelect: (String) ->
 internal fun PortSection(editor: Editor) {
     val palette = LocalPalette.current
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = LocalResources.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<com.xnotes.platform.NotePorter.Found>?>(null) }
@@ -437,14 +440,14 @@ internal fun PortSection(editor: Editor) {
         Row {
             OutlinedSheetButton(stringResource(R.string.port_scan), enabled = !busy) {
                 busy = true
-                status = context.getString(R.string.port_scanning)
+                status = resources.getString(R.string.port_scanning)
                 scope.launch {
                     val scanned = runCatching { editor.scanForkShapes() }.getOrNull()
                     found = scanned
                     status = when {
-                        scanned == null -> context.getString(R.string.port_no_root)
-                        scanned.isEmpty() -> context.getString(R.string.port_none)
-                        else -> context.getString(R.string.port_found, scanned.size, scanned.sumOf { it.shapes })
+                        scanned == null -> resources.getString(R.string.port_no_root)
+                        scanned.isEmpty() -> resources.getString(R.string.port_none)
+                        else -> resources.getString(R.string.port_found, scanned.size, scanned.sumOf { it.shapes })
                     }
                     busy = false
                 }
@@ -457,13 +460,13 @@ internal fun PortSection(editor: Editor) {
                         val result = editor.portForkShapes(
                             todo,
                             isOpen = { uri -> editor.hasOpen(uri) || editor.secondary?.hasOpen(uri) == true },
-                            onProgress = { done, total -> scope.launch { status = context.getString(R.string.port_progress, done, total) } },
+                            onProgress = { done, total -> scope.launch { status = resources.getString(R.string.port_progress, done, total) } },
                         )
                         status = listOfNotNull(
-                            context.getString(R.string.port_done, result.ported.size, result.failed.size, result.skipped.size),
-                            result.failed.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.port_failed_list, it.joinToString(", ")) },
-                            result.skipped.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.port_skipped_list, it.joinToString(", ")) },
-                            result.backupDir?.let { context.getString(R.string.port_backups, it.path) },
+                            resources.getString(R.string.port_done, result.ported.size, result.failed.size, result.skipped.size),
+                            result.failed.takeIf { it.isNotEmpty() }?.let { resources.getString(R.string.port_failed_list, it.joinToString(", ")) },
+                            result.skipped.takeIf { it.isNotEmpty() }?.let { resources.getString(R.string.port_skipped_list, it.joinToString(", ")) },
+                            result.backupDir?.let { resources.getString(R.string.port_backups, it.path) },
                         ).joinToString("\n")
                         found = null
                         busy = false

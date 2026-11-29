@@ -1602,7 +1602,7 @@
     <string name="sync_last_synced">Остання синхронізація: %1$s</string>
     <string name="sync_files_progress">Файлів: %1$s</string>
     <plurals name="sync_conflicts_title">
-        <item quantity="one">Нотатку змінено також на іншому пристрої</item>
+        <item quantity="one">%d нотатку змінено також на іншому пристрої</item>
         <item quantity="few">%d нотатки змінено також на іншому пристрої</item>
         <item quantity="many">%d нотаток змінено також на іншому пристрої</item>
         <item quantity="other">%d нотатки змінено також на іншому пристрої</item>

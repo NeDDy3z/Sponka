@@ -15,6 +15,7 @@ import android.view.ViewTreeObserver
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,6 +90,7 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.IntentCompat
@@ -364,6 +366,7 @@ private fun EditorScreen(
     onImportConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
     // The LaTeX renderer resolves its fonts through the composition, so this is the
     // only place it can be built; the flow reaches it through MathRendering after.
@@ -686,7 +689,7 @@ private fun EditorScreen(
         scope.launch {
             uris.forEachIndexed { i, uri ->
                 val name = displayNameOf(resolver, uri) ?: "image"
-                if (!pending.editor.insertImagePage(uri, name, pending.at + i)) editor.message = context.getString(R.string.err_read_image)
+                if (!pending.editor.insertImagePage(uri, name, pending.at + i)) editor.message = resources.getString(R.string.err_read_image)
             }
         }
     }
@@ -709,7 +712,7 @@ private fun EditorScreen(
         runCatching { pagePhotoLauncher.launch(uri) }.onFailure {
             pendingPagePhoto = null
             file.delete()
-            editor.message = context.getString(R.string.err_no_camera)
+            editor.message = resources.getString(R.string.err_no_camera)
         }
     }
 
@@ -903,7 +906,7 @@ private fun EditorScreen(
                 val pane = editor.secondaryPane()
                 if (!secondShown) openInto(pane, second)
                 if (pane.noteOpen) editor.focusPane(focus)
-                else { editor.abandonSecondary(); editor.message = context.getString(R.string.err_open_second) }
+                else { editor.abandonSecondary(); editor.message = resources.getString(R.string.err_open_second) }
                 after()
             }
         }
@@ -1575,7 +1578,7 @@ private fun EditorScreen(
                             runCatching { resolver.openInputStream(uri)?.use { editor.restoreNotes(it) } }.getOrNull()
                         }
                         editor.relistTree()
-                        editor.message = if (folder != null) context.getString(R.string.notes_restored, folder) else context.getString(R.string.err_restore_notes)
+                        editor.message = if (folder != null) resources.getString(R.string.notes_restored, folder) else resources.getString(R.string.err_restore_notes)
                     }
                 }
             },
@@ -1917,7 +1920,7 @@ private fun EditorPane(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
-    val activity = LocalContext.current as ComponentActivity
+    val activity = LocalActivity.current as ComponentActivity
     val focusRequester = remember { FocusRequester() }
     val focused = app.active === editor
     val chrome = remember(editor) { com.xnotes.ui.ReadingChrome() }

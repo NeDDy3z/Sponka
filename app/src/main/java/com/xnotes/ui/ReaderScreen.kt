@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,6 +75,7 @@ internal fun ReaderScreen(
     onWikiLink: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val appPalette = LocalPalette.current
     val prefs = remember(editor.prefsVersion) { editor.preferences }
     val view = readerViewOf(prefs, file)
@@ -269,7 +271,7 @@ internal fun ReaderScreen(
                     onAddMark = { label -> setMarks(marks + ReaderMark(bookAt, label)) },
                     onRenameMark = { m, label -> setMarks(marks.map { if (it == m) it.copy(label = label) else it }) },
                     onRemoveMark = { m -> setMarks(marks - m) },
-                    placeOf = { f -> if (pages > 0) context.getString(R.string.page_n, (f * (pages - 1)).roundToInt() + 1) else "${(f * 100).roundToInt()}%" },
+                    placeOf = { f -> if (pages > 0) resources.getString(R.string.page_n, (f * (pages - 1)).roundToInt() + 1) else "${(f * 100).roundToInt()}%" },
                     onHeading = { h -> inPart(h.part, "window.R&&R.heading(${h.index})") },
                     onMark = { m -> showBook(m.at) },
                     onHit = { h, q -> inPart(h.part, "window.R&&R.find(${JSONObject.quote(q)},${h.nth})") },
