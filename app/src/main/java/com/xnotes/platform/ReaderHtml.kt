@@ -693,11 +693,13 @@ object ReaderHtml {
         return imgTag.replace(html) { m ->
             val src = attr("src").find(m.value)?.groupValues?.get(1).orEmpty()
             val local = images != null && !src.contains("://") && mimeOf(src) != null
+            // Unescaped here because Images escapes it again.
             val alt = attr("alt").find(m.value)?.groupValues?.get(1).orEmpty()
+                .replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&#39;", "'").replace("&amp;", "&")
             when {
                 src.startsWith("data:") -> m.value
                 local -> images!!.tag(java.net.URLDecoder.decode(src.replace("&amp;", "&").replace("+", "%2B"), "UTF-8"), alt)
-                else -> "<span class=\"missing\">[${alt.ifEmpty { labels.image }}]</span>"
+                else -> "<span class=\"missing\">[${esc(alt.ifEmpty { labels.image })}]</span>"
             }
         }
     }
@@ -845,7 +847,7 @@ object ReaderHtml {
         fun tag(path: String, alt: String = ""): String = zip?.read(path)?.let { tag(it, alt) } ?: missing(alt)
 
         fun tag(bytes: ByteArray, alt: String = ""): String {
-            val mime = sniff(bytes) ?: return ""
+            val mime = sniff(bytes) ?: return missing(alt)
             if (bytes.size > MAX_IMAGE_BYTES || spent + bytes.size > MAX_IMAGE_TOTAL) return missing(alt)
             spent += bytes.size
             return "<img src=\"data:$mime;base64,${Base64.getEncoder().encodeToString(bytes)}\" alt=\"${esc(alt)}\">"
