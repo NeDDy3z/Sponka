@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -280,8 +281,10 @@ private fun ServiceSignIn(service: CloudService, onBack: () -> Unit, onSignedIn:
 
 /** The end of a sign-in form: its error, a bar while it works, then Back beside Sign in. */
 @Composable
-internal fun SignInFoot(error: String?, busy: Boolean, enabled: Boolean, onBack: () -> Unit, onSignIn: () -> Unit) {
+internal fun SignInFoot(error: String?, busy: Boolean, enabled: Boolean, onBack: () -> Unit, afterField: Boolean = false, onSignIn: () -> Unit) {
     val palette = LocalPalette.current
+    // Stands in for the label a next field would have, so the gap to the buttons matches the gap between fields.
+    if (afterField && error == null && !busy) Text(" ", fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp).alpha(0f))
     error?.let { Text(it, color = palette.danger.toComposeColor(), fontSize = 12.sp) }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
     DialogButtons {
@@ -307,7 +310,7 @@ private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, DropboxApi.authorizeUrl(verifier).toUri())) }
     }
     DialogField(code, { code = it }, label = stringResource(R.string.sync_dropbox_code))
-    SignInFoot(error, busy, enabled = code.isNotBlank(), onBack = onBack) {
+    SignInFoot(error, busy, enabled = code.isNotBlank(), onBack = onBack, afterField = true) {
         error = null
         busy = true
         scope.launch {
@@ -377,7 +380,7 @@ private fun FilenSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     DialogField(email, { email = it }, label = stringResource(R.string.sync_email), keyboard = KeyboardType.Email)
     DialogField(password, { password = it }, label = stringResource(R.string.sync_password), keyboard = KeyboardType.Password, mask = true)
     DialogField(twoFactor, { twoFactor = it }, label = stringResource(R.string.sync_two_factor_code), keyboard = KeyboardType.Number)
-    SignInFoot(error, busy, enabled = email.isNotBlank() && password.isNotBlank(), onBack = onBack) {
+    SignInFoot(error, busy, enabled = email.isNotBlank() && password.isNotBlank(), onBack = onBack, afterField = true) {
         error = null
         busy = true
         scope.launch {
