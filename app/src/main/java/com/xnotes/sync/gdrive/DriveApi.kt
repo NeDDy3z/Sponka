@@ -62,16 +62,24 @@ class DriveApi(private val token: (stale: String?) -> String) {
 
     fun email(): String = json(call { it.url("$API/about?fields=user(emailAddress)") }).getJSONObject("user").getString("emailAddress")
 
+    @Volatile private var cached: String? = null
+
+    /** Refreshes the token once on 401 and backs off on rate limits and server errors, as Drive asks clients to. */
     private fun call(build: (Request.Builder) -> Request.Builder): Response {
-        var t = token(null)
-        repeat(2) { attempt ->
+        var t = cached ?: token(null).also { cached = it }
+        var refreshed = false
+        var backoff = 1000L
+        while (true) {
             val r = http.newCall(build(Request.Builder()).header("Authorization", "Bearer $t").build()).execute()
             if (r.isSuccessful) return r
             val body = r.body?.string().orEmpty().take(300)
             r.close()
-            if (r.code == 401 && attempt == 0) t = token(t) else throw IOException("Google Drive answered HTTP ${r.code}: $body")
+            when {
+                r.code == 401 && !refreshed -> { refreshed = true; t = token(t).also { cached = it } }
+                isRetryable(r.code, body) && backoff <= MAX_BACKOFF -> { Thread.sleep(backoff); backoff *= 2 }
+                else -> throw IOException("Google Drive answered HTTP ${r.code}: $body")
+            }
         }
-        error("unreachable")
     }
 
     private fun json(r: Response) = r.use { JSONObject(it.body!!.string()) }
@@ -86,7 +94,11 @@ class DriveApi(private val token: (stale: String?) -> String) {
         private const val FOLDER = "application/vnd.google-apps.folder"
         private val JSON = "application/json; charset=utf-8".toMediaType()
         private val OCTET = "application/octet-stream".toMediaType()
+        private const val MAX_BACKOFF = 16_000L
         private val http = OkHttpClient.Builder().readTimeout(2, TimeUnit.MINUTES).writeTimeout(2, TimeUnit.MINUTES).build()
+
+        fun isRetryable(code: Int, body: String) =
+            code == 429 || code >= 500 || (code == 403 && ("rateLimitExceeded" in body || "userRateLimitExceeded" in body))
 
         fun parseFiles(files: JSONArray): List<Entry> = (0 until files.length()).map { parseFile(files.getJSONObject(it)) }
 
