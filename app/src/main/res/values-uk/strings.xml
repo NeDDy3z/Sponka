@@ -1470,8 +1470,12 @@
     <string name="sync_start_setup">Почати налаштування</string>
     <string name="sync_setup_title">Налаштувати хмарну синхронізацію</string>
     <string name="sync_supported_services">Підтримувані сервіси: %1$s</string>
-    <string name="sync_remove_title">Вилучити хмарну синхронізацію?</string>
-    <string name="sync_remove_text">Виконує вихід із %1$s і зупиняє синхронізацію. Нотатки не видаляються ні на пристрої, ні в хмарі.</string>
+    <string name="sync_log_out">Вийти</string>
+    <string name="sync_log_out_title">Вийти з %1$s?</string>
+    <string name="sync_log_out_text">Зупиняє синхронізацію та забуває теку резервної копії. Нотатки не видаляються ні на пристрої, ні в хмарі.</string>
+    <string name="sync_exit">Закрити</string>
+    <string name="sync_continue_setup">Продовжити налаштування</string>
+    <string name="sync_start_over">Почати знову</string>
     <string name="sync_https_only">Приймати лише https</string>
     <string name="sync_https_off_title">Дозволити незашифрований http?</string>
     <string name="sync_https_off_text">Без https пароль застосунку та нотатки передаються без шифрування, і будь-хто в тій самій мережі може їх прочитати. Вимикайте це лише для довіреного сервера у своїй мережі.</string>

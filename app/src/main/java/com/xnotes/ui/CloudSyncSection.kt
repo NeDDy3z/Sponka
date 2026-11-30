@@ -111,64 +111,81 @@ fun CloudSyncSection(editor: Editor, onOpenLog: (() -> Unit)?) {
 
     val status by SyncManager.status.collectAsState()
     val service = CloudServices.byId(prefs.cloudService)
-    var confirmRemove by remember { mutableStateOf(false) }
+    var accountVersion by remember { mutableStateOf(0) }
+    val account = remember(service, accountVersion) { service?.account(context) }
+    val setUp = service != null && account != null && !prefs.cloudFolders[service.id]?.id.isNullOrEmpty()
     // Kept across recreation, since Dropbox sign-in sends the user to the browser mid-setup.
     var setupOpen by rememberSaveable { mutableStateOf(false) }
-    val account = remember(service, setupOpen) { service?.account(context) }
+    var confirmLogOut by remember { mutableStateOf(false) }
     // Asked at sign-in so the sync progress and error notifications can show; a refusal only hides them.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    fun logOut() {
+        service?.let { update(SyncManager.removeSetup(context, it, prefs)) }
+        accountVersion++
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.pref_cloud_sync), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            if (service != null && account != null) SheetButton(stringResource(R.string.delete), kind = ButtonKind.DISCARD) { confirmRemove = true }
+            Text(
+                if (setUp && !setupOpen) service!!.displayName else stringResource(R.string.pref_cloud_sync),
+                color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f),
+            )
+            when {
+                setupOpen -> SheetButton(stringResource(R.string.sync_exit)) { setupOpen = false }
+                setUp -> SheetButton(stringResource(R.string.sync_log_out), kind = ButtonKind.DISCARD) { confirmLogOut = true }
+            }
         }
         Text(
             stringResource(R.string.sync_intro),
             color = palette.textDim.toComposeColor(), fontSize = 12.sp,
         )
-        Text(
-            stringResource(R.string.sync_new_warning),
-            color = WarningColor, fontSize = 12.sp,
-        )
-        if (service == null || account == null) {
-            Text(
-                stringResource(R.string.sync_supported_services, CloudServices.all.joinToString { it.displayName }),
-                color = palette.text.toComposeColor(), fontSize = 13.sp,
-            )
-            OutlinedSheetButton(stringResource(R.string.sync_start_setup), ButtonKind.CONFIRM) { setupOpen = true }
-        } else {
-            SignedIn(
-                service = service,
+        when {
+            setupOpen -> CloudSetupFlow(
+                prefs = prefs,
                 account = account,
+                onUpdate = ::update,
+                onSignedIn = {
+                    accountVersion++
+                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+                onDone = { setupOpen = false },
+            )
+            setUp -> SignedIn(
+                service = service!!,
+                account = account!!,
                 prefs = prefs,
                 status = status,
                 onUpdate = ::update,
                 onOpenLog = onOpenLog,
             )
+            else -> {
+                Text(stringResource(R.string.sync_new_warning), color = WarningColor, fontSize = 12.sp)
+                Text(
+                    stringResource(R.string.sync_supported_services, CloudServices.all.joinToString { it.displayName }),
+                    color = palette.text.toComposeColor(), fontSize = 13.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (service == null) {
+                        OutlinedSheetButton(stringResource(R.string.sync_start_setup), ButtonKind.CONFIRM) { setupOpen = true }
+                    } else {
+                        OutlinedSheetButton(stringResource(R.string.sync_continue_setup), ButtonKind.CONFIRM) { setupOpen = true }
+                        OutlinedSheetButton(stringResource(R.string.sync_start_over), ButtonKind.DISCARD) { logOut() }
+                    }
+                }
+            }
         }
     }
 
-    if (setupOpen) CloudSetupDialog(
-        prefs = prefs,
-        onUpdate = ::update,
-        onSignedIn = { signedIn ->
-            update(prefs.copy(cloudService = signedIn.id))
-            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        },
-        onClose = { setupOpen = false },
-    )
-
-    if (confirmRemove && service != null) SheetDialog(
-        title = stringResource(R.string.sync_remove_title),
-        onDismiss = { confirmRemove = false },
-        text = stringResource(R.string.sync_remove_text, service.displayName),
+    if (confirmLogOut && service != null) SheetDialog(
+        title = stringResource(R.string.sync_log_out_title, service.displayName),
+        onDismiss = { confirmLogOut = false },
+        text = stringResource(R.string.sync_log_out_text),
         foot = {
-            ConfirmButtons(stringResource(R.string.delete), onCancel = { confirmRemove = false }, kind = ButtonKind.DESTROY) {
-                confirmRemove = false
-                update(SyncManager.removeSetup(context, service, prefs))
+            ConfirmButtons(stringResource(R.string.sync_log_out), onCancel = { confirmLogOut = false }, kind = ButtonKind.DESTROY) {
+                confirmLogOut = false
+                logOut()
             }
         },
     )
@@ -176,67 +193,75 @@ fun CloudSyncSection(editor: Editor, onOpenLog: (() -> Unit)?) {
 
 private enum class SetupStep { SERVICE, NOTICE, SIGN_IN, FOLDER, OPTIONS }
 
-/** Setup as one dialog: pick the service, read its notice if it has one, sign in, pick the folder, then when to sync. */
+/** Where setup picks up: the service, its sign-in and its folder are all kept, so leaving midway loses nothing. */
+private fun resumeStep(service: CloudService?, account: String?, prefs: Preferences) = when {
+    service == null -> SetupStep.SERVICE
+    account == null -> if (service.setupNotice != null) SetupStep.NOTICE else SetupStep.SIGN_IN
+    prefs.cloudFolders[service.id]?.id.isNullOrEmpty() -> SetupStep.FOLDER
+    else -> SetupStep.OPTIONS
+}
+
+/** Setup as steps on the page: pick the service, read its notice if it has one, sign in, pick the folder, then when to sync. */
 @Composable
-private fun CloudSetupDialog(prefs: Preferences, onUpdate: (Preferences) -> Unit, onSignedIn: (CloudService) -> Unit, onClose: () -> Unit) {
+private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Preferences) -> Unit, onSignedIn: () -> Unit, onDone: () -> Unit) {
+    val palette = LocalPalette.current
     val context = LocalContext.current
     val driveRoot = stringResource(R.string.sync_drive_root)
-    var step by rememberSaveable { mutableStateOf(SetupStep.SERVICE) }
-    var serviceId by rememberSaveable { mutableStateOf("") }
+    val service = CloudServices.byId(prefs.cloudService)
+    var step by rememberSaveable { mutableStateOf(resumeStep(service, account, prefs)) }
     var folderStack by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
-    val service = CloudServices.byId(serviceId)
     val shown = if (service == null) SetupStep.SERVICE else step
-    val beforeSignIn = if (service?.setupNotice != null) SetupStep.NOTICE else SetupStep.SERVICE
     val stack = if (service != null && shown == SetupStep.FOLDER) folderStack.ifEmpty { listOf(service.rootFolderId(context) to driveRoot) } else folderStack
 
-    SheetDialog(
-        title = when (shown) {
+    Text(
+        when (shown) {
             SetupStep.SERVICE -> stringResource(R.string.sync_setup_title)
             SetupStep.FOLDER -> stringResource(R.string.sync_choose_folder, service!!.displayName)
             SetupStep.OPTIONS -> stringResource(R.string.sync_when)
             else -> service!!.displayName
         },
-        onDismiss = onClose,
-        foot = if (shown == SetupStep.SIGN_IN) null else {
-            {
-                DialogButtons {
-                    when (shown) {
-                        SetupStep.SERVICE -> DialogButton(stringResource(R.string.cancel), onClick = onClose)
-                        SetupStep.NOTICE -> {
-                            DialogButton(stringResource(R.string.back)) { step = SetupStep.SERVICE }
-                            DialogButton(stringResource(R.string.onboarding_continue), ButtonKind.CONFIRM) { step = SetupStep.SIGN_IN }
-                        }
-                        SetupStep.SIGN_IN -> Unit
-                        SetupStep.FOLDER -> {
-                            DialogButton(stringResource(R.string.cancel), onClick = onClose)
-                            DialogButton(stringResource(R.string.sync_use_this_folder), ButtonKind.CONFIRM) {
-                                pickFolder(context, service!!, prefs, onUpdate, stack.last().first, folderPath(stack, driveRoot))
-                                step = SetupStep.OPTIONS
-                            }
-                        }
-                        SetupStep.OPTIONS -> {
-                            DialogButton(stringResource(R.string.back)) { step = SetupStep.FOLDER }
-                            DialogButton(stringResource(R.string.done), ButtonKind.CONFIRM, onClick = onClose)
-                        }
-                    }
-                }
-            }
-        },
-    ) {
-        when (shown) {
-            SetupStep.SERVICE -> CloudServices.all.forEach { s ->
+        color = palette.text.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium,
+    )
+    when (shown) {
+        SetupStep.SERVICE -> {
+            Text(stringResource(R.string.sync_new_warning), color = WarningColor, fontSize = 12.sp)
+            CloudServices.all.forEach { s ->
                 DialogChoice(s.displayName) {
-                    serviceId = s.id
-                    step = if (s.setupNotice != null) SetupStep.NOTICE else SetupStep.SIGN_IN
+                    onUpdate(prefs.copy(cloudService = s.id))
+                    step = resumeStep(s, s.account(context), prefs)
                 }
             }
-            SetupStep.NOTICE -> Text(stringResource(service!!.setupNotice!!), color = WarningColor, fontSize = 14.sp)
-            SetupStep.SIGN_IN -> ServiceSignIn(service!!, onBack = { step = beforeSignIn }, onSignedIn = {
-                onSignedIn(service)
-                step = SetupStep.FOLDER
-            })
-            SetupStep.FOLDER -> FolderBrowser(service!!, stack) { folderStack = it }
-            SetupStep.OPTIONS -> SyncOptions(service!!, prefs, onUpdate)
+        }
+        SetupStep.NOTICE -> {
+            Text(stringResource(service!!.setupNotice!!), color = WarningColor, fontSize = 13.sp)
+            DialogButtons {
+                DialogButton(stringResource(R.string.back)) { step = SetupStep.SERVICE }
+                DialogButton(stringResource(R.string.onboarding_continue), ButtonKind.CONFIRM) { step = SetupStep.SIGN_IN }
+            }
+        }
+        SetupStep.SIGN_IN -> ServiceSignIn(
+            service!!,
+            onBack = { step = if (service.setupNotice != null) SetupStep.NOTICE else SetupStep.SERVICE },
+            onSignedIn = {
+                onSignedIn()
+                step = resumeStep(service, service.account(context), prefs)
+            },
+        )
+        SetupStep.FOLDER -> {
+            FolderBrowser(service!!, stack) { folderStack = it }
+            DialogButtons {
+                DialogButton(stringResource(R.string.sync_use_this_folder), ButtonKind.CONFIRM) {
+                    pickFolder(context, service, prefs, onUpdate, stack.last().first, folderPath(stack, driveRoot))
+                    step = SetupStep.OPTIONS
+                }
+            }
+        }
+        SetupStep.OPTIONS -> {
+            SyncOptions(service!!, prefs, onUpdate)
+            DialogButtons {
+                DialogButton(stringResource(R.string.back)) { step = SetupStep.FOLDER }
+                DialogButton(stringResource(R.string.done), ButtonKind.CONFIRM, onClick = onDone)
+            }
         }
     }
 }
@@ -379,6 +404,43 @@ private fun SignedIn(
 
     Text(stringResource(R.string.sync_signed_in_as, account), color = palette.text.toComposeColor(), fontSize = 13.sp)
 
+    PanelCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val statusLine = buildString {
+                if (status.lastSyncMs > 0) append(stringResource(R.string.sync_last, SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(status.lastSyncMs))))
+                if (status.message.isNotEmpty()) {
+                    if (isNotEmpty()) append("  -  ")
+                    append(status.message)
+                }
+            }
+            Text(statusLine.ifEmpty { stringResource(R.string.sync_nothing_yet) }, color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+            if (status.running) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (status.total > 0) {
+                        LinearProgressIndicator(
+                            progress = { status.done.toFloat() / status.total },
+                            modifier = Modifier.weight(1f),
+                            color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor(),
+                        )
+                        Text("${status.done}/${status.total}", color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                    } else {
+                        // Both sides are still being listed, so the total is not known yet.
+                        LinearProgressIndicator(modifier = Modifier.weight(1f), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
+                        Text(stringResource(R.string.sync_listing_files), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedSheetButton(
+                    stringResource(R.string.sync_now),
+                    ButtonKind.CONFIRM,
+                    enabled = !status.running && prefs.syncDirection != "off",
+                ) { scope.launch { SyncManager.syncNow(context) } }
+                onOpenLog?.let { OutlinedSheetButton(stringResource(R.string.sync_log), onClick = it) }
+            }
+        }
+    }
+
     if (prefs.syncIntervalMinutes > 0 && !rememberBatteryUnrestricted()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -389,50 +451,19 @@ private fun SignedIn(
         }
     }
 
-    SyncLabel(stringResource(R.string.sync_backup_folder))
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            folder?.name?.ifEmpty { null } ?: stringResource(R.string.sync_none_selected),
-            color = if (folder?.name.isNullOrEmpty()) palette.textDim.toComposeColor() else palette.text.toComposeColor(),
-            fontSize = 13.sp, modifier = Modifier.weight(1f),
-        )
-        OutlinedSheetButton(stringResource(R.string.sync_choose)) { showPicker = true }
-    }
-
-    SyncOptions(service, prefs, onUpdate)
-
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedSheetButton(
-            stringResource(R.string.sync_now),
-            ButtonKind.CONFIRM,
-            enabled = !status.running && !folder?.id.isNullOrEmpty() && prefs.syncDirection != "off",
-        ) { scope.launch { SyncManager.syncNow(context) } }
-        onOpenLog?.let { OutlinedSheetButton(stringResource(R.string.sync_log), onClick = it) }
-    }
-    if (status.running) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (status.total > 0) {
-                LinearProgressIndicator(
-                    progress = { status.done.toFloat() / status.total },
-                    modifier = Modifier.weight(1f),
-                    color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor(),
-                )
-                Text("${status.done}/${status.total}", color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-            } else {
-                // Both sides are still being listed, so the total is not known yet.
-                LinearProgressIndicator(modifier = Modifier.weight(1f), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
-                Text(stringResource(R.string.sync_listing_files), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+    PanelCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SyncLabel(stringResource(R.string.sync_backup_folder))
+                Text(folder?.name.orEmpty(), color = palette.text.toComposeColor(), fontSize = 13.sp)
             }
+            OutlinedSheetButton(stringResource(R.string.sync_choose)) { showPicker = true }
         }
     }
-    val statusLine = buildString {
-        if (status.message.isNotEmpty()) append(status.message)
-        if (status.lastSyncMs > 0) {
-            if (isNotEmpty()) append("  -  ")
-            append(stringResource(R.string.sync_last, SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(status.lastSyncMs))))
-        }
+
+    PanelCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { SyncOptions(service, prefs, onUpdate) }
     }
-    if (statusLine.isNotEmpty()) Text(statusLine, color = palette.textDim.toComposeColor(), fontSize = 12.sp)
 
     if (showPicker) {
         FolderPicker(

@@ -1470,8 +1470,12 @@
     <string name="sync_start_setup">Начать настройку</string>
     <string name="sync_setup_title">Настроить облачную синхронизацию</string>
     <string name="sync_supported_services">Поддерживаемые сервисы: %1$s</string>
-    <string name="sync_remove_title">Удалить облачную синхронизацию?</string>
-    <string name="sync_remove_text">Выполняет выход из %1$s и останавливает синхронизацию. Заметки не удаляются ни на устройстве, ни в облаке.</string>
+    <string name="sync_log_out">Выйти</string>
+    <string name="sync_log_out_title">Выйти из %1$s?</string>
+    <string name="sync_log_out_text">Останавливает синхронизацию и забывает папку резервной копии. Заметки не удаляются ни на устройстве, ни в облаке.</string>
+    <string name="sync_exit">Закрыть</string>
+    <string name="sync_continue_setup">Продолжить настройку</string>
+    <string name="sync_start_over">Начать заново</string>
     <string name="sync_https_only">Принимать только https</string>
     <string name="sync_https_off_title">Разрешить незашифрованный http?</string>
     <string name="sync_https_off_text">Без https пароль приложения и заметки передаются без шифрования, и любой в той же сети может их прочитать. Отключайте это только для доверенного сервера в своей сети.</string>

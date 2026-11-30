@@ -1425,8 +1425,12 @@
     <string name="sync_start_setup">Start setup</string>
     <string name="sync_setup_title">Set up cloud sync</string>
     <string name="sync_supported_services">Supported services: %1$s</string>
-    <string name="sync_remove_title">Remove cloud sync?</string>
-    <string name="sync_remove_text">Signs out of %1$s and stops syncing. No notes are deleted, on this device or in the cloud.</string>
+    <string name="sync_log_out">Log out</string>
+    <string name="sync_log_out_title">Log out of %1$s?</string>
+    <string name="sync_log_out_text">Stops syncing and forgets the backup folder. No notes are deleted, on this device or in the cloud.</string>
+    <string name="sync_exit">Exit</string>
+    <string name="sync_continue_setup">Continue setup</string>
+    <string name="sync_start_over">Start over</string>
     <string name="sync_https_only">Accept https only</string>
     <string name="sync_https_off_title">Allow plain http?</string>
     <string name="sync_https_off_text">Without https, your app password and notes are sent unencrypted, and anyone on the same network can read them. Only turn this off for a server you trust on your own network.</string>

@@ -1453,8 +1453,12 @@
     <string name="sync_start_setup">Spustit nastavení</string>
     <string name="sync_setup_title">Nastavit cloudovou synchronizaci</string>
     <string name="sync_supported_services">Podporované služby: %1$s</string>
-    <string name="sync_remove_title">Odebrat cloudovou synchronizaci?</string>
-    <string name="sync_remove_text">Odhlásí vás ze služby %1$s a zastaví synchronizaci. Žádné poznámky se nesmažou, ani v zařízení, ani v cloudu.</string>
+    <string name="sync_log_out">Odhlásit se</string>
+    <string name="sync_log_out_title">Odhlásit se ze služby %1$s?</string>
+    <string name="sync_log_out_text">Zastaví synchronizaci a zapomene složku zálohy. Žádné poznámky se nesmažou, ani v zařízení, ani v cloudu.</string>
+    <string name="sync_exit">Ukončit</string>
+    <string name="sync_continue_setup">Pokračovat v nastavení</string>
+    <string name="sync_start_over">Začít znovu</string>
     <string name="sync_https_only">Přijímat pouze https</string>
     <string name="sync_https_off_title">Povolit nešifrované http?</string>
     <string name="sync_https_off_text">Bez https se vaše heslo aplikace i poznámky posílají nešifrovaně a kdokoli ve stejné síti je může přečíst. Vypínejte jen pro server ve vlastní síti, kterému důvěřujete.</string>

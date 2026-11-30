@@ -1300,8 +1300,12 @@
     <string name="sync_start_setup">开始设置</string>
     <string name="sync_setup_title">设置云同步</string>
     <string name="sync_supported_services">支持的服务：%1$s</string>
-    <string name="sync_remove_title">移除云同步？</string>
-    <string name="sync_remove_text">将退出 %1$s 并停止同步。不会删除任何笔记，无论是本设备上还是云端。</string>
+    <string name="sync_log_out">退出登录</string>
+    <string name="sync_log_out_title">退出 %1$s 的登录？</string>
+    <string name="sync_log_out_text">将停止同步并忘记备份文件夹。不会删除任何笔记，无论是本设备上还是云端。</string>
+    <string name="sync_exit">退出</string>
+    <string name="sync_continue_setup">继续设置</string>
+    <string name="sync_start_over">重新开始</string>
     <string name="sync_https_only">仅接受 https</string>
     <string name="sync_https_off_title">允许未加密的 http？</string>
     <string name="sync_https_off_text">没有 https，你的应用密码和笔记将以明文发送，同一网络中的任何人都能读取。仅对你自己网络中受信任的服务器关闭此选项。</string>

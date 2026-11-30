@@ -1408,8 +1408,12 @@
     <string name="sync_start_setup">Commencer la configuration</string>
     <string name="sync_setup_title">Configurer la synchronisation cloud</string>
     <string name="sync_supported_services">Services pris en charge : %1$s</string>
-    <string name="sync_remove_title">Supprimer la synchronisation cloud ?</string>
-    <string name="sync_remove_text">Vous déconnecte de %1$s et arrête la synchronisation. Aucune note n\'est supprimée, ni sur cet appareil ni dans le cloud.</string>
+    <string name="sync_log_out">Se déconnecter</string>
+    <string name="sync_log_out_title">Se déconnecter de %1$s ?</string>
+    <string name="sync_log_out_text">Arrête la synchronisation et oublie le dossier de sauvegarde. Aucune note n\'est supprimée, ni sur cet appareil ni dans le cloud.</string>
+    <string name="sync_exit">Quitter</string>
+    <string name="sync_continue_setup">Reprendre la configuration</string>
+    <string name="sync_start_over">Recommencer</string>
     <string name="sync_https_only">Accepter uniquement https</string>
     <string name="sync_https_off_title">Autoriser http non chiffré ?</string>
     <string name="sync_https_off_text">Sans https, votre mot de passe d\'application et vos notes sont envoyés en clair, et toute personne sur le même réseau peut les lire. Ne désactivez cette option que pour un serveur de confiance sur votre propre réseau.</string>

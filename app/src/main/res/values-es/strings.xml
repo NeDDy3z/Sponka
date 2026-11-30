@@ -1430,8 +1430,12 @@
     <string name="sync_start_setup">Iniciar configuración</string>
     <string name="sync_setup_title">Configurar la sincronización en la nube</string>
     <string name="sync_supported_services">Servicios compatibles: %1$s</string>
-    <string name="sync_remove_title">¿Quitar la sincronización en la nube?</string>
-    <string name="sync_remove_text">Cierra la sesión de %1$s y detiene la sincronización. No se borra ninguna nota, ni en este dispositivo ni en la nube.</string>
+    <string name="sync_log_out">Cerrar sesión</string>
+    <string name="sync_log_out_title">¿Cerrar sesión en %1$s?</string>
+    <string name="sync_log_out_text">Detiene la sincronización y olvida la carpeta de copia. No se borra ninguna nota, ni en este dispositivo ni en la nube.</string>
+    <string name="sync_exit">Salir</string>
+    <string name="sync_continue_setup">Continuar la configuración</string>
+    <string name="sync_start_over">Empezar de nuevo</string>
     <string name="sync_https_only">Aceptar solo https</string>
     <string name="sync_https_off_title">¿Permitir http sin cifrar?</string>
     <string name="sync_https_off_text">Sin https, tu contraseña de aplicación y tus notas se envían sin cifrar y cualquiera en la misma red puede leerlas. Desactívalo solo para un servidor de confianza en tu propia red.</string>
