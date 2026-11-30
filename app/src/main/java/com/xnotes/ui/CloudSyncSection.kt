@@ -125,7 +125,8 @@ fun CloudSyncSection(editor: Editor, onOpenLog: (() -> Unit)?) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Fixed to the button's height, so the header does not shift when Exit or Log out comes and goes.
+        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (setUp && !setupOpen) service!!.displayName else stringResource(R.string.pref_cloud_sync),
                 color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f),
