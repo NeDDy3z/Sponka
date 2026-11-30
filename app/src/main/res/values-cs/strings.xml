@@ -1469,6 +1469,8 @@
     <string name="sync_nextcloud_app_password_hint">Heslo aplikace vytvoříš v Nextcloudu v Nastavení - Zabezpečení - Zařízení a relace.</string>
     <string name="sync_sign_in_failed">Přihlášení se nezdařilo</string>
     <string name="sync_sign_in">Přihlásit se</string>
+    <string name="sync_google_sign_in">Přihlásit se přes Google</string>
+    <string name="sync_gdrive_hint">n-notes vidí jen složky a soubory, které samo vytvořilo, takže složku pro synchronizaci vyber nebo vytvoř tady.</string>
     <string name="sync_email">E-mail</string>
     <string name="sync_password">Heslo</string>
     <string name="sync_two_factor_code">Dvoufázový kód (volitelné)</string>

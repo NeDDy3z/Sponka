@@ -1424,6 +1424,8 @@
     <string name="sync_nextcloud_app_password_hint">Créez un mot de passe d\'application dans Nextcloud sous Paramètres - Sécurité - Appareils et sessions.</string>
     <string name="sync_sign_in_failed">Échec de la connexion</string>
     <string name="sync_sign_in">Se connecter</string>
+    <string name="sync_google_sign_in">Se connecter avec Google</string>
+    <string name="sync_gdrive_hint">n-notes ne voit que les dossiers et fichiers qu\'il a créés lui-même, choisissez ou créez donc le dossier de synchronisation ici.</string>
     <string name="sync_email">E-mail</string>
     <string name="sync_password">Mot de passe</string>
     <string name="sync_two_factor_code">Code d\'authentification à deux facteurs (facultatif)</string>
