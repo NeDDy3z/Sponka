@@ -935,9 +935,13 @@ class Stroke(
         val r2 = radius * radius
         val runs = mutableListOf<MutableList<Sample>>()
         var run: MutableList<Sample>? = null
+        var erased = false
         fun keep(p: Sample) = (run ?: mutableListOf<Sample>().also { run = it; runs.add(it) }).add(p)
         fun lerp(a: Sample, b: Sample, t: Double) =
-            Sample(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.pressure + (b.pressure - a.pressure) * t)
+            Sample(
+                a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.pressure + (b.pressure - a.pressure) * t,
+                a.t + (b.t - a.t) * t, a.widthFactor + (b.widthFactor - a.widthFactor) * t,
+            )
         for (i in 0 until s.n - 1) {
             val a = s.sample(i)
             val b = s.sample(i + 1)
@@ -949,17 +953,19 @@ class Stroke(
             val qb = 2 * (fx * dx + fy * dy)
             val qc = fx * fx + fy * fy - r2
             val disc = qb * qb - 4 * qa * qc
-            if (qc > 0) keep(a)
+            if (qc > 0) keep(a) else erased = true
             if (qa == 0.0 || disc <= 0) continue
             val t0 = (-qb - Math.sqrt(disc)) / (2 * qa)
             val t1 = (-qb + Math.sqrt(disc)) / (2 * qa)
             if (t1 <= 0 || t0 >= 1) continue
             if (t0 > 0) keep(lerp(a, b, t0))
             run = null
+            erased = true
             if (t1 < 1) keep(lerp(a, b, t1))
         }
         val last = s.sample(s.n - 1)
-        if ((last.x - cx) * (last.x - cx) + (last.y - cy) * (last.y - cy) > r2) keep(last)
+        if ((last.x - cx) * (last.x - cx) + (last.y - cy) * (last.y - cy) > r2) keep(last) else erased = true
+        if (!erased) return null
         return runs.filter { it.size >= 2 }
             .map { Stroke(tool, config, it, speedScale, true, smoothScale).also { piece -> piece.cuts = cuts } }
             .filter { cuts.isEmpty() || it.showsInk() }

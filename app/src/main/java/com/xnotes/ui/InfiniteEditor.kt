@@ -1149,15 +1149,16 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
 
     fun setToolConfig(forTool: Tool, config: ToolConfig) {
         toolConfigs[forTool] = config
+        toolConfigTick++
     }
 
-    /** The armed tool as a pencilcase item, or null when it is not one the pencilcase holds. */
     private var toolConfigTick by mutableStateOf(0)
 
     /** [pencilcaseSnapshot], read so the pencilcase redraws its selected item when the armed setup changes. */
     val pencilcaseArmed: com.xnotes.core.tools.PencilcaseItem?
         get() { toolConfigTick; return pencilcaseSnapshot() }
 
+    /** The armed tool as a pencilcase item, or null when it is not one the pencilcase holds. */
     fun pencilcaseSnapshot(): com.xnotes.core.tools.PencilcaseItem? = tool.takeIf { it in com.xnotes.core.tools.PencilcaseItem.TOOLS }
         ?.let { com.xnotes.core.tools.PencilcaseItem.of(it, toolConfig(it), shapeConfig, inkColor) }
 
