@@ -284,7 +284,7 @@ private fun ServiceSignIn(service: CloudService, onBack: () -> Unit, onSignedIn:
 internal fun SignInFoot(error: String?, busy: Boolean, enabled: Boolean, onBack: () -> Unit, afterField: Boolean = false, onSignIn: () -> Unit) {
     val palette = LocalPalette.current
     // Stands in for the label a next field would have, so the gap to the buttons matches the gap between fields.
-    if (afterField && error == null && !busy) Text(" ", fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp).alpha(0f))
+    if (afterField) Text(" ", fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp).alpha(0f))
     error?.let { Text(it, color = palette.danger.toComposeColor(), fontSize = 12.sp) }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
     DialogButtons {
