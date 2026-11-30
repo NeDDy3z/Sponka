@@ -45,7 +45,7 @@ class DropboxApi(private val refreshToken: String, private var access: String? =
             r.close()
             when {
                 r.code == 401 && attempt == 0 -> access = null
-                (r.code == 429 || r.code >= 500) && attempt < 3 -> Thread.sleep(1000L * (r.header("Retry-After")?.toLongOrNull() ?: (1L shl attempt)))
+                (r.code == 429 || r.code >= 500) && attempt < 3 -> Thread.sleep(1000L * ((r.header("Retry-After")?.toLongOrNull() ?: (1L shl attempt)).coerceAtMost(60)))
                 else -> throw failure(r.code, body)
             }
         }
@@ -84,12 +84,14 @@ class DropboxApi(private val refreshToken: String, private var access: String? =
         }
 
         private fun failure(code: Int, body: String) = IOException(when (code) {
-            401 -> "Dropbox sign-in expired, sign in again"
-            409 -> runCatching { JSONObject(body).getString("error_summary") }.getOrDefault(body).let {
+            401 -> summary(body).let { if ("access_token" in it) "Dropbox sign-in expired, sign in again" else "Dropbox: $it" }
+            409 -> summary(body).let {
                 if ("conflict" in it || "parent_rev" in it) "Changed in the cloud meanwhile, it syncs again on the next run" else "Dropbox: $it"
             }
             else -> "Dropbox answered HTTP $code ${body.take(200)}"
         })
+
+        private fun summary(body: String) = runCatching { JSONObject(body).getString("error_summary") }.getOrDefault(body)
 
         private fun b64(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 

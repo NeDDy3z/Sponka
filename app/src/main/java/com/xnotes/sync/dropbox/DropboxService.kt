@@ -7,6 +7,7 @@ import com.xnotes.sync.SecureBlob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.text.Normalizer
 import java.time.Instant
 
 /** Dropbox over its HTTP API, signed in with OAuth PKCE. Only the refresh token is kept, in a [SecureBlob]. */
@@ -76,14 +77,17 @@ private class DropboxStorage(private val api: DropboxApi) : CloudStorage {
             .getJSONObject("metadata").getString("path_display")
 
     override fun ensureFolderPath(parentId: String, segments: List<String>): String = segments.fold(parentId) { current, seg ->
-        list(current).folders.firstOrNull { it.name.equals(seg, ignoreCase = true) }?.id ?: createFolder(current, seg)
+        find(current, seg) ?: runCatching { createFolder(current, seg) }.getOrElse { find(current, seg) ?: throw it }
     }
+
+    // Another device may create the same folder between the list and the create.
+    private fun find(parentId: String, name: String) = list(parentId).folders.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
 
     // shortcut: single-request upload is capped at 150 MB, switch to upload sessions if notes ever get that big.
     override fun upload(parentId: String, name: String, file: java.io.File, lastModified: Long, replacing: CloudStorage.RemoteFile?, onlyIfNew: Boolean): CloudStorage.Uploaded {
         val path = child(parentId, name)
         // Dropbox paths ignore case, so a replaced file at the same path in any case is the precondition.
-        val rev = (replacing as? File)?.takeIf { it.path == path.lowercase() }?.rev
+        val rev = (replacing as? File)?.takeIf { nfc(it.path) == nfc(path.lowercase()) }?.rev
         val mode: Any = when {
             rev != null -> JSONObject().put(".tag", "update").put("update", rev)
             onlyIfNew -> "add"
@@ -114,6 +118,8 @@ private class DropboxStorage(private val api: DropboxApi) : CloudStorage {
         e.getString("path_lower"), e.getString("rev"), e.getString("name"), e.getLong("size"),
         Instant.parse(e.getString("client_modified")).toEpochMilli(), e.optString("content_hash").ifEmpty { null },
     )
+
+    private fun nfc(s: String) = Normalizer.normalize(s, Normalizer.Form.NFC)
 
     private fun apiPath(folderId: String) = folderId.trimEnd('/')
 

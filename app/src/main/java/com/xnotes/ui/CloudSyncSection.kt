@@ -183,7 +183,7 @@ private fun DropboxSignIn(onSignedIn: () -> Unit) {
 
     Text(stringResource(R.string.sync_dropbox_hint), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     TextButton(onClick = {
-        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, DropboxApi.authorizeUrl(verifier).toUri()))
+        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, DropboxApi.authorizeUrl(verifier).toUri())) }
     }) { Text(stringResource(R.string.sync_dropbox_open), fontSize = 13.sp) }
     SyncField(stringResource(R.string.sync_dropbox_code), code, KeyboardType.Text) { code = it }
     error?.let { Text(it, color = palette.accent.toComposeColor(), fontSize = 12.sp) }
