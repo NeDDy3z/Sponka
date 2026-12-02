@@ -184,9 +184,6 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     override var zoomPillShown by mutableStateOf(0)
         private set
 
-    /** A canvas has no fit magnets, so the pill always reads a percentage. */
-    override val zoomFit: Int? get() = null
-
     var title by mutableStateOf("Untitled")
         private set
 

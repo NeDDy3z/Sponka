@@ -57,7 +57,7 @@ fun BoxScope.ZoomBar(
     var size by remember { mutableStateOf(IntSize.Zero) }
     var savedOpen by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
-    val busy = savedOpen || dragging
+    val busy = (savedOpen && favorites.isNotEmpty()) || dragging
     LaunchedEffect(busy) { onBusy(busy) }
     // Kept on this device as fractions of the room it moves in, so it holds its place when the pane resizes.
     val placeStore = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("zoombar", android.content.Context.MODE_PRIVATE)

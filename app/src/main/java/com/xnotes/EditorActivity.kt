@@ -1467,6 +1467,8 @@ private fun EditorScreen(
                 val tabs = editor.openTabs
                 val pane = editor.active
                 val second = editor.secondary?.takeIf { it.noteOpen }
+                // Stacked panes never share a bar, so the switch is only offered side by side.
+                val sideBySide = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 var openingNote by remember { mutableStateOf(false) }
                 if (openingNote) {
                     com.xnotes.ui.OpenNoteDialog(editor, onDismiss = { openingNote = false }) { uri ->
@@ -1497,7 +1499,7 @@ private fun EditorScreen(
                         onColor = { t, c -> editor.colorTab(t.uri, c) },
                         onCloseOthers = { editor.keepOnlyTabs(editor.openPanes.mapNotNull { it.shownUri }) },
                         onOpenNote = { openingNote = true },
-                        shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null },
+                        shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
                     )
                 }
@@ -1937,7 +1939,8 @@ private fun SplitHost(
                     )
                 }
             }
-            if (shared) {
+            // Two readers cover both notes, so the bar of the notes under them stays away too.
+            if (shared && readerPair == null) {
                 val active = editor.active
                 val reading = !active.canvasOpen && active.readOnly
                 // Fading away for a read-only pane, the bar keeps the tools it last showed.

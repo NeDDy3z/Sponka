@@ -17,9 +17,6 @@ interface ZoomPillHost {
 
     val zoomPercent: Int
 
-    /** The fit magnet the view sits on, as a short label, or null for none. */
-    val zoomFit: Int?
-
     val zoomLocked: Boolean
 
     fun toggleZoomLock()
@@ -43,8 +40,10 @@ fun BoxScope.PinchZoomBar(
     var flash by remember { mutableStateOf(false) }
     var armed by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
+    // A pinch from before this bar was composed (another note, a canvas round trip) does not show it.
+    val pinchesBefore = remember { host.zoomPillShown }
     LaunchedEffect(host.zoomPillShown) {
-        if (host.zoomPillShown > 0) {
+        if (host.zoomPillShown > pinchesBefore) {
             flash = true
             armed++
         }

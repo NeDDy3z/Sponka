@@ -672,9 +672,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     override var zoomPillShown by mutableStateOf(0)
         private set
 
-    /** The fit magnet the view sits on, as its short label, or null between them. */
-    override var zoomFit by mutableStateOf<Int?>(null)
-        private set
     var pageIndex by mutableStateOf(0)
         private set
     var pageCount by mutableStateOf(state.document.pages.size)
@@ -3726,11 +3723,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         followNotePeek()
         if (!canvasTouched) settlePdfTextMenu()
         zoomPercent = (state.zoom * 100).roundToInt()
-        zoomFit = when {
-            state.fitWidthActive -> R.string.fit_width_short
-            state.fitHeightActive -> R.string.fit_height_short
-            else -> null
-        }
         pageIndex = state.currentPageIndex()
         warmVisibleLinks(pageIndex)
         if (controller.isEditingText) editingField = controller.editingField()
