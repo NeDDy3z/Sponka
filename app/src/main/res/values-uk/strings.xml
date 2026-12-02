@@ -1709,7 +1709,7 @@
     <string name="onboarding_full_setup">Повне налаштування</string>
     <string name="onboarding_welcome_skip_note">Обов\'язкові лише мова й сховище, решта за бажанням. Запустити налаштування знову можна будь-коли: Налаштування &gt; Загальні.</string>
     <string name="onboarding_quick_setup_text">Лише мова й сховище.</string>
-    <string name="onboarding_full_setup_text">Також тема, синхронізація, дозволи, розпізнавання рукописного тексту та панель інструментів.</string>
+    <string name="onboarding_full_setup_text">Також тема, стилус і жести, головна, синхронізація, дозволи, розпізнавання рукописного тексту та панель інструментів.</string>
     <string name="math_download_channel">Завантаження моделей</string>
     <string name="math_download_title">Завантаження %1$s</string>
     <string name="math_llm_option">Власний LLM API</string>

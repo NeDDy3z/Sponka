@@ -1631,7 +1631,7 @@
     <string name="onboarding_full_setup">完整设置</string>
     <string name="onboarding_welcome_skip_note">只有语言和存储是必需的，其余均为可选。可随时在 偏好设置 &gt; 常规 中重新运行设置。</string>
     <string name="onboarding_quick_setup_text">仅语言和存储。</string>
-    <string name="onboarding_full_setup_text">另含主题、同步、权限、手写识别和工具栏。</string>
+    <string name="onboarding_full_setup_text">另含主题、手写笔与手势、首页、同步、权限、手写识别和工具栏。</string>
     <string name="math_download_channel">模型下载</string>
     <string name="math_download_title">正在下载 %1$s</string>
     <string name="math_llm_option">自定义 LLM API</string>

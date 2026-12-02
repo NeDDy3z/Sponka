@@ -1673,7 +1673,7 @@
     <string name="onboarding_full_setup">Full setup</string>
     <string name="onboarding_welcome_skip_note">Only language and storage are required, the rest is optional. Run the setup again anytime from Preferences &gt; General.</string>
     <string name="onboarding_quick_setup_text">Language and storage only.</string>
-    <string name="onboarding_full_setup_text">Also theme, sync, permissions, handwriting recognition and toolbar.</string>
+    <string name="onboarding_full_setup_text">Also theme, pen and gestures, home, sync, permissions, handwriting recognition and toolbar.</string>
     <string name="math_download_channel">Model downloads</string>
     <string name="math_download_title">Downloading %1$s</string>
     <string name="math_llm_option">Custom LLM API</string>

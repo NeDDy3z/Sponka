@@ -1709,7 +1709,7 @@
     <string name="onboarding_full_setup">Úplné nastavení</string>
     <string name="onboarding_welcome_skip_note">Povinný je jen jazyk a úložiště, zbytek je volitelný. Nastavení můžete znovu spustit v Předvolby &gt; Obecné.</string>
     <string name="onboarding_quick_setup_text">Jen jazyk a úložiště.</string>
-    <string name="onboarding_full_setup_text">Navíc vzhled, synchronizace, oprávnění, rozpoznávání písma a panel nástrojů.</string>
+    <string name="onboarding_full_setup_text">Navíc vzhled, pero a gesta, domovská obrazovka, synchronizace, oprávnění, rozpoznávání písma a panel nástrojů.</string>
     <string name="math_download_channel">Stahování modelů</string>
     <string name="math_download_title">Stahuje se %1$s</string>
     <string name="math_llm_option">Vlastní LLM API</string>

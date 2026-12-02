@@ -1684,7 +1684,7 @@
     <string name="onboarding_full_setup">Configuración completa</string>
     <string name="onboarding_welcome_skip_note">Solo el idioma y el almacenamiento son obligatorios, el resto es opcional. Repite la configuración cuando quieras desde Preferencias &gt; General.</string>
     <string name="onboarding_quick_setup_text">Solo idioma y almacenamiento.</string>
-    <string name="onboarding_full_setup_text">También tema, sincronización, permisos, reconocimiento de escritura y barra de herramientas.</string>
+    <string name="onboarding_full_setup_text">También tema, lápiz y gestos, inicio, sincronización, permisos, reconocimiento de escritura y barra de herramientas.</string>
     <string name="math_download_channel">Descargas de modelos</string>
     <string name="math_download_title">Descargando %1$s</string>
     <string name="math_llm_option">API de LLM personalizada</string>
