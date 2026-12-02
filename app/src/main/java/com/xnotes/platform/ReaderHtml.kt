@@ -642,6 +642,22 @@ object ReaderHtml {
         return out.toString()
     }
 
+    private val DATA_URL = Regex("data:[^\"')\\s]+")
+
+    /** [body] cut after about [chars] characters at the next tag. Inlined data: URLs (formulas, pictures) fill no page, so they do not count. */
+    fun previewCut(body: String, chars: Int): String {
+        var left = chars
+        var at = 0
+        for (m in DATA_URL.findAll(body)) {
+            if (m.range.first - at >= left) break
+            left -= m.range.first - at
+            at = m.range.last + 1
+        }
+        val cut = at + left
+        if (cut >= body.length) return body
+        return body.substring(0, body.indexOf('<', cut).takeIf { it > 0 } ?: cut)
+    }
+
     /** A typeset formula as an alpha [png] tinted with the text colour, so it follows the theme; sizes in CSS px. */
     fun mathHtml(latex: String, png: ByteArray, width: Double, ascent: Double, descent: Double, display: Boolean): String {
         fun px(v: Double) = String.format(java.util.Locale.ROOT, "%.2fpx", v)

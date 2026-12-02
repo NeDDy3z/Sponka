@@ -14,6 +14,16 @@ class ReaderHtmlTest {
     }
 
     @Test
+    fun previewCutSkipsDataUrls() {
+        val img = "<span style=\"-webkit-mask-image:url(data:image/png;base64,${"A".repeat(5000)})\"></span>"
+        val withMath = "<p>x</p>" + img.repeat(10)
+        assertEquals(withMath, ReaderHtml.previewCut(withMath, 2000))
+        val plain = "<p>" + "a".repeat(30) + "</p><p>" + "b".repeat(30) + "</p>"
+        assertEquals("<p>" + "a".repeat(30), ReaderHtml.previewCut(plain, 10))
+        assertEquals(plain, ReaderHtml.previewCut(plain, 1000))
+    }
+
+    @Test
     fun strayEndTagsNeverCloseThePagesSource() {
         assertEquals("<p>a</p><p>b</p>", ReaderHtml.balanced("<p>a</p></div><p>b</p>"))
         assertEquals("<div><p>a</p></div>", ReaderHtml.balanced("<div><p>a</p>"))
