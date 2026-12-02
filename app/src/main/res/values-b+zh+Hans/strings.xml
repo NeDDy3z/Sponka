@@ -593,6 +593,8 @@
     <string name="pref_volume_keys_turn_pages">音量键翻页</string>
     <string name="rename_bookmark">重命名书签</string>
     <string name="bookmark_options">书签选项</string>
+    <string name="annotations">批注</string>
+    <string name="no_annotations">还没有高亮或其他标记</string>
     <string name="find_close">关闭搜索</string>
     <string name="clear_search">清除搜索</string>
     <string name="search">搜索</string>
@@ -851,6 +853,7 @@
     <string name="no_bookmarks">— 没有书签 —</string>
     <string name="add">添加</string>
     <string name="page_n">第 %1$d 页</string>
+    <string name="bookmark_removed">已删除书签</string>
     <string name="expand_entry">展开</string>
     <string name="collapse_entry">收起</string>
 
@@ -1181,6 +1184,10 @@
     <string name="last_folder">上次的文件夹</string>
     <string name="recent_and_pinned">最近与已固定</string>
     <string name="pref_tapping_file">点按文件时</string>
+    <string name="pref_import_pdfs">导入的 PDF 成为</string>
+    <string name="import_as_ask">每次询问</string>
+    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_note">笔记</string>
     <string name="tap_opens">直接打开</string>
     <string name="tap_previews">显示预览</string>
     <string name="pref_keep_deleted">保留已删除项目</string>
@@ -1200,10 +1207,8 @@
     <string name="material_surface_colour">表面颜色</string>
     <string name="material_colour_presets">颜色预设</string>
     <string name="material_custom">自定义</string>
-    <string name="material_indigo">靛蓝</string>
-    <string name="material_amber">琥珀</string>
     <string name="material_bubblegum">泡泡糖</string>
-    <string name="material_rose">玫瑰</string>
+    <string name="material_cobalt">钴蓝</string>
     <string name="material_lime">青柠</string>
     <string name="material_aqua">水绿</string>
     <string name="material_morning">清晨</string>
@@ -1271,6 +1276,12 @@
     <string name="corners_sharp">直角</string>
     <string name="corners_rounded">圆角</string>
     <string name="corners_soft">柔和</string>
+    <string name="pref_liquid_glass">液态玻璃（实验性）</string>
+    <string name="pref_glass_intensity">"强度  %1$s"</string>
+    <string name="glass_more_clear">更透明</string>
+    <string name="glass_default">默认</string>
+    <string name="glass_more_tinted">更多着色</string>
+    <string name="glass_blur_only">此 Android 版本可以模糊页面但无法弯曲它；完整效果需要 Android 13。</string>
     <string name="pref_toolbar_style">样式</string>
     <string name="toolbar_docked">固定</string>
     <string name="toolbar_floating">悬浮</string>

@@ -3,6 +3,7 @@ package com.xnotes.ui.glass
 import android.graphics.BlurMaskFilter
 import android.graphics.Shader
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -109,7 +110,7 @@ internal fun Modifier.glass(
             val seen = backdrop != null && src != null && me != null && size.width >= 1f && size.height >= 1f
             if (seen) {
                 val at = src!!.localPositionOf(me!!, Offset.Zero)
-                layer.renderEffect = place.effect(size, outline, sides, sheet, tuning, dark, this)
+                layer.renderEffect = if (Build.VERSION.SDK_INT >= 31) place.effect(size, outline, sides, sheet, tuning, dark, this) else null
                 layer.record(IntSize(ceil(size.width).toInt(), ceil(size.height).toInt())) {
                     translate(-at.x, -at.y) { drawLayer(backdrop!!.layer) }
                 }
@@ -192,6 +193,7 @@ private class GlassPlace {
         val tuning: GlassTuning, val dark: Boolean, val density: Float,
     )
 
+    @RequiresApi(31)
     fun effect(size: Size, outline: Outline, sides: GlassSides, sheet: Boolean, t: GlassTuning, dark: Boolean, d: Density): RenderEffect {
         val radius = (outline as? Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
         val k = Key(size, radius, sides, sheet, t, dark, d.density)
