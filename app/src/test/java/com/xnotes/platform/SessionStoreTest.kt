@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import com.xnotes.canvas.NoteViewOverrides
 import com.xnotes.canvas.ViewOverrides
 import com.xnotes.canvas.ViewingMode
 import com.xnotes.core.FakeImageCodec
@@ -28,7 +29,7 @@ class SessionStoreTest {
             displayName = "Notes.xnote"
             dirty = true
         }
-        SessionStore(dir, codec(), pdfDir(), imageDir()).save(doc, zoom = 2.04, scrollX = 120.0, scrollY = 340.0, zoomLocked = true, viewOverrides = ViewOverrides(), reader = true, writeDocument = true)
+        SessionStore(dir, codec(), pdfDir(), imageDir()).save(doc, zoom = 2.04, scrollX = 120.0, scrollY = 340.0, zoomLocked = true, viewOverrides = NoteViewOverrides(), reader = true, writeDocument = true)
 
         val snap = SessionStore(dir, codec(), pdfDir(), imageDir()).load()!!
         assertEquals(2, snap.document.pages.size)
@@ -40,7 +41,7 @@ class SessionStoreTest {
         assertEquals(340.0, snap.scrollY, 1e-9)
         assertTrue(snap.zoomLocked)
         assertTrue(snap.reader)
-        assertEquals(ViewOverrides(), snap.viewOverrides)
+        assertEquals(NoteViewOverrides(), snap.viewOverrides)
     }
 
     @Test fun loadReturnsNullWhenNoSession() {
@@ -49,9 +50,9 @@ class SessionStoreTest {
 
     @Test fun viewStateRefreshKeepsExistingDocument() {
         val dir = tempDir()
-        SessionStore(dir, codec(), pdfDir(), imageDir()).save(Document.blank(3), zoom = 1.0, scrollX = 0.0, scrollY = 0.0, zoomLocked = false, viewOverrides = ViewOverrides(), reader = false, writeDocument = true)
+        SessionStore(dir, codec(), pdfDir(), imageDir()).save(Document.blank(3), zoom = 1.0, scrollX = 0.0, scrollY = 0.0, zoomLocked = false, viewOverrides = NoteViewOverrides(), reader = false, writeDocument = true)
         // A metadata-only update (writeDocument = false) must not lose the document.
-        SessionStore(dir, codec(), pdfDir(), imageDir()).save(Document.blank(9), zoom = 1.5, scrollX = 10.0, scrollY = 20.0, zoomLocked = false, viewOverrides = ViewOverrides(), reader = false, writeDocument = false)
+        SessionStore(dir, codec(), pdfDir(), imageDir()).save(Document.blank(9), zoom = 1.5, scrollX = 10.0, scrollY = 20.0, zoomLocked = false, viewOverrides = NoteViewOverrides(), reader = false, writeDocument = false)
 
         val snap = SessionStore(dir, codec(), pdfDir(), imageDir()).load()!!
         assertEquals(3, snap.document.pages.size) // the original document, not the 9-page one
@@ -74,8 +75,9 @@ class SessionStoreTest {
             scrollbar = true,
             freeMovement = true,
         )
-        SessionStore(dir, codec(), pdfDir(), imageDir()).save(Document.blank(1), zoom = 1.0, scrollX = 0.0, scrollY = 0.0, zoomLocked = false, viewOverrides = vo, reader = false, writeDocument = true)
+        val note = NoteViewOverrides().with(dark = true, vo).with(dark = false, vo.copy(invert = null, sepia = 60, multiply = null))
+        SessionStore(dir, codec(), pdfDir(), imageDir()).save(Document.blank(1), zoom = 1.0, scrollX = 0.0, scrollY = 0.0, zoomLocked = false, viewOverrides = note, reader = false, writeDocument = true)
 
-        assertEquals(vo, SessionStore(dir, codec(), pdfDir(), imageDir()).load()!!.viewOverrides)
+        assertEquals(note, SessionStore(dir, codec(), pdfDir(), imageDir()).load()!!.viewOverrides)
     }
 }

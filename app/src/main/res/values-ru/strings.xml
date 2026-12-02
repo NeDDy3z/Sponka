@@ -49,7 +49,6 @@
     <string name="open_link">Открыть ссылку</string>
     <string name="tool_image">Изображение</string>
     <string name="toolbar_home">Главная</string>
-    <string name="toolbar_title">Заголовок</string>
     <string name="toolbar_sidebar">Боковая панель</string>
     <string name="undo">Отменить</string>
     <string name="redo">Повторить</string>
@@ -358,6 +357,7 @@
     <string name="caption_rows">Строки</string>
     <string name="caption_fill">Заливка</string>
     <string name="caption_perfect">Идеально</string>
+    <string name="caption_from_centre">От центра</string>
     <string name="caption_opacity">Непрозрачность</string>
     <string name="caption_dashed">Пунктир</string>
     <string name="default_suffix">"  (по умолчанию)"</string>
@@ -503,15 +503,15 @@
     <string name="pan_axis_y">Y</string>
     <string name="pan_axis_zoom">Масштаб</string>
     <string name="pref_detect_shapes">Выравнивать удерживаемые штрихи до фигур (задержите перо на месте)</string>
-    <string name="pref_pen_button_hold">Боковая кнопка стилуса/пера (удержание)</string>
+    <string name="pref_pen_button_1">Боковая кнопка стилуса 1</string>
+    <string name="pref_pen_button_2">Боковая кнопка стилуса 2</string>
+    <string name="pen_button_hold">Удержание</string>
+    <string name="pen_button_tap">Нажатие</string>
     <string name="pref_pen_button_hover">Срабатывает при наведении (касаться экрана не нужно)</string>
     <string name="pref_two_finger_tap">Касание двумя пальцами</string>
     <string name="pref_three_finger_tap">Касание тремя пальцами</string>
+    <string name="pref_four_finger_tap">Касание четырьмя пальцами</string>
     <string name="pref_stylus_double_tap">Двойное касание стилусом</string>
-    <string name="pref_stylus_button_tap">Боковая кнопка стилуса (нажатие)</string>
-    <string name="pref_redmi_buttons">Боковые кнопки Redmi Smart Pen (нажатие)</string>
-    <string name="pen_button_1">Кнопка 1</string>
-    <string name="pen_button_2">Кнопка 2</string>
     <string name="pref_new_notes">Новые заметки</string>
     <string name="pref_filename_template">Шаблон имени файла</string>
     <string name="pref_page">Страница</string>
@@ -555,6 +555,7 @@
     <string name="toggle_eraser">Переключить ластик</string>
     <string name="toggle_lasso">Переключить лассо</string>
     <string name="toggle_previous">Переключить на прошлый инструмент</string>
+    <string name="show_debug_menu">Показать меню отладки</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss заменяются на дату и время создания. # заменяется на номер, который делает имя уникальным в папке.</string>
     <string name="pref_next_note_named">Следующая заметка получит имя %1$s</string>
     <string name="pref_cache_memory_auto">"Память кэша  Авто (%1$d МБ)"</string>
@@ -892,7 +893,6 @@
         <item quantity="other">Импортировано %d PDF</item>
     </plurals>
     <string name="unlock_zoom">Разблокировать масштаб</string>
-    <string name="lock_zoom_fit_width">Зафиксировать масштаб по ширине</string>
     <string name="lock_zoom">Зафиксировать масштаб</string>
     <string name="zoom_save">Сохранить %1$d%%</string>
     <string name="caption_saved_zooms">Сохранённые масштабы</string>
@@ -983,9 +983,12 @@
     <string name="pref_volume_keys_turn_pages">Листать страницы клавишами громкости</string>
     <string name="rename_bookmark">Переименовать закладку</string>
     <string name="bookmark_options">Параметры закладки</string>
+    <string name="annotations">Аннотации</string>
+    <string name="no_annotations">Пока нет выделений и других пометок</string>
     <string name="no_bookmarks">— нет закладок —</string>
     <string name="add">Добавить</string>
     <string name="page_n">Страница %1$d</string>
+    <string name="bookmark_removed">Закладка удалена</string>
     <string name="expand_entry">Развернуть</string>
     <string name="collapse_entry">Свернуть</string>
 
@@ -1352,6 +1355,10 @@
     <string name="last_folder">Последняя папка</string>
     <string name="recent_and_pinned">Недавние и закреплённые</string>
     <string name="pref_tapping_file">Нажатие на файл</string>
+    <string name="pref_import_pdfs">Импортированные PDF становятся</string>
+    <string name="import_as_ask">Спрашивать каждый раз</string>
+    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_note">Заметка</string>
     <string name="tap_opens">Открывает его</string>
     <string name="tap_previews">Показывает превью</string>
     <string name="pref_keep_deleted">Хранить удалённые элементы</string>
@@ -1368,15 +1375,11 @@
     <string name="material_custom_colour">Выбрать свой цвет</string>
     <string name="material_style">Стиль</string>
     <string name="material_tone">Цветовой режим</string>
-    <string name="material_single_tone">Один тон</string>
-    <string name="material_dual_tone">Два тона</string>
     <string name="material_surface_colour">Цвет поверхности</string>
     <string name="material_colour_presets">Цветовые наборы</string>
     <string name="material_custom">Свой</string>
-    <string name="material_indigo">Индиго</string>
-    <string name="material_amber">Янтарь</string>
     <string name="material_bubblegum">Баблгам</string>
-    <string name="material_rose">Роза</string>
+    <string name="material_cobalt">Кобальт</string>
     <string name="material_lime">Лайм</string>
     <string name="material_aqua">Аква</string>
     <string name="material_morning">Утро</string>
@@ -1442,6 +1445,12 @@
     <string name="corners_sharp">Острые</string>
     <string name="corners_rounded">Скруглённые</string>
     <string name="corners_soft">Мягкие</string>
+    <string name="pref_liquid_glass">Жидкое стекло (экспериментально)</string>
+    <string name="pref_glass_intensity">"Интенсивность  %1$s"</string>
+    <string name="glass_more_clear">Прозрачнее</string>
+    <string name="glass_default">По умолчанию</string>
+    <string name="glass_more_tinted">Насыщеннее</string>
+    <string name="glass_blur_only">Эта версия Android размывает страницу, но не может её изогнуть; для полного эффекта нужен Android 13.</string>
     <string name="pref_toolbar_style">Стиль</string>
     <string name="toolbar_docked">Закреплённая</string>
     <string name="toolbar_floating">Плавающая</string>
@@ -1552,6 +1561,7 @@
     <string name="pref_new_note_tool">Инструмент в новой заметке</string>
     <string name="pref_new_note_tool_last">Последний использованный</string>
     <string name="pref_slider_buttons">Показывать кнопки - и + у ползунков</string>
+    <string name="pref_share_split_toolbar">Одна панель инструментов для заметок рядом</string>
     <string name="pref_disable_back_button">Отключить кнопку «Назад»</string>
     <string name="pref_updates">Обновления</string>
     <string name="pref_split_categories">Разделить настройки на категории</string>
@@ -1709,7 +1719,7 @@
     <string name="onboarding_full_setup">Полная настройка</string>
     <string name="onboarding_welcome_skip_note">Обязательны только язык и хранилище, остальное по желанию. Запустить настройку снова можно в любое время: Настройки &gt; Общие.</string>
     <string name="onboarding_quick_setup_text">Только язык и хранилище.</string>
-    <string name="onboarding_full_setup_text">Также тема, синхронизация, разрешения, распознавание рукописного текста и панель инструментов.</string>
+    <string name="onboarding_full_setup_text">Также тема, стилус и жесты, главная, синхронизация, разрешения, распознавание рукописного текста и панель инструментов.</string>
     <string name="math_download_channel">Загрузки моделей</string>
     <string name="math_download_title">Загрузка: %1$s</string>
     <string name="math_llm_option">Свой LLM API</string>

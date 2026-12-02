@@ -656,6 +656,15 @@ internal fun HomeExplorerControls(editor: Editor, prefs: Preferences, updateHome
         Chip(stringResource(R.string.tap_opens), !prefs.tapPreviews) { updateHome(prefs.copy(tapPreviews = false)) }
         Chip(stringResource(R.string.tap_previews), prefs.tapPreviews) { updateHome(prefs.copy(tapPreviews = true)) }
     }
+    FieldLabel(stringResource(R.string.pref_import_pdfs))
+    OptionDropdown(
+        listOf(
+            "ask" to stringResource(R.string.import_as_ask),
+            "pdf" to stringResource(R.string.import_as_pdf),
+            "note" to stringResource(R.string.import_as_note),
+        ),
+        prefs.importPdfAs,
+    ) { updateHome(prefs.copy(importPdfAs = it)) }
     FieldLabel(stringResource(R.string.pref_keep_deleted))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(stringResource(R.string.off), prefs.trashDays == 0) { updateHome(prefs.copy(trashDays = 0)) }
@@ -725,29 +734,30 @@ internal fun InputControls(prefs: Preferences, update: (Preferences) -> Unit) {
         Chip(stringResource(R.string.on), prefs.snapRotation90) { update(prefs.copy(snapRotation90 = true)) }
         Chip(stringResource(R.string.off), !prefs.snapRotation90) { update(prefs.copy(snapRotation90 = false)) }
     }
-    FieldLabel(stringResource(R.string.pref_pen_button_hold))
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        penButtonOptions.forEach { (id, label) ->
-            Chip(stringResource(label), prefs.penButtonTool == id) { update(prefs.copy(penButtonTool = id)) }
-        }
-    }
-    if (prefs.penButtonTool == "eraser" || prefs.penButtonTool == "pan") {
+    val tapOptions = tapGestureOptions.map { (id, res) -> id to stringResource(res) }
+    PenButtonRows(
+        stringResource(R.string.pref_pen_button_1),
+        prefs.penButtonTool, { update(prefs.copy(penButtonTool = it)) },
+        tapOptions, prefs.stylusButtonTap, { update(prefs.copy(stylusButtonTap = it)) },
+    )
+    PenButtonRows(
+        stringResource(R.string.pref_pen_button_2),
+        prefs.penButton2Tool, { update(prefs.copy(penButton2Tool = it)) },
+        tapOptions, prefs.stylusButton2Tap, { update(prefs.copy(stylusButton2Tap = it)) },
+    )
+    if (listOf(prefs.penButtonTool, prefs.penButton2Tool).any { it == "eraser" || it == "pan" }) {
         CheckRow(stringResource(R.string.pref_pen_button_hover), prefs.penButtonHover) {
             update(prefs.copy(penButtonHover = it))
         }
     }
-    val tapOptions = tapGestureOptions.map { (id, res) -> id to stringResource(res) }
+    FieldLabel(stringResource(R.string.pref_stylus_double_tap))
+    OptionDropdown(tapOptions, prefs.stylusDoubleTap) { update(prefs.copy(stylusDoubleTap = it)) }
     FieldLabel(stringResource(R.string.pref_two_finger_tap))
     OptionDropdown(tapOptions, prefs.twoFingerTap) { update(prefs.copy(twoFingerTap = it)) }
     FieldLabel(stringResource(R.string.pref_three_finger_tap))
     OptionDropdown(tapOptions, prefs.threeFingerTap) { update(prefs.copy(threeFingerTap = it)) }
-    FieldLabel(stringResource(R.string.pref_stylus_double_tap))
-    OptionDropdown(tapOptions, prefs.stylusDoubleTap) { update(prefs.copy(stylusDoubleTap = it)) }
-    FieldLabel(stringResource(R.string.pref_stylus_button_tap))
-    OptionDropdown(tapOptions, prefs.stylusButtonTap) { update(prefs.copy(stylusButtonTap = it)) }
+    FieldLabel(stringResource(R.string.pref_four_finger_tap))
+    OptionDropdown(tapOptions, prefs.fourFingerTap) { update(prefs.copy(fourFingerTap = it)) }
     CheckRow(stringResource(R.string.pref_volume_keys_turn_pages), prefs.volumeKeysTurnPages) { update(prefs.copy(volumeKeysTurnPages = it)) }
 }
 
@@ -778,15 +788,12 @@ internal fun ThemeControls(prefs: Preferences, update: (Preferences) -> Unit, up
         Chip(stringResource(R.string.material_system_colours), systemColours) {
             update(prefs.copy(materialMode = MaterialColourMode.SYSTEM))
         }
-        Chip(stringResource(R.string.material_single_tone), prefs.materialMode == MaterialColourMode.SINGLE) {
-            update(prefs.copy(materialMode = MaterialColourMode.SINGLE))
-        }
-        Chip(stringResource(R.string.material_dual_tone), prefs.materialMode == MaterialColourMode.DUAL) {
-            update(prefs.copy(materialMode = MaterialColourMode.DUAL))
+        Chip(stringResource(R.string.material_custom), !systemColours) {
+            update(prefs.copy(materialMode = MaterialColourMode.CUSTOM))
         }
     }
     if (!systemColours) {
-        key(prefs.materialMode) { MaterialColourPicker(prefs, update) }
+        MaterialColourPicker(prefs, update)
         CustomMaterialControls(prefs, update)
     } else if (Build.VERSION.SDK_INT < 31) {
         Text(stringResource(R.string.material_system_fallback), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
@@ -796,6 +803,11 @@ internal fun ThemeControls(prefs: Preferences, update: (Preferences) -> Unit, up
         for ((style, label) in listOf(CornerStyle.SHARP to R.string.corners_sharp, CornerStyle.ROUNDED to R.string.corners_rounded, CornerStyle.SOFT to R.string.corners_soft)) {
             Chip(stringResource(label), prefs.cornerStyle == style) { updateHome(prefs.copy(cornerStyle = style)) }
         }
+    }
+    // Below Android 12 nothing can blur behind the chrome, so glass is not offered there.
+    if (Build.VERSION.SDK_INT >= 31) {
+        CheckRow(stringResource(R.string.pref_liquid_glass), prefs.liquidGlass) { updateHome(prefs.copy(liquidGlass = it)) }
+        if (prefs.liquidGlass) GlassIntensity(prefs.glassIntensity) { updateHome(prefs.copy(glassIntensity = it)) }
     }
 }
 
@@ -843,6 +855,7 @@ internal fun ToolbarSettings(editor: Editor, prefs: Preferences, updateHome: (Pr
         )
     }
     CheckRow(stringResource(R.string.pref_slider_buttons), prefs.sliderButtons) { updateHome(prefs.copy(sliderButtons = it)) }
+    CheckRow(stringResource(R.string.pref_share_split_toolbar), prefs.shareSplitToolbar) { updateHome(prefs.copy(shareSplitToolbar = it)) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

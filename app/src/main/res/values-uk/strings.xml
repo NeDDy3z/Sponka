@@ -49,7 +49,6 @@
     <string name="open_link">Відкрити посилання</string>
     <string name="tool_image">Зображення</string>
     <string name="toolbar_home">Головна</string>
-    <string name="toolbar_title">Назва</string>
     <string name="toolbar_sidebar">Бічна панель</string>
     <string name="undo">Скасувати</string>
     <string name="redo">Повторити</string>
@@ -358,6 +357,7 @@
     <string name="caption_rows">Рядки</string>
     <string name="caption_fill">Заливка</string>
     <string name="caption_perfect">Ідеально</string>
+    <string name="caption_from_centre">Від центру</string>
     <string name="caption_opacity">Непрозорість</string>
     <string name="caption_dashed">Пунктир</string>
     <string name="default_suffix">"  (типово)"</string>
@@ -503,15 +503,15 @@
     <string name="pan_axis_y">Y</string>
     <string name="pan_axis_zoom">Масштаб</string>
     <string name="pref_detect_shapes">Вирівнювати утримані штрихи до фігур (потримайте перо нерухомо)</string>
-    <string name="pref_pen_button_hold">Бічна кнопка стилуса/пера (утримання)</string>
+    <string name="pref_pen_button_1">Бічна кнопка стилуса 1</string>
+    <string name="pref_pen_button_2">Бічна кнопка стилуса 2</string>
+    <string name="pen_button_hold">Утримання</string>
+    <string name="pen_button_tap">Натискання</string>
     <string name="pref_pen_button_hover">Активувати під час наведення (не торкаючись екрана)</string>
     <string name="pref_two_finger_tap">Дотик двома пальцями</string>
     <string name="pref_three_finger_tap">Дотик трьома пальцями</string>
+    <string name="pref_four_finger_tap">Дотик чотирма пальцями</string>
     <string name="pref_stylus_double_tap">Подвійний дотик стилуса</string>
-    <string name="pref_stylus_button_tap">Бічна кнопка стилуса (дотик)</string>
-    <string name="pref_redmi_buttons">Бічні кнопки Redmi Smart Pen (дотик)</string>
-    <string name="pen_button_1">Кнопка 1</string>
-    <string name="pen_button_2">Кнопка 2</string>
     <string name="pref_new_notes">Нові нотатки</string>
     <string name="pref_filename_template">Шаблон назви файлу</string>
     <string name="pref_page">Сторінка</string>
@@ -555,6 +555,7 @@
     <string name="toggle_eraser">Перемкнути гумку</string>
     <string name="toggle_lasso">Перемкнути ласо</string>
     <string name="toggle_previous">Перемкнути на попередній інструмент</string>
+    <string name="show_debug_menu">Показати меню налагодження</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss замінюються на дату й час створення. # замінюється на число, яке робить назву унікальною в папці.</string>
     <string name="pref_next_note_named">Наступну нотатку буде названо %1$s</string>
     <string name="pref_cache_memory_auto">"Пам\'ять кешу  Автоматично (%1$d МБ)"</string>
@@ -892,7 +893,6 @@
         <item quantity="other">Імпортовано %d PDF</item>
     </plurals>
     <string name="unlock_zoom">Розблокувати масштаб</string>
-    <string name="lock_zoom_fit_width">Зафіксувати масштаб за шириною</string>
     <string name="lock_zoom">Зафіксувати масштаб</string>
     <string name="zoom_save">Зберегти %1$d%%</string>
     <string name="caption_saved_zooms">Збережені масштаби</string>
@@ -983,9 +983,12 @@
     <string name="pref_volume_keys_turn_pages">Гортати сторінки клавішами гучності</string>
     <string name="rename_bookmark">Перейменувати закладку</string>
     <string name="bookmark_options">Параметри закладки</string>
+    <string name="annotations">Анотації</string>
+    <string name="no_annotations">Поки немає виділень та інших позначок</string>
     <string name="no_bookmarks">— немає закладок —</string>
     <string name="add">Додати</string>
     <string name="page_n">Сторінка %1$d</string>
+    <string name="bookmark_removed">Закладку видалено</string>
     <string name="expand_entry">Розгорнути</string>
     <string name="collapse_entry">Згорнути</string>
 
@@ -1352,6 +1355,10 @@
     <string name="last_folder">Остання папка</string>
     <string name="recent_and_pinned">Недавні та закріплені</string>
     <string name="pref_tapping_file">Дотик до файлу</string>
+    <string name="pref_import_pdfs">Імпортовані PDF стають</string>
+    <string name="import_as_ask">Питати щоразу</string>
+    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_note">Нотатка</string>
     <string name="tap_opens">Відкриває його</string>
     <string name="tap_previews">Показує попередній перегляд</string>
     <string name="pref_keep_deleted">Зберігати видалені елементи</string>
@@ -1368,15 +1375,11 @@
     <string name="material_custom_colour">Вибрати власний колір</string>
     <string name="material_style">Стиль</string>
     <string name="material_tone">Режим кольору</string>
-    <string name="material_single_tone">Один тон</string>
-    <string name="material_dual_tone">Два тони</string>
     <string name="material_surface_colour">Колір поверхні</string>
     <string name="material_colour_presets">Набори кольорів</string>
     <string name="material_custom">Власний</string>
-    <string name="material_indigo">Індиго</string>
-    <string name="material_amber">Бурштин</string>
     <string name="material_bubblegum">Жуйка</string>
-    <string name="material_rose">Роза</string>
+    <string name="material_cobalt">Кобальт</string>
     <string name="material_lime">Лайм</string>
     <string name="material_aqua">Аква</string>
     <string name="material_morning">Ранок</string>
@@ -1442,6 +1445,12 @@
     <string name="corners_sharp">Гострі</string>
     <string name="corners_rounded">Округлі</string>
     <string name="corners_soft">М\'які</string>
+    <string name="pref_liquid_glass">Рідке скло (експериментально)</string>
+    <string name="pref_glass_intensity">"Інтенсивність  %1$s"</string>
+    <string name="glass_more_clear">Прозоріше</string>
+    <string name="glass_default">За замовчуванням</string>
+    <string name="glass_more_tinted">Насиченіше</string>
+    <string name="glass_blur_only">Ця версія Android розмиває сторінку, але не може її вигнути; для повного ефекту потрібен Android 13.</string>
     <string name="pref_toolbar_style">Стиль</string>
     <string name="toolbar_docked">Закріплена</string>
     <string name="toolbar_floating">Плаваюча</string>
@@ -1552,6 +1561,7 @@
     <string name="pref_new_note_tool">Інструмент у новій нотатці</string>
     <string name="pref_new_note_tool_last">Останній використаний</string>
     <string name="pref_slider_buttons">Показувати кнопки - і + біля повзунків</string>
+    <string name="pref_share_split_toolbar">Одна панель інструментів для нотаток поруч</string>
     <string name="pref_disable_back_button">Вимкнути кнопку \"Назад\"</string>
     <string name="pref_updates">Оновлення</string>
     <string name="pref_split_categories">Розділити налаштування на категорії</string>
@@ -1709,7 +1719,7 @@
     <string name="onboarding_full_setup">Повне налаштування</string>
     <string name="onboarding_welcome_skip_note">Обов\'язкові лише мова й сховище, решта за бажанням. Запустити налаштування знову можна будь-коли: Налаштування &gt; Загальні.</string>
     <string name="onboarding_quick_setup_text">Лише мова й сховище.</string>
-    <string name="onboarding_full_setup_text">Також тема, синхронізація, дозволи, розпізнавання рукописного тексту та панель інструментів.</string>
+    <string name="onboarding_full_setup_text">Також тема, стилус і жести, головна, синхронізація, дозволи, розпізнавання рукописного тексту та панель інструментів.</string>
     <string name="math_download_channel">Завантаження моделей</string>
     <string name="math_download_title">Завантаження %1$s</string>
     <string name="math_llm_option">Власний LLM API</string>

@@ -83,7 +83,6 @@ fun InfiniteToolbar(
 
     // Pinned outside the scrolling strip, so closing a split pane is always one tap away.
     ToolbarFrame(
-        armed = editor.tool,
         trailing = {
             onClosePane?.let {
                 ClosePaneButton(it)
@@ -97,8 +96,6 @@ fun InfiniteToolbar(
             for (entry in section.visibleEntries) {
                 when (val item = entry.item) {
                     ToolbarItem.HOME -> ToolbarIcon(XnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
-                    // A name has no room down a side rail.
-                    ToolbarItem.TITLE -> if (!LocalBar.current.vertical) Label(if (editor.document.displayName == null && editor.document.path == null) stringResource(R.string.untitled) else editor.title, Modifier.padding(end = 4.dp))
 
                     in CANVAS_TOOL_OF -> {
                         val tool = when (item) {
@@ -116,7 +113,6 @@ fun InfiniteToolbar(
                                     icon,
                                     stringResource(tool.labelRes),
                                     active = armed,
-                                    glideKey = tool,
                                     hint = if (armed && configurable) stringResource(R.string.tip_tap_for_settings) else null,
                                 ) {
                                     when {

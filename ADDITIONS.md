@@ -14,7 +14,7 @@
 - **Images in notes**: add images or photos as pages, import many at once, or drop them in from other apps.
 - **Animated GIFs**: GIFs play on the page.
 - **Receive from xnotes**: open notes and canvases shared from xnotes.
-- **Tabs and split screen**: keep notes and files open as colour-coded tabs, and put any two side by side.
+- **Tabs**: sponka's own tabs instead of the xnotes ones. Colour-code them, reorder them, pair two into a split, swap sides, and open a file beside a note.
 - **Note templates**: save a note as a template and start new notes from it.
 - **Document links**: link to another note or file and jump back with one tap.
 - **Export with notes**: export settings together with all notes.
@@ -27,7 +27,6 @@
 - **Shape snapping**: held strokes also snap to squares, triangles, waves, parabolas and other curves.
 - **Function curves**: graphs of powers, roots, logs, exponentials and trig with an editable formula.
 - **Smooth curve**: a curve through points you can add, move and remove.
-- **Circles from the centre**: circles grow out from where you start.
 - **Captions**: add a caption under an image or shape.
 - **Item links**: add links to shapes, images and text.
 - **Hide and reorder shapes**: choose which shapes the shape picker shows, and in what order.
@@ -56,7 +55,7 @@
 - **Move grip**: drag small selections without hitting the resize handles.
 - **Readable selection**: the selection colour always stands out from the page.
 - **Finger drag options**: pick what a one- or two-finger drag does.
-- **Zoom menu**: zoom lock, starred zoom levels and a zoom bar.
+- **Zoom menu**: zoom lock, starred zoom levels and a zoom bar. A hidden zoom bar shows up while you pinch.
 - **Pan menu**: lock panning to one axis and set its speed.
 - **Margins per side**: set each page margin on its own, with defaults for new notes.
 - **Background presets**: page background presets with a theme tint.
@@ -78,10 +77,10 @@
 - **General settings**: a General section in Preferences for app-wide options.
 - **Translations**: Czech, Spanish, French, Russian and Ukrainian.
 - **Time format**: pick a 12 or 24 hour clock.
-- **Keep screen on**: keep the screen awake while the app is open.
 - **Disable back button**: stop Back from closing a note.
 - **Port old notes**: update notes with old shapes to the current ones.
 - **Side-by-side install**: installs next to the original xnotes.
+- **Split toolbar choice**: choose whether two notes side by side share one toolbar or keep one each.
 - ~~**Reader mode**: lock a note for reading.~~
 - ~~**Eyedropper**: pick a colour from anywhere on screen.~~
 - ~~**Create menu**: create a note, canvas or folder, or import a file, from one button.~~
@@ -97,6 +96,8 @@
 - ~~**Default page style**: a default template for new notes.~~
 - ~~**Merge notes**: join several notes into one.~~
 - ~~**Links in text**: tappable links in typed text.~~
+- ~~**Circles from the centre**: circles grow out from where you start.~~
+- ~~**Keep screen on**: keep the screen awake while the app is open.~~
 
 Crossed-out items are now in xnotes too.
 

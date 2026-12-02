@@ -82,7 +82,7 @@ object ColorDrop {
                     for (k in 0 until g.pointCount) half = maxOf(half, g.hw(k))
                     m.addLine(MeshClip.clip(StrokeTessellator.tessellate(g, tol), item.cuts), half)
                 }
-                is ShapeItem -> m.addLine(ShapeTessellator.outlineMesh(item, tol, solid = true), item.strokeWidth / 2.0)
+                is ShapeItem -> m.addLine(ShapeTessellator.solidOutlineMesh(item, tol), item.strokeWidth / 2.0)
                 is ConnectorItem -> for (part in ShapeTessellator.tessellate(item, tol)) m.addLine(part.mesh, item.strokeWidth / 2.0)
                 else -> Unit
             }
@@ -97,9 +97,8 @@ object ColorDrop {
      * along with the area around them.
      */
     fun decide(items: List<CanvasItem>, map: FillMap, at: Pt, color: Rgba, reach: Double, smallHole: Int): DropAction {
-        val probe = map.probe(at)
-        lineAt(items, at, reach, skipHighlighters = probe is Probe.Enclosed)?.let { return DropAction.Recolour(it) }
-        return when (probe) {
+        lineAt(items, at, reach)?.let { return DropAction.Recolour(it) }
+        return when (val probe = map.probe(at)) {
             Probe.Open -> fillAt(items, at)?.let { DropAction.Refill(it) } ?: DropAction.NotClosed
             Probe.Blocked -> DropAction.None
             is Probe.Enclosed -> enclosed(items, map, probe, at, color, smallHole)
@@ -112,17 +111,18 @@ object ColorDrop {
         return RefillShapes.Entry(shape, before, before?.let { color.copy(a = it.a) } ?: color.withAlpha(255))
     }
 
-    /** The topmost line within [reach] of [at]; null when none, it is locked, or something covers it.
-     * [skipHighlighters] skips highlighter bands, so a closed area's fill wins inside it. */
-    fun lineAt(items: List<CanvasItem>, at: Pt, reach: Double, skipHighlighters: Boolean = false): CanvasItem? {
+    /** The line a drop at [at] lands on, the topmost within [reach]; null for none, a locked one, or one something covers there. */
+    fun lineAt(items: List<CanvasItem>, at: Pt, reach: Double): CanvasItem? {
+        // A highlighter takes the colour only where no ink shows, so a drop on highlighted words recolours the words.
+        var marker: CanvasItem? = null
         for (i in items.indices.reversed()) {
             val item = items[i]
             if (!item.bounds().outset(reach).contains(at)) continue
-            if (skipHighlighters && item is Stroke && item.tool == Tool.HIGHLIGHTER) continue
             if (isLine(item) && onLine(item, at, reach)) return item.takeUnless { it.locked }
-            if (hides(item, at)) return null
+            if (marker == null && isMarker(item) && onLine(item, at, reach)) marker = item
+            if (hides(item, at)) break
         }
-        return null
+        return marker?.takeUnless { it.locked }
     }
 
     /** What a drop on a closed area does, once found. */
@@ -146,7 +146,7 @@ object ColorDrop {
                 break
             }
         }
-        if (above != null) area = map.finish(probe, keepOut = listOf(ShapeTessellator.outlineMesh(above, tol, solid = true)), smallHole = smallHole)
+        if (above != null) area = map.finish(probe, keepOut = listOf(ShapeTessellator.solidOutlineMesh(above, tol)), smallHole = smallHole)
         if (area.isEmpty) return DropAction.None
         val replaced = ArrayList<ShapeItem>()
         for (item in items) {
@@ -170,10 +170,10 @@ object ColorDrop {
         return null
     }
 
-    // Highlighters and tapes are lines a drop may recolour, though they never close an area: a
-    // band of either takes the colour like any ink does.
+    private fun isMarker(item: CanvasItem) = item is Stroke && item.tool == Tool.HIGHLIGHTER && !item.isEmpty
+
     private fun isLine(item: CanvasItem) = when (item) {
-        is Stroke -> !item.isEmpty
+        is Stroke -> item.tool != Tool.HIGHLIGHTER && !item.isEmpty
         is ShapeItem -> !item.isFill
         is ConnectorItem, is TextItem, is TableItem -> true
         // A peeled tape shows what is under it, so the drop goes through it.

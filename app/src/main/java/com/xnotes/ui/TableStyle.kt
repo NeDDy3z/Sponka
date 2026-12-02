@@ -30,10 +30,14 @@ internal fun TableLook.groups(
     counts: List<MenuGroup>,
     onChange: (TableLook, preview: Boolean) -> Unit,
 ): List<List<MenuGroup>> {
-    val look = this
+    // A +/- tap drags then settles before a recompose, so settle must send what was just dragged.
+    var last = this
     fun set(next: TableLook) = onChange(next, false)
-    fun drag(next: TableLook) = onChange(next, true)
-    val settle = { onChange(look, false) }
+    fun drag(next: TableLook) {
+        last = next
+        onChange(next, true)
+    }
+    val settle = { onChange(last, false) }
     val frame = buildList<MenuGroup> {
         if (colour != null) add(colour)
         add {

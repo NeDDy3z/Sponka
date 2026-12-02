@@ -90,6 +90,7 @@ internal fun ToolMenu(
         properties = PopupProperties(focusable = focusable),
         shape = MaterialTheme.shapes.large,
         containerColor = panelColors().sheet,
+        inWindow = true,
     ) {
         // Sized text keeps material's 24sp line otherwise, which the fixed rows clip.
         ProvideTextStyle(LocalTextStyle.current.copy(lineHeight = 1.3.em)) {
@@ -178,14 +179,14 @@ internal fun MenuRow(label: String, content: @Composable RowScope.() -> Unit) {
 
 /**
  * A slider under its [label] and value. One a switch opens is its [child] and sits close under it.
- * A stepped slider lands on its stops, so the value shown is the value given.
+ * It lands on whole numbers unless given another [step], so the value shown is the value given.
  */
 @Composable
 internal fun MenuSlider(
     label: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    step: Float = 0f,
+    step: Float = 1f,
     child: Boolean = false,
     onChangeFinished: (() -> Unit)? = null,
     onChange: (Float) -> Unit,
@@ -331,7 +332,7 @@ internal fun MenuStepper(
         modifier
             .height(36.dp)
             .clip(shape)
-            .background(palette.bg.toComposeColor())
+            .background(panelColors().well)
             .border(1.dp, palette.border.toComposeColor(), shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {

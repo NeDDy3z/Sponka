@@ -101,7 +101,7 @@ import kotlinx.coroutines.delay
 
 /*
  * What a read-only note shows in place of its toolbar: islands on the floating bar's pill, over
- * the page. Home and the side panel, the title and the gear along the top; the page arrows, the
+ * the page. Home and the side panel, and the gear, along the top; the page arrows, the
  * page number and a scrubber along the bottom. A tap on the page shows or hides them all,
  * and moving the page hides them.
  */
@@ -116,11 +116,11 @@ private val PANEL_GAP = 8.dp
 /** The widest the bottom island grows. */
 private val BOTTOM_MAX = 560.dp
 
+/** How far the top and the bottom islands drift toward their edge as they fade. */
 /** The title drops out once less than this is left between the top corners, and keeps this clear of them. */
 private val TITLE_MIN = 120.dp
 private val TITLE_GAP = 10.dp
 
-/** How far the top and the bottom islands drift toward their edge as they fade. */
 private val TOP_DRIFT = 6.dp
 private val BOTTOM_DRIFT = 8.dp
 
@@ -179,7 +179,10 @@ private fun fade(reading: Boolean, shown: Boolean, ms: Int, easing: Easing): Ani
     else -> tween(HIDE_MS, easing = EaseIn)
 }
 
-/** The islands over a read-only note's pages; nothing while the note is written in. */
+/**
+ * The islands over a read-only note's pages; nothing while the note is written in, nor while its
+ * pane is not [focused] under the bar a split shares.
+ */
 @Composable
 internal fun BoxScope.ReadingIslands(
     editor: Editor,
@@ -190,18 +193,20 @@ internal fun BoxScope.ReadingIslands(
     onHome: () -> Unit,
     onClose: (() -> Unit)?,
     refocus: () -> Unit,
+    focused: Boolean = true,
 ) {
     val reading = editor.readOnly
-    LaunchedEffect(reading) {
+    LaunchedEffect(reading, focused) {
         chrome.awake = true
         chrome.scrubPage = -1
         chrome.typing = false
     }
-    // A tap on the pages shows or hides the islands, unless it only put the page field away; moving them hides the islands.
+    val focusedNow by rememberUpdatedState(focused)
+    // A tap on the pages shows or hides the islands, unless it only put the page field away or focused the pane; moving them hides the islands.
     DisposableEffect(editor) {
         var heldAtPress = false
         editor.onCanvasPress = {
-            heldAtPress = chrome.held
+            heldAtPress = chrome.held || !focusedNow
             chrome.typing = false
         }
         editor.onCanvasTap = { if (editor.readOnly && !heldAtPress) chrome.awake = !chrome.awake }
@@ -212,12 +217,14 @@ internal fun BoxScope.ReadingIslands(
             editor.onCanvasDrag = null
         }
     }
-    val shown = reading && chrome.awake
+    val present = reading && focused
+    val shown = present && chrome.awake
     val alpha = animateFloatAsState(if (shown) 1f else 0f, fade(reading, shown, SHOW_MS, EaseOut), label = "islandsAlpha")
     val drift = animateFloatAsState(if (shown) 0f else 1f, fade(reading, shown, SHOW_DRIFT_MS, Settle), label = "islandsDrift")
-    val gear = animateFloatAsState(if (reading) 1f else 0f, if (reading) tween(SHOW_MS, easing = EaseOut) else snap(), label = "gearAlpha")
+    val gear = animateFloatAsState(if (present) 1f else 0f, if (reading) tween(SHOW_MS, easing = EaseOut) else snap(), label = "gearAlpha")
     // Once faded out they leave, so a touch where they stood reaches the page.
     val gone by remember { derivedStateOf { alpha.value == 0f } }
+    val gearGone by remember { derivedStateOf { gear.value == 0f } }
     if (!reading) return
     val up = shown || !gone
 
@@ -241,7 +248,6 @@ internal fun BoxScope.ReadingIslands(
             TopIslands(if (docked) Modifier.drifting(stripAlpha, stripDrift, -TOP_DRIFT) else Modifier) {
                 if (up || (docked && chrome.panelOpen)) {
                     HomeIsland(editor, chrome, onHome, Modifier.layoutId(HOME).fading())
-                    TitleIsland(noteName(editor), Modifier.layoutId(TITLE).fading())
                 }
                 // It fades with the others, but stays while its panel is open.
                 if (up || chrome.panelOpen) {
@@ -387,7 +393,7 @@ private fun BoxScope.BottomBar(modifier: Modifier, start: Dp = 0.dp, content: @C
 }
 
 /** Holds a touch that lands on an island between its buttons, so the page under it stays put. */
-private fun Modifier.keepsTouches(): Modifier = pointerInput(Unit) {
+internal fun Modifier.keepsTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent() }
 }
 
@@ -400,13 +406,6 @@ private fun HomeIsland(editor: Editor, chrome: ReadingChrome, onHome: () -> Unit
             AudioPlayback.session?.takeIf { it.owner === editor }?.let { session -> PlaybackChip(session) { chrome.playerOpen = it } }
         }
     }
-}
-
-/** The open note's name, or Untitled before it has one. */
-@Composable
-private fun noteName(editor: Editor): String {
-    val doc = editor.state.document
-    return if (doc.displayName == null && doc.path == null) stringResource(R.string.untitled) else editor.title
 }
 
 /** A name beside an open book, which says it is being read. */

@@ -255,7 +255,7 @@ internal class ColorDropper(private val surface: DropSurface) {
     private fun previewAt(spot: DropSpot, map: FillMap): DropPreview? {
         spot.selection?.takeIf { it.outset(spot.reach).contains(spot.at) }?.let { return DropPreview.Box(spot.frame, it) }
         val probe = map.probe(spot.at)
-        ColorDrop.lineAt(spot.items, spot.at, spot.reach, skipHighlighters = probe is Probe.Enclosed)
+        ColorDrop.lineAt(spot.items, spot.at, spot.reach)
             ?.let { return DropPreview.Line(spot.frame, it) }
         val last = lastArea
         if (last != null && lastKey == spot.key && last.holds(map.cellX(spot.at), map.cellY(spot.at))) return lastPreview

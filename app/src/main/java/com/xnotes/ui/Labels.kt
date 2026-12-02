@@ -129,7 +129,6 @@ val com.xnotes.core.tools.SelectionAction.labelRes: Int
 val ToolbarItem.labelRes: Int
     get() = when (this) {
         ToolbarItem.HOME -> R.string.toolbar_home
-        ToolbarItem.TITLE -> R.string.toolbar_title
         ToolbarItem.SIDEBAR -> R.string.toolbar_sidebar
         ToolbarItem.PEN -> R.string.tool_pen
         ToolbarItem.HIGHLIGHTER -> R.string.tool_highlighter

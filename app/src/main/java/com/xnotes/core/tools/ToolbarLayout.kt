@@ -11,7 +11,6 @@ package com.xnotes.core.tools
  *  migration); the tool ids match the matching [Tool.id]. */
 enum class ToolbarItem(val id: String) {
     HOME("home"),
-    TITLE("title"),
     SIDEBAR("sidebar"),
     /** Every pen kind ([Tool.PENS]) behind one button that shows the one in use. */
     PEN("pen"),
@@ -175,7 +174,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
          * outside a layout's set is dropped on load rather than drawn as a dead chip.
          */
         val CANVAS_ITEMS: Set<ToolbarItem> = setOf(
-            ToolbarItem.HOME, ToolbarItem.TITLE,
+            ToolbarItem.HOME,
             ToolbarItem.PEN, ToolbarItem.HIGHLIGHTER, ToolbarItem.ERASER,
             ToolbarItem.PAN, ToolbarItem.SELECT, ToolbarItem.WAND,
             ToolbarItem.TAPE, ToolbarItem.SHAPE,
@@ -187,7 +186,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
 
         /** The note bar as it ships; the gear after it is always on the bar, not part of the layout. */
         val DEFAULT: ToolbarLayout = of(
-            listOf(ToolbarItem.HOME, ToolbarItem.TITLE),
+            listOf(ToolbarItem.HOME),
             listOf(ToolbarItem.SIDEBAR),
             listOf(ToolbarItem.PEN, ToolbarItem.HIGHLIGHTER, ToolbarItem.ERASER),
             listOf(ToolbarItem.PAN, ToolbarItem.PENCILCASE, ToolbarItem.SELECT, ToolbarItem.INSERT_SPACE, ToolbarItem.SCREENSHOT),
@@ -200,7 +199,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
 
         /** Mirrors the hardcoded canvas bar (see InfiniteToolbar.kt). */
         val CANVAS_DEFAULT: ToolbarLayout = of(
-            listOf(ToolbarItem.HOME, ToolbarItem.TITLE),
+            listOf(ToolbarItem.HOME),
             listOf(ToolbarItem.PEN, ToolbarItem.HIGHLIGHTER, ToolbarItem.ERASER),
             listOf(ToolbarItem.PAN, ToolbarItem.PENCILCASE, ToolbarItem.SELECT),
             listOf(ToolbarItem.WAND, ToolbarItem.TAPE, ToolbarItem.SHAPE),

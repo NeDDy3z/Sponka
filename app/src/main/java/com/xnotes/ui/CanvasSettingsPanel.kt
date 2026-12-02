@@ -93,7 +93,7 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
         FitTile(stringResource(R.string.fit_all), XnotesIcons.fitAll, Modifier.fillMaxWidth(), enabled = !editor.zoomLocked, shortcut = Keys.FIT_ALL) { editor.zoomToFit() }
         SavedZooms(owner, editor.zoomPercent, editor.zoomLocked, onPick = editor::setZoom)
     }
-    Spacer(Modifier.height(10.dp))
+    PanelGap()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QuickTile(XnotesIcons.fullscreen, stringResource(R.string.toolbar_fullscreen), fullscreenState(fullscreen), fullscreen, Modifier.weight(1f)) { onToggleFullscreen() }
         QuickTile(
@@ -104,7 +104,7 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
             Modifier.weight(1f),
         ) { editor.toggleMinimap() }
     }
-    Spacer(Modifier.height(10.dp))
+    PanelGap()
     PanelCard(padding = PaddingValues(0.dp)) {
         val bg = editor.document.background
         NavRow(stringResource(R.string.title_styles), stringResource(patternLabel(bg.pattern)), onClick = { go(CanvasPage.STYLES) }) {

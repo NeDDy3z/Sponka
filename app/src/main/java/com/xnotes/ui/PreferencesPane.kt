@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.Slider
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
@@ -41,7 +43,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -120,6 +121,7 @@ internal val tapGestureOptions = listOf(
     "toggle_eraser" to R.string.toggle_eraser,
     "toggle_lasso" to R.string.toggle_lasso,
     "toggle_previous" to R.string.toggle_previous,
+    "debug" to R.string.show_debug_menu,
 )
 
 /** The Preferences pages, in the order the category list shows them. */
@@ -684,6 +686,64 @@ internal fun SectionTitle(text: String) {
     Text(text, color = LocalPalette.current.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.searchAnchor(text).sectionAnchor(text))
 }
 
+/** One stylus side button: the tool it arms while held, and the action a click of it runs. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PenButtonRows(
+    title: String,
+    hold: String,
+    onHold: (String) -> Unit,
+    tapOptions: List<Pair<String, String>>,
+    tap: String,
+    onTap: (String) -> Unit,
+) {
+    val dim = LocalPalette.current.textDim.toComposeColor()
+    FieldLabel(title)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.pen_button_hold), color = dim, fontSize = 12.sp, modifier = Modifier.widthIn(min = 44.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                penButtonOptions.forEach { (id, label) -> Chip(stringResource(label), hold == id) { onHold(id) } }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.pen_button_tap), color = dim, fontSize = 12.sp, modifier = Modifier.widthIn(min = 44.dp))
+            OptionDropdown(tapOptions, tap, onSelect = onTap)
+        }
+    }
+}
+
+/** The glass slider, as iOS has it: one sweep from more clear to more tinted, held at Default near the middle. */
+@Composable
+internal fun GlassIntensity(value: Int, onChange: (Int) -> Unit) {
+    val palette = LocalPalette.current
+    val name = when {
+        value == Preferences.GLASS_DEFAULT -> stringResource(R.string.glass_default)
+        value < Preferences.GLASS_DEFAULT -> stringResource(R.string.glass_more_clear)
+        else -> stringResource(R.string.glass_more_tinted)
+    }
+    FieldLabel(stringResource(R.string.pref_glass_intensity, name))
+    Column(Modifier.width(280.dp)) {
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { v ->
+                val at = Math.round(v)
+                onChange(if (kotlin.math.abs(at - Preferences.GLASS_DEFAULT) <= GLASS_DETENT) Preferences.GLASS_DEFAULT else at)
+            },
+            valueRange = 0f..100f,
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.glass_more_clear), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+            Spacer(Modifier.weight(1f))
+            Text(stringResource(R.string.glass_more_tinted), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+        }
+    }
+    if (Build.VERSION.SDK_INT < 33) Text(stringResource(R.string.glass_blur_only), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+}
+
+/** How near the middle the glass slider holds at Default. */
+private const val GLASS_DETENT = 3
+
 @Composable
 internal fun FieldLabel(text: String) {
     Text(text, color = LocalPalette.current.accent.toComposeColor(), fontSize = 13.sp, modifier = Modifier.searchAnchor(text))
@@ -703,25 +763,28 @@ internal fun CustomMaterialControls(prefs: Preferences, update: (Preferences) ->
         MaterialStyle.NEUTRAL to R.string.material_style_muted,
         MaterialStyle.MONOCHROME to R.string.material_style_grayscale,
     )
-    FieldLabel(stringResource(R.string.material_style))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        styles.forEach { (style, label) ->
-            Chip(stringResource(label), prefs.materialStyle == style) {
-                update(prefs.copy(materialStyle = style))
+    // The light theme takes the accent as picked, so only a theme that can turn dark offers a style.
+    if (prefs.uiAppearance != "light") {
+        FieldLabel(stringResource(R.string.material_style))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            styles.forEach { (style, label) ->
+                Chip(stringResource(label), prefs.materialStyle == style) {
+                    update(prefs.copy(materialStyle = style))
+                }
             }
         }
+        val description = when (prefs.materialStyle) {
+            MaterialStyle.TONAL_SPOT -> R.string.material_style_soft_description
+            MaterialStyle.VIBRANT -> R.string.material_style_vivid_description
+            MaterialStyle.FIDELITY -> R.string.material_style_original_description
+            MaterialStyle.EXPRESSIVE -> R.string.material_style_playful_description
+            MaterialStyle.FRUIT_SALAD -> R.string.material_style_fresh_description
+            MaterialStyle.RAINBOW -> R.string.material_style_clean_description
+            MaterialStyle.NEUTRAL -> R.string.material_style_muted_description
+            MaterialStyle.MONOCHROME -> R.string.material_style_grayscale_description
+        }
+        Text(stringResource(description), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     }
-    val description = when (prefs.materialStyle) {
-        MaterialStyle.TONAL_SPOT -> R.string.material_style_soft_description
-        MaterialStyle.VIBRANT -> R.string.material_style_vivid_description
-        MaterialStyle.FIDELITY -> R.string.material_style_original_description
-        MaterialStyle.EXPRESSIVE -> R.string.material_style_playful_description
-        MaterialStyle.FRUIT_SALAD -> R.string.material_style_fresh_description
-        MaterialStyle.RAINBOW -> R.string.material_style_clean_description
-        MaterialStyle.NEUTRAL -> R.string.material_style_muted_description
-        MaterialStyle.MONOCHROME -> R.string.material_style_grayscale_description
-    }
-    Text(stringResource(description), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     val percent = Math.round(prefs.materialContrast * 100).toInt()
     FieldLabel(stringResource(R.string.material_contrast, if (percent > 0) "+$percent%" else "$percent%"))
     StepSlider(

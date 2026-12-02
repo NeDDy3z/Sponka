@@ -84,12 +84,6 @@ class ColorDropTest {
         assertSame(DropAction.NotClosed, drop(listOf(marker), Pt(200.0, 200.0)))
     }
 
-    @Test fun aHighlighterInsideAClosedAreaLetsTheAreaFill() {
-        val box = rect(100.0, 100.0, 300.0, 300.0)
-        val marker = stroke(Pt(150.0, 200.0), Pt(250.0, 200.0), tool = Tool.HIGHLIGHTER, width = 20.0)
-        assertSame(box, expect<DropAction.FillShape>(drop(listOf(box, marker), Pt(200.0, 200.0))).shape)
-    }
-
     @Test fun aDropOnATableLineRecoloursTheTable() {
         val table = TableItem.create(Rect(100.0, 100.0, 200.0, 200.0), 2, 2, ink)
         assertSame(table, expect<DropAction.Recolour>(drop(listOf(table), Pt(200.0, 150.0))).item)
@@ -102,9 +96,25 @@ class ColorDropTest {
         assertSame(DropAction.NotClosed, drop(listOf(tape), Pt(200.0, 240.0)))
     }
 
+    @Test fun inkUnderAHighlighterTakesTheDropFirst() {
+        val word = stroke(Pt(100.0, 200.0), Pt(300.0, 200.0))
+        val marker = stroke(Pt(80.0, 200.0), Pt(320.0, 200.0), tool = Tool.HIGHLIGHTER, width = 30.0)
+        assertSame(word, expect<DropAction.Recolour>(drop(listOf(word, marker), Pt(200.0, 200.0))).item)
+        assertSame(marker, expect<DropAction.Recolour>(drop(listOf(word, marker), Pt(200.0, 210.0))).item)
+    }
+
     @Test fun aDropInsideAHollowShapeFillsTheShape() {
         val box = rect(100.0, 100.0, 300.0, 300.0)
         assertSame(box, expect<DropAction.FillShape>(drop(listOf(box), Pt(200.0, 200.0))).shape)
+    }
+
+    @Test fun aDashedShapeClosesLikeASolidOne() {
+        val box = rect(100.0, 100.0, 300.0, 300.0).apply { dashed = true; dashLength = 10.0; dashGap = 30.0 }
+        assertSame(box, expect<DropAction.FillShape>(drop(listOf(box), Pt(200.0, 200.0))).shape)
+        val outer = loop(50.0, 50.0, 350.0, 350.0)
+        val split = ShapeItem(ShapeKind.LINE, Pt(200.0, 40.0), Pt(200.0, 360.0), ink, 3.0, null).apply { dashed = true; dashGap = 30.0 }
+        val add = expect<DropAction.AddFill>(drop(listOf(outer, split), Pt(120.0, 200.0)))
+        assertFalse(add.fill.contains(Pt(280.0, 200.0)))
     }
 
     @Test fun writingInsideAShapeStillFillsTheShape() {
@@ -116,14 +126,6 @@ class ColorDropTest {
     @Test fun aShapeSplitByInkFillsOnlyThePart() {
         val box = rect(100.0, 100.0, 300.0, 300.0)
         val split = stroke(Pt(200.0, 80.0), Pt(200.0, 320.0))
-        val add = expect<DropAction.AddFill>(drop(listOf(box, split), Pt(150.0, 200.0)))
-        assertTrue(add.fill.contains(Pt(150.0, 200.0)))
-        assertFalse(add.fill.contains(Pt(250.0, 200.0)))
-    }
-
-    @Test fun aDashedShapeClosesLikeASolidOne() {
-        val box = rect(100.0, 100.0, 300.0, 300.0)
-        val split = ShapeItem(ShapeKind.LINE, Pt(200.0, 80.0), Pt(200.0, 320.0), ink, 3.0).apply { dashed = true; dashGap = 20.0 }
         val add = expect<DropAction.AddFill>(drop(listOf(box, split), Pt(150.0, 200.0)))
         assertTrue(add.fill.contains(Pt(150.0, 200.0)))
         assertFalse(add.fill.contains(Pt(250.0, 200.0)))

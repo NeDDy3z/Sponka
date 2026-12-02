@@ -49,7 +49,6 @@
     <string name="open_link">Otevřít odkaz</string>
     <string name="tool_image">Obrázek</string>
     <string name="toolbar_home">Domů</string>
-    <string name="toolbar_title">Název</string>
     <string name="toolbar_sidebar">Postranní panel</string>
     <string name="undo">Zpět</string>
     <string name="redo">Znovu</string>
@@ -341,6 +340,7 @@
     <string name="caption_rows">Řádky</string>
     <string name="caption_fill">Výplň</string>
     <string name="caption_perfect">Pravidelný</string>
+    <string name="caption_from_centre">Od středu</string>
     <string name="caption_opacity">Krytí</string>
     <string name="caption_dashed">Přerušovaná</string>
     <string name="default_suffix">"  (výchozí)"</string>
@@ -486,15 +486,15 @@
     <string name="pan_axis_y">Y</string>
     <string name="pan_axis_zoom">Přiblížení</string>
     <string name="pref_detect_shapes">Převádět podržené tahy na tvary (podrž pero v klidu)</string>
-    <string name="pref_pen_button_hold">Boční tlačítko stylusu/pera (podržení)</string>
+    <string name="pref_pen_button_1">Boční tlačítko stylusu 1</string>
+    <string name="pref_pen_button_2">Boční tlačítko stylusu 2</string>
+    <string name="pen_button_hold">Podržení</string>
+    <string name="pen_button_tap">Klepnutí</string>
     <string name="pref_pen_button_hover">Aktivovat i nad displejem (není nutné se ho dotknout)</string>
     <string name="pref_two_finger_tap">Klepnutí dvěma prsty</string>
     <string name="pref_three_finger_tap">Klepnutí třemi prsty</string>
+    <string name="pref_four_finger_tap">Klepnutí čtyřmi prsty</string>
     <string name="pref_stylus_double_tap">Dvojité klepnutí stylusem</string>
-    <string name="pref_stylus_button_tap">Boční tlačítko stylusu (klepnutí)</string>
-    <string name="pref_redmi_buttons">Boční tlačítka Redmi Smart Pen (klepnutí)</string>
-    <string name="pen_button_1">Tlačítko 1</string>
-    <string name="pen_button_2">Tlačítko 2</string>
     <string name="pref_new_notes">Nové poznámky</string>
     <string name="pref_filename_template">Šablona názvu souboru</string>
     <string name="pref_page">Stránka</string>
@@ -538,6 +538,7 @@
     <string name="toggle_eraser">Přepnout gumu</string>
     <string name="toggle_lasso">Přepnout laso</string>
     <string name="toggle_previous">Přepnout na předchozí nástroj</string>
+    <string name="show_debug_menu">Zobrazit ladicí nabídku</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss se nahradí datem a časem vytvoření. # se nahradí číslem, díky kterému je název ve složce volný.</string>
     <string name="pref_next_note_named">Další poznámka by se jmenovala %1$s</string>
     <string name="pref_cache_memory_auto">"Paměť cache  Automaticky (%1$d MB)"</string>
@@ -870,7 +871,6 @@
         <item quantity="other">Importováno %d PDF</item>
     </plurals>
     <string name="unlock_zoom">Odemknout přiblížení</string>
-    <string name="lock_zoom_fit_width">Zamknout přiblížení na šířku stránky</string>
     <string name="lock_zoom">Zamknout přiblížení</string>
     <string name="zoom_save">Uložit %1$d %%</string>
     <string name="caption_saved_zooms">Uložená přiblížení</string>
@@ -961,9 +961,12 @@
     <string name="pref_volume_keys_turn_pages">Tlačítka hlasitosti otáčejí stránky</string>
     <string name="rename_bookmark">Přejmenovat záložku</string>
     <string name="bookmark_options">Možnosti záložky</string>
+    <string name="annotations">Anotace</string>
+    <string name="no_annotations">Zatím žádné zvýraznění ani jiné značky</string>
     <string name="no_bookmarks">— žádné záložky —</string>
     <string name="add">Přidat</string>
     <string name="page_n">Stránka %1$d</string>
+    <string name="bookmark_removed">Záložka odebrána</string>
     <string name="expand_entry">Rozbalit</string>
     <string name="collapse_entry">Sbalit</string>
 
@@ -1330,6 +1333,10 @@
     <string name="last_folder">Poslední složka</string>
     <string name="recent_and_pinned">Nedávné a připnuté</string>
     <string name="pref_tapping_file">Klepnutí na soubor</string>
+    <string name="pref_import_pdfs">Importovaná PDF se stanou</string>
+    <string name="import_as_ask">Pokaždé se zeptat</string>
+    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_note">Poznámka</string>
     <string name="tap_opens">Otevře ho</string>
     <string name="tap_previews">Zobrazí náhled</string>
     <string name="pref_keep_deleted">Uchovávat smazané položky</string>
@@ -1346,17 +1353,13 @@
     <string name="material_custom_colour">Vybrat vlastní barvu</string>
     <string name="material_style">Styl</string>
     <string name="material_tone">Barevný režim</string>
-    <string name="material_single_tone">Jeden tón</string>
-    <string name="material_dual_tone">Dva tóny</string>
     <string name="material_surface_colour">Barva povrchu</string>
     <string name="material_colour_presets">Přednastavené barvy</string>
     <string name="material_custom">Vlastní</string>
     <string name="material_bubblegum">Žvýkačka</string>
-    <string name="material_rose">Růže</string>
+    <string name="material_cobalt">Kobaltová</string>
     <string name="material_lime">Limetka</string>
     <string name="material_aqua">Akva</string>
-    <string name="material_indigo">Indigo</string>
-    <string name="material_amber">Jantar</string>
     <string name="material_morning">Ráno</string>
     <string name="material_evening">Večer</string>
     <string name="material_sea">Moře</string>
@@ -1425,6 +1428,12 @@
     <string name="corners_sharp">Ostré</string>
     <string name="corners_rounded">Zaoblené</string>
     <string name="corners_soft">Jemné</string>
+    <string name="pref_liquid_glass">Tekuté sklo (experimentální)</string>
+    <string name="pref_glass_intensity">"Intenzita  %1$s"</string>
+    <string name="glass_more_clear">Průhlednější</string>
+    <string name="glass_default">Výchozí</string>
+    <string name="glass_more_tinted">Více tónované</string>
+    <string name="glass_blur_only">Tato verze Androidu stránku rozmaže, ale neumí ji ohnout; plný efekt vyžaduje Android 13.</string>
     <string name="pref_toolbar_style">Styl</string>
     <string name="toolbar_docked">Ukotvený</string>
     <string name="toolbar_floating">Plovoucí</string>
@@ -1535,6 +1544,7 @@
     <string name="pref_new_note_tool">Nástroj v nové poznámce</string>
     <string name="pref_new_note_tool_last">Naposledy použitý</string>
     <string name="pref_slider_buttons">Zobrazit tlačítka - a + u posuvníků</string>
+    <string name="pref_share_split_toolbar">Jeden panel nástrojů pro poznámky vedle sebe</string>
     <string name="pref_disable_back_button">Vypnout tlačítko Zpět</string>
     <string name="pref_updates">Aktualizace</string>
     <string name="pref_split_categories">Rozdělit nastavení do kategorií</string>
@@ -1709,7 +1719,7 @@
     <string name="onboarding_full_setup">Úplné nastavení</string>
     <string name="onboarding_welcome_skip_note">Povinný je jen jazyk a úložiště, zbytek je volitelný. Nastavení můžete znovu spustit v Předvolby &gt; Obecné.</string>
     <string name="onboarding_quick_setup_text">Jen jazyk a úložiště.</string>
-    <string name="onboarding_full_setup_text">Navíc vzhled, synchronizace, oprávnění, rozpoznávání písma a panel nástrojů.</string>
+    <string name="onboarding_full_setup_text">Navíc vzhled, pero a gesta, domovská obrazovka, synchronizace, oprávnění, rozpoznávání písma a panel nástrojů.</string>
     <string name="math_download_channel">Stahování modelů</string>
     <string name="math_download_title">Stahuje se %1$s</string>
     <string name="math_llm_option">Vlastní LLM API</string>

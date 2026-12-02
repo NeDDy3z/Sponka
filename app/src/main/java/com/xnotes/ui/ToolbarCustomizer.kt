@@ -455,7 +455,6 @@ private fun SectionCaret() {
 @Composable
 private fun itemIcon(item: ToolbarItem): ImageVector = when (item) {
     ToolbarItem.HOME -> XnotesIcons.home
-    ToolbarItem.TITLE -> XnotesIcons.edit
     ToolbarItem.SIDEBAR -> XnotesIcons.sidebar
     ToolbarItem.PEN -> ImageVector.vectorResource(R.drawable.ic_stroke_regular)
     ToolbarItem.HIGHLIGHTER -> ImageVector.vectorResource(R.drawable.ic_stroke_highlighter)
