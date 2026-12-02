@@ -17,6 +17,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ fun BoxScope.ZoomBar(
     favorites: List<Float>,
     onPick: (Float) -> Unit,
     onToggleFavorite: (Float) -> Unit,
+    onBusy: (Boolean) -> Unit = {},
 ) {
     val palette = LocalPalette.current
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -55,6 +57,8 @@ fun BoxScope.ZoomBar(
     var size by remember { mutableStateOf(IntSize.Zero) }
     var savedOpen by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
+    val busy = savedOpen || dragging
+    LaunchedEffect(busy) { onBusy(busy) }
     // Kept on this device as fractions of the room it moves in, so it holds its place when the pane resizes.
     val placeStore = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("zoombar", android.content.Context.MODE_PRIVATE)
     var rel by remember { mutableStateOf(Offset(placeStore.getFloat("x", 0f), placeStore.getFloat("y", 0f))) }

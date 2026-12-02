@@ -125,10 +125,9 @@ import com.xnotes.ui.unpairTab
 import com.xnotes.ui.Toolbar
 import com.xnotes.ui.ReadingIslands
 import com.xnotes.ui.ToolbarAround
-import com.xnotes.ui.ZoomPill
+import com.xnotes.ui.PinchZoomBar
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.Pencilcase
-import com.xnotes.ui.ZoomBar
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.XnotesTheme
 import com.xnotes.ui.theme.toComposeColor
@@ -2091,15 +2090,9 @@ private fun EditorPane(
                         com.xnotes.ui.CropOverlay(canvas)
                         com.xnotes.ui.TextStyleBar(canvas)
                         com.xnotes.ui.LongPressMenu(canvas, onInsertImageAt = { c -> actions.onInsertCanvasImage(editor, c) })
-                        ZoomPill(canvas)
                         com.xnotes.ui.CanvasDebugOverlay(canvas)
                         com.xnotes.ui.AngleReadoutPill(canvas)
-                        if (editor.showZoomBar) {
-                            ZoomBar(
-                                canvas.zoomPercent, canvas.zoomLocked, canvas::toggleZoomLock,
-                                editor.favoriteZooms, canvas::setZoom, editor::toggleFavoriteZoom,
-                            )
-                        }
+                        PinchZoomBar(canvas, editor.showZoomBar, editor.favoriteZooms, canvas::setZoom, editor::toggleFavoriteZoom)
                         if (editor.showPencilcase) {
                             Pencilcase(
                                 editor.pencilcase,
@@ -2202,12 +2195,7 @@ private fun EditorPane(
                             com.xnotes.ui.EmojiMenu(editor)
                             com.xnotes.ui.FlowTableMenu(editor)
                             com.xnotes.ui.TableChrome(editor)
-                            if (editor.showZoomBar) {
-                                ZoomBar(
-                                    editor.zoomPercent, editor.zoomLocked, editor::toggleZoomLock,
-                                    editor.favoriteZooms, editor::setZoom, editor::toggleFavoriteZoom,
-                                )
-                            }
+                            PinchZoomBar(editor, editor.showZoomBar, editor.favoriteZooms, editor::setZoom, editor::toggleFavoriteZoom)
                             if (editor.showPencilcase && !editor.readOnly) {
                                 Pencilcase(
                                     editor.pencilcase,
@@ -2225,7 +2213,6 @@ private fun EditorPane(
                             }
                             LinkBackPill(editor)
                             CanvasToastPill(editor)
-                            ZoomPill(editor)
                         }
                     }
                     // The panel follows the toolbar: floating beside a floating bar, docked beside a docked one.
