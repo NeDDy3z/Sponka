@@ -187,6 +187,13 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     var title by mutableStateOf("Untitled")
         private set
 
+    /** Follows a rename of this canvas's file. */
+    fun renamed(path: String, name: String) {
+        document.path = path
+        document.displayName = name
+        title = document.title
+    }
+
     var canUndo by mutableStateOf(false)
         private set
 

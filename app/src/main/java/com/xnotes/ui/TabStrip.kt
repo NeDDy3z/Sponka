@@ -106,6 +106,7 @@ internal fun TabStrip(
     onOpenNote: () -> Unit,
     shareBar: Boolean?,
     onShareBar: (Boolean) -> Unit,
+    onRename: (OpenTab) -> Unit,
 ) {
     val palette = LocalPalette.current
     // The strip is the toolbar's colour; the shown tab stands out as a selection does in a menu.
@@ -150,7 +151,7 @@ internal fun TabStrip(
                 if (caret == slots.size) DropLine(vertical = false)
             }
         }
-        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, shareBar, onShareBar)
+        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, shareBar, onShareBar, onRename)
     }
 }
 
@@ -403,6 +404,7 @@ private fun TabCounter(
     onOpenNote: () -> Unit,
     shareBar: Boolean?,
     onShareBar: (Boolean) -> Unit,
+    onRename: (OpenTab) -> Unit,
 ) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
@@ -465,6 +467,7 @@ private fun TabCounter(
                     MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp, enabled = slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) { open = false; onMoveFirst(tab) }
                     MenuItem(stringResource(R.string.open_in_split), XnotesIcons.split, enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
                     MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
+                    MenuItem(stringResource(R.string.rename), XnotesIcons.edit) { open = false; onRename(tab) }
                     MenuItem(stringResource(R.string.close_tab), XnotesIcons.close, danger = true) { open = false; onClose(tab) }
                 }
                 else -> Column(Modifier.width(LIST_WIDTH).padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -1476,6 +1476,20 @@ private fun EditorScreen(
                         editor.active.openInPane?.invoke(uri)
                     }
                 }
+                var renamingTab by remember { mutableStateOf<com.xnotes.settings.OpenTab?>(null) }
+                renamingTab?.let { tab ->
+                    val failed = stringResource(R.string.err_rename_note)
+                    com.xnotes.ui.RenameDialog(
+                        initial = com.xnotes.core.util.DocumentKind.stripSuffix(tab.name),
+                        onDismiss = { renamingTab = null },
+                        onConfirm = { name ->
+                            renamingTab = null
+                            val kind = com.xnotes.core.util.DocumentKind.ofName(tab.name) ?: com.xnotes.core.util.DocumentKind.NOTE
+                            val fileName = com.xnotes.core.util.DocumentKind.withSuffix(com.xnotes.core.util.DocumentKind.stripSuffix(name.trim()), kind)
+                            if (!editor.renameDocument(tab.uri, fileName)) editor.message = failed
+                        },
+                    )
+                }
                 if (tabs.size >= 2 && pane.noteOpen) {
                     com.xnotes.ui.TabStrip(
                         tabs = tabs,
@@ -1501,6 +1515,7 @@ private fun EditorScreen(
                         onOpenNote = { openingNote = true },
                         shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
+                        onRename = { renamingTab = it },
                     )
                 }
             }

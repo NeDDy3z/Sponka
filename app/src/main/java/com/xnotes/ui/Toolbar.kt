@@ -296,7 +296,7 @@ private val PAGED_TOOL_KEYS = mapOf(
 
 /** Renames a note from its tab's menu: a small prefilled text field; the ".xnote" suffix is implicit. */
 @Composable
-private fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(initial) }
     val rename = { if (text.isBlank()) onDismiss() else onConfirm(text) }
     SheetDialog(

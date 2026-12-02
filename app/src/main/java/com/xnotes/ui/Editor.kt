@@ -6275,18 +6275,25 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
     }
 
-    /** Renames a document (file or folder) to [newName]; follows the open note. IO, call off-thread. */
+    /** Renames a document (file or folder) to [newName]; follows it in either pane. IO, call off-thread. */
     fun renameDocument(docUri: String, newName: String): Boolean {
         val result = runCatching {
             android.provider.DocumentsContract.renameDocument(appContext.contentResolver, android.net.Uri.parse(docUri), newName)
         }
         if (result.isFailure) return false
         val resultUri = result.getOrNull()?.toString() ?: docUri
-        if (state.document.path == docUri) {
-            state.document.path = resultUri
-            state.document.displayName = newName
-            if (autosaveUri == docUri) autosaveUri = resultUri
-            title = state.document.title
+        listOfNotNull(this, secondary).forEach { pane ->
+            if (pane.shownUri == docUri) pane.shownUri = resultUri
+            if (pane.state.document.path == docUri) {
+                pane.state.document.path = resultUri
+                pane.state.document.displayName = newName
+                if (pane.autosaveUri == docUri) pane.autosaveUri = resultUri
+                pane.title = pane.state.document.title
+            }
+            pane.infiniteOrNull?.takeIf { it.document.path == docUri }?.let { canvas ->
+                canvas.renamed(resultUri, newName)
+                if (pane.canvasAutosaveUri == docUri) pane.canvasAutosaveUri = resultUri
+            }
         }
         onDocumentMoved(docUri, resultUri, newName)
         return true
