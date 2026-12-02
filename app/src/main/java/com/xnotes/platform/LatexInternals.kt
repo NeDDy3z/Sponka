@@ -48,7 +48,8 @@ object LatexInternals {
     ): Any? {
         if (nodes.isEmpty()) return null
         val r = LatexRenderer.measure(nodes, config.toContext(false, fonts, metrics as MathFontProvider?), text, density)
-        return r.takeIf { it.layout.width > 0f && it.layout.height > 0f }
+        // Spaces like \quad set width only; canvasHeight still has the padding, so the box is never flat.
+        return r.takeIf { it.layout.width > 0f }
     }
 
     internal fun width(layout: Any): Float = (layout as LatexRenderResult).canvasWidth

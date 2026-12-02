@@ -47,7 +47,7 @@ internal fun readerColors(p: Palette, background: String = Rgba.toHex(p.paper)) 
 internal suspend fun readerFileToPdf(context: Context, editor: Editor, file: ReaderFile, to: File? = null, preview: Boolean = false): File? {
     val content = withContext(Dispatchers.IO) { runCatching { readerHtmlBody(context, editor, file, readerLabels(context)) }.getOrNull() } ?: return null
     // A preview needs the first page only, so a long book prints just its start.
-    val body = if (preview && content.body.length > PREVIEW_CHARS) content.body.substring(0, content.body.indexOf('<', PREVIEW_CHARS).takeIf { it > 0 } ?: PREVIEW_CHARS) else content.body
+    val body = if (preview) ReaderHtml.previewCut(content.body, PREVIEW_CHARS) else content.body
     val html = ReaderHtml.printPage(body, readerColors(editor.readerPalette(dark = false), "#ffffff"), content.wide)
     val a4 = android.print.PrintAttributes.MediaSize.ISO_A4
     val media = if (content.wide) a4.asLandscape() else a4
