@@ -597,12 +597,20 @@ fun SyncLogPage(onBack: () -> Unit) {
                             run.details.forEach { line ->
                                 Text(line, color = syncLineColor(line), fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                             }
+                            SheetButton(stringResource(R.string.copy), modifier = Modifier.padding(top = 8.dp)) { copySyncRun(context, run) }
                         }
                     }
                 }
             }
         }
     }
+}
+
+private fun copySyncRun(context: android.content.Context, run: SyncRun) {
+    val text = (listOfNotNull(run.header, run.result) + run.details).joinToString("\n")
+    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("sync log", text))
+    android.widget.Toast.makeText(context, context.getString(R.string.copied), android.widget.Toast.LENGTH_SHORT).show()
 }
 
 private fun folderPath(stack: List<Pair<String, String>>, rootLabel: String) =
