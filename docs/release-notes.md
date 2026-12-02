@@ -1,8 +1,11 @@
-- Sync no longer deletes notes after a folder change or a failed read
-- Settings sync merges each setting on its own
-- Nextcloud checks the server version and blocks plain http
-- Tables open in xnotes as a shape stand-in
-- Quick help links to what xnotes drops from Sponka notes
-- Fixed math crash, page bookmarks and link autosave
-- Fixed failed imports leaving files behind and Czech text in imports
-- Fixes for the reader, training load, pin colours, tab close and saving
+- Merged xnotes 0.9.12: new light theme and liquid glass (experimental)
+- Annotations list in the side panel
+- A tool for the second stylus button
+- Draw shapes from their centre, highlighter snaps to shapes
+- Tap a page corner to bookmark it
+- Choose what imported PDFs become
+- Optional single toolbar across a split
+- Zoom bar shows while pinching when hidden
+- File menu reorganized, with icons on every action
+- Rename from the tab menu
+- Fixed table slider +/- buttons
