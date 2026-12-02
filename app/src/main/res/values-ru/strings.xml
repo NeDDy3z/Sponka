@@ -1368,8 +1368,6 @@
     <string name="material_custom_colour">Выбрать свой цвет</string>
     <string name="material_style">Стиль</string>
     <string name="material_tone">Цветовой режим</string>
-    <string name="material_single_tone">Один тон</string>
-    <string name="material_dual_tone">Два тона</string>
     <string name="material_surface_colour">Цвет поверхности</string>
     <string name="material_colour_presets">Цветовые наборы</string>
     <string name="material_custom">Свой</string>

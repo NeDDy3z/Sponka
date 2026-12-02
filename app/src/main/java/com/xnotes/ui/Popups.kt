@@ -10,6 +10,7 @@ import com.hrm.latex.renderer.model.LatexConfig
 import com.hrm.latex.renderer.model.LatexTheme
 import com.xnotes.core.shapes.ShapePreset
 import com.xnotes.core.shapes.ShapePresets
+import com.xnotes.ui.glass.glass
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1000,18 +1001,30 @@ internal fun DropdownMenu(
     properties: PopupProperties = PopupProperties(focusable = true),
     shape: Shape = MaterialTheme.shapes.large,
     containerColor: Color = LocalPalette.current.menuBg.toComposeColor(),
+    // A menu that does not take focus lets a touch outside it through, which only a popup can do.
+    inWindow: Boolean = properties.focusable,
+    // A pinned menu stays open while the page under it is used, until its caller closes it.
+    pinned: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val palette = LocalPalette.current
     val opened = remember(expanded) { Eyedropper.ended }
     val ended = expanded && Eyedropper.ended != opened
     LaunchedEffect(ended) { if (ended) onDismissRequest() }
+    // A menu that asks for it is drawn inside the pane's window, where glass can see the page.
+    val menus = com.xnotes.ui.glass.reachableMenus()
+    if (inWindow && menus != null) {
+        com.xnotes.ui.glass.GlassMenu(expanded && Eyedropper.target == null && !ended, onDismissRequest, offset, menus, containerColor, pinned) {
+            CompositionLocalProvider(LocalMenuOffset provides DpOffset.Zero, LocalTipSide provides TipSide.BELOW) { content() }
+        }
+        return
+    }
     androidx.compose.material3.DropdownMenu(
         expanded = expanded && Eyedropper.target == null && !ended,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         offset = offset,
-        properties = properties,
+        properties = if (pinned) PopupProperties(focusable = false, dismissOnClickOutside = false) else properties,
         shape = shape,
         containerColor = containerColor,
         border = BorderStroke(1.dp, palette.border.toComposeColor()),
@@ -1028,6 +1041,7 @@ internal val BAR_END = 4.dp
 @Composable
 internal fun Modifier.floatingBar(shape: Shape = MaterialTheme.shapes.large): Modifier {
     val palette = LocalPalette.current
+    if (com.xnotes.ui.glass.glassHere()) return glass(shape, sheet = true).clip(shape)
     return shadow(6.dp, shape)
         .background(palette.menuBg.toComposeColor(), shape)
         .border(1.dp, palette.border.toComposeColor(), shape)

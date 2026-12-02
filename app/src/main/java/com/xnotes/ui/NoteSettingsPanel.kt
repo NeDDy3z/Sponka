@@ -102,12 +102,20 @@ internal fun NoteSettingsButton(
     onOpenChange: (Boolean) -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
+    // Margins stay open while the pages are turned, so several can be set in one go.
+    var pinned by remember { mutableStateOf(false) }
+    fun show(v: Boolean) {
+        open = v
+        if (!v) pinned = false
+    }
     PrewarmTemplateThumbs(editor, open)
     DisposableEffect(open) {
         onOpenChange(open)
         onDispose { if (open) onOpenChange(false) }
     }
-    SettingsButton(open, { open = it }) { NotePanel(editor, fullscreen, onToggleFullscreen, onImportTemplate) { open = false } }
+    SettingsButton(open, ::show, pinned = pinned) {
+        NotePanel(editor, fullscreen, onToggleFullscreen, onImportTemplate, onPage = { pinned = it == NotePage.MARGINS }) { show(false) }
+    }
 }
 
 /** A toolbar button that opens the gear panel straight on Margins. */
@@ -121,13 +129,25 @@ internal fun ViewButton(editor: Editor) = NotePageButton(editor, XnotesIcons.vie
 @Composable
 private fun NotePageButton(editor: Editor, icon: ImageVector, label: Int, start: NotePage) {
     var open by remember { mutableStateOf(false) }
+    var pinned by remember { mutableStateOf(false) }
     // Back from [start] closes, so the front page and its fullscreen and template hooks are never reached.
-    SettingsButton(open, { open = it }, icon, stringResource(label)) { NotePanel(editor, false, {}, {}, start) { open = false } }
+    SettingsButton(open, { open = it }, icon, stringResource(label), pinned = pinned) {
+        NotePanel(editor, false, {}, {}, start, onPage = { pinned = it == NotePage.MARGINS }) { open = false }
+    }
 }
 
 @Composable
-private fun NotePanel(editor: Editor, fullscreen: Boolean, onToggleFullscreen: () -> Unit, onImportTemplate: () -> Unit, start: NotePage = NotePage.HOME, close: () -> Unit) {
+private fun NotePanel(
+    editor: Editor,
+    fullscreen: Boolean,
+    onToggleFullscreen: () -> Unit,
+    onImportTemplate: () -> Unit,
+    start: NotePage = NotePage.HOME,
+    onPage: (NotePage) -> Unit = {},
+    close: () -> Unit,
+) {
     var page by remember { mutableStateOf(start) }
+    LaunchedEffect(page) { onPage(page) }
     fun home() = if (page == start) close() else page = NotePage.HOME
     // Each trip in from the front page reads the page as it is now, since the panel can turn pages.
     var visit by remember { mutableIntStateOf(0) }
@@ -158,7 +178,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
     val vs = editor.viewSettings
     PanelCloseRow(close)
     PageCard(editor.pageIndex, editor.pageCount, editor::prevPage, editor::nextPage, editor::goToPage)
-    Spacer(Modifier.height(10.dp))
+    PanelGap()
     PanelCard {
         val prefs = editor.preferences
         PanelCaption(stringResource(R.string.title_zoom)) {
@@ -176,7 +196,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
         }
         SavedZooms(editor, editor.zoomPercent, editor.zoomLocked, onPick = editor::setZoom)
     }
-    Spacer(Modifier.height(10.dp))
+    PanelGap()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QuickTile(XnotesIcons.fullscreen, stringResource(R.string.toolbar_fullscreen), fullscreenState(fullscreen), fullscreen, Modifier.weight(1f)) { onToggleFullscreen() }
         // Turning it either way shuts the panel, so the page is in view as the bar or the islands come.
@@ -204,7 +224,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
     }
     // While reading, the islands keep one button of the user's choosing left of the gear.
     if (editor.readOnly) {
-        Spacer(Modifier.height(10.dp))
+        PanelGap()
         PanelCard {
             PanelCaption(stringResource(R.string.reading_quick_tool))
             val chosen = remember(editor.prefsVersion) { editor.preferences.readingQuickTool }
@@ -220,7 +240,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
             }
         }
     }
-    Spacer(Modifier.height(10.dp))
+    PanelGap()
     PanelCard(padding = PaddingValues(0.dp)) {
         // Styles and Margins change the pages, which a read-only note leaves as they are.
         if (!editor.readOnly) {
@@ -1082,6 +1102,8 @@ private class MarginsState(editor: Editor) {
 @Composable
 private fun MarginsPage(editor: Editor, s: MarginsState, onBack: () -> Unit) {
     val palette = LocalPalette.current
+    // The panel stays open while the pages turn, so Current page follows the page in view.
+    LaunchedEffect(editor.pageIndex) { s.pageMargins = editor.currentPageMargins }
     val margins = s.margins
     // An unset edge inherits: the current page falls back to the document, the document to none.
     val below = if (s.tab == 1) s.docMargins else null

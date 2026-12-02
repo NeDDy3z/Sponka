@@ -36,6 +36,8 @@ data class ShapeConfig(
     val perfect: Boolean = false,
     /** A shape just drawn is left selected; off, the next one can be drawn straight away. */
     val keepSelected: Boolean = true,
+    /** A shape dragged out grows about the press point instead of from a corner; lines and arrows are not affected. */
+    val fromCentre: Boolean = false,
     /** A counted chip's point or side count; 0 takes the chip's own. */
     val n: Int = 0,
     /** The heads an open chip draws with. */

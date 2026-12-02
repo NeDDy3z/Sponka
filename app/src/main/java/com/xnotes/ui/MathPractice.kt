@@ -281,7 +281,7 @@ private fun WritingPad(
                         latch.onGenericMotion(e)
                         return@pointerInteropFilter false
                     }
-                    val rubbing = erasingNow(eraserTool, e.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER, latch.heldFor(e))
+                    val rubbing = erasingNow(eraserTool, e.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER, latch.buttonFor(e) != 0)
                     fun at(p: Offset) {
                         if (rubbing) {
                             drawing[0] = null

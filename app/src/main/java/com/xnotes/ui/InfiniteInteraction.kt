@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import com.xnotes.canvas.HandleId
 import com.xnotes.canvas.InteractionController
 import com.xnotes.canvas.MultiFingerTap
+import com.xnotes.canvas.PinchGate
 import com.xnotes.canvas.ResizeMath
 import com.xnotes.canvas.SelectionMath
 import com.xnotes.canvas.StylusButtonLatch
@@ -36,6 +37,7 @@ import com.xnotes.core.model.TapeMode
 import com.xnotes.core.shapes.ShapeKind
 import com.xnotes.core.stroke.Sample
 import com.xnotes.core.stroke.Scribble
+import com.xnotes.core.stroke.HighlighterShape
 import com.xnotes.core.stroke.ShapeRecognizer
 import com.xnotes.core.stroke.Stabilizer
 import com.xnotes.core.stroke.StrokeSimplify
@@ -71,6 +73,8 @@ class InfiniteInteraction(
     private val requestRender: () -> Unit,
     /** Called whenever the view moved, so the host can refresh a zoom readout or schedule a save. */
     private val onViewChanged: () -> Unit = {},
+    /** Two fingers just moved enough to be a pinch: surface the zoom pill. */
+    private val onPinchEngaged: () -> Unit = {},
     /** True while a gesture or a glide is live, so the renderer can keep drawing every refresh. */
     private val setInteractive: (Boolean, Boolean) -> Unit = { _, _ -> },
     /** The style the armed tool draws with, including the toolbar's active ink colour. */
@@ -179,6 +183,9 @@ class InfiniteInteraction(
     /** Where the first finger was when a second one landed, until the drag passes tap range and starts [twoFingerTool]. */
     private var twoFingerPendingAt: Pt? = null
     private var twoFingerActive = false
+
+    /** Tool a two-button pen's second side button arms while it is held; null leaves it alone. */
+    var penButton2Tool: Tool? = Tool.PAN
 
     /** Zoom lock: a pinch pans without changing the zoom, mirroring the paged canvas. */
     var zoomLocked: Boolean = false
@@ -333,6 +340,7 @@ class InfiniteInteraction(
     private var pinchInitDist = 1.0
     private var pinchInitZoom = 1.0
     private var pinchAnchorContent = Pt.ZERO
+    private val pinchGate = PinchGate()
 
     // The view as this touch went down, put back if Android takes the touch back (see takeBackTouch).
     private var downScroll = Pt.ZERO
@@ -511,7 +519,13 @@ class InfiniteInteraction(
         // both override the armed tool, and a finger pans unless finger-draw is on. This mirrors
         // the paged canvas so a pen behaves the same on either surface.
         val toolType = e.getToolType(0)
-        val buttonHeld = stylusButtons.heldFor(e)
+        val button = stylusButtons.buttonFor(e)
+        val buttonHeld = button != 0
+        val buttonTool = when (button) {
+            StylusButtonLatch.BUTTON_1 -> penButtonTool
+            StylusButtonLatch.BUTTON_2 -> penButton2Tool
+            else -> null
+        }
         val at = viewport.viewportToContent(Pt(vx, vy))
         val drawing = (tool.isStroke || tool == Tool.SHAPE || tool == Tool.TAPE) && toolType != MotionEvent.TOOL_TYPE_FINGER
         // Taken before a draft is finished below, since that selects its polygon.
@@ -529,7 +543,7 @@ class InfiniteInteraction(
         val onSelection = if (drawing) drawingGrabsSelection(at) else hitsSelection(at)
         val effective: Tool = when {
             toolType == MotionEvent.TOOL_TYPE_ERASER -> Tool.ERASER
-            buttonHeld && penButtonTool != null -> penButtonTool!!
+            buttonTool != null -> buttonTool
             // While something is selected, a press on it grabs it rather than inking through it,
             // and a finger may grab it even with finger-draw off. Both are the paged canvas's
             // rules; without them a selection could only be handled by a stylus.
@@ -567,7 +581,7 @@ class InfiniteInteraction(
             effective == Tool.SELECT -> beginSelect(vx, vy)
             effective == Tool.LASSO -> beginLasso(vx, vy)
             effective == Tool.TAPE -> beginTape(vx, vy)
-            else -> beginPan(vx, vy, fromPenButton = buttonHeld && penButtonTool == Tool.PAN)
+            else -> beginPan(vx, vy, fromPenButton = buttonTool == Tool.PAN)
         }
     }
 
@@ -740,7 +754,7 @@ class InfiniteInteraction(
     private fun handleUp(e: MotionEvent) {
         cancelLongPress()
         val wasMoving = (mode == CanvasPointerMode.PAN && singleFingerPanAllowed() && !panFromPenButton) ||
-            (mode == CanvasPointerMode.PINCH && pinchPanAllowed())
+            (mode == CanvasPointerMode.PINCH && pinchGate.engaged && pinchPanAllowed())
         // A pan that never moved is a tap, and a tap on a pill plays it, as a finger opens links on a note.
         val panTap = mode == CanvasPointerMode.PAN && !panFromPenButton && panWasTap(e.getX(0).toDouble(), e.getY(0).toDouble())
         // A tape lies over whatever else the tap could reach, so it takes the tap first.
@@ -861,8 +875,8 @@ class InfiniteInteraction(
         steadier?.start(p.x, p.y, 0.0)
         liveStroke = stroke
         mode = CanvasPointerMode.DRAW
-        // Only solid pens arm the snap: a highlighter or a straight-line drag never becomes a shape.
-        dwellEligible = detectShapes() && drawTool.isStroke && drawTool != Tool.HIGHLIGHTER &&
+        // Pens and the highlighter arm the snap; a straight-line drag never becomes a shape.
+        dwellEligible = detectShapes() && drawTool.isStroke &&
             !straight && !wandEnabled
         if (dwellEligible) armDwell(Pt(vx, vy))
         onWetStroke(stroke)
@@ -1666,23 +1680,24 @@ class InfiniteInteraction(
         requestRender()
     }
 
-    // Where the shape drag began (a circle's centre) and a function's true width over height.
+    // Where the shape drag began and a function's true width over height.
     private var shapeAnchor = Pt.ZERO
     private var shapeAspect: Double? = null
 
     private fun extendShape(vx: Double, vy: Double) {
         val shape = pendingShape ?: return
         val raw = viewport.viewportToContent(Pt(vx, vy))
-        if (shape.shape == ShapeKind.CIRCLE) {
-            // A circle grows out from its centre, so the drag ends on the rim.
-            val (s, e) = ResizeMath.circleFromCentre(shapeAnchor, raw)
-            shape.start = s
-            shape.end = e
-        } else {
+        val cfg = shapeConfig()
+        val aspect = shapeAspect
+        if (aspect != null) {
             // A function graph keeps equal x and y scales while drawn; its handles stretch it later.
-            shape.end = shapeAspect?.let { ResizeMath.aspectCorner(shape.start, raw, it) } ?: ResizeMath.drawnEnd(shape, raw, shapeConfig().perfect)
+            shape.end = ResizeMath.aspectCorner(shape.start, raw, aspect)
+        } else {
+            val (start, end) = ResizeMath.drawnFrame(shape, shapeAnchor, raw, cfg.perfect, cfg.fromCentre)
+            shape.start = start
+            shape.end = end
         }
-        shapeConfig().followDrag(shape)
+        cfg.followDrag(shape)
         onPendingShape(shape)
         requestRender()
     }
@@ -1698,7 +1713,7 @@ class InfiniteInteraction(
             if (shapeConfig().keepSelected) selection()?.select(listOf(shape))
             onSelectionChanged()
         } else if (shape != null) {
-            shapeTap(shape.start)
+            shapeTap(shapeAnchor)
         }
         requestRender()
     }
@@ -1915,10 +1930,11 @@ class InfiniteInteraction(
         val path = stroke.tip?.let { stroke.samples + it } ?: stroke.samples
         if (path.size < InteractionController.SHAPE_MIN_SAMPLES) return
         val rec = ShapeRecognizer.recognize(path) ?: return
-        val width = stroke.config.baseWidth
+        val width = InteractionController.snappedShapeWidth(stroke)
         val color = stroke.config.rgba // the as-drawn colour, not the alpha-scaled render one
         val dashed = stroke.tool == Tool.DASHED // a dashed pen snaps to a dashed shape
-        val shape = rec.toShape(
+        val shape: CanvasItem = if (stroke.tool == Tool.HIGHLIGHTER) HighlighterShape.trace(stroke, rec) ?: return
+        else rec.toShape(
             color, width, shapeConfig().fillFor(rec.kind, color), stroke.config.neon, stroke.config.neonStrength,
             dashed, stroke.config.dashLength, stroke.config.dashGap,
         )
@@ -2073,17 +2089,31 @@ class InfiniteInteraction(
         pinchInitDist = a.distanceTo(b).coerceAtLeast(1.0)
         pinchInitZoom = viewport.zoom
         pinchAnchorContent = viewport.viewportToContent(mid)
+        pinchGate.start(a, b)
         startTrackingVelocity(mid.x, mid.y)
+    }
+
+    /** The fingers just left the still zone: the pinch starts from where they are, so the view does not jump. */
+    private fun engagePinch(dist: Double, mid: Pt) {
+        pinchInitDist = dist
+        pinchInitZoom = viewport.zoom
+        pinchAnchorContent = viewport.viewportToContent(mid)
+        startTrackingVelocity(mid.x, mid.y)
+        onPinchEngaged()
     }
 
     private fun updatePinch(e: MotionEvent) {
         if (e.pointerCount < 2) return
-        onUserMovedView()
         val a = Pt(e.getX(0).toDouble(), e.getY(0).toDouble())
         val b = Pt(e.getX(1).toDouble(), e.getY(1).toDouble())
         val dist = a.distanceTo(b)
         if (dist < 1e-3) return
         val mid = (a + b) * 0.5
+        if (!pinchGate.engaged) {
+            if (!pinchGate.passes(a, b)) return
+            engagePinch(dist, mid)
+        }
+        onUserMovedView()
         trackVelocity(mid.x, mid.y)
         // Zoom about the pinch's own midpoint, and let that midpoint drag the canvas at the same
         // time: the content under the fingers stays under the fingers whether they spread or slide.

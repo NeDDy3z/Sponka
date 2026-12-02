@@ -18,17 +18,21 @@ val HOME_SWIPES = listOf("sidebar_open", "sidebar_close", "folder_up", "folder_d
  */
 data class Preferences(
     val uiAppearance: String = "system", // "system" (follows OS dark/light) | "dark" | "light" | "oled"
-    val materialMode: MaterialColourMode = MaterialColourMode.DUAL,
-    val materialSingleSeed: Rgba = DEFAULT_MATERIAL_SINGLE,
-    val materialDualSeed: Rgba = DEFAULT_MATERIAL_DUAL,
+    val materialMode: MaterialColourMode = MaterialColourMode.CUSTOM,
+    val materialAccent: Rgba = DEFAULT_MATERIAL_ACCENT,
     val materialStyle: MaterialStyle = MaterialStyle.TONAL_SPOT,
     /** Material contrast level, -1 (reduced) .. 0 (standard) .. 1 (high). */
     val materialContrast: Double = 0.0,
     /** Shift of the chrome surfaces behind the pages, -1 (darker) .. 0 (theme) .. 1 (brighter). */
     val backgroundBrightness: Double = 0.0,
-    val materialSurfaceSeed: Rgba = DEFAULT_MATERIAL_SURFACE,
+    /** The surface seed; null takes the surfaces from the accent. */
+    val materialSurface: Rgba? = DEFAULT_MATERIAL_SURFACE,
     val cornerStyle: CornerStyle = CornerStyle.ROUNDED,
     val toolbarLook: ToolbarLook = ToolbarLook(),
+    /** Whether the chrome is drawn as liquid glass; off unless turned on. */
+    val liquidGlass: Boolean = false,
+    /** How tinted the glass is, from 0 (more clear) through [GLASS_DEFAULT] to 100 (more tinted). */
+    val glassIntensity: Int = GLASS_DEFAULT,
     val hideWindowDecoration: Boolean = false,
     val pageColor: Rgba? = null, // null ⇒ follow theme paper
     val pageTemplatePdf: String? = null,
@@ -69,22 +73,23 @@ data class Preferences(
     val mathLlmOffline: String = "",
     /** Tool the stylus side button activates while held; "none" disables it. */
     val penButtonTool: String = "eraser",
+    /** Tool a two-button pen's second side button activates while held; "none" disables it. */
+    val penButton2Tool: String = "pan",
     /** Whether the side-button tool also activates during hover (no contact needed); eraser/pan only. */
     val penButtonHover: Boolean = false,
     /** Action mapped to a clean two-finger tap; "none" (default) disables it. */
     val twoFingerTap: String = "none",
     /** Action mapped to a clean three-finger tap; "none" (default) disables it. */
     val threeFingerTap: String = "none",
+    /** Action mapped to a clean four-finger tap; the debug menu unless changed. */
+    val fourFingerTap: String = "debug",
     /** Action mapped to a stylus barrel double-tap (pens with no side button, e.g. Huawei M-Pencil
      *  whose double-tap arrives as keycode 718); "none" (default) disables it. */
     val stylusDoubleTap: String = "none",
-    /** Action mapped to a momentary stylus side-button click (pens that report the button as a vendor
-     *  key press rather than a held state, e.g. HONOR Magic-Pencil whose click arrives as keycode
-     *  333); "none" (default) disables it. */
+    /** Action mapped to a click of the first side button, for pens that report one as a key
+     *  (HONOR's 333, Lenovo's 600-604, OnePlus, Xiaomi, Redmi's page up); "none" (default) disables it. */
     val stylusButtonTap: String = "none",
-    /** Action mapped to the first page-key side button (keycode 92); "none" disables it. */
-    val stylusButton1Tap: String = "none",
-    /** Action mapped to the second page-key side button (keycode 93); "none" disables it. */
+    /** Action mapped to a click of the second side button (Redmi's page down); "none" disables it. */
     val stylusButton2Tap: String = "none",
     /** Whether the volume keys turn pages in a note (up for the previous page, down for the next). */
     val volumeKeysTurnPages: Boolean = false,
@@ -178,6 +183,8 @@ data class Preferences(
     val clock: String = "system",
     /** Tapping a file previews it instead of opening it. */
     val tapPreviews: Boolean = false,
+    /** What an imported PDF becomes: "ask" each time, "pdf" (kept as the PDF) or "note". */
+    val importPdfAs: String = "ask",
     /** Days a deleted item waits in Trash: 0 deletes at once, [TRASH_FOREVER] keeps it until Trash is emptied. */
     val trashDays: Int = 30,
     /** Each folder keeps its own view instead of every folder sharing one. */
@@ -266,12 +273,13 @@ data class Preferences(
         .put("math_llm_prompt", mathLlmPrompt)
         .put("math_llm_offline", mathLlmOffline)
         .put("pen_button_tool", penButtonTool)
+        .put("pen_button_2_tool", penButton2Tool)
         .put("pen_button_hover", penButtonHover)
         .put("two_finger_tap", twoFingerTap)
         .put("three_finger_tap", threeFingerTap)
+        .put("four_finger_tap", fourFingerTap)
         .put("stylus_double_tap", stylusDoubleTap)
         .put("stylus_button_tap", stylusButtonTap)
-        .put("stylus_button_1_tap", stylusButton1Tap)
         .put("stylus_button_2_tap", stylusButton2Tap)
         .put("volume_keys_turn_pages", volumeKeysTurnPages)
         .put("keep_screen_on", keepScreenOn)
@@ -294,25 +302,25 @@ data class Preferences(
         .put("cache_memory_mb", cacheMemoryMb)
         .put("disable_front_buffering", disableFrontBuffering)
         .apply {
-            if (materialMode != MaterialColourMode.SYSTEM) put("material_mode", materialMode.id)
-            if (materialSingleSeed != DEFAULT_MATERIAL_SINGLE) put("material_single_seed", Rgba.toHex(materialSingleSeed))
-            if (materialDualSeed != DEFAULT_MATERIAL_DUAL) put("material_dual_seed", Rgba.toHex(materialDualSeed))
-            // Keep the active colours readable by versions with a shared accent seed.
-            when (materialMode) {
-                MaterialColourMode.SYSTEM -> Unit
-                MaterialColourMode.SINGLE -> put("material_seed", Rgba.toHex(materialSingleSeed))
-                MaterialColourMode.DUAL -> put("material_seed", Rgba.toHex(materialDualSeed)).put("material_dual_tone", true)
+            // Saved in the single and dual tone shape older versions read: no surface is single tone.
+            val custom = materialMode == MaterialColourMode.CUSTOM
+            if (custom) put("material_mode", if (materialSurface == null) "single" else "dual")
+            if (custom || materialAccent != DEFAULT_MATERIAL_ACCENT) {
+                put("material_single_seed", Rgba.toHex(materialAccent)).put("material_dual_seed", Rgba.toHex(materialAccent))
             }
+            if (custom) put("material_seed", Rgba.toHex(materialAccent))
+            if (custom && materialSurface != null) put("material_dual_tone", true)
             if (materialStyle != MaterialStyle.TONAL_SPOT) put("material_style", materialStyle.id)
             if (materialContrast != 0.0) put("material_contrast", materialContrast)
             if (backgroundBrightness != 0.0) put("background_brightness", backgroundBrightness)
-            if (materialMode == MaterialColourMode.DUAL || materialSurfaceSeed != DEFAULT_MATERIAL_SURFACE) {
-                put("material_surface_seed", Rgba.toHex(materialSurfaceSeed))
-            }
+            if (materialSurface == null) put("material_surface_auto", true)
+            else if (custom || materialSurface != DEFAULT_MATERIAL_SURFACE) put("material_surface_seed", Rgba.toHex(materialSurface))
             if (cornerStyle != CornerStyle.ROUNDED) put("corner_style", cornerStyle.id)
             if (toolbarLook.position != ToolbarPosition.TOP) put("toolbar_position", toolbarLook.position.id)
             if (toolbarLook.size != ToolbarSize.REGULAR) put("toolbar_size", toolbarLook.size.id)
             if (toolbarLook.floating) put("toolbar_floating", true)
+            if (liquidGlass) put("liquid_glass", true)
+            if (glassIntensity != GLASS_DEFAULT) put("glass_intensity", glassIntensity)
             startFullscreen?.let { put("start_fullscreen", it) }
             codeThemePath?.let { put("code_theme_path", it) }
             codeThemeName?.let { put("code_theme_name", it) }
@@ -351,6 +359,7 @@ data class Preferences(
         .put("date_style", dateStyle)
         .put("clock", clock)
         .put("tap_previews", tapPreviews)
+        .put("import_pdf_as", importPdfAs)
         .put("trash_days", trashDays)
         .put("per_folder_views", perFolderViews)
         .put("show_folder_counts", showFolderCounts)
@@ -394,14 +403,19 @@ data class Preferences(
 
         /** The accent a two-tone setting saved without a seed of its own has always loaded as. */
         val LEGACY_ACCENT = Rgba(0, 230, 118, 255)
-        val DEFAULT_MATERIAL_SINGLE = Rgba(244, 67, 54, 255)
-        /** Bubblegum, the default two-tone theme: the launcher icon's pink over its violet. */
-        val DEFAULT_MATERIAL_DUAL = Rgba(255, 107, 154, 255)
+        /** Bubblegum, the default theme: the launcher icon's pink over its violet. */
+        val DEFAULT_MATERIAL_ACCENT = Rgba(255, 107, 154, 255)
         val DEFAULT_MATERIAL_SURFACE = Rgba(122, 92, 255, 255)
+
+        /** The accent a single-tone setting saved without a seed of its own loads as. */
+        private val SINGLE_TONE_ACCENT = Rgba(244, 67, 54, 255)
 
         /** Morning, the default two-tone theme before Bubblegum. */
         private val MORNING_ACCENT = Rgba(154, 124, 66, 255)
         private val MORNING_SURFACE = Rgba(61, 117, 230, 255)
+
+        /** [glassIntensity] at the middle of its slider, where it starts. */
+        const val GLASS_DEFAULT = 50
 
         /** [trashDays] for keeping deleted items until Trash is emptied by hand. */
         const val TRASH_FOREVER = -1
@@ -421,42 +435,46 @@ data class Preferences(
                 .let { if (it == "dark" || it == "light" || it == "oled") it else "system" }
             val template = o.optString("default_template", "color").let { if (it == "pdf") "pdf" else "color" }
             val zoomLockPan = o.optString("zoom_lock_pan", "single").let { if (it == "double" || it == "none") it else "single" }
-            val tapActions = setOf("none", "undo", "redo", "toggle_pan", "toggle_eraser", "toggle_lasso", "toggle_previous")
+            val tapActions = setOf("none", "undo", "redo", "toggle_pan", "toggle_eraser", "toggle_lasso", "toggle_previous", "debug")
             val fingerTools = setOf("select", "lasso", "eraser")
-            fun tapAction(key: String) = o.optString(key, "none").let { if (it in tapActions) it else "none" }
+            fun tapAction(key: String, default: String = "none") = o.optString(key, default).let { if (it in tapActions) it else default }
             val legacySeed = Rgba.fromHex(o.optString("material_seed"))
             val legacyDual = o.optBoolean("material_dual_tone", false)
-            val materialMode = MaterialColourMode.fromId(o.optString("material_mode")) ?: when {
-                legacyDual -> MaterialColourMode.DUAL
-                legacySeed != null -> MaterialColourMode.SINGLE
+            val savedMode = o.optString("material_mode").takeIf { it == "system" || it == "single" || it == "dual" }
+            // Single and dual tone are one custom mode now: single tone is the one without a surface colour.
+            val singleTone = savedMode == "single" || (savedMode == null && !legacyDual && legacySeed != null)
+            val materialMode = when {
+                savedMode != null -> if (savedMode == "system") MaterialColourMode.SYSTEM else MaterialColourMode.CUSTOM
+                legacyDual || legacySeed != null -> MaterialColourMode.CUSTOM
                 else -> MaterialColourMode.SYSTEM
             }
             val legacyDualAccent = legacySeed ?: Rgba.fromHex(o.optString("accent_color")) ?: LEGACY_ACCENT
             var dualSeed = Rgba.fromHex(o.optString("material_dual_seed"))
-                ?: if (legacyDual) legacyDualAccent else DEFAULT_MATERIAL_DUAL
+                ?: if (legacyDual) legacyDualAccent else DEFAULT_MATERIAL_ACCENT
             var surfaceSeed = Rgba.fromHex(o.optString("material_surface_seed"))
                 ?: if (legacyDual && !o.has("material_mode")) Rgba(33, 150, 243, 255) else DEFAULT_MATERIAL_SURFACE
             // Settings that kept Morning while it was the default never wrote its accent; they move to Bubblegum.
             if (!o.has("material_dual_seed") && dualSeed == MORNING_ACCENT && surfaceSeed == MORNING_SURFACE) {
-                dualSeed = DEFAULT_MATERIAL_DUAL
+                dualSeed = DEFAULT_MATERIAL_ACCENT
                 surfaceSeed = DEFAULT_MATERIAL_SURFACE
             }
             return Preferences(
                 uiAppearance = appearance,
                 materialMode = materialMode,
-                materialSingleSeed = Rgba.fromHex(o.optString("material_single_seed"))
-                    ?: legacySeed?.takeIf { !legacyDual } ?: DEFAULT_MATERIAL_SINGLE,
-                materialDualSeed = dualSeed,
+                materialAccent = if (!singleTone) dualSeed
+                else Rgba.fromHex(o.optString("material_single_seed")) ?: legacySeed ?: SINGLE_TONE_ACCENT,
                 materialStyle = MaterialStyle.fromId(o.optString("material_style")),
                 materialContrast = o.optDouble("material_contrast", 0.0).takeIf { it in -1.0..1.0 } ?: 0.0,
                 backgroundBrightness = o.optDouble("background_brightness", 0.0).takeIf { it in -1.0..1.0 } ?: 0.0,
-                materialSurfaceSeed = surfaceSeed,
+                materialSurface = surfaceSeed.takeUnless { singleTone || o.optBoolean("material_surface_auto", false) },
                 cornerStyle = CornerStyle.fromId(o.optString("corner_style")),
                 toolbarLook = ToolbarLook(
                     position = ToolbarPosition.fromId(o.optString("toolbar_position")),
                     size = ToolbarSize.fromId(o.optString("toolbar_size")),
                     floating = o.optBoolean("toolbar_floating", false),
                 ),
+                liquidGlass = o.optBoolean("liquid_glass", false),
+                glassIntensity = o.optInt("glass_intensity", GLASS_DEFAULT).coerceIn(0, 100),
                 hideWindowDecoration = o.optBoolean("hide_window_decoration", false),
                 pageColor = if (o.isNull("page_color")) null else Rgba.fromHex(o.optString("page_color")),
                 pageTemplatePdf = if (o.isNull("page_template_pdf")) null else o.optString("page_template_pdf").ifEmpty { null },
@@ -484,12 +502,14 @@ data class Preferences(
                 mathLlmPrompt = o.optString("math_llm_prompt", ""),
                 mathLlmOffline = o.optString("math_llm_offline", ""),
                 penButtonTool = o.optString("pen_button_tool", "eraser").ifEmpty { "eraser" },
+                penButton2Tool = o.optString("pen_button_2_tool", "pan").ifEmpty { "pan" },
                 penButtonHover = o.optBoolean("pen_button_hover", false),
                 twoFingerTap = tapAction("two_finger_tap"),
                 threeFingerTap = tapAction("three_finger_tap"),
+                fourFingerTap = tapAction("four_finger_tap", "debug"),
                 stylusDoubleTap = tapAction("stylus_double_tap"),
-                stylusButtonTap = tapAction("stylus_button_tap"),
-                stylusButton1Tap = tapAction("stylus_button_1_tap"),
+                // Redmi's first button had its own setting before it became the first button's tap.
+                stylusButtonTap = tapAction("stylus_button_tap").takeIf { it != "none" } ?: tapAction("stylus_button_1_tap"),
                 stylusButton2Tap = tapAction("stylus_button_2_tap"),
                 volumeKeysTurnPages = o.optBoolean("volume_keys_turn_pages", false),
                 keepScreenOn = o.optBoolean("keep_screen_on", false),
@@ -556,6 +576,7 @@ data class Preferences(
                 dateStyle = o.optString("date_style", "day").let { if (it == "relative" || it == "date") it else "day" },
                 clock = o.optString("clock", "system").let { if (it == "24" || it == "12") it else "system" },
                 tapPreviews = o.optBoolean("tap_previews", false),
+                importPdfAs = o.optString("import_pdf_as", "ask").let { if (it == "pdf" || it == "note") it else "ask" },
                 trashDays = o.optInt("trash_days", 30).let { if (it == TRASH_FOREVER || it in 0..365) it else 30 },
                 perFolderViews = o.optBoolean("per_folder_views", false),
                 showFolderCounts = o.optBoolean("show_folder_counts", true),

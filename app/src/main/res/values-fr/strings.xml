@@ -1301,8 +1301,6 @@
     <string name="material_custom_colour">Choisir une couleur personnalisée</string>
     <string name="material_style">Style</string>
     <string name="material_tone">Mode de couleur</string>
-    <string name="material_single_tone">Ton unique</string>
-    <string name="material_dual_tone">Deux tons</string>
     <string name="material_surface_colour">Couleur de surface</string>
     <string name="material_colour_presets">Préréglages de couleur</string>
     <string name="material_custom">Personnalisé</string>

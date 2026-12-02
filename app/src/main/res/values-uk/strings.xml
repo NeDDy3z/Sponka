@@ -1368,8 +1368,6 @@
     <string name="material_custom_colour">Вибрати власний колір</string>
     <string name="material_style">Стиль</string>
     <string name="material_tone">Режим кольору</string>
-    <string name="material_single_tone">Один тон</string>
-    <string name="material_dual_tone">Два тони</string>
     <string name="material_surface_colour">Колір поверхні</string>
     <string name="material_colour_presets">Набори кольорів</string>
     <string name="material_custom">Власний</string>
