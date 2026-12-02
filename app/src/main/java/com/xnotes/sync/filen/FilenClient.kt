@@ -119,7 +119,10 @@ class FilenClient(private val api: FilenApi, private val session: FilenSession) 
                 out.write(FilenCrypto.decryptChunk(enc, meta.key))
             }
         }
-        if (meta.hash != null && !meta.hash.equals(FilenCrypto.sha512Hex(to), ignoreCase = true)) {
+        // A multi-chunk hash from Filen's SDK may be wrong (see FilenStorage.File.hash); GCM already checked each chunk.
+        val corrupt = if (file.chunks <= 1) meta.hash != null && !meta.hash.equals(FilenCrypto.sha512Hex(to), ignoreCase = true)
+            else to.length() != meta.size
+        if (corrupt) {
             to.delete()
             throw FilenException("Downloaded ${meta.name} does not match its hash")
         }

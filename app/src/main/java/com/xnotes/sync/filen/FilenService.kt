@@ -40,7 +40,8 @@ private class FilenStorage(private val client: FilenClient) : CloudStorage {
         override val name get() = meta.name
         override val size get() = meta.size
         override val lastModified get() = meta.lastModified
-        override val hash get() = meta.hash
+        // Filen's SDK hashes chunks in upload-thread order, so multi-chunk hashes from its clients can be wrong.
+        override val hash get() = meta.hash.takeIf { file.chunks <= 1 }
     }
 
     override fun list(folderId: String): CloudStorage.Listing {
