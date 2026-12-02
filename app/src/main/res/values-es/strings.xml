@@ -1511,6 +1511,7 @@
     <string name="pref_new_note_tool">Herramienta en una nota nueva</string>
     <string name="pref_new_note_tool_last">Última usada</string>
     <string name="pref_slider_buttons">Mostrar botones - y + en los deslizadores</string>
+    <string name="pref_share_split_toolbar">Una barra de herramientas para notas lado a lado</string>
     <string name="pref_disable_back_button">Desactivar el botón Atrás</string>
     <string name="pref_updates">Actualizaciones</string>
     <string name="pref_split_categories">Dividir los ajustes en categorías</string>

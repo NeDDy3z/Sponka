@@ -1517,6 +1517,7 @@
     <string name="pref_new_note_tool">Tool in a new note</string>
     <string name="pref_new_note_tool_last">Last used</string>
     <string name="pref_slider_buttons">Show - and + buttons on sliders</string>
+    <string name="pref_share_split_toolbar">One toolbar for notes side by side</string>
     <string name="pref_disable_back_button">Disable back button</string>
     <string name="pref_updates">Updates</string>
     <string name="pref_split_categories">Split settings into categories</string>

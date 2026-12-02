@@ -1551,6 +1551,7 @@
     <string name="pref_new_note_tool">Инструмент в новой заметке</string>
     <string name="pref_new_note_tool_last">Последний использованный</string>
     <string name="pref_slider_buttons">Показывать кнопки - и + у ползунков</string>
+    <string name="pref_share_split_toolbar">Одна панель инструментов для заметок рядом</string>
     <string name="pref_disable_back_button">Отключить кнопку «Назад»</string>
     <string name="pref_updates">Обновления</string>
     <string name="pref_split_categories">Разделить настройки на категории</string>

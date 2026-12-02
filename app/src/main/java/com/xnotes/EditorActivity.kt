@@ -1463,6 +1463,7 @@ private fun EditorScreen(
                 editor.setPairRatio(shownPair.first, editor.splitRatio)
             }
             val tabStrip: @Composable () -> Unit = {
+                editor.prefsVersion // re-read the preferences below whenever they change
                 val tabs = editor.openTabs
                 val pane = editor.active
                 val second = editor.secondary?.takeIf { it.noteOpen }
@@ -1496,6 +1497,8 @@ private fun EditorScreen(
                         onColor = { t, c -> editor.colorTab(t.uri, c) },
                         onCloseOthers = { editor.keepOnlyTabs(editor.openPanes.mapNotNull { it.shownUri }) },
                         onOpenNote = { openingNote = true },
+                        shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null },
+                        onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
                     )
                 }
             }
@@ -1852,7 +1855,8 @@ private fun SplitHost(
     val sideBySide = LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     // Only two notes side by side share a bar; a reader beside a note keeps the note's own.
-    val shared = split && sideBySide && second?.noteOpen == true
+    editor.prefsVersion // re-read the preferences below whenever they change
+    val shared = editor.preferences.shareSplitToolbar && split && sideBySide && second?.noteOpen == true
     val splitBar = remember { com.xnotes.ui.SplitBar() }
     val firstSeat = remember(splitBar) { com.xnotes.ui.SplitSeat(splitBar, first = true) }
     val secondSeat = remember(splitBar) { com.xnotes.ui.SplitSeat(splitBar, first = false) }

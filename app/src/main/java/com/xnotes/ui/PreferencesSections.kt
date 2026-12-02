@@ -855,6 +855,7 @@ internal fun ToolbarSettings(editor: Editor, prefs: Preferences, updateHome: (Pr
         )
     }
     CheckRow(stringResource(R.string.pref_slider_buttons), prefs.sliderButtons) { updateHome(prefs.copy(sliderButtons = it)) }
+    CheckRow(stringResource(R.string.pref_share_split_toolbar), prefs.shareSplitToolbar) { updateHome(prefs.copy(shareSplitToolbar = it)) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
