@@ -37,11 +37,8 @@ enum class ToolbarItem(val id: String) {
     REDO("redo"),
     COLORS("colors"),
 
-    /** Notes only: opens and closes room on a page. Kept late, so a stored bar missing older items too still gets it right after the lasso. */
-    INSERT_SPACE("insert_space"),
-
-    /** Notes only: opens the side panel to search the note. */
-    SEARCH("search");
+    /** Notes only: opens and closes room on a page. Last, so a stored bar missing older items too still gets it right after the lasso. */
+    INSERT_SPACE("insert_space");
 
     companion object {
         fun fromId(id: String?): ToolbarItem? = entries.firstOrNull { it.id == id }
@@ -123,7 +120,6 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
     }
 
     private fun insertMissing(item: ToolbarItem): ToolbarLayout {
-        if (item in OWN_SECTION) return copy(sections = sections + ToolbarSection(listOf(ToolbarEntry(item))))
         val anchor = INSERT_AFTER[item]
         if (anchor != null) {
             sections.forEachIndexed { si, sec ->
@@ -147,9 +143,6 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             ToolbarItem.INSERT_SPACE to ToolbarItem.LASSO,
             ToolbarItem.MARKUP to ToolbarItem.TEXT_BOX,
         )
-
-        /** Later-added items that join a stored bar as a section of their own at its end. */
-        private val OWN_SECTION = setOf(ToolbarItem.SEARCH)
 
         /**
          * The two bars hold different things, so each has its own set and neither can be handed the
@@ -181,7 +174,6 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             listOf(ToolbarItem.IMAGE),
             listOf(ToolbarItem.COLORS),
             listOf(ToolbarItem.UNDO, ToolbarItem.REDO),
-            listOf(ToolbarItem.SEARCH),
         )
 
         /** Mirrors the hardcoded canvas bar (see InfiniteToolbar.kt). */
