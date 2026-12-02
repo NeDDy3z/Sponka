@@ -70,7 +70,7 @@ Some of the major features planned for the near future:
 | [Google Play](https://play.google.com/store/apps/details?id=com.neddy.nnotes) | Play Store | Closed testing, see below | 
 
 > [!NOTE]
-> The Google Play version is currently in closed testing. Google Play requires at least 15 testers before the app can go public. If you'd like to help, send me the email of your Google account and then join the test here: [play.google.com/apps/testing/com.neddy.nnotes](https://play.google.com/apps/testing/com.neddy.nnotes)
+> The Google Play version is currently in closed testing, scheduled to wrap up on **December 15, 2026**. We've already reached Google Play's minimum requirement of 15 testers, though additional testers are still very welcome! If you'd like to help out before the public launch, send me your Google account email to [info@neddy.dev](mailto:info@neddy.dev) and join the test here: [play.google.com/apps/testing/com.neddy.nnotes](https://play.google.com/apps/testing/com.neddy.nnotes)
 
 More channels are coming.
 
