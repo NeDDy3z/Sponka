@@ -1,5 +1,6 @@
 package com.xnotes
 
+import com.xnotes.ui.glass.glassSource
 import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
@@ -60,10 +61,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +75,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -121,9 +125,9 @@ import com.xnotes.ui.unpairTab
 import com.xnotes.ui.Toolbar
 import com.xnotes.ui.ReadingIslands
 import com.xnotes.ui.ToolbarAround
+import com.xnotes.ui.PinchZoomBar
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.Pencilcase
-import com.xnotes.ui.ZoomBar
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.XnotesTheme
 import com.xnotes.ui.theme.toComposeColor
@@ -213,6 +217,7 @@ class EditorActivity : ComponentActivity() {
             KeepScreenOn(ed)
             // Re-arm the periodic cloud sync to match the saved preferences.
             LaunchedEffect(Unit) { SyncManager.reschedule(context) }
+            LaunchedEffect(ed.palette.desk, ed.palette.isDark) { tintSystemBars(ed.palette.desk.toComposeColor().toArgb(), light = !ed.palette.isDark) }
             var ready by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 ed.restoreSession() // heavy load off-thread; the system splash stays up meanwhile
@@ -221,7 +226,7 @@ class EditorActivity : ComponentActivity() {
                 ed.prewarmBackstage() // warm recents/explorer caches so the first backstage open is instant
             }
             XnotesTheme(ed.palette, ed.cornerStyle) {
-                CompositionLocalProvider(com.xnotes.ui.LocalToolbarLook provides ed.toolbarLook, com.xnotes.ui.LocalSliderButtons provides ed.sliderButtons) {
+                CompositionLocalProvider(com.xnotes.ui.LocalToolbarLook provides ed.toolbarLook, com.xnotes.ui.LocalSliderButtons provides ed.sliderButtons, com.xnotes.ui.glass.LocalGlassLook provides ed.glassLook) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (ready) {
                             EditorScreen(
@@ -342,6 +347,18 @@ class EditorActivity : ComponentActivity() {
         if (level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL) {
             com.xnotes.platform.PdfiumDocument.trimAll()
             com.xnotes.platform.ImageDecoder.trim()
+        }
+    }
+
+    /** The status and navigation bars in the theme's desk colour, which Android 15 and later already show behind them. */
+    private fun tintSystemBars(color: Int, light: Boolean) {
+        @Suppress("DEPRECATION")
+        window.statusBarColor = color
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = color
+        WindowInsetsControllerCompat(window, window.decorView).run {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
         }
     }
 
@@ -1446,9 +1463,12 @@ private fun EditorScreen(
                 editor.setPairRatio(shownPair.first, editor.splitRatio)
             }
             val tabStrip: @Composable () -> Unit = {
+                editor.prefsVersion // re-read the preferences below whenever they change
                 val tabs = editor.openTabs
                 val pane = editor.active
                 val second = editor.secondary?.takeIf { it.noteOpen }
+                // Stacked panes never share a bar, so the switch is only offered side by side.
+                val sideBySide = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 var openingNote by remember { mutableStateOf(false) }
                 if (openingNote) {
                     com.xnotes.ui.OpenNoteDialog(editor, onDismiss = { openingNote = false }) { uri ->
@@ -1479,6 +1499,8 @@ private fun EditorScreen(
                         onColor = { t, c -> editor.colorTab(t.uri, c) },
                         onCloseOthers = { editor.keepOnlyTabs(editor.openPanes.mapNotNull { it.shownUri }) },
                         onOpenNote = { openingNote = true },
+                        shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
+                        onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
                     )
                 }
             }
@@ -1781,8 +1803,11 @@ private const val MIN_PANE_RATIO = 0.18f
 /** How wide the divider is to a finger. Mostly empty around the line, so it is easy to catch. */
 private val DIVIDER = 16.dp
 
-/** The accent line drawn down the middle of the divider, the same weight as a pane's focus line. */
+/** The line drawn down the middle of the divider, the same weight as a pane's focus line. */
 private val DIVIDER_LINE = 2.dp
+
+/** The hairline along the top of each split pane, in the accent over the focused one. */
+private val FOCUS_LINE = 2.dp
 
 /**
  * Makes the open panes opaque to touch. Compose stops hit-testing lower siblings once a higher one
@@ -1803,6 +1828,9 @@ private val SwallowTouches = Modifier.pointerInput(Unit) {
  * The panes are placed by offset and size inside one Box rather than by a Row that becomes a Column,
  * so a pane keeps its composition node — and with it its canvas view, raster caches and GL context —
  * when the split opens, closes or the device turns.
+ *
+ * Side by side, the panes share one bar along the window's edge, holding the focused pane's tools,
+ * and one layer of in-window menus over it all. Stacked, each pane keeps a bar of its own.
  */
 @Composable
 private fun SplitHost(
@@ -1828,6 +1856,14 @@ private fun SplitHost(
 
     val sideBySide = LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // Only two notes side by side share a bar; a reader beside a note keeps the note's own.
+    editor.prefsVersion // re-read the preferences below whenever they change
+    val shared = editor.preferences.shareSplitToolbar && split && sideBySide && second?.noteOpen == true
+    val splitBar = remember { com.xnotes.ui.SplitBar() }
+    val firstSeat = remember(splitBar) { com.xnotes.ui.SplitSeat(splitBar, first = true) }
+    val secondSeat = remember(splitBar) { com.xnotes.ui.SplitSeat(splitBar, first = false) }
+    val window = androidx.compose.ui.platform.LocalView.current
+    val sharedMenus = remember(window) { com.xnotes.ui.glass.GlassMenus(window) }
     val ratio = editor.splitRatio.coerceIn(MIN_PANE_RATIO, 1f - MIN_PANE_RATIO)
     Column(Modifier.fillMaxSize().then(SwallowTouches)) {
         if (readerPair == null) tabStrip()
@@ -1860,6 +1896,8 @@ private fun SplitHost(
                     app = editor,
                     actions = actions,
                     closable = split,
+                    seat = (if (swapped) secondSeat else firstSeat).takeIf { shared },
+                    menus = sharedMenus.takeIf { shared },
                     modifier = if (swapped) paneOffset(firstExtent).then(paneSize(secondExtent)) else paneOffset(0.dp).then(paneSize(firstExtent)),
                 )
             }
@@ -1869,6 +1907,8 @@ private fun SplitHost(
                     app = editor,
                     actions = actions,
                     closable = split,
+                    seat = (if (swapped) firstSeat else secondSeat).takeIf { shared },
+                    menus = sharedMenus.takeIf { shared },
                     modifier = if (swapped) paneOffset(0.dp).then(paneSize(firstExtent)) else paneOffset(if (split) firstExtent else 0.dp).then(paneSize(secondExtent)),
                 )
             }
@@ -1899,6 +1939,69 @@ private fun SplitHost(
                     )
                 }
             }
+            // Two readers cover both notes, so the bar of the notes under them stays away too.
+            if (shared && readerPair == null) {
+                val active = editor.active
+                val reading = !active.canvasOpen && active.readOnly
+                // Fading away for a read-only pane, the bar keeps the tools it last showed.
+                var last by remember { mutableStateOf(active) }
+                SideEffect { if (!reading) last = active }
+                val shown = if (reading && last.noteOpen) last else active
+                com.xnotes.ui.SplitToolbar(
+                    splitBar,
+                    bar = {
+                        key(shown) {
+                            CompositionLocalProvider(com.xnotes.ui.glass.LocalGlassMenus provides sharedMenus.takeUnless { shown.canvasOpen }) {
+                                PaneBar(shown, actions, closable = true)
+                            }
+                        }
+                    },
+                    reading = reading,
+                    onPlace = editor::placeToolbar,
+                    modifier = Modifier.padding(top = FOCUS_LINE),
+                )
+                com.xnotes.ui.glass.GlassMenuLayer(sharedMenus)
+            }
+        }
+    }
+}
+
+/** The bar of [editor]'s document: the canvas's own on a canvas, the note's on a note. */
+@Composable
+private fun PaneBar(editor: Editor, actions: PaneActions, closable: Boolean) {
+    val onClose = if (closable) ({ actions.onClosePane(editor) }) else null
+    if (editor.canvasOpen) {
+        // The canvas is drawn by OpenGL, which glass cannot see through, so its chrome stays solid.
+        CompositionLocalProvider(com.xnotes.ui.glass.LocalGlassLook provides com.xnotes.ui.glass.GlassLook()) {
+            com.xnotes.ui.InfiniteToolbar(
+                editor.infinite,
+                fullscreen = actions.fullscreen,
+                onToggleFullscreen = actions.onToggleFullscreen,
+                onOpenBackstage = actions.onOpenBackstage,
+                onInsertImage = { actions.onInsertCanvasImage(editor, null) },
+                onClosePane = onClose,
+                onInsertAudio = { actions.onInsertAudio(editor) },
+                onRecordAudio = { actions.onRecordAudio(editor) },
+                onTakePhoto = { actions.onTakePhoto(editor) },
+                owner = editor,
+            )
+        }
+    } else {
+        Box(Modifier.endsPageSelection(editor)) {
+            Toolbar(
+                editor,
+                fullscreen = actions.fullscreen,
+                onToggleFullscreen = actions.onToggleFullscreen,
+                onOpenBackstage = actions.onOpenBackstage,
+                onInsertImage = { actions.onInsertImage(editor, null) },
+                onAddStickers = actions.onAddStickers,
+                onClosePane = onClose,
+                onImportTemplate = actions.onImportTemplate,
+                onInsertAudio = { actions.onInsertAudio(editor) },
+                onRecordAudio = { actions.onRecordAudio(editor) },
+                onTakePhoto = { actions.onTakePhoto(editor) },
+                onImagePage = { actions.onImagePage(editor) },
+            )
         }
     }
 }
@@ -1909,7 +2012,8 @@ private fun SplitHost(
  * viewing modes and text, none of which mean anything on a canvas.
  *
  * [app] is the primary editor, which owns the split; [editor] is this pane's own. Touching anywhere
- * in the pane gives it the focus, so the keyboard and the file actions follow the pen.
+ * in the pane gives it the focus, so the keyboard and the file actions follow the pen. With a
+ * [seat], the window draws the bar across the split and [menus] over both panes.
  */
 @Composable
 private fun EditorPane(
@@ -1917,6 +2021,8 @@ private fun EditorPane(
     app: Editor,
     actions: PaneActions,
     closable: Boolean,
+    seat: com.xnotes.ui.SplitSeat? = null,
+    menus: com.xnotes.ui.glass.GlassMenus? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
@@ -1943,7 +2049,7 @@ private fun EditorPane(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(palette.bg.toComposeColor())
+                .background(palette.desk.toComposeColor())
                 .then(takeFocus)
                 .focusRequester(focusRequester)
                 .focusable()
@@ -1957,27 +2063,16 @@ private fun EditorPane(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(2.dp)
+                        .height(FOCUS_LINE)
                         .background((if (focused) palette.accent else palette.border).toComposeColor()),
                 )
             }
+            val bar: @Composable () -> Unit = { PaneBar(editor, actions, closable) }
             if (editor.canvasOpen) {
                 val canvas = editor.infinite
-                val bar: @Composable () -> Unit = {
-                    com.xnotes.ui.InfiniteToolbar(
-                        canvas,
-                        fullscreen = actions.fullscreen,
-                        onToggleFullscreen = actions.onToggleFullscreen,
-                        onOpenBackstage = actions.onOpenBackstage,
-                        onInsertImage = { actions.onInsertCanvasImage(editor, null) },
-                        onClosePane = onClose,
-                        onInsertAudio = { actions.onInsertAudio(editor) },
-                        onRecordAudio = { actions.onRecordAudio(editor) },
-                        onTakePhoto = { actions.onTakePhoto(editor) },
-                        owner = editor,
-                    )
-                }
-                ToolbarAround(bar, onCover = canvas::setToolbarCover, onPlace = app::placeToolbar) { floatingBar ->
+                // The canvas is drawn by OpenGL, which glass cannot see through, so its chrome stays solid.
+                CompositionLocalProvider(com.xnotes.ui.glass.LocalGlassLook provides com.xnotes.ui.glass.GlassLook()) {
+                ToolbarAround(bar, onCover = canvas::setToolbarCover, onPlace = app::placeToolbar, seat = seat) { floatingBar ->
                     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
                         AndroidView(
                             factory = {
@@ -2004,12 +2099,7 @@ private fun EditorPane(
                         com.xnotes.ui.LongPressMenu(canvas, onInsertImageAt = { c -> actions.onInsertCanvasImage(editor, c) })
                         com.xnotes.ui.CanvasDebugOverlay(canvas)
                         com.xnotes.ui.AngleReadoutPill(canvas)
-                        if (editor.showZoomBar) {
-                            ZoomBar(
-                                canvas.zoomPercent, canvas.zoomLocked, canvas::toggleZoomLock,
-                                editor.favoriteZooms, canvas::setZoom, editor::toggleFavoriteZoom,
-                            )
-                        }
+                        PinchZoomBar(canvas, editor.showZoomBar, editor.favoriteZooms, canvas::setZoom, editor::toggleFavoriteZoom)
                         if (editor.showPencilcase) {
                             Pencilcase(
                                 editor.pencilcase,
@@ -2029,23 +2119,8 @@ private fun EditorPane(
                         CanvasToastPill(canvas)
                     }
                 }
-            } else {
-                val bar: @Composable () -> Unit = {
-                    Box(Modifier.endsPageSelection(editor)) { Toolbar(
-                        editor,
-                        fullscreen = actions.fullscreen,
-                        onToggleFullscreen = actions.onToggleFullscreen,
-                        onOpenBackstage = actions.onOpenBackstage,
-                        onInsertImage = { actions.onInsertImage(editor, null) },
-                        onAddStickers = actions.onAddStickers,
-                        onClosePane = onClose,
-                        onImportTemplate = actions.onImportTemplate,
-                        onInsertAudio = { actions.onInsertAudio(editor) },
-                        onRecordAudio = { actions.onRecordAudio(editor) },
-                        onTakePhoto = { actions.onTakePhoto(editor) },
-                        onImagePage = { actions.onImagePage(editor) },
-                    ) }
                 }
+            } else {
                 // The format bar runs along the bottom of the resized column, so right over the soft keyboard.
                 val strip: @Composable () -> Unit = {
                     Column {
@@ -2063,31 +2138,45 @@ private fun EditorPane(
                         onHome = actions.onOpenBackstage,
                         onClose = onClose,
                         refocus = { runCatching { focusRequester.requestFocus() } },
+                        focused = seat == null || focused,
                     )
                 }
-                ToolbarAround(bar, onCover = editor::setToolbarCover, onPlace = app::placeToolbar, strip = strip, reading = editor.readOnly, islands = islands) { floatingBar ->
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        if (editor.sidebarVisible) {
-                            com.xnotes.ui.SidePanel(
-                                editor,
-                                onSharePages = { pages, asPdf -> actions.onSharePages(editor, pages, asPdf) },
-                                onSavePagesAsPdf = { pages -> actions.onSavePagesAsPdf(editor, pages) },
-                                onSavePagesAsImages = { pages -> actions.onSavePagesAsImages(editor, pages) },
-                                onInsertPages = { kind, at -> actions.onInsertPages(editor, kind, at) },
-                                onImportTemplate = actions.onImportTemplate,
-                                onTemplateFromImage = actions.onTemplateFromImage,
-                            )
-                        }
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight().clipToBounds().endsPageSelection(editor)) {
-                            AndroidView(
-                                factory = {
-                                    detached(editor.surfaces).acceptImageDrops(activity) { bytes, x, y ->
-                                        editor.insertImageAt(bytes, editor.state.viewportToContent(com.xnotes.core.geometry.Pt(x, y)))
-                                    }
-                                },
-                                modifier = Modifier.fillMaxSize(),
-                                update = { editor.view.requestRender() }, // repaint on (re)attach so a push never flashes blank
-                            )
+                // Glass in this pane sees the page view through its backdrop.
+                val glassShown = com.xnotes.ui.glass.LocalGlassLook.current.shown
+                val backdrop = com.xnotes.ui.glass.rememberGlassBackdrop()
+                val paneWindow = androidx.compose.ui.platform.LocalView.current
+                val ownMenus = remember(paneWindow) { com.xnotes.ui.glass.GlassMenus(paneWindow) }
+                val glassMenus = menus ?: ownMenus
+                CompositionLocalProvider(
+                    com.xnotes.ui.glass.LocalGlassBackdrop provides backdrop.takeIf { glassShown },
+                    com.xnotes.ui.glass.LocalGlassMenus provides glassMenus,
+                ) {
+                ToolbarAround(bar, onCover = editor::setToolbarCover, onPlace = app::placeToolbar, strip = strip, reading = editor.readOnly, islands = islands, seat = seat) { floatingBar ->
+                    val panel: @Composable (Modifier) -> Unit = { m ->
+                        com.xnotes.ui.SidePanel(
+                            editor,
+                            onSharePages = { pages, asPdf -> actions.onSharePages(editor, pages, asPdf) },
+                            onSavePagesAsPdf = { pages -> actions.onSavePagesAsPdf(editor, pages) },
+                            onSavePagesAsImages = { pages -> actions.onSavePagesAsImages(editor, pages) },
+                            onInsertPages = { kind, at -> actions.onInsertPages(editor, kind, at) },
+                            onImportTemplate = actions.onImportTemplate,
+                            onTemplateFromImage = actions.onTemplateFromImage,
+                            modifier = m,
+                        )
+                    }
+                    val page: @Composable (Modifier) -> Unit = { m ->
+                        Box(modifier = m.fillMaxHeight().clipToBounds().endsPageSelection(editor)) {
+                            Box(Modifier.fillMaxSize().then(if (glassShown) Modifier.glassSource(backdrop) else Modifier)) {
+                                AndroidView(
+                                    factory = {
+                                        detached(editor.surfaces).acceptImageDrops(activity) { bytes, x, y ->
+                                            editor.insertImageAt(bytes, editor.state.viewportToContent(com.xnotes.core.geometry.Pt(x, y)))
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    update = { editor.view.requestRender() }, // repaint on (re)attach so a push never flashes blank
+                                )
+                            }
                             editor.editingField?.let { field ->
                                 com.xnotes.ui.TextEditorOverlay(editor, field)
                             }
@@ -2113,12 +2202,7 @@ private fun EditorPane(
                             com.xnotes.ui.EmojiMenu(editor)
                             com.xnotes.ui.FlowTableMenu(editor)
                             com.xnotes.ui.TableChrome(editor)
-                            if (editor.showZoomBar) {
-                                ZoomBar(
-                                    editor.zoomPercent, editor.zoomLocked, editor::toggleZoomLock,
-                                    editor.favoriteZooms, editor::setZoom, editor::toggleFavoriteZoom,
-                                )
-                            }
+                            PinchZoomBar(editor, editor.showZoomBar, editor.favoriteZooms, editor::setZoom, editor::toggleFavoriteZoom)
                             if (editor.showPencilcase && !editor.readOnly) {
                                 Pencilcase(
                                     editor.pencilcase,
@@ -2134,11 +2218,24 @@ private fun EditorPane(
                                 widthMark = editor.pencilcaseWidthMark,
                                 )
                             }
-                            ZoomLockHint(editor)
                             LinkBackPill(editor)
                             CanvasToastPill(editor)
                         }
                     }
+                    // The panel follows the toolbar: floating beside a floating bar, docked beside a docked one.
+                    // Docked, it lies over the page's left edge and the pages keep clear of it as they do of the bar.
+                    val floatingPanel = com.xnotes.ui.LocalToolbarLook.current.floating
+                    val panelPx = if (!floatingPanel && editor.sidebarVisible) with(LocalDensity.current) { com.xnotes.ui.SIDE_PANEL_WIDTH.toPx().toDouble() } else 0.0
+                    SideEffect { editor.setPanelCover(panelPx) }
+                    Box(Modifier.fillMaxSize()) {
+                        page(Modifier.fillMaxWidth())
+                        if (editor.sidebarVisible) {
+                            val clear = Modifier.padding(com.xnotes.ui.LocalToolbarCover.current)
+                            panel(if (floatingPanel) clear.padding(8.dp) else clear)
+                        }
+                        if (menus == null) com.xnotes.ui.glass.GlassMenuLayer(glassMenus)
+                    }
+                }
                 }
             }
         }
@@ -2197,19 +2294,18 @@ private fun SplitDivider(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // The line itself: thin, accent, and running the whole way, so it closes the frame the two
-        // panes' focus lines start along their toolbars. The empty margin either side of it is what
-        // the finger actually catches.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(
-                    horizontal = if (sideBySide) (DIVIDER - DIVIDER_LINE) / 2 else 0.dp,
-                    vertical = if (sideBySide) 0.dp else (DIVIDER - DIVIDER_LINE) / 2,
-                )
-                .clip(RoundedCornerShape(DIVIDER_LINE / 2))
-                .background(palette.accent.toComposeColor()),
-        )
+        // The line itself: thin, in the border colour, and running the whole way, so only the focus
+        // line along the top is accent. Stacked, the lower pane's focus line is the seam, so none is
+        // drawn over it. The empty margin either side is what the finger actually catches.
+        if (sideBySide) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = (DIVIDER - DIVIDER_LINE) / 2)
+                    .clip(RoundedCornerShape(DIVIDER_LINE / 2))
+                    .background(palette.border.toComposeColor()),
+            )
+        }
         // The menu opens where the line was held, not at the end of the line.
         Box(Modifier.align(Alignment.TopStart).offset { pressAt }) {
             com.xnotes.ui.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -2403,66 +2499,6 @@ private fun BoxScope.LinkBackPill(editor: Editor) {
         Icon(XnotesIcons.prev, contentDescription = null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(4.dp))
         Text(back.title, color = palette.text.toComposeColor(), fontSize = 12.sp, maxLines = 1)
-    }
-}
-
-/**
- * Transient zoom-lock affordance, centred just below the toolbar. Appears when a pinch snaps to
- * fit-to-width ([Editor.zoomLockHint] bumps) and auto-dismisses after a moment. Tapping toggles the
- * zoom lock, so the same chip both locks and unlocks; each tap re-arms the dismiss timer so it
- * lingers long enough to tap again.
- */
-@Composable
-private fun BoxScope.ZoomLockHint(editor: Editor) {
-    val palette = LocalPalette.current
-    var visible by remember { mutableStateOf(false) }
-    // Bumped on the initial fit-width snap and on every tap; (re)starts the auto-dismiss timer below.
-    var armToken by remember { mutableStateOf(0) }
-    LaunchedEffect(editor.zoomLockHint) {
-        if (editor.zoomLockHint > 0) {
-            visible = true
-            armToken++
-        }
-    }
-    LaunchedEffect(armToken) {
-        if (armToken > 0) {
-            delay(2500)
-            visible = false
-        }
-    }
-    // Breaking past the fit-width magnet dismisses the hint at once.
-    LaunchedEffect(editor.zoomLockHintDismiss) {
-        if (editor.zoomLockHintDismiss > 0) visible = false
-    }
-    val locked = editor.zoomLocked
-    AnimatedVisibility(
-        visible = visible,
-        modifier = Modifier.align(Alignment.TopCenter).padding(com.xnotes.ui.LocalToolbarCover.current).padding(top = 8.dp),
-        enter = fadeIn(),
-        exit = fadeOut(),
-    ) {
-        Row(
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
-                .background(palette.surface.toComposeColor())
-                .border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.small)
-                .clickable { editor.toggleZoomLock(); armToken++ }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                if (locked) XnotesIcons.lock else XnotesIcons.unlock,
-                contentDescription = if (locked) stringResource(R.string.unlock_zoom) else stringResource(R.string.lock_zoom_fit_width),
-                tint = (if (locked) palette.accent else palette.textDim).toComposeColor(),
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                if (locked) stringResource(R.string.unlock_zoom) else stringResource(R.string.lock_zoom),
-                color = palette.text.toComposeColor(),
-                fontSize = 13.sp,
-            )
-        }
     }
 }
 

@@ -427,7 +427,7 @@ private fun BackstageContent(
     if (view == BackstageView.HOME) SyncConflictDialog(onSeeLog = { syncLogOpen = true; selectView(BackstageView.PREFERENCES) })
 
     if (compact) {
-        Box(Modifier.fillMaxSize().background(palette.bg.toComposeColor())) {
+        Box(Modifier.fillMaxSize().background(palette.desk.toComposeColor())) {
             BackstageMain(
                 Modifier.fillMaxSize(), editor, view, compact, drawerOpen, { animateClose = true; drawerOpen = true }, dismissDrawer, { selectView(BackstageView.HOME) },
                 calls, createMode, { createMode = it }, onImportCodeTheme, onImportFont, onBackup, link, { selectView(BackstageView.PREFERENCES) }, { selectView(BackstageView.ABOUT) },
@@ -458,7 +458,7 @@ private fun BackstageContent(
         // Preferences brings its own sidebar, so the Home one folds away rather than standing beside it.
         val navHidden = view == BackstageView.PREFERENCES && prefsSidebar
         val width = animateDpAsState(if (navHidden) 0.dp else if (railed) RAIL_WIDTH else SIDEBAR_WIDTH, tween(SIDEBAR_ANIM_MS), label = "sidebarWidth")
-        Box(Modifier.fillMaxSize().background(palette.bg.toComposeColor())) {
+        Box(Modifier.fillMaxSize().background(palette.desk.toComposeColor())) {
             // A navigation surface is always on screen here, so the panes never need their own menu button.
             BackstageMain(
                 Modifier.fillMaxSize().layout { measurable, constraints ->
@@ -2098,7 +2098,7 @@ private fun ExplorerSection(
                     val notes = selection.all { DocumentKind.ofName(it.name) == DocumentKind.NOTE }
                     ExplorerIcon(XnotesIcons.copy, stringResource(R.string.copy), fg) { clipboard = ClipItem(selection.toList(), false); selection.clear() }
                     SelectionDivider()
-                    ExplorerIcon(XnotesIcons.trash, if (prefs.trashDays == 0) stringResource(R.string.delete) else stringResource(R.string.move_to_trash), palette.danger.toComposeColor()) { remove(selection.toList()) }
+                    ExplorerIcon(XnotesIcons.trash, if (prefs.trashDays == 0) stringResource(R.string.delete) else stringResource(R.string.move_to_trash), fg) { remove(selection.toList()) }
                     // The rest wait in a menu, so the bar stays short enough to read at a glance.
                     var moreOpen by remember { mutableStateOf(false) }
                     var colours by remember { mutableStateOf(false) }
@@ -2201,17 +2201,22 @@ private fun ExplorerSection(
     if (pendingImports.isNotEmpty() && importsHavePdf && !editor.importing) {
         // Asked once for all of them: each PDF stays a PDF, or each becomes a note.
         fun land(asPdf: Boolean) = landImports(asPdf)
-        SheetDialog(
-            title = pluralStringResource(R.plurals.import_pdfs_title, pendingImports.size, pendingImports.size),
-            onDismiss = { editor.requestImports(emptyList()) },
-            foot = {
-                DialogButtons {
-                    DialogButton(stringResource(R.string.keep_as_pdf), ButtonKind.CHOICE) { land(asPdf = true) }
-                    DialogButton(stringResource(R.string.make_a_note), ButtonKind.CHOICE) { land(asPdf = false) }
-                }
-                SheetButton(stringResource(R.string.cancel), Modifier.fillMaxWidth()) { editor.requestImports(emptyList()) }
-            },
-        )
+        // The Preferences answer stands in for the question when one is set.
+        if (prefs.importPdfAs != "ask") {
+            LaunchedEffect(pendingImports) { land(asPdf = prefs.importPdfAs == "pdf") }
+        } else {
+            SheetDialog(
+                title = pluralStringResource(R.plurals.import_pdfs_title, pendingImports.size, pendingImports.size),
+                onDismiss = { editor.requestImports(emptyList()) },
+                foot = {
+                    DialogButtons {
+                        DialogButton(stringResource(R.string.keep_as_pdf), ButtonKind.CHOICE) { land(asPdf = true) }
+                        DialogButton(stringResource(R.string.make_a_note), ButtonKind.CHOICE) { land(asPdf = false) }
+                    }
+                    SheetButton(stringResource(R.string.cancel), Modifier.fillMaxWidth()) { editor.requestImports(emptyList()) }
+                },
+            )
+        }
     }
 
     val pendingImport = editor.pendingImport
@@ -2249,6 +2254,9 @@ private fun ExplorerSection(
     // actually being written, so only the "Importing…" dialog shows.
     if ((createMode == CreateMode.CANVAS || createMode == CreateMode.FOLDER || pendingImport != null) && !editor.importing) {
         val isFolder = pendingImport == null && createMode == CreateMode.FOLDER
+        // A PDF coming in is asked whether it stays a PDF unless Preferences already says; anything else only ever becomes a note.
+        val pdfIn = pendingImport != null && pendingImport.kind == ImportKind.PDF && !pendingImport.markdown
+        val keepPdf = pdfIn && prefs.importPdfAs == "pdf"
         val default = when {
             pendingImport != null -> pendingImport.defaultName // import names default to the source file
             createMode == CreateMode.FILE || createMode == CreateMode.CANVAS ->
@@ -2266,10 +2274,10 @@ private fun ExplorerSection(
             confirmLabel = when {
                 pendingImport == null -> stringResource(R.string.create)
                 pendingImport.kind != ImportKind.PDF || pendingImport.markdown -> stringResource(R.string.save)
+                keepPdf -> stringResource(R.string.keep_as_pdf)
                 else -> stringResource(R.string.make_a_note)
             },
-            // A PDF coming in stays a PDF or becomes a note, asked every time; anything else only ever becomes a note.
-            secondLabel = if (pendingImport != null && pendingImport.kind == ImportKind.PDF && !pendingImport.markdown) stringResource(R.string.keep_as_pdf) else null,
+            secondLabel = if (pdfIn && prefs.importPdfAs == "ask") stringResource(R.string.keep_as_pdf) else null,
             onSecond = { n ->
                 scope.launch {
                     val uri = editor.commitImportAsync(root, createDocId, n, asPdf = true)
@@ -2289,7 +2297,7 @@ private fun ExplorerSection(
                     pendingImport != null -> scope.launch {
                         // Land the import in the current folder; it opens only when the user taps it.
                         // commitImportAsync drives the "Importing…" dialog and runs the copy off-thread.
-                        val uri = editor.commitImportAsync(root, pendingImport.parentDocId ?: createDocId, n)
+                        val uri = editor.commitImportAsync(root, pendingImport.parentDocId ?: createDocId, n, asPdf = keepPdf)
                         when {
                             uri != null -> refreshKey++
                             editor.pendingImport != null -> fieldError = context.getString( // genuine failure; keep the prompt
@@ -2680,7 +2688,7 @@ private fun StackedNoteCard(editor: Editor, entry: BrowseEntry, modifier: Modifi
     val palette = LocalPalette.current
     val thumb = editor.cachedNoteTile(entry.documentUri, entry.name, entry.modified)
     val shape = MaterialTheme.shapes.medium
-    Column(modifier.clip(shape).background(palette.bg.toComposeColor()).border(1.dp, palette.accent.toComposeColor(), shape)) {
+    Column(modifier.clip(shape).background(palette.desk.toComposeColor()).border(1.dp, palette.accent.toComposeColor(), shape)) {
         Box(Modifier.fillMaxWidth().weight(1f).background(palette.paper.toComposeColor())) {
             if (thumb != null) {
                 Image(thumb, null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.matchParentSize())

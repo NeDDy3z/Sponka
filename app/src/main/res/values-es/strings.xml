@@ -49,7 +49,6 @@
     <string name="open_link">Abrir enlace</string>
     <string name="tool_image">Imagen</string>
     <string name="toolbar_home">Inicio</string>
-    <string name="toolbar_title">Título</string>
     <string name="toolbar_sidebar">Barra lateral</string>
     <string name="undo">Deshacer</string>
     <string name="redo">Rehacer</string>
@@ -341,6 +340,7 @@
     <string name="caption_rows">Filas</string>
     <string name="caption_fill">Relleno</string>
     <string name="caption_perfect">Perfecta</string>
+    <string name="caption_from_centre">Desde el centro</string>
     <string name="caption_opacity">Opacidad</string>
     <string name="caption_dashed">Discontinuo</string>
     <string name="default_suffix">"  (predeterminado)"</string>
@@ -486,15 +486,15 @@
     <string name="pan_axis_y">Y</string>
     <string name="pan_axis_zoom">Zoom</string>
     <string name="pref_detect_shapes">Convertir trazos sostenidos en formas (mantén el lápiz quieto)</string>
-    <string name="pref_pen_button_hold">Botón lateral del lápiz (mantener)</string>
+    <string name="pref_pen_button_1">Botón lateral 1 del lápiz</string>
+    <string name="pref_pen_button_2">Botón lateral 2 del lápiz</string>
+    <string name="pen_button_hold">Mantener</string>
+    <string name="pen_button_tap">Tocar</string>
     <string name="pref_pen_button_hover">Activar al pasar por encima (sin tocar la pantalla)</string>
     <string name="pref_two_finger_tap">Toque con dos dedos</string>
     <string name="pref_three_finger_tap">Toque con tres dedos</string>
+    <string name="pref_four_finger_tap">Toque con cuatro dedos</string>
     <string name="pref_stylus_double_tap">Doble toque del lápiz</string>
-    <string name="pref_stylus_button_tap">Botón lateral del lápiz (tocar)</string>
-    <string name="pref_redmi_buttons">Botones laterales del Redmi Smart Pen (tocar)</string>
-    <string name="pen_button_1">Botón 1</string>
-    <string name="pen_button_2">Botón 2</string>
     <string name="pref_new_notes">Notas nuevas</string>
     <string name="pref_filename_template">Plantilla de nombre de archivo</string>
     <string name="pref_page">Página</string>
@@ -538,6 +538,7 @@
     <string name="toggle_eraser">Alternar borrador</string>
     <string name="toggle_lasso">Alternar lazo</string>
     <string name="toggle_previous">Alternar herramienta anterior</string>
+    <string name="show_debug_menu">Mostrar menú de depuración</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss se sustituyen por la fecha y hora de creación. # se convierte en el número que mantiene el nombre libre en su carpeta.</string>
     <string name="pref_next_note_named">La siguiente nota se llamaría %1$s</string>
     <string name="pref_cache_memory_auto">"Memoria caché  Automática (%1$d MB)"</string>
@@ -859,7 +860,6 @@
         <item quantity="other">%d PDF importados</item>
     </plurals>
     <string name="unlock_zoom">Desbloquear zoom</string>
-    <string name="lock_zoom_fit_width">Bloquear zoom al ancho</string>
     <string name="lock_zoom">Bloquear zoom</string>
     <string name="zoom_save">Guardar %1$d %%</string>
     <string name="caption_saved_zooms">Zooms guardados</string>
@@ -946,9 +946,12 @@
     <string name="pref_volume_keys_turn_pages">Pasar página con las teclas de volumen</string>
     <string name="rename_bookmark">Cambiar nombre del marcador</string>
     <string name="bookmark_options">Opciones del marcador</string>
+    <string name="annotations">Anotaciones</string>
+    <string name="no_annotations">Aún no hay resaltados ni otras marcas</string>
     <string name="no_bookmarks">— sin marcadores —</string>
     <string name="add">Añadir</string>
     <string name="page_n">Página %1$d</string>
+    <string name="bookmark_removed">Marcador eliminado</string>
     <string name="expand_entry">Expandir</string>
     <string name="collapse_entry">Contraer</string>
 
@@ -1307,6 +1310,10 @@
     <string name="last_folder">Última carpeta</string>
     <string name="recent_and_pinned">Recientes y anclados</string>
     <string name="pref_tapping_file">Al tocar un archivo</string>
+    <string name="pref_import_pdfs">Los PDF importados se convierten en</string>
+    <string name="import_as_ask">Preguntar cada vez</string>
+    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_note">Nota</string>
     <string name="tap_opens">Se abre</string>
     <string name="tap_previews">Muestra una vista previa</string>
     <string name="pref_keep_deleted">Conservar elementos eliminados</string>
@@ -1323,17 +1330,13 @@
     <string name="material_custom_colour">Elegir un color personalizado</string>
     <string name="material_style">Estilo</string>
     <string name="material_tone">Modo de color</string>
-    <string name="material_single_tone">Un tono</string>
-    <string name="material_dual_tone">Dos tonos</string>
     <string name="material_surface_colour">Color de superficie</string>
     <string name="material_colour_presets">Colores predefinidos</string>
     <string name="material_custom">Personalizado</string>
     <string name="material_bubblegum">Chicle</string>
-    <string name="material_rose">Rosa</string>
+    <string name="material_cobalt">Cobalto</string>
     <string name="material_lime">Lima</string>
     <string name="material_aqua">Aguamarina</string>
-    <string name="material_indigo">Índigo</string>
-    <string name="material_amber">Ámbar</string>
     <string name="material_morning">Mañana</string>
     <string name="material_evening">Atardecer</string>
     <string name="material_sea">Mar</string>
@@ -1403,6 +1406,12 @@
     <string name="corners_sharp">Rectas</string>
     <string name="corners_rounded">Redondeadas</string>
     <string name="corners_soft">Suaves</string>
+    <string name="pref_liquid_glass">Cristal líquido (experimental)</string>
+    <string name="pref_glass_intensity">"Intensidad  %1$s"</string>
+    <string name="glass_more_clear">Más claro</string>
+    <string name="glass_default">Predeterminado</string>
+    <string name="glass_more_tinted">Más tintado</string>
+    <string name="glass_blur_only">Esta versión de Android desenfoca la página pero no puede curvarla; el efecto completo necesita Android 13.</string>
     <string name="pref_toolbar_style">Estilo</string>
     <string name="toolbar_docked">Fija</string>
     <string name="toolbar_floating">Flotante</string>
@@ -1513,6 +1522,7 @@
     <string name="pref_new_note_tool">Herramienta en una nota nueva</string>
     <string name="pref_new_note_tool_last">Última usada</string>
     <string name="pref_slider_buttons">Mostrar botones - y + en los deslizadores</string>
+    <string name="pref_share_split_toolbar">Una barra de herramientas para notas lado a lado</string>
     <string name="pref_disable_back_button">Desactivar el botón Atrás</string>
     <string name="pref_updates">Actualizaciones</string>
     <string name="pref_split_categories">Dividir los ajustes en categorías</string>
@@ -1685,7 +1695,7 @@
     <string name="onboarding_full_setup">Configuración completa</string>
     <string name="onboarding_welcome_skip_note">Solo el idioma y el almacenamiento son obligatorios, el resto es opcional. Repite la configuración cuando quieras desde Preferencias &gt; General.</string>
     <string name="onboarding_quick_setup_text">Solo idioma y almacenamiento.</string>
-    <string name="onboarding_full_setup_text">También tema, sincronización, permisos, reconocimiento de escritura y barra de herramientas.</string>
+    <string name="onboarding_full_setup_text">También tema, lápiz y gestos, inicio, sincronización, permisos, reconocimiento de escritura y barra de herramientas.</string>
     <string name="math_download_channel">Descargas de modelos</string>
     <string name="math_download_title">Descargando %1$s</string>
     <string name="math_llm_option">API de LLM personalizada</string>

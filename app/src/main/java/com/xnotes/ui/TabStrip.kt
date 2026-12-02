@@ -104,6 +104,8 @@ internal fun TabStrip(
     onColor: (OpenTab, com.xnotes.core.model.Rgba?) -> Unit,
     onCloseOthers: () -> Unit,
     onOpenNote: () -> Unit,
+    shareBar: Boolean?,
+    onShareBar: (Boolean) -> Unit,
 ) {
     val palette = LocalPalette.current
     // The strip is the toolbar's colour; the shown tab stands out as a selection does in a menu.
@@ -148,7 +150,7 @@ internal fun TabStrip(
                 if (caret == slots.size) DropLine(vertical = false)
             }
         }
-        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote)
+        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, shareBar, onShareBar)
     }
 }
 
@@ -399,6 +401,8 @@ private fun TabCounter(
     onColor: (OpenTab, com.xnotes.core.model.Rgba?) -> Unit,
     onCloseOthers: () -> Unit,
     onOpenNote: () -> Unit,
+    shareBar: Boolean?,
+    onShareBar: (Boolean) -> Unit,
 ) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
@@ -467,6 +471,7 @@ private fun TabCounter(
                     ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
                     ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; onCloseOthers() }
                     if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
+                    if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, onChange = onShareBar)
                     Spacer(Modifier.height(4.dp))
                     val caret = order.caret(slots.size)
                     val card = panelColors().card

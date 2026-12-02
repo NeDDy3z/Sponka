@@ -1,5 +1,6 @@
 package com.xnotes.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -67,17 +68,25 @@ private const val PAGE_MS = 220
 
 /**
  * The panel's three layers: the sheet, a card on it, and a button raised off a card. Dark sits each
- * a step under the chrome's own lifts, which glare once they cover a whole panel; light and OLED
- * (whose menu is already its darkest tone) keep the chrome's.
+ * a step under the chrome's own lifts, which glare once they cover a whole panel; OLED (whose menu
+ * is already its darkest tone) keeps the chrome's. Light is a white sheet whose fills are pale greys.
  */
-internal class PanelColors(val sheet: Color, val card: Color, val raised: Color)
+/** [well] fills a sunken control, a stepper or a track. */
+internal class PanelColors(val sheet: Color, val card: Color, val raised: Color, val well: Color)
 
 @Composable
 internal fun panelColors(): PanelColors {
     val p = LocalPalette.current
-    val deep = p.isDark && p.menuBg != p.bg
-    return if (deep) PanelColors(p.bg.toComposeColor(), p.menuBg.toComposeColor(), p.surface.toComposeColor())
-    else PanelColors(p.menuBg.toComposeColor(), p.surface.toComposeColor(), p.surfaceHi.toComposeColor())
+    // On glass the sheet is the glass itself and cards are faint plates on it.
+    if (com.xnotes.ui.glass.LocalOnGlass.current) {
+        return if (p.isDark) PanelColors(Color.Transparent, Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.22f))
+        else PanelColors(Color.Transparent, Color.White.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.06f), Color.Black.copy(alpha = 0.05f))
+    }
+    return when {
+        p.isDark && p.menuBg != p.bg -> PanelColors(p.bg.toComposeColor(), p.menuBg.toComposeColor(), p.surface.toComposeColor(), p.bg.toComposeColor())
+        p.isDark -> PanelColors(p.menuBg.toComposeColor(), p.surface.toComposeColor(), p.surfaceHi.toComposeColor(), p.bg.toComposeColor())
+        else -> PanelColors(p.menuBg.toComposeColor(), p.bg.toComposeColor(), p.surfaceHi.toComposeColor(), p.bg.toComposeColor())
+    }
 }
 
 /** The gear (or [icon]), and the panel [content] fills while [open]. */
@@ -87,11 +96,21 @@ internal fun SettingsButton(
     onOpen: (Boolean) -> Unit,
     icon: ImageVector = XnotesIcons.settings,
     label: String = stringResource(R.string.settings),
+    pinned: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // Pinned, the panel lets the page be used and only the gear or Back closes it.
+    BackHandler(enabled = open && pinned) { onOpen(false) }
     Box {
         ToolbarIcon(icon, label, active = open) { onOpen(!open) }
-        DropdownMenu(expanded = open, onDismissRequest = { onOpen(false) }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { if (!pinned) onOpen(false) },
+            shape = MaterialTheme.shapes.large,
+            containerColor = panelColors().sheet,
+            inWindow = true,
+            pinned = pinned,
+        ) {
             // Sized text keeps material's 24sp line otherwise, which the panel's fixed rows and tiles clip.
             ProvideTextStyle(LocalTextStyle.current.copy(lineHeight = 1.3.em)) {
                 Column(Modifier.width(PANEL_WIDTH).padding(horizontal = 12.dp, vertical = 4.dp), content = content)
@@ -115,21 +134,31 @@ internal fun <P> PanelPages(page: P, depth: (P) -> Int, content: @Composable Col
     ) { p -> Column(Modifier.fillMaxWidth()) { content(p) } }
 }
 
-/** A raised block of related controls on the panel. */
+/** A block of related controls on the panel: a raised card in dark, flat on the white sheet in light. */
 @Composable
 internal fun PanelCard(
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val flat = !LocalPalette.current.isDark
     Column(
         modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(panelColors().card)
+            .then(if (flat) Modifier else Modifier.background(panelColors().card))
             .padding(padding),
         content = content,
     )
+}
+
+/** The space between groups on a panel's front page; light, whose cards are flat, rules a hairline across it. */
+@Composable
+internal fun PanelGap() {
+    val palette = LocalPalette.current
+    Box(Modifier.fillMaxWidth().height(10.dp), contentAlignment = Alignment.Center) {
+        if (!palette.isDark) Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(1.dp).background(palette.border.toComposeColor()))
+    }
 }
 
 /** A sub-page's title row: Back, the [title], and an optional Reset. */
@@ -246,7 +275,7 @@ internal fun PanelSegmented(
             .fillMaxWidth()
             .clip(outer)
             .then(
-                if (sunken) Modifier.background(palette.bg.toComposeColor()).border(1.dp, palette.border.toComposeColor(), outer)
+                if (sunken) Modifier.background(panelColors().well).border(1.dp, palette.border.toComposeColor(), outer)
                 else Modifier.background(panelColors().card),
             )
             .padding(3.dp),
@@ -419,7 +448,7 @@ internal fun ZoomStepper(percent: Int, enabled: Boolean, onOut: () -> Unit, onIn
         modifier
             .height(44.dp)
             .clip(shape)
-            .background(palette.bg.toComposeColor())
+            .background(panelColors().well)
             .border(1.dp, palette.border.toComposeColor(), shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -460,7 +489,7 @@ internal fun ZoomLockButton(locked: Boolean, onToggle: () -> Unit) {
             Modifier
                 .size(44.dp)
                 .clip(shape)
-                .background((if (locked) palette.selectionBackground else palette.bg).toComposeColor())
+                .background(if (locked) palette.selectionBackground.toComposeColor() else panelColors().well)
                 .border(1.dp, (if (locked) palette.accent else palette.border).toComposeColor(), shape)
                 .clickable(role = Role.Switch, onClick = onToggle),
             contentAlignment = Alignment.Center,

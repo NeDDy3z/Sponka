@@ -638,7 +638,7 @@ private fun FolderBrowser(service: CloudService, stack: List<Pair<String, String
         loading = true
         error = null
         SyncManager.listFolders(context, service, current.first).fold(
-            { folders = it.sortedWith(compareBy(naturalOrder) { f -> f.name }); loading = false },
+            { folders = it.sortedWith(compareBy(com.xnotes.core.util.NaturalOrder) { f -> f.name }); loading = false },
             { error = it.message; loading = false },
         )
     }

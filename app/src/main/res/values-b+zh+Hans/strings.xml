@@ -49,7 +49,6 @@
     <string name="open_link">打开链接</string>
     <string name="tool_image">图片</string>
     <string name="toolbar_home">首页</string>
-    <string name="toolbar_title">标题</string>
     <string name="toolbar_sidebar">侧边栏</string>
     <string name="undo">撤销</string>
     <string name="redo">重做</string>
@@ -338,6 +337,7 @@
     <string name="caption_rows">行</string>
     <string name="caption_fill">填充</string>
     <string name="caption_perfect">规整</string>
+    <string name="caption_from_centre">从中心</string>
     <string name="caption_opacity">不透明度</string>
     <string name="caption_dashed">虚线笔</string>
     <string name="default_suffix">"  (默认)"</string>
@@ -423,15 +423,15 @@
     <string name="pan_axis_y">Y</string>
     <string name="pan_axis_zoom">缩放</string>
     <string name="pref_detect_shapes">长按笔画后转换为形状（保持笔尖不动）</string>
-    <string name="pref_pen_button_hold">手写笔侧键（按住）</string>
+    <string name="pref_pen_button_1">手写笔侧键 1</string>
+    <string name="pref_pen_button_2">手写笔侧键 2</string>
+    <string name="pen_button_hold">按住</string>
+    <string name="pen_button_tap">点按</string>
     <string name="pref_pen_button_hover">悬停时启用（无需触碰屏幕）</string>
     <string name="pref_two_finger_tap">双指点按</string>
     <string name="pref_three_finger_tap">三指点按</string>
+    <string name="pref_four_finger_tap">四指点按</string>
     <string name="pref_stylus_double_tap">手写笔双击</string>
-    <string name="pref_stylus_button_tap">手写笔侧键（点按）</string>
-    <string name="pref_redmi_buttons">Redmi Smart Pen 侧键（点按）</string>
-    <string name="pen_button_1">按键 1</string>
-    <string name="pen_button_2">按键 2</string>
     <string name="pref_new_notes">新笔记</string>
     <string name="pref_filename_template">文件名模板</string>
     <string name="pref_page">页面</string>
@@ -475,6 +475,7 @@
     <string name="toggle_eraser">切换橡皮擦</string>
     <string name="toggle_lasso">切换套索</string>
     <string name="toggle_previous">切换上一个工具</string>
+    <string name="show_debug_menu">显示调试菜单</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss 会展开为创建日期和时间。# 会变为序号以确保文件夹中的名称不重复。</string>
     <string name="pref_next_note_named">下一个笔记将命名为 %1$s</string>
     <string name="pref_cache_memory_auto">"缓存内存  自动（%1$d MB）"</string>
@@ -592,6 +593,8 @@
     <string name="pref_volume_keys_turn_pages">音量键翻页</string>
     <string name="rename_bookmark">重命名书签</string>
     <string name="bookmark_options">书签选项</string>
+    <string name="annotations">批注</string>
+    <string name="no_annotations">还没有高亮或其他标记</string>
     <string name="find_close">关闭搜索</string>
     <string name="clear_search">清除搜索</string>
     <string name="search">搜索</string>
@@ -777,7 +780,6 @@
     <string name="err_crop">无法裁剪图片。</string>
     <string name="drag_to_reorder">拖动以调整顺序</string>
     <string name="unlock_zoom">解锁缩放</string>
-    <string name="lock_zoom_fit_width">在适应宽度时锁定缩放</string>
     <string name="lock_zoom">锁定缩放</string>
     <string name="zoom_save">保存 %1$d%%</string>
     <string name="caption_saved_zooms">已保存的缩放</string>
@@ -851,6 +853,7 @@
     <string name="no_bookmarks">— 没有书签 —</string>
     <string name="add">添加</string>
     <string name="page_n">第 %1$d 页</string>
+    <string name="bookmark_removed">已删除书签</string>
     <string name="expand_entry">展开</string>
     <string name="collapse_entry">收起</string>
 
@@ -1181,6 +1184,10 @@
     <string name="last_folder">上次的文件夹</string>
     <string name="recent_and_pinned">最近与已固定</string>
     <string name="pref_tapping_file">点按文件时</string>
+    <string name="pref_import_pdfs">导入的 PDF 成为</string>
+    <string name="import_as_ask">每次询问</string>
+    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_note">笔记</string>
     <string name="tap_opens">直接打开</string>
     <string name="tap_previews">显示预览</string>
     <string name="pref_keep_deleted">保留已删除项目</string>
@@ -1197,15 +1204,11 @@
     <string name="material_custom_colour">选择自定义颜色</string>
     <string name="material_style">样式</string>
     <string name="material_tone">颜色模式</string>
-    <string name="material_single_tone">单色</string>
-    <string name="material_dual_tone">双色</string>
     <string name="material_surface_colour">表面颜色</string>
     <string name="material_colour_presets">颜色预设</string>
     <string name="material_custom">自定义</string>
-    <string name="material_indigo">靛蓝</string>
-    <string name="material_amber">琥珀</string>
     <string name="material_bubblegum">泡泡糖</string>
-    <string name="material_rose">玫瑰</string>
+    <string name="material_cobalt">钴蓝</string>
     <string name="material_lime">青柠</string>
     <string name="material_aqua">水绿</string>
     <string name="material_morning">清晨</string>
@@ -1273,6 +1276,12 @@
     <string name="corners_sharp">直角</string>
     <string name="corners_rounded">圆角</string>
     <string name="corners_soft">柔和</string>
+    <string name="pref_liquid_glass">液态玻璃（实验性）</string>
+    <string name="pref_glass_intensity">"强度  %1$s"</string>
+    <string name="glass_more_clear">更透明</string>
+    <string name="glass_default">默认</string>
+    <string name="glass_more_tinted">更多着色</string>
+    <string name="glass_blur_only">此 Android 版本可以模糊页面但无法弯曲它；完整效果需要 Android 13。</string>
     <string name="pref_toolbar_style">样式</string>
     <string name="toolbar_docked">固定</string>
     <string name="toolbar_floating">悬浮</string>
@@ -1383,6 +1392,7 @@
     <string name="pref_new_note_tool">新笔记中的工具</string>
     <string name="pref_new_note_tool_last">上次使用</string>
     <string name="pref_slider_buttons">在滑块两侧显示 - 和 + 按钮</string>
+    <string name="pref_share_split_toolbar">并排笔记共用一个工具栏</string>
     <string name="pref_disable_back_button">禁用返回键</string>
     <string name="pref_updates">更新</string>
     <string name="pref_split_categories">将设置分为多个类别</string>
@@ -1632,7 +1642,7 @@
     <string name="onboarding_full_setup">完整设置</string>
     <string name="onboarding_welcome_skip_note">只有语言和存储是必需的，其余均为可选。可随时在 偏好设置 &gt; 常规 中重新运行设置。</string>
     <string name="onboarding_quick_setup_text">仅语言和存储。</string>
-    <string name="onboarding_full_setup_text">另含主题、同步、权限、手写识别和工具栏。</string>
+    <string name="onboarding_full_setup_text">另含主题、手写笔与手势、首页、同步、权限、手写识别和工具栏。</string>
     <string name="math_download_channel">模型下载</string>
     <string name="math_download_title">正在下载 %1$s</string>
     <string name="math_llm_option">自定义 LLM API</string>

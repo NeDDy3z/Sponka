@@ -1,6 +1,6 @@
 package com.xnotes.platform
 
-import com.xnotes.canvas.ViewOverrides
+import com.xnotes.canvas.NoteViewOverrides
 import com.xnotes.core.model.Document
 import com.xnotes.format.DocumentCodec
 import org.json.JSONObject
@@ -31,7 +31,7 @@ class SessionStore(private val dir: File, private val codec: DocumentCodec, priv
         val scrollX: Double,
         val scrollY: Double,
         val zoomLocked: Boolean,
-        val viewOverrides: ViewOverrides,
+        val viewOverrides: NoteViewOverrides,
         val reader: Boolean,
     )
 
@@ -46,7 +46,7 @@ class SessionStore(private val dir: File, private val codec: DocumentCodec, priv
         scrollX: Double,
         scrollY: Double,
         zoomLocked: Boolean,
-        viewOverrides: ViewOverrides,
+        viewOverrides: NoteViewOverrides,
         reader: Boolean,
         writeDocument: Boolean,
     ) {
@@ -69,7 +69,7 @@ class SessionStore(private val dir: File, private val codec: DocumentCodec, priv
                 .put("reader", reader)
             document.path?.let { m.put("path", it) }
             document.displayName?.let { m.put("displayName", it) }
-            meta.write(ViewOverridesJson.write(m, viewOverrides))
+            meta.write(ViewOverridesJson.writeNote(m, viewOverrides))
         }
     }
 
@@ -96,7 +96,7 @@ class SessionStore(private val dir: File, private val codec: DocumentCodec, priv
             m.optDouble("scrollX", 0.0),
             m.optDouble("scrollY", 0.0),
             m.optBoolean("zoomLocked", false),
-            ViewOverridesJson.read(m),
+            ViewOverridesJson.readNote(m),
             m.optBoolean("reader", false),
         )
     }
