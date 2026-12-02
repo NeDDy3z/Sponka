@@ -192,8 +192,7 @@ class EditorActivity : ComponentActivity() {
     private fun compose() {
         setContent {
             val context = LocalContext.current
-            // The tabs hear of every document the panes show, the restored session's included.
-            val ed = remember { Editor(context).also { editor = it; it.tabs } }
+            val ed = remember { Editor(context).also { editor = it } }
             LaunchedEffect(ed.fullscreen) { applyFullscreen(ed.fullscreen) }
             LaunchedEffect(ed.palette.desk, ed.palette.isDark) { tintSystemBars(ed.palette.desk.toComposeColor().toArgb(), light = !ed.palette.isDark) }
             var ready by remember { mutableStateOf(false) }
@@ -202,9 +201,7 @@ class EditorActivity : ComponentActivity() {
             if (glitch) SideEffect { launched = true }
             LaunchedEffect(Unit) {
                 val start = android.os.SystemClock.uptimeMillis()
-                ed.tabs.restore() // every tab back unloaded; the session below is the first pane's
                 ed.restoreSession() // heavy load off-thread; the system splash or the loader stays up meanwhile
-                ed.tabs.restored()
                 com.xnotes.platform.PdfExports.resume() // PDFs the last run left with pages behind, or half copied
                 val elapsed = android.os.SystemClock.uptimeMillis() - start
                 if (glitch && elapsed < MIN_LOADER_MS) delay(MIN_LOADER_MS - elapsed)
@@ -247,12 +244,6 @@ class EditorActivity : ComponentActivity() {
         // The pen writes in whichever pane has the focus, so its button keys go to that pane too.
         if (editor?.active?.onStylusButtonKey(event) == true) return true
         if (editor?.active?.onVolumeKey(event) == true) return true
-        // Ctrl+Shift+T brings back the tab closed last, wherever the keyboard is.
-        val tabs = editor?.tabs
-        if (tabs != null && tabs.enabled && event.keyCode == KeyEvent.KEYCODE_T && event.isCtrlPressed && event.isShiftPressed) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) tabs.reopenClosed()
-            return true
-        }
         return super.dispatchKeyEvent(event)
     }
 
@@ -340,10 +331,6 @@ class EditorActivity : ComponentActivity() {
         if (level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL) {
             com.xnotes.platform.PdfiumDocument.trimAll()
             com.xnotes.platform.ImageDecoder.trim()
-        }
-        // Hiding the UI is no reason to unload a tab; only memory running low is.
-        if (level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_MODERATE) {
-            editor?.tabs?.trim()
         }
     }
 
@@ -464,7 +451,7 @@ private fun EditorScreen(
         }
         if (uris.isNotEmpty()) {
             backstageView = com.xnotes.ui.BackstageView.HOME
-            editor.tabs.showHome() // land on backstage to name the single pick, or to run the batch
+            editor.goHomeAll() // land on backstage to name the single pick, or to run the batch
         }
     }
     // A PDF "Save as" destination. The note is already rendered into [pendingExportTemp]
@@ -575,8 +562,8 @@ private fun EditorScreen(
     // and later only show when allowed. Asked once, for the first PDF edited, and not before that note is
     // closed: a system dialog over the page would take the pen mid-stroke.
     val pdfNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { editor.pdfNotificationsAsked() }
-    LaunchedEffect(editor.askPdfNotifications, editor.noteOpen, editor.tabs.home) {
-        if (!editor.askPdfNotifications || (editor.noteOpen && !editor.tabs.home)) return@LaunchedEffect
+    LaunchedEffect(editor.askPdfNotifications, editor.noteOpen) {
+        if (!editor.askPdfNotifications || editor.noteOpen) return@LaunchedEffect
         val missing = android.os.Build.VERSION.SDK_INT >= 33 &&
             androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -784,32 +771,36 @@ private fun EditorScreen(
         }
     }
 
-    val tabs = editor.tabs
-
-    /** Open a stored file in a tab; with tabs off it takes the place of what was open, asked about first. */
-    fun openTreeFile(uriStr: String) {
-        if (tabs.enabled) tabs.open(uriStr) else guardedAll { tabs.openOnly(uriStr) }
+    /** Read the file at [uriStr] into [target]. The extension picks the surface: the two document
+     *  types share the explorer but not much else. Reads off-thread behind the "Opening note…"
+     *  spinner so a big embedded PDF doesn't freeze the UI. */
+    suspend fun openInto(target: Editor, uriStr: String) {
+        val name = displayNameOf(resolver, Uri.parse(uriStr))
+        if (com.xnotes.core.util.DocumentKind.ofName(name ?: "") == com.xnotes.core.util.DocumentKind.CANVAS) {
+            target.openCanvasAsync(uriStr, name)
+        } else {
+            target.openAsync(uriStr, name)
+        }
     }
 
-    /** Open two picked files together as a split pair, focused on the first. */
+    fun openTreeFile(uriStr: String) {
+        scope.launch { openInto(editor, uriStr) }
+    }
+
+    /** Open two picked files together, one per pane, and start the split focused on the first. */
     fun openSplit(firstUri: String, secondUri: String) {
         editor.splitRatio = 0.5f
-        if (tabs.enabled) tabs.openPair(firstUri, secondUri) else guardedAll { tabs.openPair(firstUri, secondUri, only = true) }
-    }
-
-    /** Closes the tabs [ids], asking about each that would lose edits, shown first so the user sees what is asked about. */
-    fun closeTabs(ids: List<Long>) {
-        val ask = ids.filter { tabs.needsSaving(it) }
-        tabs.close(ids - ask.toSet())
-        val first = ask.firstOrNull() ?: return
-        tabs.reveal(first) { pane -> guarded(pane) { tabs.close(listOf(first)); closeTabs(ask.drop(1)) } }
-    }
-
-    val tabBar = remember { com.xnotes.ui.TabBarState() }
-
-    /** Home: over the tabs, or with tabs off in place of what was open, asked about first. */
-    fun goHome() {
-        if (tabs.enabled) tabs.showHome() else guardedAll { tabs.closeAll() }
+        editor.focusPane(com.xnotes.ui.Pane.PRIMARY)
+        val second = editor.secondaryPane()
+        scope.launch {
+            openInto(editor, firstUri)
+            openInto(second, secondUri)
+            // A file that would not open leaves no half-built pane behind; the other stays as it is.
+            if (!second.noteOpen) {
+                editor.abandonSecondary()
+                editor.message = context.getString(R.string.err_open_second)
+            }
+        }
     }
 
     fun stemOf(uriStr: String): String =
@@ -1038,7 +1029,7 @@ private fun EditorScreen(
     editor.keyActions = remember {
         Editor.KeyActions(
             newNote = { guarded { editor.active.newNote() } },
-            open = { backstageView = com.xnotes.ui.BackstageView.HOME; goHome() },
+            open = { backstageView = com.xnotes.ui.BackstageView.HOME; guardedAll { editor.goHomeAll() } },
             save = { saveOrPrompt() },
             saveAs = { launchSaveAs(editor.active) },
             exportPdf = {
@@ -1047,7 +1038,7 @@ private fun EditorScreen(
                     render = { o, prog, cancel -> from.exportPdf(o, prog, cancel) },
                     onReady = { temp -> pendingExportTemp = temp; savePdfLauncher.launch("${from.title}.pdf") })
             },
-            preferences = { backstageView = com.xnotes.ui.BackstageView.PREFERENCES; goHome() },
+            preferences = { backstageView = com.xnotes.ui.BackstageView.PREFERENCES; guardedAll { editor.goHomeAll() } },
             fullscreen = onToggleFullscreen,
         )
     }
@@ -1077,10 +1068,12 @@ private fun EditorScreen(
         val markdown = runCatching { resolver.getType(src) }.getOrNull() in MARKDOWN_TYPES ||
             name?.substringAfterLast('.', "")?.lowercase() in MARKDOWN_EXTENSIONS
         val stem = com.xnotes.core.util.Paths.stem(name ?: "Document")
-        if (editor.browseRoot == null) editor.useInternalStorage()
-        editor.requestImport(stem, src.toString(), markdown)
-        backstageView = com.xnotes.ui.BackstageView.HOME
-        goHome()
+        guardedAll {
+            if (editor.browseRoot == null) editor.useInternalStorage()
+            editor.requestImport(stem, src.toString(), markdown)
+            backstageView = com.xnotes.ui.BackstageView.HOME
+            editor.goHomeAll()
+        }
     }
 
     // In fullscreen the window runs edge to edge and the swipe-in system bars are transient, so
@@ -1100,7 +1093,7 @@ private fun EditorScreen(
                 editor = editor,
                 view = backstageView,
                 onSelectView = { backstageView = it },
-                onExitApp = { if (!tabs.leaveHome()) (context as? android.app.Activity)?.finish() },
+                onExitApp = { (context as? android.app.Activity)?.finish() },
                 onImportCodeTheme = { importCodeThemeLauncher.launch(arrayOf("*/*")) },
                 onImportFont = { importFontLauncher.launch(arrayOf("*/*")) },
                 onBackup = { export ->
@@ -1108,7 +1101,7 @@ private fun EditorScreen(
                     else importSettingsLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
                 },
                 onImportPdf = { importPdfLauncher.launch(arrayOf("application/pdf")) },
-                onOpenFile = { uri -> openTreeFile(uri) },
+                onOpenFile = { uri -> guarded(editor) { openTreeFile(uri) } },
                 onPickRoot = { pickRootLauncher.launch(null) },
                 // A PDF is shared as the file it is; only a note or a canvas has a second form to offer.
                 onShareFile = { uri ->
@@ -1128,12 +1121,7 @@ private fun EditorScreen(
                 onOpenSplit = { first, second -> guardedAll { openSplit(first, second) } },
                 onShareFiles = { uris -> shareFiles(uris) },
                 onOpenBeside = { uri ->
-                    val first = tabs.strip.current?.let { tabs[it]?.uri }
-                    when {
-                        first == null || editor.isSameDocument(first, uri) -> null
-                        tabs.enabled -> { { tabs.openBeside(uri) } }
-                        else -> { { openSplit(first, uri) } }
-                    }
+                    editor.currentUri?.takeIf { !editor.isSameDocument(it, uri) }?.let { first -> { guardedAll { openSplit(first, uri) } } }
                 },
                 onExportPdfs = { picked, name, onStarted ->
                     pendingPdfs = PendingPdfs(picked, onStarted)
@@ -1152,14 +1140,14 @@ private fun EditorScreen(
             // the focused pane; its handlers live here so — composed after backstage — they win while
             // a note is open.
             val focused = editor.active
-            if (focused.noteOpen && !tabs.home) {
+            if (focused.noteOpen) {
                 // While a text box is open, Back commits-or-dismisses it (and hides the keyboard).
                 BackHandler(enabled = focused.editingField != null) { focused.commitText() }
                 // A live flow caret session ends first (flushing its typing burst).
                 BackHandler(enabled = focused.flowEditingActive) { focused.flowText.endSession() }
-                // Otherwise Back shows Home over the tabs; with tabs off it closes that pane, asking about unsaved edits.
+                // Otherwise Back closes that pane (guarded for unsaved edits); the other one stays.
                 BackHandler(enabled = focused.editingField == null && !focused.flowEditingActive) {
-                    if (tabs.enabled) tabs.showHome() else guarded(focused) { tabs.tabIn(focused)?.let { tabs.close(listOf(it.id)) } }
+                    guarded(focused) { focused.goHome() }
                 }
             }
 
@@ -1168,13 +1156,9 @@ private fun EditorScreen(
                 onToggleFullscreen = onToggleFullscreen,
                 onOpenBackstage = {
                     backstageView = com.xnotes.ui.BackstageView.HOME
-                    goHome()
+                    guardedAll { editor.goHomeAll() }
                 },
-                // The pane's ✕ takes its tab out of the split; with tabs off it closes it, as before.
-                onClosePane = { pane ->
-                    if (tabs.enabled) tabs.separatePane(pane)
-                    else guarded(pane) { tabs.tabIn(pane)?.let { tabs.close(listOf(it.id)) } }
-                },
+                onClosePane = { pane -> guarded(pane) { pane.goHome() } },
                 onInsertImage = { pane, at ->
                     pendingInsert = PendingInsert(pane, at)
                     insertImageLauncher.launch(arrayOf("image/*"))
@@ -1188,7 +1172,7 @@ private fun EditorScreen(
                     runCatching { launchShare(file, file.nameWithoutExtension, "image/png") }
                         .onFailure { editor.message = context.getString(R.string.err_share_image) }
                 },
-                onOpenFile = { _, uri -> openTreeFile(uri) },
+                onOpenFile = { pane, uri -> scope.launch { openInto(pane, uri) } },
                 onAddStickers = { addStickersLauncher.launch(arrayOf("image/*")) },
                 onInsertAudio = { pane ->
                     pendingAudioPane = pane
@@ -1246,25 +1230,15 @@ private fun EditorScreen(
                     insertPdfLauncher.launch(arrayOf("application/pdf"))
                 },
             )
-            if (!tabs.home && (editor.noteOpen || editor.secondary?.noteOpen == true)) {
+            if (editor.noteOpen || editor.secondary?.noteOpen == true) {
                 val keepAwake = remember(editor.prefsVersion) { editor.preferences.keepScreenOn }
                 val window = androidx.compose.ui.platform.LocalView.current
                 DisposableEffect(keepAwake) {
                     window.keepScreenOn = keepAwake
                     onDispose { window.keepScreenOn = false }
                 }
-                Box(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize()) {
-                        if (com.xnotes.ui.stripShown(tabs)) com.xnotes.ui.TabBar(editor, tabBar, onClose = ::closeTabs)
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            CompositionLocalProvider(
-                                com.xnotes.ui.LocalClosePaneLabel provides if (tabs.enabled) R.string.tab_out_of_split else R.string.close_pane,
-                            ) { SplitHost(editor, actions) }
-                        }
-                    }
-                    if (com.xnotes.ui.stripShown(tabs)) com.xnotes.ui.TabDragLayer(editor, tabBar)
-                }
             }
+            SplitHost(editor, actions)
         }
     }
     // A PDF another app has written to since xnotes last did: which version it opens as is asked first.
@@ -1334,23 +1308,6 @@ private fun EditorScreen(
                 com.xnotes.ui.ConfirmButtons(stringResource(R.string.replace), { pendingBackup = null }) {
                     pendingBackup = null
                     editor.applySettingsBackup(backup)
-                }
-            },
-        )
-    }
-    // The memory budget would unload a tab whose edits nothing else keeps: Discard or Save, and no Cancel.
-    tabs.unloadAsk?.let { id ->
-        val title = tabs.titleOf(id)
-        com.xnotes.ui.SheetDialog(
-            title = title,
-            onDismiss = {},
-            text = stringResource(R.string.tab_unload_body, title),
-            foot = {
-                com.xnotes.ui.DialogButtons {
-                    DialogButton(stringResource(R.string.discard), com.xnotes.ui.ButtonKind.DISCARD) { tabs.answerUnload(save = false) {} }
-                    DialogButton(stringResource(R.string.save), com.xnotes.ui.ButtonKind.CONFIRM) {
-                        tabs.answerUnload(save = true) { unsaved -> tabs.reveal(unsaved) { pane -> launchSaveAs(pane) } }
-                    }
                 }
             },
         )
@@ -1572,8 +1529,12 @@ private val SwallowTouches = Modifier.pointerInput(Unit) {
 private fun SplitHost(editor: Editor, actions: PaneActions) {
     val second = editor.secondary
     val split = editor.noteOpen && second?.noteOpen == true
-    // The tabs release the second pane once its split is off screen.
-    if (editor.tabs.home || (!editor.noteOpen && second?.noteOpen != true)) return
+    // A pane that closed on its own leaves the other one full-screen; once neither is open the
+    // second editor is released, freeing its canvas and GL surfaces.
+    LaunchedEffect(editor.noteOpen, second?.noteOpen) {
+        if (second != null && !second.noteOpen) editor.releaseClosedSecondary()
+    }
+    if (!editor.noteOpen && second?.noteOpen != true) return
 
     val sideBySide = LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -1681,7 +1642,6 @@ private fun PaneBar(editor: Editor, actions: PaneActions, closable: Boolean) {
                 onInsertAudio = { actions.onInsertAudio(editor) },
                 onRecordAudio = { actions.onRecordAudio(editor) },
                 onTakePhoto = { actions.onTakePhoto(editor) },
-                tabs = editor.tabs,
             )
         }
     } else {

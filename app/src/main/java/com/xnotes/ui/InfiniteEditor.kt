@@ -2273,17 +2273,6 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         view.publish()
     }
 
-    /** What the tabs off screen hold against their budget, for the debug HUD; installed by the host. */
-    var tabsHud: () -> String? = { null }
-
-    /** Puts back the undo and zoom lock a tab kept while this canvas was set aside. */
-    fun restoreUndo(stacks: History.Stacks, locked: Boolean) {
-        history.restore(stacks)
-        zoomLocked = locked
-        interaction.zoomLocked = locked
-        refresh()
-    }
-
     // --- view ---
 
     private var appliedInitialView = false

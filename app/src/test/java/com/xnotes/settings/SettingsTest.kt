@@ -477,17 +477,9 @@ class SettingsTest {
         assertEquals("none", Preferences.fromJson(Preferences(fourFingerTap = "none").toJson()).fourFingerTap)
     }
 
-    @Test fun hideTabsAndDebugAreTapActions() {
-        val back = Preferences.fromJson(Preferences(twoFingerTap = "hide_tabs", threeFingerTap = "debug", fourFingerTap = "hide_tabs").toJson())
-        assertEquals("hide_tabs", back.twoFingerTap)
+    @Test fun debugIsATapAction() {
+        val back = Preferences.fromJson(Preferences(threeFingerTap = "debug").toJson())
         assertEquals("debug", back.threeFingerTap)
-        assertEquals("hide_tabs", back.fourFingerTap)
-    }
-
-    @Test fun openInTabsIsOffUntilTurnedOn() {
-        assertFalse(Preferences.fromJson(JSONObject()).openInTabs)
-        assertFalse(Preferences().toJson().has("open_in_tabs"))
-        assertTrue(Preferences.fromJson(Preferences(openInTabs = true).toJson()).openInTabs)
     }
 
     @Test fun startFullscreenNullByDefaultAndUnwritten() {

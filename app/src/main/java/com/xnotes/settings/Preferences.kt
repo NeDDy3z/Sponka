@@ -82,14 +82,10 @@ data class Preferences(
     val canvasMaxZoomPercent: Int = 6400,
     /** Memory (MB) the page caches may hold, or 0 to size it to the device ([com.xnotes.canvas.CacheBudget]). */
     val cacheMemoryMb: Int = 0,
-    /** Memory (MB) the tabs off screen may hold, or 0 to size it to the heap ([com.xnotes.core.tabs.TabBudget]). */
-    val tabMemoryMb: Int = 0,
     /** Whether wet ink keeps off the front buffer, so every stroke takes the ordinary canvas path. */
     val disableFrontBuffering: Boolean = false,
     /** Open in fullscreen; null ⇒ auto (on unless the display has a camera cutout). */
     val startFullscreen: Boolean? = null,
-    /** Open every file in a tab of its own; off unless turned on. */
-    val openInTabs: Boolean = false,
     /** Hold the screen awake while a note or canvas is open. */
     val keepScreenOn: Boolean = false,
     /** A flick keeps the page gliding after the finger lifts. */
@@ -175,7 +171,6 @@ data class Preferences(
         .put("canvas_min_zoom_percent", canvasMinZoomPercent)
         .put("canvas_max_zoom_percent", canvasMaxZoomPercent)
         .put("cache_memory_mb", cacheMemoryMb)
-        .put("tab_memory_mb", tabMemoryMb)
         .put("disable_front_buffering", disableFrontBuffering)
         .apply {
             // Saved in the single and dual tone shape older versions read: no surface is single tone.
@@ -197,7 +192,6 @@ data class Preferences(
             if (liquidGlass) put("liquid_glass", true)
             if (glassIntensity != GLASS_DEFAULT) put("glass_intensity", glassIntensity)
             startFullscreen?.let { put("start_fullscreen", it) }
-            if (openInTabs) put("open_in_tabs", true)
             if (keepScreenOn) put("keep_screen_on", true)
             if (!scrollMomentum) put("scroll_momentum", false)
             codeThemePath?.let { put("code_theme_path", it) }
@@ -258,7 +252,7 @@ data class Preferences(
                 .let { if (it == "dark" || it == "light" || it == "oled") it else "system" }
             val template = o.optString("default_template", "color").let { if (it == "pdf") "pdf" else "color" }
             val zoomLockPan = o.optString("zoom_lock_pan", "single").let { if (it == "double" || it == "none") it else "single" }
-            val tapActions = setOf("none", "undo", "redo", "toggle_pan", "toggle_eraser", "toggle_lasso", "toggle_previous", "hide_tabs", "debug")
+            val tapActions = setOf("none", "undo", "redo", "toggle_pan", "toggle_eraser", "toggle_lasso", "toggle_previous", "debug")
             fun tapAction(key: String, default: String = "none") = o.optString(key, default).let { if (it in tapActions) it else default }
             val legacySeed = Rgba.fromHex(o.optString("material_seed"))
             val legacyDual = o.optBoolean("material_dual_tone", false)
@@ -333,10 +327,8 @@ data class Preferences(
                 cacheMemoryMb = o.optInt("cache_memory_mb", 0).let {
                     if (it <= 0) 0 else it.coerceIn(com.xnotes.canvas.CacheBudget.MIN_MB, com.xnotes.canvas.CacheBudget.MAX_MB)
                 },
-                tabMemoryMb = o.optInt("tab_memory_mb", 0).let { if (it <= 0) 0 else it.coerceAtLeast(com.xnotes.core.tabs.TabBudget.MIN_MB) },
                 disableFrontBuffering = o.optBoolean("disable_front_buffering", false),
                 startFullscreen = if (o.has("start_fullscreen")) o.getBoolean("start_fullscreen") else null,
-                openInTabs = o.optBoolean("open_in_tabs", false),
                 keepScreenOn = o.optBoolean("keep_screen_on", false),
                 scrollMomentum = o.optBoolean("scroll_momentum", true),
                 codeThemePath = o.optString("code_theme_path").ifEmpty { null },

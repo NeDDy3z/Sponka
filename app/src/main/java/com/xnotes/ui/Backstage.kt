@@ -186,7 +186,7 @@ fun Backstage(
     onShareFile: (String) -> Unit,
     onSaveCopyFile: (String) -> Unit,
     onExportFilePdf: (String) -> Unit,
-    /** Back at the bare Home screen: it returns to the tabs open underneath, or with none leaves the app. */
+    /** Home is the app's root: back from here leaves the app rather than dropping into the editor. */
     onExitApp: () -> Unit,
     /** Preferences asked to import a Helix code theme. */
     onImportCodeTheme: () -> Unit = {},
@@ -288,17 +288,10 @@ private fun BackstageContent(
     val link = remember(explorerNav) {
         ExplorerLink(explorerNav, { explorerNav = null }) { folder, color, recent -> explorerFolder = folder; explorerColor = color; explorerRecent = recent }
     }
-    // A tab's Show in folder lands on the folder its file is in.
-    LaunchedEffect(editor.tabs.revealFolder) {
-        val folder = editor.tabs.revealFolder ?: return@LaunchedEffect
-        editor.tabs.revealFolder = null
-        onSelectView(BackstageView.HOME)
-        explorerNav = ExplorerNav(folder)
-    }
     val scope = rememberCoroutineScope()
     var renamingColor by remember { mutableStateOf<Rgba?>(null) }
     // Colour names live in the notes folder, so pick up another device's edits whenever Home comes back.
-    LaunchedEffect(editor.browseRoot, editor.tabs.homeEpoch) {
+    LaunchedEffect(editor.browseRoot, editor.noteOpen) {
         withContext(Dispatchers.IO) {
             editor.loadColorNames()
             editor.loadNotePins()
@@ -1058,39 +1051,39 @@ private fun ExplorerSection(
     }
     val switcherLayouts = prefs.switcherLayouts.filter { !(compactScreen && it == ExplorerLayout.COLUMNS) }
 
-    // Listing. Re-keyed on each return to Home so coming back from the editor re-queries the folder, picking up
+    // Listing. Re-keyed on noteOpen so returning from the editor re-queries the folder, picking up
     // the just-closed note's new mtime (its tile refreshes) and any newly created/discovered items.
-    val entries by produceState(editor.cachedChildren(root, currentDocId), root, currentDocId, refreshKey, editor.tabs.homeEpoch, editor.treeVersion) {
+    val entries by produceState(editor.cachedChildren(root, currentDocId), root, currentDocId, refreshKey, editor.noteOpen, editor.treeVersion) {
         value = withContext(Dispatchers.IO) { editor.browseChildren(root, currentDocId) }
     }
     val trimmed = query.trim()
     // When searching, recurse the whole subtree (debounced) and show only the matching notes — no
     // folders, since a deep hit doesn't belong to the folder the breadcrumb is sitting in.
-    val results by produceState<List<BrowseEntry>?>(emptyList(), root, currentDocId, trimmed, refreshKey, editor.tabs.homeEpoch, editor.treeVersion) {
+    val results by produceState<List<BrowseEntry>?>(emptyList(), root, currentDocId, trimmed, refreshKey, editor.noteOpen, editor.treeVersion) {
         if (trimmed.isEmpty()) { value = emptyList(); return@produceState }
         value = null
         delay(250) // debounce keystrokes before walking the tree
         value = withContext(Dispatchers.IO) { editor.searchNotes(root, currentDocId, trimmed) }
     }
-    val colorResults by produceState<List<BrowseEntry>?>(null, root, colorFilter, refreshKey, editor.tabs.homeEpoch, editor.treeVersion) {
+    val colorResults by produceState<List<BrowseEntry>?>(null, root, colorFilter, refreshKey, editor.noteOpen, editor.treeVersion) {
         val c = colorFilter ?: run { value = emptyList(); return@produceState }
         value = null
         value = withContext(Dispatchers.IO) { editor.findByColor(root, c) }
     }
-    val timeline by produceState<TreeFiles?>(null, root, currentDocId, includeSubfolders, refreshKey, editor.tabs.homeEpoch, editor.treeVersion, layout == ExplorerLayout.TIMELINE) {
+    val timeline by produceState<TreeFiles?>(null, root, currentDocId, includeSubfolders, refreshKey, editor.noteOpen, editor.treeVersion, layout == ExplorerLayout.TIMELINE) {
         if (layout != ExplorerLayout.TIMELINE) return@produceState
         value = withContext(Dispatchers.IO) { editor.filesUnder(root, currentDocId, includeSubfolders) }
     }
     val shelves = prefs.homeOpensTo == "shelves" && stack.isEmpty() && !flat &&
         (layout == ExplorerLayout.GRID || layout == ExplorerLayout.GALLERY || layout == ExplorerLayout.LIST)
-    val recents by produceState<List<RecentEntry>?>(null, root, showRecent || shelves, editor.recentDocs, refreshKey, editor.tabs.homeEpoch, editor.treeVersion) {
+    val recents by produceState<List<RecentEntry>?>(null, root, showRecent || shelves, editor.recentDocs, refreshKey, editor.noteOpen, editor.treeVersion) {
         if (showRecent || shelves) value = withContext(Dispatchers.IO) { editor.recentEntries(root) }
     }
     val recentByUri = remember(recents) { recents.orEmpty().associateBy { it.entry.documentUri } }
     // Pinned notes head the top folder in the layouts that read top to bottom, nowhere else.
     val showPinned = stack.isEmpty() && !flat &&
         (layout == ExplorerLayout.GRID || layout == ExplorerLayout.GALLERY || layout == ExplorerLayout.LIST)
-    val pinnedRaw by produceState(emptyList<BrowseEntry>(), root, showPinned, editor.notePins, refreshKey, editor.tabs.homeEpoch, editor.treeVersion) {
+    val pinnedRaw by produceState(emptyList<BrowseEntry>(), root, showPinned, editor.notePins, refreshKey, editor.noteOpen, editor.treeVersion) {
         value = if (showPinned && editor.notePins.isNotEmpty()) withContext(Dispatchers.IO) { editor.pinnedEntries(root) } else emptyList()
     }
     val pinnedUris = remember(pinnedRaw) { pinnedRaw.mapTo(HashSet()) { it.documentUri } }
@@ -1313,11 +1306,8 @@ private fun ExplorerSection(
     val clock24 = android.text.format.DateFormat.is24HourFormat(context)
     // Kept while what it describes holds, so a drag (which recomposes this every frame) leaves the tiles be.
     val restLabel = stringResource(R.string.in_folder, rootName ?: stringResource(R.string.folder))
-    // Files open in a tab carry a mark; tapping one goes back to its tab.
-    val openKeys = remember(editor.tabs.strip.order, editor.tabs.homeEpoch) { editor.tabs.openKeys() }
-    val body = remember(view, folderRow, groups, metas, counts, now, clock24, prefs, host, showRecent, recentByUri, folderNames, layout, words, pinned, restLabel, shelves, rootDocId, openKeys) { ExplorerBody(
+    val body = remember(view, folderRow, groups, metas, counts, now, clock24, prefs, host, showRecent, recentByUri, folderNames, layout, words, pinned, restLabel, shelves, rootDocId) { ExplorerBody(
         editor = editor,
-        openKeys = openKeys,
         view = view,
         folders = folderRow,
         groups = groups,

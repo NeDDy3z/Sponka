@@ -298,15 +298,6 @@ private val searchWorker: java.util.concurrent.Executor by lazy {
 }
 
 
-/** What the panes know of the files they write, kept for the process since a tab's document moves between them. */
-private object FileKnowledge {
-    val stamps = java.util.concurrent.ConcurrentHashMap<String, FileStamp>()
-    val entries = java.util.concurrent.ConcurrentHashMap<String, com.xnotes.format.ZipTail.Directory>()
-    val ends = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
-    val tails = java.util.concurrent.ConcurrentHashMap<String, XnotesPdf.Tail>()
-    val forks = com.xnotes.core.util.ForkLedger()
-}
-
 /** Recent, shared by both panes of a split so a note opened in either shows up; null until first read from settings. */
 private val sharedRecents = androidx.compose.runtime.mutableStateOf<List<com.xnotes.settings.RecentDoc>?>(null)
 
@@ -866,7 +857,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             // Both editors write inserted images into the same purged-on-launch temp dir.
             it.imageDir = imageDir
             it.onMessage = { m, action -> say(m, action) }
-            it.tabsHud = { tabsHud() }
             for (t in ToolDefaults.persistedTools) it.setToolConfig(t, settings.configFor(t))
             it.armShapeConfig(settings.shapeConfig)
             it.toolbarColors = toolbarColors
@@ -942,7 +932,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         displayName: String?,
         fromSession: Boolean = false,
     ) {
-        yieldPane()
         flushAutosave() // a paged note may be open underneath; do not leave its edits unwritten
         doc.path = uri
         doc.displayName = displayName
@@ -967,7 +956,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         canvasOpen = true
         noteOpen = true
         canvas.recoverRecordings(fromSession)
-        nowShowing()
     }
 
     /** Write [doc] to [uri] through a private temp, so a failed encode never truncates a good file. */
@@ -1024,8 +1012,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             if (res != null) {
                 if (infiniteOrNull?.document === doc) res.fork?.let { adoptCanvasFork(it) }
                 invalidateThumb(res.uri)
-            } else if (wasDirty) {
-                doc.dirty = true // nothing was written; the edits are still unsaved, on screen or set aside
+            } else if (wasDirty && infiniteOrNull?.document === doc) {
+                doc.dirty = true // nothing was written; the edits are still unsaved
             }
             onDone?.invoke()
         }
@@ -1823,7 +1811,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         pad.onSurfaceLost = { controller.frontInk?.surfaceLost() }
         view.debugOverlay.frontHud = { controller.frontInk?.hud }
         view.debugOverlay.autoScrollHud = { if (autoScrollOn) autoScroll.secondsToEnd() else null }
-        view.debugOverlay.tabsHud = { tabsHud() }
         view.afterLayout = { refreshView() }
         view.onScrollbarScrolled = { refreshView() }
         // The canvas starts at built-in defaults; push any non-default global View settings
@@ -3066,27 +3053,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         return com.xnotes.canvas.CacheBudget.automatic(m.widthPixels, m.heightPixels, com.xnotes.canvas.CacheBudget.ceiling(ram))
     }
 
-    /** The HUD's tab row: parked tabs and what they hold against the budget, unloaded ones beside; null with one tab. */
-    private fun tabsHud(): String? {
-        val tabs = app.tabsOrNull ?: return null
-        if (tabs.strip.order.size < 2) return null
-        return "%d parked %.0f / %.0f MB  %d unloaded".format(
-            tabs.parkedCount, tabs.parkedBytes / 1048576.0, tabBudget() / 1048576.0, tabs.unloadedCount,
-        )
-    }
-
-    /** What an automatic tab memory budget comes to, in bytes. */
-    fun automaticTabBudget(): Long = com.xnotes.core.tabs.TabBudget.automatic(Runtime.getRuntime().maxMemory())
-
-    /** The most tab memory a user may set, in MB. */
-    fun maxTabMemoryMb(): Int = com.xnotes.core.tabs.TabBudget.maxMb(Runtime.getRuntime().maxMemory())
-
-    /** The memory the tabs off screen may hold, in bytes: the user's figure or the automatic one. */
-    fun tabBudget(): Long = settings.prefs.tabMemoryMb.let { if (it > 0) it.toLong() shl 20 else automaticTabBudget() }
-
-    /** The text of string [id], for chrome that has no resources of its own. */
-    internal fun string(id: Int, vararg args: Any): String = appContext.getString(id, *args)
-
     /** The most cache memory a user may set on this device, in MB. */
     fun maxCacheMemoryMb(): Int = com.xnotes.canvas.CacheBudget.maxMb(com.xnotes.platform.DeviceMemory.total(viewContext))
 
@@ -3154,10 +3120,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             editor.view.requestRender()
         }
         settingsRepo.save(settings)
-        tabsOrNull?.let { tabs ->
-            tabs.budgetChanged()
-            tabs.turn(settings.prefs.openInTabs)
-        }
     }
 
     /** Apply preferences only the home screen reads, without the canvas refresh [applyPreferences] does. */
@@ -3253,7 +3215,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         saveSession()
         saveCanvasSession()
         secondary?.persist() // the other pane's note has to be flushed on pause too
-        if (pane == Pane.PRIMARY) tabsOrNull?.persist()
     }
 
     /**
@@ -3343,11 +3304,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             refreshContent()
             view.requestRender()
             recoverRecordings(fromSession = true)
-            // With tabs it is the tab that was on screen, behind Home.
-            if (onShowing != null) {
-                noteOpen = true
-                nowShowing()
-            }
         }
         sessionLoaded = true
     }
@@ -4083,7 +4039,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             state.lastSaveBytes = fileBytes // the on-disk size, until the first autosave rewrites it
             maybeBindAutosave(uri) // resume autosaving if this note lives in the granted folder
             noteOpen = true // push the editor on top of backstage (only on a successful open)
-            nowShowing()
             opened = true
             rememberOpened(uri, name)
             if (unsaved) {
@@ -4113,9 +4068,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** Aborts an in-flight open (the dialog's Cancel) so the loaded note is discarded, not shown. */
     fun cancelOpenInProgress() { openCancelled.set(true) }
-
-    /** Whether the last open was cancelled rather than failing. */
-    val openWasCancelled: Boolean get() = openCancelled.get()
 
     /** A stored PDF that PDFium would not open, and why. */
     private class PdfUnreadable(val error: com.xnotes.platform.PdfOpenError?) : Exception()
@@ -4417,7 +4369,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * service start.
      */
     fun leftApp() {
-        tabsOrNull?.foreground = false
         secondary?.leftApp()
         setAutoScroll(false)
         val uri = state.document.path ?: return
@@ -4430,7 +4381,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** The app is back on screen, and with it the PDF open here: an export of it that is running is dropped. */
     fun returnedToApp() {
-        tabsOrNull?.foreground = true
         secondary?.returnedToApp()
         val uri = state.document.path ?: return
         if (noteOpen && !canvasOpen && openIsPdf) com.xnotes.platform.PdfExports.hold(uri)
@@ -5635,7 +5585,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     private fun onDocumentMoved(oldUri: String, newUri: String, newName: String? = null) {
         val from = documentKey(oldUri)
         val to = documentKey(newUri)
-        tabsOrNull?.moved(oldUri, newUri, newName)
         if (oldUri != newUri) repin(oldUri, newUri)
         if (oldUri != newUri) {
             createdStore.rekeyTree(from, to)
@@ -5761,12 +5710,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val rid = runCatching { android.provider.DocumentsContract.getDocumentId(u) }.getOrNull() ?: return false
             return u.authority == auth && (rid == delId || rid.startsWith("$delId/"))
         }
-        // With tabs, every pane lets go of a deleted file, and its tab closes with nothing to save.
-        tabsOrNull?.let { tabs ->
-            for (pane in listOfNotNull(this, secondary)) pane.forgetFile(::matches)
-            tabs.deleted(::matches)
-            return
-        }
         if (currentUri?.let { matches(it) } == true) {
             val deleted = state.document
             noteDebounceJob?.cancel()
@@ -5778,42 +5721,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             // (noteOpen == false) the detached buffer is left as-is so we don't pop into a blank editor.
             autosaveScope.launch { if (state.document === deleted && noteOpen) newNote() }
         }
-    }
-
-    /** The file the document on screen came from was deleted: it is let go of, unsaved and bound to nothing. */
-    private fun forgetFile(matches: (String) -> Boolean) {
-        if (canvasOpen) {
-            val doc = infiniteOrNull?.document ?: return
-            if (doc.path?.let(matches) != true) return
-            canvasDebounceJob?.cancel()
-            canvasAutosaveUri = null
-            doc.path = null
-            doc.dirty = false
-            return
-        }
-        if (state.document.path?.let(matches) != true) return
-        noteDebounceJob?.cancel()
-        autosaveUri = null
-        state.document.path = null
-        state.document.dirty = false
-        dirty = false
-    }
-
-    /** A file open here moved from [old] to [new], renamed [name] when it was: the document follows it. */
-    internal fun followMove(old: String, new: String, name: String?) {
-        if (canvasOpen) {
-            val doc = infiniteOrNull?.document ?: return
-            if (doc.path != old) return
-            doc.path = new
-            name?.let { doc.displayName = it }
-            if (canvasAutosaveUri == old) canvasAutosaveUri = new
-            return
-        }
-        if (state.document.path != old) return
-        state.document.path = new
-        name?.let { state.document.displayName = it }
-        if (autosaveUri == old) autosaveUri = new
-        title = state.document.title
     }
 
     /**
@@ -6003,20 +5910,17 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     // --- divergence guard (something else rewrote the file underneath the open editor) ---
 
-    // What the app knows of each file it wrote is shared by every pane: a tab's document moves from
-    // pane to pane, and one file is only ever open in one tab.
+    /** The stamp each file carried after this editor last opened or wrote it, by uri. */
+    private val knownStamps = java.util.concurrent.ConcurrentHashMap<String, FileStamp>()
 
-    /** The stamp each file carried after xnotes last opened or wrote it, by uri. */
-    private val knownStamps = FileKnowledge.stamps
+    /** Each file's zip directory as this editor last read or wrote it, by uri: what a moved stamp is checked against. */
+    private val knownEntries = java.util.concurrent.ConcurrentHashMap<String, com.xnotes.format.ZipTail.Directory>()
 
-    /** Each file's zip directory as xnotes last read or wrote it, by uri: what a moved stamp is checked against. */
-    private val knownEntries = FileKnowledge.entries
+    /** The last bytes of each PDF as this editor last read or wrote it, by uri: a PDF's stand-in for [knownEntries]. */
+    private val knownEnds = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
 
-    /** The last bytes of each PDF as xnotes last read or wrote it, by uri: a PDF's stand-in for [knownEntries]. */
-    private val knownEnds = FileKnowledge.ends
-
-    /** The tail xnotes has written into each PDF since that file was last whole, by uri: the one a save may rewrite. */
-    private val pdfTails = FileKnowledge.tails
+    /** The tail this editor has written into each PDF since that file was last whole, by uri: the one a save may rewrite. */
+    private val pdfTails = java.util.concurrent.ConcurrentHashMap<String, XnotesPdf.Tail>()
 
     /** Where a fork landed: the new file's uri, and the name to show the user. */
     private class Fork(val uri: String, val name: String)
@@ -6024,8 +5928,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Where a guarded save landed; [fork] is null when it wrote the file in place as usual. */
     private class SaveResult(val uri: String, val fork: Fork?)
 
-    /** The forks made, so a save queued before its document forked follows it into the fork. */
-    private val forks = FileKnowledge.forks
+    /** The forks made here, so a save queued before its document forked follows it into the fork. */
+    private val forks = com.xnotes.core.util.ForkLedger()
 
     /** Size + mtime of the document at [uri], or null when the provider will not report either. */
     private fun stampOf(uri: String): FileStamp? = runCatching {
@@ -6647,9 +6551,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 if (state.document === doc) res.fork?.let { adoptNoteFork(it) }
                 invalidateThumb(res.uri) // file changed on disk; drop the stale tile so the grid re-renders it
                 com.xnotes.platform.PdfExports.kick() // nothing to do while the note is on screen, which holds its file
-            } else if (wasDirty) {
-                doc.dirty = true // nothing was written; the edits are still unsaved, on screen or set aside
-                if (state.document === doc) dirty = true
+            } else if (wasDirty && state.document === doc) {
+                doc.dirty = true; dirty = true // nothing was written; the edits are still unsaved
             }
             state.autosaveStatus = if (res != null) "done" else "failed"
             state.lastSaveTotalMs = msSince(startNs)
@@ -7747,8 +7650,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     private fun replaceDocument(doc: Document) {
-        yieldPane()
-        if (canvasOpen) { canvasOpen = false; canvasAutosaveUri = null }
         AudioRecording.stopFor(this) // closing the note places its recording
         AudioPlayback.closeFor(this)
         endReadOnly()
@@ -7790,7 +7691,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** Run the action a two/three-finger tap or stylus double-tap is mapped to; "none" does nothing. */
     private fun dispatchTapGesture(action: String) = when {
-        action == "hide_tabs" -> tabs.toggleHidden()
         action == "debug" -> if (canvasOpen) infinite.toggleDebug() else view.toggleDebug()
         // The pen's taps arrive here whichever surface is up; a canvas on top must not edit the note under it.
         canvasOpen -> infinite.dispatchTapGesture(action)
@@ -10665,8 +10565,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     fun newNote() {
-        yieldPane()
-        if (canvasOpen) { canvasOpen = false; canvasAutosaveUri = null }
         AudioRecording.stopFor(this) // closing the note places its recording
         AudioPlayback.closeFor(this)
         endReadOnly()
@@ -10686,7 +10584,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         refreshContent()
         view.requestRender()
         noteOpen = true // push the editor on top of backstage
-        nowShowing()
     }
 
     // --- split view ---
@@ -10732,8 +10629,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      *  one, and keeps its own document, history, canvas and session slot. */
     fun secondaryPane(): Editor = secondary ?: Editor(viewContext, Pane.SECONDARY).also {
         it.keyActions = keyActions // the shortcuts already resolve their target pane themselves
-        it.onSetAside = onSetAside
-        it.onShowing = onShowing
         it.sibling = this
         sibling = it
         secondaryStarted = false
@@ -10751,7 +10646,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Give [pane] the keyboard and the file actions. */
     fun focusPane(pane: Pane) {
         if (focusedPane != pane) focusedPane = pane
-        tabsOrNull?.focused(pane)
     }
 
     /** Set once the second pane has actually had a document pushed onto it, so it is not released in
@@ -10771,326 +10665,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         other.sibling = null
         sibling = null
         secondary = null
-        focusedPane = Pane.PRIMARY
-    }
-
-    // --- tabs ---
-    //
-    // A pane shows one tab's document at a time. The rest are set aside as [Parked] (the model and
-    // its undo, their caches let go) or kept only by name until they are opened again.
-
-    private var tabsOrNull: OpenTabs? = null
-
-    /** The open files as tabs; one set for the app, held by the primary editor. */
-    val tabs: OpenTabs get() = app.let { p -> p.tabsOrNull ?: OpenTabs(p).also { p.tabsOrNull = it; it.enabled = p.settings.prefs.openInTabs } }
-
-    /** The name the provider gives the file at [uri]. */
-    fun displayNameOf(uri: String): String? = queryDisplayName(android.net.Uri.parse(uri))
-
-    /** Told of the document this pane lets go when another takes its place: with tabs it is set aside, not closed. */
-    var onSetAside: ((Editor, Parked) -> Unit)? = null
-
-    /** Told whenever this pane starts showing a document. */
-    var onShowing: ((Editor) -> Unit)? = null
-
-    /** Whether the pane holds a document of its own, rather than the blank page between two. */
-    private var holding = false
-
-    private fun nowShowing() {
-        holding = true
-        onShowing?.invoke(this)
-    }
-
-    /** With tabs, the document on screen is set aside for its tab before another takes the pane. */
-    private fun yieldPane() {
-        val hook = onSetAside ?: return
-        park()?.let { hook(this, it) }
-    }
-
-    /** The file of the document on screen, note or canvas; null for one never saved. */
-    val shownUri: String? get() = if (canvasOpen) infiniteOrNull?.document?.path else state.document.path
-
-    /** The canvas editor when one was ever built, for asking whether a recording is its own. */
-    internal val infiniteOrNullForTabs: InfiniteEditor? get() = infiniteOrNull
-
-    /** The title of the document on screen, following a rename. */
-    val shownTitle: String get() = if (canvasOpen) infinite.title else title
-
-    /** The folder holding the file at [uri], as the explorer names folders, when it lies under the explorer's root. */
-    fun folderUriOf(uri: String): String? {
-        val root = browseRoot ?: return null
-        if (!isUnderTree(uri, root)) return null
-        val parent = parentDocIdOf(uri) ?: return null
-        return android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(root), parent).toString()
-    }
-
-    /** The file name of the document on screen. */
-    val shownName: String? get() = if (canvasOpen) infiniteOrNull?.document?.displayName else state.document.displayName
-
-    /** Whether the document on screen has edits that only a prompt can keep: no autosave carries them. */
-    val needsSaving: Boolean get() = noteOpen && !canvasOpen && holding && dirty && autosaveUri == null
-
-    /** Whether a document at [uri] autosaves: it lives under the explorer's folder. */
-    fun autosaves(uri: String?): Boolean = uri != null && browseRoot?.let { isUnderTree(uri, it) } == true
-
-    /** Stop a recording going on here, placing it, as closing the document does. */
-    fun stopRecording() {
-        AudioRecording.stopFor(this)
-        infiniteOrNull?.let { AudioRecording.stopFor(it) }
-    }
-
-    /** The primary editor, which outlives a second pane; messages from a tab set aside go there. */
-    private val app: Editor get() = if (pane == Pane.PRIMARY) this else sibling ?: this
-
-    private fun recorderFor(owner: RecordOwner): ParkedRecorder {
-        val host = app
-        return ParkedRecorder(owner.recordingDir, owner.recordingTitle, owner.recordingKey) { text, action -> host.say(text, action) }
-    }
-
-    /**
-     * Sets the open document aside for its tab: written to its file when it autosaves, its undo and
-     * view kept, its caches and PDF let go. A recording going on in it keeps going. The pane is left
-     * on a blank page, for the next document or to close. Null with nothing open.
-     */
-    fun park(): Parked? {
-        if (!noteOpen || !holding) return null
-        holding = false
-        setAutoScroll(false)
-        return if (canvasOpen) parkCanvas() else parkNote()
-    }
-
-    private fun parkNote(): ParkedNote {
-        AudioPlayback.closeFor(this)
-        commitText()
-        flowText.endSession()
-        endTableEdit()
-        tableMenu = null
-        flowContextMenu = null
-        markupMenu = null
-        dismissContextMenu()
-        controller.commitTextEdit()
-        controller.clearSelection()
-        controller.resetGestureState()
-        clearPageSelection()
-        saveViewState()
-        flushAutosave()
-        val doc = state.document
-        val recorder = recorderFor(this)
-        AudioRecording.handOver(this, recorder)
-        for (page in doc.pages) for (item in page.items) (item as? com.xnotes.core.model.Stroke)?.releaseGeometry()
-        val parked = ParkedNote(
-            doc, history.take(), state.zoom, state.scrollX, state.scrollY, zoomLocked, noteViewOverrides,
-            readOnly, searchQuery, autosaveUri != null, recorder,
-        )
-        releaseOpenPdf() // off the screen: a PDF's pages may be drawn again
-        openPdfTemp = null // the tab keeps the file now
-        autosaveUri = null
-        endReadOnly()
-        showBlank()
-        return parked
-    }
-
-    private fun parkCanvas(): ParkedCanvas {
-        val canvas = infinite
-        canvas.commitText()
-        AudioPlayback.closeFor(canvas)
-        flushCanvasAutosave()
-        val doc = canvas.document
-        val recorder = recorderFor(canvas)
-        AudioRecording.handOver(canvas, recorder)
-        val parked = ParkedCanvas(doc, canvas.history.take(), canvas.zoomLocked, canvasAutosaveUri != null, recorder)
-        canvas.replaceDocument(com.xnotes.core.infinite.InfiniteDocument()) // its GPU geometry goes with it
-        canvasAutosaveUri = null
-        canvasOpen = false
-        return parked
-    }
-
-    /** A blank page in place of a document that left, holding nothing of it. */
-    private fun showBlank() {
-        controller.clearSelection()
-        controller.resetGestureState()
-        state.document = blankDocument()
-        rebuildPdfSource()
-        adoptOpenPdf(state.document)
-        history.clear()
-        state.invalidateAllCaches()
-        state.relayout()
-        refreshContent()
-        view.requestRender()
-    }
-
-    /** Shows [parked] in this pane as it was set aside, in place of whatever the pane shows. */
-    fun unpark(parked: Parked) {
-        yieldPane()
-        when (parked) {
-            is ParkedNote -> unparkNote(parked)
-            is ParkedCanvas -> unparkCanvas(parked)
-        }
-        val owner: RecordOwner = if (parked is ParkedCanvas) infinite else this
-        AudioRecording.handOver(parked.recorder, owner)
-        for (f in parked.recorder.finished) {
-            owner.placeRecording(f.audio, f.name, f.rid)?.let { AudioRecording.settlePlaced(owner, it) }
-        }
-        parked.recorder.finished.clear()
-        nowShowing()
-    }
-
-    private fun unparkNote(p: ParkedNote) {
-        if (canvasOpen) parkCanvas()
-        val doc = p.document
-        replaceDocument(doc)
-        history.restore(p.undo)
-        installViewOverrides(p.overrides)
-        state.pendingInitialView = InitialView.Restore(p.zoom, p.scrollX, p.scrollY)
-        state.didInitialFit = false
-        if (state.viewportW > 0) state.establishInitialView()
-        zoomLocked = p.zoomLocked
-        state.zoomLocked = p.zoomLocked
-        val path = doc.path
-        if (path == null || !isPdfFile(path) || inspectPdf(path) !is XnotesPdf.Inspection.Appended) maybeBindAutosave(path)
-        if (path != null && openIsPdf) com.xnotes.platform.PdfExports.hold(path)
-        if (p.searchQuery != searchQuery) searchFor(p.searchQuery)
-        noteOpen = true
-        if (p.readOnly) toggleReadOnly()
-        refreshContent()
-    }
-
-    private fun unparkCanvas(p: ParkedCanvas) {
-        openCanvasDocument(p.document, p.document.path, p.document.displayName)
-        infinite.restoreUndo(p.undo, p.zoomLocked)
-    }
-
-    /**
-     * A closed tab's [parked] document goes: its PDF file once the last write that streams from it
-     * is out. Its pictures wait for the launch purge, as a closed note's always have.
-     */
-    fun dropParked(parked: Parked) {
-        val pdf = (parked as? ParkedNote)?.document?.pdfFile ?: return
-        val writes = listOfNotNull(noteWriteJob, secondary?.noteWriteJob, sibling?.noteWriteJob)
-        autosaveScope.launch {
-            writes.forEach { it.join() }
-            pdf.delete()
-        }
-    }
-
-    /**
-     * Writes a note set aside to its file, as Save does for one on screen; [onDone] hears whether it
-     * landed. For a tab the memory budget would unload, whose edits nothing else would keep.
-     */
-    fun saveParked(parked: ParkedNote, onDone: (Boolean) -> Unit) {
-        val doc = parked.document
-        val uri = doc.path ?: return onDone(false)
-        val snapshot = doc.snapshot()
-        val wasDirty = doc.dirty
-        doc.dirty = false
-        val pending = noteWriteJob
-        noteWriteJob = autosaveScope.launch {
-            pending?.join()
-            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { writeNoteSafely(uri, snapshot) }
-            if (ok) invalidateThumb(uri) else {
-                if (wasDirty) doc.dirty = true
-                message = appContext.getString(R.string.err_save_note)
-            }
-            onDone(ok)
-        }
-    }
-
-    // --- tab sessions: the edits a tab holds that its file does not, kept across a restart ---
-
-    /** Where the app keeps its own files. */
-    internal val filesDir: java.io.File get() = appContext.filesDir
-
-    private fun tabSessionDir(id: Long) = java.io.File(appContext.filesDir, "tab-sessions/$id")
-
-    /** Whether the document on screen holds edits no autosave carries, so only a session keeps them across a restart. */
-    val holdsUnsaved: Boolean
-        get() = noteOpen && holding && if (canvasOpen) infiniteOrNull?.document?.dirty == true && canvasAutosaveUri == null else state.document.dirty && autosaveUri == null
-
-    /** Writes [parked], or with none the document on screen, as tab [id]'s session; the bytes go out off the main thread. */
-    fun saveTabSession(id: Long, parked: Parked?) {
-        val dir = tabSessionDir(id)
-        val write: () -> Unit = when {
-            parked is ParkedNote -> {
-                val doc = parked.document.snapshot()
-                ({ com.xnotes.platform.SessionStore(dir, codec, pdfDir, imageDir).save(doc, parked.zoom, parked.scrollX, parked.scrollY, parked.zoomLocked, parked.overrides, writeDocument = true) })
-            }
-            parked is ParkedCanvas -> {
-                val doc = parked.document
-                ({ com.xnotes.platform.CanvasSessionStore(dir, canvasCodec, imageDir).save(doc, writeDocument = true) })
-            }
-            canvasOpen -> {
-                val doc = infinite.document
-                ({ com.xnotes.platform.CanvasSessionStore(dir, canvasCodec, imageDir).save(doc, writeDocument = true) })
-            }
-            else -> {
-                val doc = state.document.snapshot()
-                val zoom = state.zoom
-                val sx = state.scrollX
-                val sy = state.scrollY
-                val locked = zoomLocked
-                val vo = noteViewOverrides
-                ({ com.xnotes.platform.SessionStore(dir, codec, pdfDir, imageDir).save(doc, zoom, sx, sy, locked, vo, writeDocument = true) })
-            }
-        }
-        autosaveScope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { write() } }
-    }
-
-    /** Lets tab [id]'s session go, its edits saved or its tab closed. */
-    fun dropTabSession(id: Long) {
-        val dir = tabSessionDir(id)
-        autosaveScope.launch { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { dir.deleteRecursively() } }
-    }
-
-    /** Shows tab [id]'s session in this pane, its unsaved edits and its view as they were; false when there is none to read. */
-    suspend fun openTabSession(id: Long): Boolean {
-        val dir = tabSessionDir(id)
-        opening = true
-        try {
-            val canvasStore = com.xnotes.platform.CanvasSessionStore(dir, canvasCodec, imageDir)
-            val canvasDoc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { if (canvasStore.exists()) canvasStore.load() else null }
-            if (canvasDoc != null) {
-                openCanvasDocument(canvasDoc, canvasDoc.path, canvasDoc.displayName, fromSession = true)
-                return true
-            }
-            val snap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.xnotes.platform.SessionStore(dir, codec, pdfDir, imageDir).load()
-            } ?: return false
-            val doc = snap.document
-            replaceDocument(doc)
-            installViewOverrides(snap.viewOverrides)
-            state.pendingInitialView = if (snap.zoom > 0.0) InitialView.Restore(snap.zoom, snap.scrollX, snap.scrollY) else InitialView.FitWidth
-            state.didInitialFit = false
-            if (state.viewportW > 0) state.establishInitialView()
-            zoomLocked = snap.zoomLocked
-            state.zoomLocked = snap.zoomLocked
-            val path = doc.path
-            if (path == null || !isPdfFile(path) || inspectPdf(path) !is XnotesPdf.Inspection.Appended) maybeBindAutosave(path)
-            if (path != null && openIsPdf) com.xnotes.platform.PdfExports.hold(path)
-            noteOpen = true
-            nowShowing()
-            refreshContent()
-            return true
-        } finally {
-            opening = false
-        }
-    }
-
-    /** The pane closes: what it showed has been parked or dropped already, so only the layer goes. */
-    fun leavePane() {
-        if (!noteOpen) return
-        canvasOpen = false
-        noteOpen = false
-        endReadOnly()
-    }
-
-    /** Drop the second pane, its document already parked or closed, freeing its canvas and GL surfaces. */
-    fun releaseSecondary() {
-        val other = secondary ?: return
-        com.xnotes.platform.MathRendering.removeListener(other.mathLanded)
-        other.sibling = null
-        sibling = null
-        secondary = null
-        secondaryStarted = false
         focusedPane = Pane.PRIMARY
     }
 

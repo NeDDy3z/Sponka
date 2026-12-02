@@ -108,7 +108,6 @@ private val tapGestureOptions = listOf(
     "toggle_eraser" to R.string.toggle_eraser,
     "toggle_lasso" to R.string.toggle_lasso,
     "toggle_previous" to R.string.toggle_previous,
-    "hide_tabs" to R.string.hide_tabs,
     "debug" to R.string.show_debug_menu,
 )
 
@@ -263,7 +262,6 @@ fun PreferencesPane(
                 if (prefs.liquidGlass) GlassIntensity(prefs.glassIntensity) { updateHome(prefs.copy(glassIntensity = it)) }
             }
             CheckRow(stringResource(R.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
-            CheckRow(stringResource(R.string.pref_open_in_tabs), prefs.openInTabs) { update(prefs.copy(openInTabs = it)) }
             CheckRow(stringResource(R.string.pref_keep_screen_on), prefs.keepScreenOn) { update(prefs.copy(keepScreenOn = it)) }
 
             HorizontalDivider(color = palette.border.toComposeColor())
@@ -500,31 +498,6 @@ fun PreferencesPane(
             )
             Text(
                 stringResource(R.string.pref_cache_help),
-                color = palette.textDim.toComposeColor(),
-                fontSize = 12.sp,
-            )
-            // Tab memory, the same way: Automatic first, then from the least a user may set to half the heap.
-            val tabMin = com.xnotes.core.tabs.TabBudget.MIN_MB
-            val tabStep = com.xnotes.core.tabs.TabBudget.STEP_MB
-            val tabStops = (editor.maxTabMemoryMb() - tabMin) / tabStep + 1
-            val tabStop = if (prefs.tabMemoryMb <= 0) 0 else ((prefs.tabMemoryMb - tabMin) / tabStep + 1).coerceIn(1, tabStops)
-            FieldLabel(
-                if (tabStop == 0) stringResource(R.string.pref_tab_memory_auto, (editor.automaticTabBudget() shr 20).toInt())
-                else stringResource(R.string.pref_tab_memory_mb, tabMin + (tabStop - 1) * tabStep),
-            )
-            Slider(
-                value = tabStop.toFloat(),
-                onValueChange = {
-                    val stop = Math.round(it)
-                    update(prefs.copy(tabMemoryMb = if (stop == 0) 0 else tabMin + (stop - 1) * tabStep))
-                },
-                valueRange = 0f..tabStops.toFloat(),
-                steps = (tabStops - 1).coerceAtLeast(0),
-                colors = NoTicks,
-                modifier = Modifier.width(280.dp),
-            )
-            Text(
-                stringResource(R.string.pref_tab_memory_help),
                 color = palette.textDim.toComposeColor(),
                 fontSize = 12.sp,
             )
