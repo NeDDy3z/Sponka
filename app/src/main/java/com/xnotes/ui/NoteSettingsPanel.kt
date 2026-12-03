@@ -197,8 +197,10 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
         SavedZooms(editor, editor.zoomPercent, editor.zoomLocked, onPick = editor::setZoom)
     }
     PanelGap()
+    // Four tiles share the row with the tabs tile, so they take compact insides to keep their names whole.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickTile(XnotesIcons.fullscreen, stringResource(R.string.toolbar_fullscreen), fullscreenState(fullscreen), fullscreen, Modifier.weight(1f)) { onToggleFullscreen() }
+        QuickTile(XnotesIcons.fullscreen, stringResource(R.string.toolbar_fullscreen), fullscreenState(fullscreen), fullscreen, Modifier.weight(1f), compact = true) { onToggleFullscreen() }
+        TabsTile(editor, Modifier.weight(1f), compact = true)
         // Turning it either way shuts the panel, so the page is in view as the bar or the islands come.
         val reading = editor.readOnly
         QuickTile(
@@ -208,6 +210,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
             reading,
             Modifier.weight(1f),
             enabled = reading || editor.canReadOnly,
+            compact = true,
         ) {
             close()
             editor.toggleReadOnly()
@@ -220,6 +223,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
             editor.autoScrollOn,
             Modifier.weight(1f),
             enabled = vs.verticalScroll && !vs.horizontal,
+            compact = true,
         ) { editor.setAutoScroll(!editor.autoScrollOn) }
     }
     // While reading, the islands keep one button of the user's choosing left of the gear.

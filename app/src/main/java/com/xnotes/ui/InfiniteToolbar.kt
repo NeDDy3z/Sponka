@@ -173,6 +173,9 @@ fun InfiniteToolbar(
                     ToolbarItem.PENCILCASE ->
                         PencilcaseButton(owner)
 
+                    ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH ->
+                        TrayToolButton(owner.tray, item)
+
                     ToolbarItem.UNDO ->
                         ToolbarIcon(XnotesIcons.undo, stringResource(R.string.undo), enabled = editor.canUndo, shortcut = Keys.UNDO) { editor.undo() }
                     ToolbarItem.REDO ->

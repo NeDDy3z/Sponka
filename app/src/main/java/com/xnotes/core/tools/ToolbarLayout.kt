@@ -52,7 +52,12 @@ enum class ToolbarItem(val id: String) {
     MARGINS("margins"),
 
     /** Notes only: opens the gear panel's View page on its own. Off by default. */
-    VIEW("view");
+    VIEW("view"),
+
+    /** The tab strip's timer, Pomodoro and stopwatch, on the bar too. Off by default. */
+    TIMER("timer"),
+    POMODORO("pomodoro"),
+    STOPWATCH("stopwatch");
 
     companion object {
         fun fromId(id: String?): ToolbarItem? = entries.firstOrNull { it.id == id }
@@ -166,7 +171,10 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
         )
 
         /** Items that join the bar hidden, both in [DEFAULT] and when added to a stored layout. */
-        private val HIDDEN_BY_DEFAULT = setOf(ToolbarItem.ADD_PAGE, ToolbarItem.MARGINS, ToolbarItem.VIEW)
+        private val HIDDEN_BY_DEFAULT = setOf(
+            ToolbarItem.ADD_PAGE, ToolbarItem.MARGINS, ToolbarItem.VIEW,
+            ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH,
+        )
 
         /**
          * The two bars hold different things, so each has its own set and neither can be handed the
@@ -179,6 +187,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             ToolbarItem.PAN, ToolbarItem.SELECT, ToolbarItem.WAND,
             ToolbarItem.TAPE, ToolbarItem.SHAPE,
             ToolbarItem.IMAGE, ToolbarItem.COLORS, ToolbarItem.PENCILCASE, ToolbarItem.UNDO, ToolbarItem.REDO,
+            ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH,
         )
 
         /** Everything the paged bar can hold: the whole enum. Page, zoom and view settings live behind the gear on both bars. */
@@ -195,6 +204,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             listOf(ToolbarItem.COLORS),
             listOf(ToolbarItem.UNDO, ToolbarItem.REDO),
             listOf(ToolbarItem.SEARCH, ToolbarItem.ADD_PAGE, ToolbarItem.READER, ToolbarItem.MARGINS, ToolbarItem.VIEW),
+            listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH),
         )
 
         /** Mirrors the hardcoded canvas bar (see InfiniteToolbar.kt). */
@@ -206,6 +216,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             listOf(ToolbarItem.IMAGE),
             listOf(ToolbarItem.COLORS),
             listOf(ToolbarItem.UNDO, ToolbarItem.REDO),
+            listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH),
         )
 
         private fun of(vararg groups: List<ToolbarItem>): ToolbarLayout =

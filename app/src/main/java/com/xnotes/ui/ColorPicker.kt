@@ -495,6 +495,7 @@ internal fun NativeField(
     decimal: Boolean = false,
     maxLen: Int = 6,
     hexOnly: Boolean = false,
+    time: Boolean = false,
     endAlign: Boolean = false,
     centered: Boolean = false,
     autoFocus: Boolean = false,
@@ -515,6 +516,7 @@ internal fun NativeField(
                 isSingleLine = true
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, textSp)
                 inputType = when {
+                    time -> InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
                     decimal -> InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                     numeric -> InputType.TYPE_CLASS_NUMBER
                     else -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS

@@ -3621,6 +3621,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         saveSession()
         saveCanvasSession()
         secondary?.persist() // the other pane's note has to be flushed on pause too
+        if (pane == Pane.PRIMARY) trayOrNull?.persist()
     }
 
     /**
@@ -12098,6 +12099,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         sibling = null
         secondary = null
         focusedPane = Pane.PRIMARY
+    }
+
+    private var trayOrNull: Tray? = null
+
+    /** The top bar's tray; one for the app, held by the primary editor. */
+    val tray: Tray get() = (if (pane == Pane.PRIMARY) this else sibling ?: this).let { p ->
+        p.trayOrNull ?: Tray(com.xnotes.platform.JsonStore(java.io.File(appContext.filesDir, "tray.json"))).also { p.trayOrNull = it }
     }
 
     /** Close every open pane, so the backstage is what's left. */
