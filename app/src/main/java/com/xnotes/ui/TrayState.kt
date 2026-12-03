@@ -41,6 +41,7 @@ class Tray internal constructor(private val store: JsonStore) {
 
     /** The tab strip is put away from the gear panel, across launches. */
     var tabsHidden by mutableStateOf(false)
+        private set
 
     /** The Preferences sheet is open over the note. */
     var preferencesOpen by mutableStateOf(false)
@@ -112,6 +113,12 @@ class Tray internal constructor(private val store: JsonStore) {
 
     fun toggleToolbar() {
         toolbarHidden = !toolbarHidden
+    }
+
+    /** Saved at once, so the strip stays as it was left even if the app is killed. */
+    fun toggleTabs() {
+        tabsHidden = !tabsHidden
+        persist()
     }
 
     fun toggleBattery() {

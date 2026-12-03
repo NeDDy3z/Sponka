@@ -556,6 +556,7 @@
     <string name="toggle_previous">Toggle previous tool</string>
     <string name="tools">Tools</string>
     <string name="hide_tabs">Hide tabs</string>
+    <string name="show_tabs">Show tabs</string>
     <string name="pref_tab_bar_tools">Tab bar tools</string>
     <string name="pref_tab_bar_tools_help">Tap a tool to show or hide it on the tab bar. Long-press and drag to reorder.</string>
     <string name="tray_timer">Timer</string>

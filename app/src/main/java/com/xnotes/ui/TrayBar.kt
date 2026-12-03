@@ -589,6 +589,16 @@ internal fun TrayToolsButton(editor: Editor) {
             shape = androidx.compose.material3.MaterialTheme.shapes.large,
             containerColor = panelColors().sheet,
             inWindow = true,
-        ) { TrayToolRows(editor.tray) }
+        ) {
+            val tray = editor.tray
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.show_tabs)) },
+                onClick = tray::toggleTabs,
+                leadingIcon = { Icon(XnotesIcons.tabs, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                trailingIcon = { RowCheck(!tray.tabsHidden) },
+            )
+            MenuDivider()
+            TrayToolRows(tray)
+        }
     }
 }

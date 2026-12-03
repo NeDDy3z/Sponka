@@ -444,7 +444,7 @@ internal fun QuickTile(
 internal fun HideTabsTile(editor: Editor, modifier: Modifier = Modifier, compact: Boolean = false) {
     val tray = editor.tray
     QuickTile(XnotesIcons.tabs, stringResource(R.string.hide_tabs), stringResource(if (tray.tabsHidden) R.string.on else R.string.off), tray.tabsHidden, modifier, compact = compact) {
-        tray.tabsHidden = !tray.tabsHidden
+        tray.toggleTabs()
     }
 }
 
