@@ -168,6 +168,19 @@ object TrayTime {
         return if (tenths) "$s.${m % 1000L / 100L}" else s
     }
 
+    /** A typed length: "25" minutes, "25:30" minutes and seconds, "1:05:00" hours too. Null when it is not one. */
+    fun parse(text: String): Long? {
+        val parts = text.trim().split(':', '.')
+        if (parts.size !in 1..3 || parts.any { it.isEmpty() || !it.all(Char::isDigit) || it.length > 3 }) return null
+        val n = parts.map { it.toLong() }
+        val seconds = when (n.size) {
+            1 -> n[0] * 60L
+            2 -> n[0] * 60L + n[1]
+            else -> n[0] * 3600L + n[1] * 60L + n[2]
+        }
+        return seconds * 1000L
+    }
+
     private fun clock(totalSeconds: Long): String {
         val h = totalSeconds / 3600L
         val m = totalSeconds % 3600L / 60L

@@ -361,13 +361,31 @@ private fun Readout(text: String, modifier: Modifier = Modifier) {
     Text(text, style = READOUT, color = LocalPalette.current.text.toComposeColor(), textAlign = TextAlign.Center, maxLines = 1, modifier = modifier.fillMaxWidth())
 }
 
+/** The big time; tapped while [onSet] is given, a field to type it into, its keyboard up. */
+@Composable
+private fun EditableReadout(text: String, modifier: Modifier = Modifier, onSet: ((Long) -> Unit)?) {
+    var editing by remember { mutableStateOf(false) }
+    if (!editing || onSet == null) {
+        Readout(text, if (onSet == null) modifier else modifier.clickable(role = Role.Button) { editing = true })
+        return
+    }
+    var raw by remember { mutableStateOf(text) }
+    val commit = {
+        if (editing) TrayTime.parse(raw)?.let(onSet)
+        editing = false
+    }
+    FieldFrame(modifier.fillMaxWidth()) {
+        NativeField(raw, { raw = it }, Modifier.weight(1f), time = true, centered = true, autoFocus = true, textSp = 28f, maxLen = 8, onDone = commit, onBlur = commit)
+    }
+}
+
 /** The big time on its card, with an optional caption over it. */
 @Composable
-private fun ReadoutCard(time: String, caption: String? = null, end: (@Composable RowScope.() -> Unit)? = null) {
+private fun ReadoutCard(time: String, caption: String? = null, onSet: ((Long) -> Unit)? = null, end: (@Composable RowScope.() -> Unit)? = null) {
     MenuCard(listOf {
         Column(Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 12.dp)) {
             if (caption != null) PanelCaption(caption, end = end)
-            Readout(time)
+            EditableReadout(time, onSet = onSet)
         }
     })
 }
@@ -380,7 +398,7 @@ private fun TimerPopover(tray: Tray, onDismiss: () -> Unit) {
             {
                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     RoundButton(XnotesIcons.minus, stringResource(R.string.tray_minute_less)) { tray.setTimer(c.setMs - MINUTE_MS) }
-                    Readout(TrayTime.countdown(c.setMs), Modifier.weight(1f))
+                    EditableReadout(TrayTime.countdown(c.setMs), Modifier.weight(1f)) { tray.setTimer(it) }
                     RoundButton(XnotesIcons.plus, stringResource(R.string.tray_minute_more)) { tray.setTimer(c.setMs + MINUTE_MS) }
                 }
             },
@@ -424,7 +442,9 @@ private fun PomodoroPopover(tray: Tray) {
             else -> R.string.tray_long_break
         },
     )
-    ReadoutCard(TrayTime.countdown(p.span.left(tray.now)), stringResource(R.string.tray_round, phase, p.round, Pomodoro.ROUNDS)) {
+    // Idle, the time shown is the focus length, so typing one sets it.
+    val setFocus: ((Long) -> Unit)? = if (p.run == Run.IDLE) { ms -> tray.setPomodoro(focus = ((ms + 30_000L) / MINUTE_MS).toInt()) } else null
+    ReadoutCard(TrayTime.countdown(p.span.left(tray.now)), stringResource(R.string.tray_round, phase, p.round, Pomodoro.ROUNDS), setFocus) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val accent = palette.accent.toComposeColor()
             repeat(Pomodoro.ROUNDS) { i ->

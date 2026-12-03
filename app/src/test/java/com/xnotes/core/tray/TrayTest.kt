@@ -85,4 +85,14 @@ class TrayTest {
         assertEquals("3:07", TrayTime.elapsed(187_900))
         assertEquals("3:07.9", TrayTime.elapsed(187_900, tenths = true))
     }
+
+    @Test
+    fun parsesTypedLengths() {
+        assertEquals(25 * 60_000L, TrayTime.parse("25"))
+        assertEquals(25 * 60_000L + 30_000L, TrayTime.parse("25:30"))
+        assertEquals(3_900_000L, TrayTime.parse("1:05:00"))
+        assertEquals(null, TrayTime.parse(""))
+        assertEquals(null, TrayTime.parse("1:2:3:4"))
+        assertEquals(null, TrayTime.parse("ab"))
+    }
 }
