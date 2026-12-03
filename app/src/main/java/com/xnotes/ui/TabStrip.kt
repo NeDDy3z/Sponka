@@ -268,6 +268,8 @@ private fun ReorderItem(
 private fun DropLine(vertical: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier
+            // Above the carried item, which hangs over the very gap the line marks.
+            .zIndex(2f)
             .then(if (vertical) Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(2.dp) else Modifier.width(2.dp).height(22.dp))
             .background(LocalPalette.current.accent.toComposeColor()),
     )
