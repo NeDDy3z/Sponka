@@ -61,6 +61,8 @@ internal class TabActions(
             guarded(editor) {
                 scope.launch {
                     openInto(editor, uri)
+                    // A failed open already says so, and must not pair the note left on screen.
+                    if (editor.shownUri?.let { editor.isSameDocument(it, uri) } != true) return@launch
                     editor.focusPane(Pane.PRIMARY)
                     editor.shownUri?.let { first ->
                         second.shownUri?.let { editor.pairTabs(first, it, editor.splitRatio) }

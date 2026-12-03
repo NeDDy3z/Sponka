@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -66,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import com.xnotes.R
 import com.xnotes.core.util.DocumentKind
@@ -337,7 +339,7 @@ private fun ReorderItem(
     val palette = LocalPalette.current
     Box(
         Modifier
-            .onGloballyPositioned { if (order.grabbed == null) order.bounds[index] = it.boundsInRoot() }
+            .onGloballyPositioned { if (order.grabbed == null) order.bounds[index] = Rect(it.positionInRoot(), it.size.toSize()) }
             .zIndex(if (carried) 1f else 0f)
             .graphicsLayer {
                 if (carried) {
@@ -587,7 +589,7 @@ private fun SplitTab(
 }
 
 /** What the x of a split tab and the room around it take at its end. */
-private val SPLIT_CLOSE_ROOM = 31.dp
+private val SPLIT_CLOSE_ROOM = 28.dp
 
 /** A split tab's own actions, in its menu and on its page of the tabs list. */
 @Composable
@@ -708,9 +710,10 @@ private fun TabCounter(
             val page = when {
                 tools -> CounterPage(CounterPage.TOOLS)
                 settings -> CounterPage(CounterPage.SETTINGS)
-                acting != null && colours -> CounterPage(CounterPage.COLOURS, acting)
-                acting != null -> CounterPage(CounterPage.TAB, acting)
-                else -> CounterPage(CounterPage.LIST)
+                // A tab closed while its page is open drops back to the list.
+                acting == null || tabs.none { it.uri == acting } -> CounterPage(CounterPage.LIST)
+                colours -> CounterPage(CounterPage.COLOURS, acting)
+                else -> CounterPage(CounterPage.TAB, acting)
             }
             PanelPages(page, depth = CounterPage::depth) { p ->
                 // The page drawn, not the flags, says which tab: an outgoing page keeps its own while it slides away.
