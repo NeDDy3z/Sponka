@@ -765,7 +765,7 @@ private fun TabCounter(
                         ListRow(XnotesIcons.wrench, stringResource(R.string.tools), next = true) { tools = true }
                         ListRow(XnotesIcons.settings, stringResource(R.string.tabs_settings), next = true) { settings = true }
                         if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
-                        if (shareBar != null) ListSwitch(XnotesIcons.toolbar, stringResource(R.string.pref_share_split_toolbar), shareBar, onShareBar)
+                        if (shareBar != null) ListSwitch(XnotesIcons.toolbar, stringResource(R.string.split_one_toolbar), shareBar, onShareBar)
                         MenuDivider()
                         val caret = order.caret(slots.size)
                         val card = panelColors().card
