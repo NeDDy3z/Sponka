@@ -297,7 +297,7 @@ private fun Tab(
         Row(
             Modifier
                 .fillMaxHeight()
-                .padding(horizontal = if (shown) 0.dp else 3.dp, vertical = 3.dp)
+                .padding(3.dp)
                 .tabOutline()
                 .clip(MaterialTheme.shapes.small)
                 .background(if (shown) below else Color.Transparent)
@@ -329,7 +329,7 @@ private fun Tab(
                 Icon(XnotesIcons.close, contentDescription = stringResource(R.string.close_tab), tint = dim, modifier = Modifier.size(14.dp))
             }
         }
-        tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), if (shown) 10.dp else 13.dp, 3.dp) }
+        tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), 13.dp, 3.dp) }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
             if (colours) ListPage { ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) } }
             else ListPage {
@@ -377,7 +377,7 @@ private fun SplitTab(
         Row(
             Modifier
                 .fillMaxHeight()
-                .padding(horizontal = if (shown) 0.dp else 3.dp, vertical = 3.dp)
+                .padding(3.dp)
                 .tabOutline()
                 .clip(MaterialTheme.shapes.small)
                 .background(if (shown) below else Color.Transparent)
