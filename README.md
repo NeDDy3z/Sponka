@@ -48,9 +48,12 @@ App icon by [@failure-404](https://github.com/failure-404).
 ## Roadmap & Features
 
 <p>
+<a href="https://github.com/users/NeDDy3z/projects/6"><img src="https://img.shields.io/badge/roadmap-board-0969da?style=flat-square" alt="Roadmap Board" /></a>
 <a href="https://github.com/NeDDy3z/Sponka/issues?q=is%3Aopen+label%3Aroadmap"><img src="https://img.shields.io/github/issues/NeDDy3z/Sponka/roadmap?style=flat-square&label=planned%20items&color=8957e5" alt="Planned Items" /></a>
 <a href="https://github.com/NeDDy3z/Sponka/milestones"><img src="https://img.shields.io/github/milestones/progress-percent/NeDDy3z/Sponka/1?style=flat-square&label=next%20milestone&color=2ea44f" alt="Next Milestone" /></a>
 </p>
+
+Everything planned and done is on the [roadmap board](https://github.com/users/NeDDy3z/projects/6), sorted by size and priority.
 
 Some of the major features planned for the near future:
 - **Drawing & Painting**
