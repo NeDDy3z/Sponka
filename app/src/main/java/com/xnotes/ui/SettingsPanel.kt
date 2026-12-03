@@ -439,12 +439,14 @@ internal fun QuickTile(
     }
 }
 
-/** Hides the tab strip or brings it back. */
+/** Shows the strip over a single tab, or hides it over several, where it shows by default. */
 @Composable
-internal fun HideTabsTile(editor: Editor, modifier: Modifier = Modifier, compact: Boolean = false) {
+internal fun TabsTile(editor: Editor, modifier: Modifier = Modifier, compact: Boolean = false) {
     val tray = editor.tray
-    QuickTile(XnotesIcons.tabs, stringResource(R.string.hide_tabs), stringResource(if (tray.tabsHidden) R.string.on else R.string.off), tray.tabsHidden, modifier, compact = compact) {
-        tray.toggleTabs()
+    val single = editor.openTabs.size < 2
+    val on = if (single) tray.singleTabShown else tray.tabsHidden
+    QuickTile(XnotesIcons.tabs, stringResource(if (single) R.string.show_tabs else R.string.hide_tabs), stringResource(if (on) R.string.on else R.string.off), on, modifier, compact = compact) {
+        if (single) tray.toggleSingleTab() else tray.toggleTabs()
     }
 }
 

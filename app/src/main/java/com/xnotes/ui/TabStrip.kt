@@ -73,13 +73,12 @@ import com.xnotes.ui.theme.toComposeColor
 
 internal val STRIP_HEIGHT = 38.dp
 
-/** Whether the strip shows over the open note: not hidden, and two or more tabs or anything in the tray. */
-internal fun stripShown(editor: Editor): Boolean = editor.active.noteOpen && !editor.tray.tabsHidden && stripInUse(editor)
+/** Whether the strip shows over the open note: with two or more tabs unless hidden, with one only when asked for. */
+internal fun stripShown(editor: Editor): Boolean = editor.active.noteOpen && tabsShown(editor)
 
-private fun stripInUse(editor: Editor) = editor.openTabs.size >= 2 || editor.tray.items.isNotEmpty()
-
-/** Whether the gear offers Hide tabs: the strip has something to show, or it is hidden. */
-internal fun tabTileShown(editor: Editor): Boolean = stripInUse(editor) || editor.tray.tabsHidden
+/** What the gear's tabs tile turns: Show tabs over a single tab, Hide tabs over several. */
+internal fun tabsShown(editor: Editor): Boolean =
+    if (editor.openTabs.size >= 2) !editor.tray.tabsHidden else editor.tray.singleTabShown
 private val TAB_MIN = 120.dp
 private val TAB_MAX = 220.dp
 

@@ -556,6 +556,7 @@
     <string name="toggle_previous">Toggle previous tool</string>
     <string name="tools">Tools</string>
     <string name="hide_tabs">Hide tabs</string>
+    <string name="show_tabs">Show tabs</string>
     <string name="tabs_settings">Tab preferences</string>
     <string name="tab_width">Tab width</string>
     <string name="tab_width_fit">Fit</string>

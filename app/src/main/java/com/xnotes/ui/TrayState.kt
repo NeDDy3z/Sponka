@@ -43,6 +43,10 @@ class Tray internal constructor(private val store: JsonStore) {
     var tabsHidden by mutableStateOf(false)
         private set
 
+    /** The strip shows over a single tab too, asked for from the gear panel. */
+    var singleTabShown by mutableStateOf(false)
+        private set
+
 
     /** The wall clock as the tray last read it, so its cells move on as it does. */
     var now by mutableLongStateOf(System.currentTimeMillis())
@@ -123,6 +127,11 @@ class Tray internal constructor(private val store: JsonStore) {
         persist()
     }
 
+    fun toggleSingleTab() {
+        singleTabShown = !singleTabShown
+        persist()
+    }
+
     fun toggleBattery() {
         showBattery = !showBattery
     }
@@ -138,6 +147,7 @@ class Tray internal constructor(private val store: JsonStore) {
                     .put("toolbarHidden", toolbarHidden)
                     .put("battery", showBattery)
                     .put("tabsHidden", tabsHidden)
+                    .put("singleTabShown", singleTabShown)
                     .put("timer", span(timer.span).put("set", timer.setMs))
                     .put(
                         "pomodoro",
@@ -168,6 +178,7 @@ class Tray internal constructor(private val store: JsonStore) {
         toolbarHidden = o.optBoolean("toolbarHidden", false) && has(TrayItem.HIDE_TOOLBAR)
         showBattery = o.optBoolean("battery", true)
         tabsHidden = o.optBoolean("tabsHidden", false)
+        singleTabShown = o.optBoolean("singleTabShown", false)
         o.optJSONObject("timer")?.let { t ->
             val set = t.optLong("set", Countdown.DEFAULT_MS).coerceIn(Countdown.MIN_MS, Countdown.MAX_MS)
             timer = Countdown(set, span(t, set))
