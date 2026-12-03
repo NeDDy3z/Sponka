@@ -325,6 +325,8 @@ internal fun MenuStepper(
     canMore: Boolean = true,
     onLess: () -> Unit,
     onMore: () -> Unit,
+    /** Tapping the value, to type one instead. */
+    onValue: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     val shape = MaterialTheme.shapes.small
@@ -343,7 +345,7 @@ internal fun MenuStepper(
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(if (onValue != null) Modifier.clickable(role = Role.Button, onClick = onValue) else Modifier),
         )
         StepperEnd(XnotesIcons.plus, more, canMore, onMore)
     }

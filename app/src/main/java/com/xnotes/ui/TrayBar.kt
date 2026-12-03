@@ -399,8 +399,11 @@ private fun Readout(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun EditableReadout(text: String, modifier: Modifier = Modifier, onSet: ((Long) -> Unit)?) {
     var editing by remember { mutableStateOf(false) }
+    var started by remember { mutableStateOf(text) }
+    // Set another way while typing, such as from the presets: that value wins and the field goes.
+    LaunchedEffect(text) { if (editing && text != started) editing = false }
     if (!editing || onSet == null) {
-        Readout(text, if (onSet == null) modifier else modifier.clickable(role = Role.Button) { editing = true })
+        Readout(text, if (onSet == null) modifier else modifier.clickable(role = Role.Button) { started = text; editing = true })
         return
     }
     var raw by remember { mutableStateOf(text) }
@@ -408,18 +411,18 @@ private fun EditableReadout(text: String, modifier: Modifier = Modifier, onSet: 
         if (editing) TrayTime.parse(raw)?.let(onSet)
         editing = false
     }
-    FieldFrame(modifier.fillMaxWidth()) {
+    FieldFrame(modifier.padding(horizontal = 10.dp).fillMaxWidth()) {
         NativeField(raw, { raw = it }, Modifier.weight(1f), time = true, centered = true, autoFocus = true, textSp = 28f, maxLen = 8, onDone = commit, onBlur = commit)
     }
 }
 
 /** The big time on its card, with an optional caption over it. */
 @Composable
-private fun ReadoutCard(time: String, caption: String? = null, onSet: ((Long) -> Unit)? = null, end: (@Composable RowScope.() -> Unit)? = null) {
+private fun ReadoutCard(time: String, caption: String? = null, end: (@Composable RowScope.() -> Unit)? = null) {
     MenuCard(listOf {
         Column(Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 12.dp)) {
             if (caption != null) PanelCaption(caption, end = end)
-            EditableReadout(time, onSet = onSet)
+            Readout(time)
         }
     })
 }
@@ -474,8 +477,7 @@ private fun PomodoroPopover(tray: Tray) {
         },
     )
     // Idle, the time shown is the focus length, so typing one sets it.
-    val setFocus: ((Long) -> Unit)? = if (p.run == Run.IDLE) { ms -> tray.setPomodoro(focus = ((ms + 30_000L) / MINUTE_MS).toInt()) } else null
-    ReadoutCard(TrayTime.countdown(p.span.left(tray.now)), stringResource(R.string.tray_round, phase, p.round, Pomodoro.ROUNDS), setFocus) {
+    ReadoutCard(TrayTime.countdown(p.span.left(tray.now)), stringResource(R.string.tray_round, phase, p.round, Pomodoro.ROUNDS)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val accent = palette.accent.toComposeColor()
             repeat(Pomodoro.ROUNDS) { i ->
@@ -505,15 +507,28 @@ private fun PomodoroPopover(tray: Tray) {
 
 @Composable
 private fun MinutesRow(label: String, minutes: Int, step: Int, onChange: (Int) -> Unit) {
+    var editing by remember { mutableStateOf(false) }
     MenuRow(label) {
-        MenuStepper(
-            stringResource(R.string.tray_minutes, minutes),
-            stringResource(R.string.tray_shorter, label),
-            stringResource(R.string.tray_longer, label),
-            Modifier.width(132.dp),
-            onLess = { onChange(minutes - step) },
-            onMore = { onChange(minutes + step) },
-        )
+        if (editing) {
+            var raw by remember { mutableStateOf(minutes.toString()) }
+            val commit = {
+                if (editing) raw.trim().toIntOrNull()?.let(onChange)
+                editing = false
+            }
+            FieldFrame(Modifier.width(132.dp).height(36.dp)) {
+                NativeField(raw, { raw = it }, Modifier.weight(1f), numeric = true, centered = true, autoFocus = true, textSp = 14f, maxLen = 3, onDone = commit, onBlur = commit)
+            }
+        } else {
+            MenuStepper(
+                stringResource(R.string.tray_minutes, minutes),
+                stringResource(R.string.tray_shorter, label),
+                stringResource(R.string.tray_longer, label),
+                Modifier.width(132.dp),
+                onLess = { onChange(minutes - step) },
+                onMore = { onChange(minutes + step) },
+                onValue = { editing = true },
+            )
+        }
     }
 }
 
