@@ -1730,6 +1730,8 @@
     <string name="tab_width_fixed">固定</string>
     <string name="tab_width_dp">%1$d dp</string>
     <string name="tab_list_width">此列表使用相同宽度</string>
+    <string name="pref_tabs_fill_bar">标签页填满标签栏</string>
+    <string name="tab_drop_open_here">在此打开 %1$s</string>
     <string name="narrower">更窄</string>
     <string name="wider">更宽</string>
     <string name="pref_tab_bar_tools">标签栏工具</string>

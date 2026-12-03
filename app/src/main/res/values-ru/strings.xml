@@ -1808,6 +1808,8 @@
     <string name="tab_width_fixed">Фиксированная</string>
     <string name="tab_width_dp">%1$d dp</string>
     <string name="tab_list_width">Та же ширина в этом списке</string>
+    <string name="pref_tabs_fill_bar">Вкладки на всю высоту панели</string>
+    <string name="tab_drop_open_here">Открыть %1$s здесь</string>
     <string name="narrower">Уже</string>
     <string name="wider">Шире</string>
     <string name="pref_tab_bar_tools">Инструменты панели вкладок</string>
