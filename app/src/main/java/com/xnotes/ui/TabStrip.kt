@@ -532,34 +532,8 @@ private fun TabCounter(
                     if (caret == items.size) DropLine(vertical = true)
                 }
                 settings -> ListPage {
-                    MenuBack(stringResource(R.string.settings)) { settings = false }
-                    MenuCard(listOf(
-                        {
-                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                PanelCaption(stringResource(R.string.tab_width))
-                                val mode = when (prefs.tabWidth) { 0 -> 0; TAB_FULL_NAME -> 1; else -> 2 }
-                                PanelSegmented(
-                                    listOf(stringResource(R.string.tab_width_fit), stringResource(R.string.tab_width_full), stringResource(R.string.tab_width_fixed)),
-                                    mode,
-                                    { onPrefs(prefs.copy(tabWidth = when (it) { 0 -> 0; 1 -> TAB_FULL_NAME; else -> TAB_FIXED_DEFAULT })) },
-                                )
-                                if (prefs.tabWidth > 0) {
-                                    val w = prefs.tabWidth
-                                    MenuStepper(
-                                        stringResource(R.string.tab_width_dp, w),
-                                        stringResource(R.string.narrower),
-                                        stringResource(R.string.wider),
-                                        Modifier.fillMaxWidth(),
-                                        canLess = w > TAB_FIXED_MIN,
-                                        canMore = w < TAB_FIXED_MAX,
-                                        onLess = { onPrefs(prefs.copy(tabWidth = (w - TAB_FIXED_STEP).coerceAtLeast(TAB_FIXED_MIN))) },
-                                        onMore = { onPrefs(prefs.copy(tabWidth = (w + TAB_FIXED_STEP).coerceAtMost(TAB_FIXED_MAX))) },
-                                    )
-                                }
-                            }
-                        },
-                        { MenuSwitch(stringResource(R.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) } },
-                    ))
+                    MenuBack(stringResource(R.string.tabs_settings)) { settings = false }
+                    TabWidthSettings(prefs, onPrefs)
                 }
                 tab != null && colours -> ListPage {
                     ColorCodeMenuContent({ colours = false }) { c ->
@@ -587,7 +561,7 @@ private fun TabCounter(
                     ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
                     ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; confirmClose = true }
                     ListRow(XnotesIcons.wrench, stringResource(R.string.tools)) { tools = true }
-                    ListRow(XnotesIcons.settings, stringResource(R.string.settings)) { settings = true }
+                    ListRow(XnotesIcons.settings, stringResource(R.string.tabs_settings)) { settings = true }
                     if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
                     if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, onChange = onShareBar)
                     MenuDivider()
@@ -620,6 +594,38 @@ private fun TabCounter(
 }
 
 private val LIST_WIDTH = 280.dp
+
+/** Tab width and whether the tabs list follows it; in the tabs menu and in Preferences. */
+@Composable
+internal fun TabWidthSettings(prefs: Preferences, onPrefs: (Preferences) -> Unit) {
+    MenuCard(listOf(
+        {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PanelCaption(stringResource(R.string.tab_width))
+                val mode = when (prefs.tabWidth) { 0 -> 0; TAB_FULL_NAME -> 1; else -> 2 }
+                PanelSegmented(
+                    listOf(stringResource(R.string.tab_width_fit), stringResource(R.string.tab_width_full), stringResource(R.string.tab_width_fixed)),
+                    mode,
+                    { onPrefs(prefs.copy(tabWidth = when (it) { 0 -> 0; 1 -> TAB_FULL_NAME; else -> TAB_FIXED_DEFAULT })) },
+                )
+                if (prefs.tabWidth > 0) {
+                    val w = prefs.tabWidth
+                    MenuStepper(
+                        stringResource(R.string.tab_width_dp, w),
+                        stringResource(R.string.narrower),
+                        stringResource(R.string.wider),
+                        Modifier.fillMaxWidth(),
+                        canLess = w > TAB_FIXED_MIN,
+                        canMore = w < TAB_FIXED_MAX,
+                        onLess = { onPrefs(prefs.copy(tabWidth = (w - TAB_FIXED_STEP).coerceAtLeast(TAB_FIXED_MIN))) },
+                        onMore = { onPrefs(prefs.copy(tabWidth = (w + TAB_FIXED_STEP).coerceAtMost(TAB_FIXED_MAX))) },
+                    )
+                }
+            }
+        },
+        { MenuSwitch(stringResource(R.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) } },
+    ))
+}
 
 /** One page of the tabs menus: rows on cards, as the tabs list itself. */
 @Composable
