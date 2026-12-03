@@ -1738,6 +1738,8 @@
     <string name="math_wip">Work in progress: this feature is still being developed and you may run into issues.</string>
     <string name="close_tab">Close tab</string>
     <string name="close_all_tabs">Close all tabs</string>
+    <string name="close_all_tabs_title">Close all tabs?</string>
+    <string name="close_all_tabs_text">Only the tabs on screen stay open.</string>
     <string name="move_to_first">Move to first</string>
     <string name="all_tabs">All tabs</string>
     <string name="tab_options">Tab options</string>

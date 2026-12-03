@@ -456,6 +456,20 @@ private fun TabCounter(
     var colours by remember { mutableStateOf(false) }
     var tools by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
+    var confirmClose by remember { mutableStateOf(false) }
+    if (confirmClose) {
+        SheetDialog(
+            title = stringResource(R.string.close_all_tabs_title),
+            onDismiss = { confirmClose = false },
+            text = stringResource(R.string.close_all_tabs_text),
+            foot = {
+                ConfirmButtons(stringResource(R.string.close_all_tabs), { confirmClose = false }, ButtonKind.DESTROY) {
+                    confirmClose = false
+                    onCloseOthers()
+                }
+            },
+        )
+    }
     LaunchedEffect(open) { if (!open) { acting = null; colours = false; tools = false; settings = false } }
     // The list follows the tabs' width when asked: whole names, or the fixed width and the row's icon and button.
     val listWidth = when {
@@ -565,7 +579,7 @@ private fun TabCounter(
                 }
                 else -> ListPage(listWidth) {
                     ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
-                    ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; onCloseOthers() }
+                    ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; confirmClose = true }
                     ListRow(XnotesIcons.wrench, stringResource(R.string.tools)) { tools = true }
                     ListRow(XnotesIcons.settings, stringResource(R.string.settings)) { settings = true }
                     if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
