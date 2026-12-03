@@ -444,6 +444,7 @@ private fun TabCounter(
     var tools by remember { mutableStateOf(false) }
     LaunchedEffect(open) { if (!open) { acting = null; colours = false; tools = false } }
     val order = remember { TabDrag(vertical = true) }
+    val toolOrder = remember { TabDrag(vertical = true) }
     val text = palette.text.toComposeColor()
     Box(Modifier.fillMaxHeight().padding(end = 6.dp), contentAlignment = Alignment.Center) {
         Tooltip(stringResource(R.string.all_tabs)) {
@@ -483,7 +484,22 @@ private fun TabCounter(
             when {
                 tools -> {
                     MenuBack(stringResource(R.string.tools)) { tools = false }
-                    TrayToolRows(tray)
+                    val items = tray.ordered
+                    val caret = toolOrder.caret(items.size)
+                    items.forEachIndexed { i, item ->
+                        if (caret == i) DropLine(vertical = true)
+                        ReorderItem(toolOrder, i, item.id, items.size, panelColors().card, { from, to ->
+                            tray.reorder(items.toMutableList().apply { add(to, removeAt(from)) })
+                        }) {
+                            DropdownMenuItem(
+                                text = { Text(trayLabel(item)) },
+                                onClick = { tray.toggle(item) },
+                                leadingIcon = { Icon(trayIcon(item), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                trailingIcon = { RowCheck(tray.has(item)) },
+                            )
+                        }
+                    }
+                    if (caret == items.size) DropLine(vertical = true)
                 }
                 tab != null && colours -> ColorCodeMenuContent({ colours = false }) { c ->
                     open = false
@@ -506,10 +522,10 @@ private fun TabCounter(
                     MenuItem(stringResource(R.string.close_tab), XnotesIcons.close, danger = true) { open = false; onClose(tab) }
                 }
                 else -> Column(Modifier.width(LIST_WIDTH).padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ListRow(XnotesIcons.wrench, stringResource(R.string.tools)) { tools = true }
                     ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
                     ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; onCloseOthers() }
                     if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
-                    ListRow(XnotesIcons.wrench, stringResource(R.string.tools)) { tools = true }
                     if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, onChange = onShareBar)
                     Spacer(Modifier.height(4.dp))
                     val caret = order.caret(slots.size)

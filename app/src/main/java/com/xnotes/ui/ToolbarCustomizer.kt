@@ -518,9 +518,6 @@ class ToolbarDrag(private val editor: Editor) {
     private val trayBounds = mutableMapOf<TrayItem, Rect>()
     private val trayListBounds = mutableMapOf<Int, Rect>()
 
-    /** Every tool, those on the tab bar first in its order, then the rest. */
-    private fun trayOrder(): List<TrayItem> = editor.tray.items + TrayItem.entries.filter { it !in editor.tray.items }
-
     val active: Boolean get() = item != null || section != null || action != null || trayItem != null || shapes.dragging != null
     /** Where the finger is in whichever drag is running. */
     val pointer: Offset get() = if (shapes.dragging != null) shapes.finger else finger
@@ -537,7 +534,7 @@ class ToolbarDrag(private val editor: Editor) {
         else if (item != null) dropTarget = toolbarDropTarget(layout, finger, chipBounds, sectionBounds)
         else if (section != null) sectionDropTarget = toolbarSectionDropTarget(layout, finger, sectionBounds)
         else if (action != null) actionTarget = chipDropTarget(editor.selectionBarLayout.sections.map { s -> s.map { it.action } }, finger, actionBounds, actionListBounds)
-        else if (trayItem != null) trayTarget = chipDropTarget(listOf(trayOrder()), finger, trayBounds, trayListBounds)?.second
+        else if (trayItem != null) trayTarget = chipDropTarget(listOf(editor.tray.ordered), finger, trayBounds, trayListBounds)?.second
     }
 
     fun showTab(canvas: Boolean) {
@@ -686,7 +683,7 @@ class ToolbarDrag(private val editor: Editor) {
     fun TrayBody() {
         val palette = LocalPalette.current
         val tray = editor.tray
-        val order = trayOrder()
+        val order = editor.tray.ordered
         val dragging = trayItem != null
         FlowRow(
             Modifier
@@ -718,8 +715,8 @@ class ToolbarDrag(private val editor: Editor) {
                         val target = trayTarget
                         val moving = trayItem
                         if (target != null && moving != null) {
-                            val rest = trayOrder() - moving
-                            val from = trayOrder().indexOf(moving)
+                            val rest = editor.tray.ordered - moving
+                            val from = editor.tray.ordered.indexOf(moving)
                             tray.reorder(rest.toMutableList().apply { add((if (target > from) target - 1 else target).coerceIn(0, size), moving) })
                         }
                         trayItem = null

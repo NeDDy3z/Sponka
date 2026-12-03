@@ -150,7 +150,6 @@ fun Toolbar(
             }
         }
         if (editor.toolbarLayout.visibleSections.isNotEmpty()) Separator()
-        TrayToolsButton(editor)
         NoteSettingsButton(editor, fullscreen, onToggleFullscreen, onImportTemplate)
     }
 }

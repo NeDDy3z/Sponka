@@ -56,6 +56,9 @@ class Tray internal constructor(private val store: JsonStore) {
 
     fun has(item: TrayItem): Boolean = item in items
 
+    /** Every item, those in the tray first in its order, then the rest. */
+    val ordered: List<TrayItem> get() = items + TrayItem.entries.filter { it !in items }
+
     /** Ticked or unticked in the + menu; an item taken away stops whatever it was doing. */
     fun toggle(item: TrayItem) {
         val leaving = item in items
