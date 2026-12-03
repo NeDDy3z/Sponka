@@ -377,6 +377,11 @@ object XnotesIcons {
     val pomodoro = icon(circle(12.0, 13.5, 8.0), "M12 5.5V2.5", "M12 5.5c-1.4-1.8-3.6-2.3-5.5-1.7", "M12 5.5c1.4-1.8 3.6-2.3 5.5-1.7")
     val toolbarHide = icon(roundRect(3.0, 3.0, 18.0, 18.0, 2.0), "M3 9h18", "M9 16l3-3 3 3")
     val tune = icon("M21 4h-7", "M10 4H3", "M21 12h-9", "M8 12H3", "M21 20h-5", "M12 20H3", "M14 2v4", "M8 10v4", "M16 18v4")
+
+    // Lucide "wrench", the toolbar's Tools button.
+    val wrench = icon(
+        "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
+    )
     val restore = icon("M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", "M3 3v5h5")
     val moveToFolder = icon(
         "M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1",

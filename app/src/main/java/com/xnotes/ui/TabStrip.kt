@@ -505,7 +505,7 @@ private fun TabCounter(
                     ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
                     ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; onCloseOthers() }
                     if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
-                    ListRow(XnotesIcons.hourglass, stringResource(R.string.tools)) { tools = true }
+                    ListRow(XnotesIcons.wrench, stringResource(R.string.tools)) { tools = true }
                     if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, onChange = onShareBar)
                     Spacer(Modifier.height(4.dp))
                     val caret = order.caret(slots.size)

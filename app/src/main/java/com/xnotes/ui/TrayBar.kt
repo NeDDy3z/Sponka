@@ -582,7 +582,7 @@ internal fun TrayToolRows(tray: Tray) {
 internal fun TrayToolsButton(editor: Editor) {
     var open by remember { mutableStateOf(false) }
     Box {
-        ToolbarIcon(XnotesIcons.hourglass, stringResource(R.string.tools), active = open) { open = !open }
+        ToolbarIcon(XnotesIcons.wrench, stringResource(R.string.tools), active = open) { open = !open }
         DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
