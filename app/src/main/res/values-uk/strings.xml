@@ -488,6 +488,11 @@
     <string name="pref_accent_colour">Акцентний колір</string>
     <string name="pref_start_fullscreen">Запускати на весь екран</string>
     <string name="pref_input">Введення</string>
+    <string name="pref_card_touch">Дотики</string>
+    <string name="pref_card_stylus">Стилус</string>
+    <string name="pref_card_gestures">Жести</string>
+    <string name="pref_card_visibility">Показ і приховування</string>
+    <string name="pref_related_title">Шукаєте щось інше?</string>
     <string name="pref_one_finger_drag">Перетягування одним пальцем</string>
     <string name="pref_two_finger_drag">Перетягування двома пальцями</string>
     <string name="finger_current_tool">Поточний інструмент (малювання)</string>
@@ -564,7 +569,8 @@
     <string name="pref_hidden_shapes_help">Зніміть позначку зі сторінки, щоб приховати всі її елементи, або торкніться елемента, щоб приховати лише його. Перетягуйте сторінку за ручку або утримуйте елемент і перетягуйте, щоб змінити порядок.</string>
     <string name="pref_shapes_heading">Фігури</string>
     <string name="pref_connectors_heading">З\'єднувачі</string>
-    <string name="reset_order">Скинути порядок</string>
+    <string name="reset_layout_title">Скинути розташування?</string>
+    <string name="reset_layout_text">%1$s повернеться до типового порядку та видимості. Це не можна скасувати.</string>
     <string name="pref_toolbar_colours_n">"Кольорів на панелі  %1$d"</string>
 
     <!-- Home screen and explorer -->
@@ -1360,7 +1366,7 @@
     <string name="import_as_pdf">PDF</string>
     <string name="import_as_note">Нотатка</string>
     <string name="tap_opens">Відкриває його</string>
-    <string name="tap_previews">Показує попередній перегляд</string>
+    <string name="tap_previews">Показує відомості</string>
     <string name="pref_keep_deleted">Зберігати видалені елементи</string>
     <string name="until_emptied">До очищення</string>
     <string name="pref_colour_names">Назви кольорів</string>
@@ -1564,7 +1570,6 @@
     <string name="pref_share_split_toolbar">Одна панель інструментів для нотаток поруч</string>
     <string name="pref_disable_back_button">Вимкнути кнопку \"Назад\"</string>
     <string name="pref_updates">Оновлення</string>
-    <string name="pref_split_categories">Розділити налаштування на категорії</string>
     <string name="pref_snap_rotation_90">Прив\'язувати поворот до 90 градусів</string>
     <string name="pref_ocr_handwriting_language">Мова розпізнавання рукописного тексту (Перетворити на текст)</string>
     <string name="pref_ocr_math">Рукописна математика (Перетворити на формулу)</string>

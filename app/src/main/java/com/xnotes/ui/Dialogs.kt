@@ -254,6 +254,8 @@ internal fun DialogField(
     onEscape: (() -> Unit)? = null,
     keyboard: KeyboardType = KeyboardType.Unspecified,
     mask: Boolean = false,
+    /** Ruled round even when idle, for a field standing on a card of the same fill. */
+    outlined: Boolean = false,
 ) {
     val palette = LocalPalette.current
     val focus = remember { FocusRequester() }
@@ -291,6 +293,7 @@ internal fun DialogField(
                 val edge = when {
                     error != null -> palette.danger
                     focused -> palette.accent
+                    outlined -> palette.border
                     else -> null
                 }
                 Box(
@@ -299,7 +302,7 @@ internal fun DialogField(
                         .heightIn(min = 48.dp)
                         .clip(shape)
                         .background(panelColors().card)
-                        .then(if (edge != null) Modifier.border(1.5.dp, edge.toComposeColor(), shape) else Modifier)
+                        .then(if (edge != null) Modifier.border(if (edge == palette.border) 1.dp else 1.5.dp, edge.toComposeColor(), shape) else Modifier)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
                 ) {
@@ -330,6 +333,8 @@ internal fun DialogField(
     onEscape: (() -> Unit)? = null,
     keyboard: KeyboardType = KeyboardType.Unspecified,
     mask: Boolean = false,
+    /** Ruled round even when idle, for a field standing on a card of the same fill. */
+    outlined: Boolean = false,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     DialogField(
@@ -347,6 +352,7 @@ internal fun DialogField(
         onEscape = onEscape,
         keyboard = keyboard,
         mask = mask,
+        outlined = outlined,
     )
 }
 

@@ -110,8 +110,6 @@ data class Preferences(
     val disableBackButton: Boolean = false,
     /** Look for a newer release on GitHub each time the app starts. */
     val checkUpdatesOnStartup: Boolean = true,
-    /** Preferences open on a list of categories; off shows every setting in one long list. */
-    val prefsCategories: Boolean = true,
     /** Whether the hairline outline around every page is left undrawn. */
     val hidePageBorders: Boolean = false,
     /** Whole pages of read-only files roll over like paper; notes keep theirs in their View settings. */
@@ -298,7 +296,6 @@ data class Preferences(
         .put("tab_list_width", tabListWidth)
         .put("disable_back_button", disableBackButton)
         .put("check_updates_on_startup", checkUpdatesOnStartup)
-        .put("prefs_categories", prefsCategories)
         .put("hide_page_borders", hidePageBorders)
         .put("page_curl", pageCurl)
         .put("show_zoom_bar", showZoomBar)
@@ -531,7 +528,6 @@ data class Preferences(
                 tabListWidth = o.optBoolean("tab_list_width", false),
                 disableBackButton = o.optBoolean("disable_back_button", false),
                 checkUpdatesOnStartup = o.optBoolean("check_updates_on_startup", true),
-                prefsCategories = o.optBoolean("prefs_categories", true),
                 hidePageBorders = o.optBoolean("hide_page_borders", false),
                 pageCurl = o.optBoolean("page_curl", false),
                 showZoomBar = o.optBoolean("show_zoom_bar", false),

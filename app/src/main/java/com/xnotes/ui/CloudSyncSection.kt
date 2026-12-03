@@ -126,21 +126,16 @@ fun CloudSyncSection(editor: Editor, onOpenLog: (() -> Unit)?) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Fixed to the button's height, so the header does not shift when Exit or Log out comes and goes.
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The page or category header already names Cloud sync, so this row only carries the service and Exit or Log out.
+        if (setupOpen || setUp) Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (setUp && !setupOpen) service!!.displayName else stringResource(R.string.pref_cloud_sync),
+                if (setupOpen) "" else service!!.displayName,
                 color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f),
             )
-            when {
-                setupOpen -> SheetButton(stringResource(R.string.sync_exit)) { setupOpen = false }
-                setUp -> SheetButton(stringResource(R.string.sync_log_out), kind = ButtonKind.DISCARD) { confirmLogOut = true }
-            }
+            if (setupOpen) SheetButton(stringResource(R.string.sync_exit)) { setupOpen = false }
+            else SheetButton(stringResource(R.string.sync_log_out), kind = ButtonKind.DISCARD) { confirmLogOut = true }
         }
-        Text(
-            stringResource(R.string.sync_intro),
-            color = palette.textDim.toComposeColor(), fontSize = 12.sp,
-        )
+        PrefHelp(stringResource(R.string.sync_intro))
         when {
             setupOpen -> CloudSetupFlow(
                 prefs = prefs,
@@ -408,8 +403,8 @@ private fun SignedIn(
 
     Text(stringResource(R.string.sync_signed_in_as, account), color = palette.text.toComposeColor(), fontSize = 13.sp)
 
-    PanelCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    PrefCard {
+        run {
             val statusLine = buildString {
                 if (status.lastSyncMs > 0) append(stringResource(R.string.sync_last, SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(status.lastSyncMs))))
                 if (status.message.isNotEmpty()) {
@@ -455,7 +450,7 @@ private fun SignedIn(
         }
     }
 
-    PanelCard {
+    PrefCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SyncLabel(stringResource(R.string.sync_backup_folder))
@@ -465,9 +460,7 @@ private fun SignedIn(
         }
     }
 
-    PanelCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { SyncOptions(service, prefs, onUpdate) }
-    }
+    PrefCard { SyncOptions(service, prefs, onUpdate) }
 
     if (showPicker) {
         FolderPicker(
@@ -486,8 +479,8 @@ private fun SignedIn(
 @Composable
 private fun SyncOptions(service: CloudService, prefs: Preferences, onUpdate: (Preferences) -> Unit) {
     val context = LocalContext.current
-    PanelCheck(stringResource(R.string.sync_wifi_only), prefs.syncWifiOnly) { onUpdate(prefs.copy(syncWifiOnly = it)) }
-    PanelCheck(stringResource(R.string.sync_keep_screen_on), prefs.syncKeepScreenOn) { onUpdate(prefs.copy(syncKeepScreenOn = it)) }
+    CheckRow(stringResource(R.string.sync_wifi_only), prefs.syncWifiOnly) { onUpdate(prefs.copy(syncWifiOnly = it)) }
+    CheckRow(stringResource(R.string.sync_keep_screen_on), prefs.syncKeepScreenOn) { onUpdate(prefs.copy(syncKeepScreenOn = it)) }
 
     SyncLabel(stringResource(R.string.sync_when))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -408,6 +408,11 @@
     <string name="pref_accent_colour">强调色</string>
     <string name="pref_start_fullscreen">启动时全屏</string>
     <string name="pref_input">输入</string>
+    <string name="pref_card_touch">触控</string>
+    <string name="pref_card_stylus">手写笔</string>
+    <string name="pref_card_gestures">手势</string>
+    <string name="pref_card_visibility">显示与隐藏</string>
+    <string name="pref_related_title">在找别的设置吗？</string>
     <string name="pref_one_finger_drag">单指拖动</string>
     <string name="pref_two_finger_drag">双指拖动</string>
     <string name="finger_current_tool">当前工具（绘制）</string>
@@ -1189,7 +1194,7 @@
     <string name="import_as_pdf">PDF</string>
     <string name="import_as_note">笔记</string>
     <string name="tap_opens">直接打开</string>
-    <string name="tap_previews">显示预览</string>
+    <string name="tap_previews">显示信息</string>
     <string name="pref_keep_deleted">保留已删除项目</string>
     <string name="until_emptied">直到清空</string>
     <string name="pref_colour_names">颜色名称</string>
@@ -1394,7 +1399,6 @@
     <string name="pref_share_split_toolbar">并排笔记共用一个工具栏</string>
     <string name="pref_disable_back_button">禁用返回键</string>
     <string name="pref_updates">更新</string>
-    <string name="pref_split_categories">将设置分为多个类别</string>
     <string name="pref_snap_rotation_90">旋转时吸附到 90 度</string>
     <string name="on">开启</string>
     <string name="caption_edge">边缘</string>
@@ -1583,7 +1587,8 @@
     <string name="err_record_failed">无法开始录音。</string>
     <string name="err_storage_low">存储空间即将用尽，录音已停止并放置。</string>
     <string name="audio_off_while_recording">录音时无法播放。</string>
-    <string name="reset_order">重置顺序</string>
+    <string name="reset_layout_title">重置布局？</string>
+    <string name="reset_layout_text">%1$s 将恢复默认的顺序和显示状态。此操作无法撤销。</string>
     <string name="show_link_label">显示标签</string>
     <string name="sidebar_files">文件</string>
     <string name="tool_table">表格</string>

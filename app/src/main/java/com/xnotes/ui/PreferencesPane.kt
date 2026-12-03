@@ -11,10 +11,12 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Slider
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,23 +30,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
@@ -66,8 +63,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalDensity
@@ -77,9 +72,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xnotes.R
@@ -138,6 +133,40 @@ private enum class PrefCategory(val title: Int, val summary: Int, val icon: Imag
     CLOUD_SYNC(R.string.pref_cloud_sync, R.string.pref_cloud_sync_summary, XnotesIcons.cloud),
 }
 
+/** Settings people often look for in the wrong category, listed under each one with where they live. */
+private val RELATED = mapOf(
+    PrefCategory.GENERAL to listOf(R.string.pref_ui_theme to PrefCategory.APPEARANCE, R.string.pref_backup to PrefCategory.EXPORT_IMPORT, R.string.pref_cloud_sync to PrefCategory.CLOUD_SYNC),
+    PrefCategory.APPEARANCE to listOf(R.string.pref_toolbar to PrefCategory.TOOLBAR, R.string.pref_page_colour to PrefCategory.NEW_NOTES, R.string.pref_language to PrefCategory.GENERAL),
+    PrefCategory.INPUT to listOf(R.string.pref_toolbar to PrefCategory.TOOLBAR, R.string.pref_ocr_math to PrefCategory.OCR, R.string.pref_disable_front_buffering to PrefCategory.PERFORMANCE),
+    PrefCategory.OCR to listOf(R.string.pref_card_stylus to PrefCategory.INPUT, R.string.pref_language to PrefCategory.GENERAL),
+    PrefCategory.NEW_NOTES to listOf(R.string.pref_default_layout to PrefCategory.HOME, R.string.pref_pdf_export to PrefCategory.EXPORT_IMPORT, R.string.pref_toolbar to PrefCategory.TOOLBAR),
+    PrefCategory.HOME to listOf(R.string.pref_filename_template to PrefCategory.NEW_NOTES, R.string.pref_sidebar_style to PrefCategory.APPEARANCE, R.string.pref_cloud_sync to PrefCategory.CLOUD_SYNC),
+    PrefCategory.EXPORT_IMPORT to listOf(R.string.pref_cloud_sync to PrefCategory.CLOUD_SYNC, R.string.pref_import_pdfs to PrefCategory.HOME),
+    PrefCategory.PERFORMANCE to listOf(R.string.pref_page_curl to PrefCategory.NEW_NOTES, R.string.pref_liquid_glass to PrefCategory.APPEARANCE),
+    PrefCategory.TOOLBAR to listOf(R.string.pref_card_stylus to PrefCategory.INPUT, R.string.pref_card_gestures to PrefCategory.INPUT, R.string.pref_sidebar_style to PrefCategory.APPEARANCE),
+    PrefCategory.CLOUD_SYNC to listOf(R.string.pref_backup to PrefCategory.EXPORT_IMPORT, R.string.pref_permissions to PrefCategory.GENERAL),
+)
+
+/** The [RELATED] settings for [category] as plain links, each opening the category it lives in. */
+@Composable
+private fun RelatedLinks(category: PrefCategory, onGo: (PrefCategory) -> Unit) {
+    val links = RELATED[category] ?: return
+    val palette = LocalPalette.current
+    Column(Modifier.padding(start = 4.dp, top = 8.dp)) {
+        Text(stringResource(R.string.pref_related_title), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(bottom = 2.dp))
+        for ((label, target) in links) {
+            Row(
+                Modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { onGo(target) }.padding(vertical = 6.dp, horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(stringResource(label), color = palette.accent.toComposeColor(), fontSize = 14.sp)
+                Text(stringResource(target.title), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+            }
+        }
+    }
+}
+
 /**
  * Preferences as a backstage pane (spec 10 §8). Edits apply live — each change is
  * pushed straight to the [Editor] (and persisted), so theme/page tweaks are seen
@@ -192,34 +221,25 @@ fun PreferencesPane(
         searchScope.launch { scrollState.animateScrollTo((y - 24f * search.density).roundToInt().coerceAtLeast(0)) }
     }
     // Null shows the list of categories; a search shows every category so its matches can be stepped through.
-    // With categories off, every setting sits in one long list as before.
-    val categorized = prefs.prefsCategories
     var category by rememberSaveable { mutableStateOf<PrefCategory?>(null) }
     val searching = search.query.isNotBlank()
-    val all = searching || !categorized
+    val all = searching
     fun shown(c: PrefCategory) = all || category == c
     // Categorized, only phones fold the categories away; tablets always show them beside an open category.
-    var sectionsOpen by rememberSaveable { mutableStateOf(!compact && !categorized) }
-    var syncTop by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(focusSync, syncTop) {
+    var sectionsOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(focusSync) {
         if (!focusSync) return@LaunchedEffect
-        if (categorized) {
-            category = PrefCategory.CLOUD_SYNC
-            onSyncFocused()
-        } else {
-            val top = syncTop ?: return@LaunchedEffect
-            scrollState.animateScrollTo(top)
-            onSyncFocused()
-        }
+        category = PrefCategory.CLOUD_SYNC
+        onSyncFocused()
     }
     LaunchedEffect(category) { scrollState.scrollTo(0) }
-    BackHandler(enabled = categorized && category != null) { category = null }
+    BackHandler(enabled = category != null) { category = null }
     // Wide screens open on the category list beside Home's sidebar; a picked category swaps in the settings sidebar.
-    val ownSidebar = !compact && (!categorized || category != null)
+    val ownSidebar = !compact && category != null
     var mathPracticeOpen by remember { mutableStateOf(false) }
     // Full-pane pages draw no settings sidebar, so Home keeps its own while they are up.
     val showsOwnSidebar = ownSidebar && !syncLogOpen && !mathPracticeOpen
-    val hosted = canHostNav && categorized
+    val hosted = canHostNav
     val nav = rememberUpdatedState(
         PrefsNav(
             PrefCategory.entries.map { stringResource(it.title) }, PrefCategory.entries.map { it.icon }, category?.ordinal,
@@ -252,27 +272,11 @@ fun PreferencesPane(
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             .onGloballyPositioned { paneTopLeft = it.boundsInRoot().topLeft },
     ) {
-    val currentSection by remember {
-        derivedStateOf {
-            val line = sectionLine(scrollState.value, scrollState.maxValue, viewport.height, 24f * search.density)
-            search.sections.entries.filter { it.value <= line }.maxByOrNull { it.value }?.key
-        }
-    }
     val sectionsPanel = @Composable { CompositionLocalProvider(LocalFloatingSidebar provides prefs.sidebarFloating) {
-        if (categorized) {
-            val titles = PrefCategory.entries.map { stringResource(it.title) }
-            PrefSectionsPanel(titles, category?.let { titles[it.ordinal] }, PrefCategory.entries.map { it.icon }) { title ->
-                category = PrefCategory.entries[titles.indexOf(title)]
-                if (compact) sectionsOpen = false
-            }
-        } else {
-            PrefSectionsPanel(search.sections.entries.sortedBy { it.value }.map { it.key }, currentSection) { title ->
-                search.sections[title]?.let { y ->
-                    val to = scrollForSection(y, scrollState.maxValue, viewport.height, 24f * search.density)
-                    searchScope.launch { scrollState.animateScrollTo(to) }
-                }
-                if (compact) sectionsOpen = false
-            }
+        val titles = PrefCategory.entries.map { stringResource(it.title) }
+        PrefSectionsPanel(titles, category?.let { titles[it.ordinal] }, PrefCategory.entries.map { it.icon }) { title ->
+            category = PrefCategory.entries[titles.indexOf(title)]
+            if (compact) sectionsOpen = false
         }
     } }
     val searchBar = @Composable { modifier: Modifier ->
@@ -292,10 +296,10 @@ fun PreferencesPane(
     if (ownSidebar && !hosted) {
         Column(Modifier.width(SIDEBAR_WIDTH).fillMaxHeight().sidebarSheet(prefs.sidebarFloating)) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { if (categorized) category = null else onBackToHome() }.padding(horizontal = 10.dp),
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { category = null }.padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(XnotesIcons.prev, stringResource(if (categorized) R.string.preferences else R.string.back_to_home), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                Icon(XnotesIcons.prev, stringResource(R.string.preferences), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
             }
             Box(Modifier.weight(1f)) { sectionsPanel() }
         }
@@ -304,7 +308,7 @@ fun PreferencesPane(
         // Leading button inline with the title, at a constant row height so toggling the sidebar never
         // shifts the settings below: a back arrow to Home on compact, else a hamburger when hidden.
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            val open = if (categorized) category else null
+            val open = category
             if (open != null && compact) {
                 IconButton(onClick = { category = null }) {
                     Icon(XnotesIcons.prev, stringResource(R.string.preferences), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
@@ -323,7 +327,7 @@ fun PreferencesPane(
                     }
                 }
             }
-            if (compact && (!categorized || open != null)) {
+            if (compact && open != null) {
                 IconButton(onClick = { sectionsOpen = !sectionsOpen }) {
                     Icon(XnotesIcons.sidebar, stringResource(R.string.side_panel), tint = (if (sectionsOpen) palette.accent else palette.text).toComposeColor(), modifier = Modifier.size(22.dp))
                 }
@@ -348,7 +352,7 @@ fun PreferencesPane(
         Spacer(Modifier.height(12.dp))
         search.toContentY = { rootY -> rootY - viewport.top + scrollState.value }
         search.density = androidx.compose.ui.platform.LocalDensity.current.density
-        val panelOver = sectionsOpen && compact && (!categorized || category != null)
+        val panelOver = sectionsOpen && compact && category != null
         Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
         CompositionLocalProvider(LocalPrefSearch provides search) {
@@ -358,38 +362,52 @@ fun PreferencesPane(
                 .onGloballyPositioned { viewport = it.boundsInRoot() },
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (categorized && category == null && !searching) {
-                for (c in PrefCategory.entries) {
-                    Row(
-                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { category = c }.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Icon(c.icon, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(22.dp))
-                        Column {
-                            Text(stringResource(c.title), color = palette.text.toComposeColor(), fontSize = 16.sp)
-                            Text(stringResource(c.summary), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+            if (category == null && !searching) {
+                PrefCard(spacing = 0.dp) {
+                    PrefCategory.entries.forEachIndexed { i, c ->
+                        if (i > 0) CardDivider(start = 36.dp)
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { category = c }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Icon(c.icon, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(22.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(c.title), color = palette.text.toComposeColor(), fontSize = 16.sp)
+                                Text(stringResource(c.summary), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                            }
+                            Icon(XnotesIcons.chevronRight, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
             }
+            @Composable
+            fun header(c: PrefCategory) {
+                if (all) CategoryHeader(stringResource(c.title))
+            }
             if (shown(PrefCategory.GENERAL)) {
-                SectionTitle(stringResource(R.string.pref_general))
-                CheckRow(stringResource(R.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
-                CheckRow(stringResource(R.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
-                CheckRow(stringResource(R.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
-                OutlinedSheetButton(stringResource(R.string.onboarding_restart)) { confirmOnboarding = true }
-                OutlinedSheetButton(stringResource(R.string.about), onClick = onOpenAbout)
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                LanguageSection()
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_permissions))) { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null) } }
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_port))) { PortSection(editor) }
+                header(PrefCategory.GENERAL)
+                PrefCard {
+                    CheckRow(stringResource(R.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
+                    CheckRow(stringResource(R.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
+                    CheckRow(stringResource(R.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedSheetButton(stringResource(R.string.onboarding_restart)) { confirmOnboarding = true }
+                        OutlinedSheetButton(stringResource(R.string.about), onClick = onOpenAbout)
+                    }
+                }
+                PrefCard(stringResource(R.string.pref_language)) { LanguageSection() }
+                Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_permissions))) {
+                    PrefCard(stringResource(R.string.pref_permissions)) { PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null) }
+                }
+                Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_port))) {
+                    PrefCard(stringResource(R.string.pref_port)) { PortSection(editor) }
+                }
                 if (com.xnotes.BuildConfig.SELF_UPDATE) {
-                    if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                    Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_update)).sectionAnchor(stringResource(R.string.pref_updates))) {
-                        UpdateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
+                    Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_update))) {
+                        PrefCard(stringResource(R.string.pref_updates)) {
+                            UpdateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
+                        }
                     }
                 }
                 if (confirmOnboarding) {
@@ -407,241 +425,217 @@ fun PreferencesPane(
                 }
             }
             if (shown(PrefCategory.APPEARANCE)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                SectionTitle(stringResource(R.string.pref_appearance))
-                ThemeControls(prefs, ::update, ::updateHome)
-                FieldLabel(stringResource(R.string.pref_sidebar_style))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip(stringResource(R.string.toolbar_docked), !prefs.sidebarFloating) { updateHome(prefs.copy(sidebarFloating = false)) }
-                    Chip(stringResource(R.string.toolbar_floating), prefs.sidebarFloating) { updateHome(prefs.copy(sidebarFloating = true)) }
+                header(PrefCategory.APPEARANCE)
+                PrefCard { ThemeControls(prefs, ::update, ::updateHome) }
+                PrefCard {
+                    FieldLabel(stringResource(R.string.pref_sidebar_style))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip(stringResource(R.string.toolbar_docked), !prefs.sidebarFloating) { updateHome(prefs.copy(sidebarFloating = false)) }
+                        Chip(stringResource(R.string.toolbar_floating), prefs.sidebarFloating) { updateHome(prefs.copy(sidebarFloating = true)) }
+                    }
                 }
-                CheckRow(stringResource(R.string.pref_split_categories), prefs.prefsCategories) { updateHome(prefs.copy(prefsCategories = it)) }
-                TextButton(onClick = { update(Preferences()) }) { Text(stringResource(R.string.reset_to_defaults), fontSize = 13.sp) }
+                if (editor.treeSitterAvailable) {
+                    PrefCard(stringResource(R.string.pref_code_highlighting)) {
+                        val langOptions = editor.scmLanguages().map { it to it }
+                        FieldLabel(stringResource(R.string.pref_default_code_language))
+                        PrefHelp(stringResource(R.string.pref_code_language_help))
+                        OptionDropdown(listOf("plain" to stringResource(R.string.code_plain)) + langOptions, prefs.defaultCodeLanguage) {
+                            update(prefs.copy(defaultCodeLanguage = it))
+                        }
+                        FieldLabel(stringResource(R.string.pref_code_theme))
+                        PrefHelp(stringResource(R.string.pref_code_theme_help))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (editor.hasCustomCodeTheme) {
+                                Text(prefs.codeThemeName ?: stringResource(R.string.custom_theme), color = palette.text.toComposeColor(), fontSize = 13.sp)
+                                OutlinedSheetButton(stringResource(R.string.reset)) { editor.resetCodeTheme() }
+                            }
+                            OutlinedSheetButton(stringResource(R.string.import_theme)) { onImportCodeTheme() }
+                        }
+                    }
+                }
+                PrefCard(stringResource(R.string.pref_fonts)) {
+                    PrefHelp(stringResource(R.string.pref_fonts_help))
+                    for (font in editor.customFonts) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                font.label,
+                                color = palette.text.toComposeColor(),
+                                fontSize = 13.sp,
+                                style = TextStyle(fontFamily = font.face.toComposeFamily()),
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (font.mono) {
+                                Text(stringResource(R.string.mono_suffix), color = palette.accent.toComposeColor(), fontSize = 11.sp)
+                            }
+                            SheetButton(stringResource(R.string.remove), kind = ButtonKind.DISCARD) { editor.removeCustomFont(font.face) }
+                        }
+                    }
+                    OutlinedSheetButton(stringResource(R.string.import_font)) { onImportFont() }
+                }
+                Row { OutlinedSheetButton(stringResource(R.string.reset_to_defaults), ButtonKind.DISCARD) { update(Preferences()) } }
             }
             if (shown(PrefCategory.INPUT)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                if (all) SectionTitle(stringResource(R.string.pref_input))
-                InputControls(prefs, ::update)
+                header(PrefCategory.INPUT)
+                PrefCard(stringResource(R.string.pref_card_touch)) { TouchControls(prefs, ::update) }
+                PrefCard(stringResource(R.string.pref_card_stylus)) { StylusControls(prefs, ::update) }
+                PrefCard(stringResource(R.string.pref_card_gestures)) { GestureControls(prefs, ::update) }
             }
             if (shown(PrefCategory.OCR)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                if (all) SectionTitle(stringResource(R.string.pref_ocr))
+                header(PrefCategory.OCR)
                 if (com.xnotes.BuildConfig.OCR) {
-                    FieldLabel(stringResource(R.string.pref_ocr_handwriting_language))
-                    HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
-                    FieldLabel(stringResource(R.string.pref_ocr_math))
-                    MathAddonControls(prefs, ::update, onTrain = { mathPracticeOpen = true })
+                    PrefCard(stringResource(R.string.pref_ocr_handwriting_language)) {
+                        HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
+                    }
+                    PrefCard(stringResource(R.string.pref_ocr_math)) {
+                        MathAddonControls(prefs, ::update, onTrain = { mathPracticeOpen = true })
+                    }
                 } else {
-                    OcrUnavailableNote()
+                    PrefCard { OcrUnavailableNote() }
                 }
             }
             if (shown(PrefCategory.NEW_NOTES)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                SectionTitle(stringResource(R.string.pref_new_notes))
-                FieldLabel(stringResource(R.string.pref_filename_template))
-                Text(
-                    stringResource(R.string.pref_filename_template_help),
-                    color = palette.textDim.toComposeColor(),
-                    fontSize = 12.sp,
-                )
-                OutlinedTextField(
-                    value = prefs.newNoteNameTemplate,
-                    onValueChange = { update(prefs.copy(newNoteNameTemplate = it)) },
-                    singleLine = true,
-                    placeholder = { Text(NameTemplate.DEFAULT) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    modifier = Modifier.width(280.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NAME_TEMPLATE_PRESETS.forEach { t ->
-                        Chip(t, prefs.newNoteNameTemplate == t) { update(prefs.copy(newNoteNameTemplate = t)) }
+                header(PrefCategory.NEW_NOTES)
+                PrefCard {
+                    FieldLabel(stringResource(R.string.pref_filename_template))
+                    PrefHelp(stringResource(R.string.pref_filename_template_help))
+                    DialogField(
+                        prefs.newNoteNameTemplate,
+                        { update(prefs.copy(newNoteNameTemplate = it)) },
+                        placeholder = NameTemplate.DEFAULT,
+                        onDone = { focusManager.clearFocus() },
+                        outlined = true,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NAME_TEMPLATE_PRESETS.forEach { t ->
+                            Chip(t, prefs.newNoteNameTemplate == t) { update(prefs.copy(newNoteNameTemplate = t)) }
+                        }
                     }
+                    PrefHelp(stringResource(R.string.pref_next_note_named, "${editor.newNoteStem(emptySet())}.xnote"))
+                    FieldLabel(stringResource(R.string.pref_new_note_tool))
+                    val toolOptions = listOf("" to stringResource(R.string.pref_new_note_tool_last)) +
+                        listOf(Tool.PAN, Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.LASSO, Tool.SELECT, Tool.SHAPE, Tool.TEXT)
+                            .map { it.id to stringResource(it.labelRes) }
+                    OptionDropdown(toolOptions, prefs.newNoteTool) { update(prefs.copy(newNoteTool = it)) }
                 }
-                Text(
-                    stringResource(R.string.pref_next_note_named, "${editor.newNoteStem(emptySet())}.xnote"),
-                    color = palette.textDim.toComposeColor(),
-                    fontSize = 12.sp,
-                )
-                FieldLabel(stringResource(R.string.pref_new_note_tool))
-                val toolOptions = listOf("" to stringResource(R.string.pref_new_note_tool_last)) +
-                    listOf(Tool.PAN, Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.LASSO, Tool.SELECT, Tool.SHAPE, Tool.TEXT)
-                        .map { it.id to stringResource(it.labelRes) }
-                OptionDropdown(toolOptions, prefs.newNoteTool) { update(prefs.copy(newNoteTool = it)) }
-            }
-            if (shown(PrefCategory.NEW_NOTES)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                SectionTitle(stringResource(R.string.pref_page))
-                FieldLabel(stringResource(R.string.pref_default_page_size))
-                SizeDropdown(prefs.defaultPageSize) { it?.let { size -> update(prefs.copy(defaultPageSize = size)) } }
-                if (prefs.defaultPageSize == PageSize.CUSTOM) {
-                    // A custom page is taken as typed, so the orientation chips have nothing to say
-                    // about it and are left out rather than shown doing nothing.
+                PrefCard(stringResource(R.string.pref_page)) {
+                    FieldLabel(stringResource(R.string.pref_default_page_size))
+                    OptionDropdown(PageSize.entries.map { it.name to pageSizeLabel(it) }, prefs.defaultPageSize.name) {
+                        update(prefs.copy(defaultPageSize = PageSize.valueOf(it)))
+                    }
+                    if (prefs.defaultPageSize == PageSize.CUSTOM) {
+                        // A custom page is taken as typed, so the orientation chips have nothing to say
+                        // about it and are left out rather than shown doing nothing.
+                        Row(Modifier.widthIn(max = 320.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MillimetreField(stringResource(R.string.width_mm), prefs.customPageWidthMm) {
+                                update(prefs.copy(customPageWidthMm = it))
+                            }
+                            MillimetreField(stringResource(R.string.height_mm), prefs.customPageHeightMm) {
+                                update(prefs.copy(customPageHeightMm = it))
+                            }
+                        }
+                    } else {
+                        FieldLabel(stringResource(R.string.pref_orientation))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip(stringResource(R.string.orientation_portrait), prefs.defaultPageOrientation == Orientation.PORTRAIT) {
+                                update(prefs.copy(defaultPageOrientation = Orientation.PORTRAIT))
+                            }
+                            Chip(stringResource(R.string.orientation_landscape), prefs.defaultPageOrientation == Orientation.LANDSCAPE) {
+                                update(prefs.copy(defaultPageOrientation = Orientation.LANDSCAPE))
+                            }
+                        }
+                    }
+                    CheckRow(stringResource(R.string.pref_hide_page_borders), prefs.hidePageBorders) {
+                        update(prefs.copy(hidePageBorders = it))
+                    }
+                    // One default for notes, read-only notes and PDFs, and files: on only while all three curl.
+                    CheckRow(stringResource(R.string.pref_page_curl), prefs.pageCurl && editor.viewDefaults.pageCurl && editor.readerSettings.view.pageCurl) {
+                        update(prefs.copy(pageCurl = it))
+                        editor.updateViewDefaults(editor.viewDefaults.copy(pageCurl = it))
+                        editor.updateReaderSettings(editor.readerSettings.copy(view = editor.readerSettings.view.copy(pageCurl = it)))
+                    }
+                    CheckRow(stringResource(R.string.caption_free_movement), editor.viewDefaults.freeMovement) {
+                        editor.updateViewDefaults(editor.viewDefaults.copy(freeMovement = it))
+                    }
+                    FieldLabel(stringResource(R.string.pref_page_colour))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MillimetreField(stringResource(R.string.width_mm), prefs.customPageWidthMm) {
-                            update(prefs.copy(customPageWidthMm = it))
-                        }
-                        MillimetreField(stringResource(R.string.height_mm), prefs.customPageHeightMm) {
-                            update(prefs.copy(customPageHeightMm = it))
-                        }
+                        SwatchCircles(editor, SwatchRole.PAPER, prefs.pageColor) { update(prefs.copy(pageColor = it)) }
                     }
-                } else {
-                    FieldLabel(stringResource(R.string.pref_orientation))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip(stringResource(R.string.orientation_portrait), prefs.defaultPageOrientation == Orientation.PORTRAIT) {
-                            update(prefs.copy(defaultPageOrientation = Orientation.PORTRAIT))
-                        }
-                        Chip(stringResource(R.string.orientation_landscape), prefs.defaultPageOrientation == Orientation.LANDSCAPE) {
-                            update(prefs.copy(defaultPageOrientation = Orientation.LANDSCAPE))
-                        }
+                    CheckRow(stringResource(R.string.pref_page_colour_follows_theme), prefs.pageColor == null) {
+                        update(prefs.copy(pageColor = if (it) null else editor.swatches(SwatchRole.PAPER).first()))
                     }
-                }
-                CheckRow(stringResource(R.string.pref_hide_page_borders), prefs.hidePageBorders) {
-                    update(prefs.copy(hidePageBorders = it))
-                }
-                // One default for notes, read-only notes and PDFs, and files: ticked only while all three curl.
-                CheckRow(stringResource(R.string.pref_page_curl), prefs.pageCurl && editor.viewDefaults.pageCurl && editor.readerSettings.view.pageCurl) {
-                    update(prefs.copy(pageCurl = it))
-                    editor.updateViewDefaults(editor.viewDefaults.copy(pageCurl = it))
-                    editor.updateReaderSettings(editor.readerSettings.copy(view = editor.readerSettings.view.copy(pageCurl = it)))
-                }
-                CheckRow(stringResource(R.string.caption_free_movement), editor.viewDefaults.freeMovement) {
-                    editor.updateViewDefaults(editor.viewDefaults.copy(freeMovement = it))
-                }
-                FieldLabel(stringResource(R.string.pref_page_colour))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SwatchCircles(editor, SwatchRole.PAPER, prefs.pageColor) { update(prefs.copy(pageColor = it)) }
-                }
-                CheckRow(stringResource(R.string.pref_page_colour_follows_theme), prefs.pageColor == null) {
-                    update(prefs.copy(pageColor = if (it) null else editor.swatches(SwatchRole.PAPER).first()))
                 }
             }
             if (shown(PrefCategory.HOME)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                if (all) SectionTitle(stringResource(R.string.pref_home_explorer))
-                HomeExplorerControls(editor, prefs, ::updateHome)
+                header(PrefCategory.HOME)
+                PrefCard { HomeLayoutControls(editor, prefs, ::updateHome) }
+                PrefCard(stringResource(R.string.pref_card_visibility)) { ExplorerVisibilityControls(editor, prefs, ::updateHome) }
             }
             if (shown(PrefCategory.EXPORT_IMPORT)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                SectionTitle(stringResource(R.string.pref_pdf_export))
-                CheckRow(stringResource(R.string.pref_pdf_heading_bookmarks), prefs.pdfHeadingBookmarks) {
-                    updateHome(prefs.copy(pdfHeadingBookmarks = it))
+                header(PrefCategory.EXPORT_IMPORT)
+                PrefCard(stringResource(R.string.pref_pdf_export)) {
+                    CheckRow(stringResource(R.string.pref_pdf_heading_bookmarks), prefs.pdfHeadingBookmarks) {
+                        updateHome(prefs.copy(pdfHeadingBookmarks = it))
+                    }
+                }
+                PrefCard(stringResource(R.string.pref_backup)) {
+                    PrefHelp(stringResource(R.string.pref_backup_help))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedSheetButton(stringResource(R.string.export_settings)) { onBackup(true, false) }
+                        OutlinedSheetButton(stringResource(R.string.export_settings_with_notes)) { onBackup(true, true) }
+                        OutlinedSheetButton(stringResource(R.string.import_settings)) { onBackup(false, false) }
+                    }
                 }
             }
             if (shown(PrefCategory.PERFORMANCE)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                if (all) SectionTitle(stringResource(R.string.pref_performance))
-                // The first stop is Automatic; the rest run from the least a user may set to the most this device allows.
-                val cacheMin = com.xnotes.canvas.CacheBudget.MIN_MB
-                val cacheStep = com.xnotes.canvas.CacheBudget.STEP_MB
-                val cacheStops = (editor.maxCacheMemoryMb() - cacheMin) / cacheStep + 1
-                val cacheStop = if (prefs.cacheMemoryMb <= 0) 0 else ((prefs.cacheMemoryMb - cacheMin) / cacheStep + 1).coerceIn(1, cacheStops)
-                FieldLabel(
-                    if (cacheStop == 0) stringResource(R.string.pref_cache_memory_auto, (editor.automaticCacheBudget() shr 20).toInt())
-                    else stringResource(R.string.pref_cache_memory_mb, cacheMin + (cacheStop - 1) * cacheStep),
-                )
-                StepSlider(
-                    value = cacheStop.toFloat(),
-                    onValueChange = {
-                        val stop = Math.round(it)
-                        update(prefs.copy(cacheMemoryMb = if (stop == 0) 0 else cacheMin + (stop - 1) * cacheStep))
-                    },
-                    valueRange = 0f..cacheStops.toFloat(),
-                    steps = (cacheStops - 1).coerceAtLeast(0),
-                    colors = NoTicks,
-                    modifier = Modifier.width(280.dp),
-                )
-                Text(
-                    stringResource(R.string.pref_cache_help),
-                    color = palette.textDim.toComposeColor(),
-                    fontSize = 12.sp,
-                )
-                CheckRow(stringResource(R.string.pref_disable_front_buffering), prefs.disableFrontBuffering) {
-                    update(prefs.copy(disableFrontBuffering = it))
-                }
-                Text(
-                    stringResource(R.string.pref_front_buffering_help),
-                    color = palette.textDim.toComposeColor(),
-                    fontSize = 12.sp,
-                )
-            }
-            if (shown(PrefCategory.APPEARANCE)) {
-                if (editor.treeSitterAvailable) {
-                    if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                    SectionTitle(stringResource(R.string.pref_code_highlighting))
-
-                    val langOptions = editor.scmLanguages().map { it to it }
-                    FieldLabel(stringResource(R.string.pref_default_code_language))
-                    Text(
-                        stringResource(R.string.pref_code_language_help),
-                        color = palette.textDim.toComposeColor(),
-                        fontSize = 12.sp,
+                header(PrefCategory.PERFORMANCE)
+                PrefCard {
+                    // The first stop is Automatic; the rest run from the least a user may set to the most this device allows.
+                    val cacheMin = com.xnotes.canvas.CacheBudget.MIN_MB
+                    val cacheStep = com.xnotes.canvas.CacheBudget.STEP_MB
+                    val cacheStops = (editor.maxCacheMemoryMb() - cacheMin) / cacheStep + 1
+                    val cacheStop = if (prefs.cacheMemoryMb <= 0) 0 else ((prefs.cacheMemoryMb - cacheMin) / cacheStep + 1).coerceIn(1, cacheStops)
+                    FieldLabel(
+                        if (cacheStop == 0) stringResource(R.string.pref_cache_memory_auto, (editor.automaticCacheBudget() shr 20).toInt())
+                        else stringResource(R.string.pref_cache_memory_mb, cacheMin + (cacheStop - 1) * cacheStep),
                     )
-                    OptionDropdown(listOf("plain" to stringResource(R.string.code_plain)) + langOptions, prefs.defaultCodeLanguage) {
-                        update(prefs.copy(defaultCodeLanguage = it))
-                    }
-
-                    FieldLabel(stringResource(R.string.pref_code_theme))
-                    Text(
-                        stringResource(R.string.pref_code_theme_help),
-                        color = palette.textDim.toComposeColor(),
-                        fontSize = 12.sp,
+                    StepSlider(
+                        value = cacheStop.toFloat(),
+                        onValueChange = {
+                            val stop = Math.round(it)
+                            update(prefs.copy(cacheMemoryMb = if (stop == 0) 0 else cacheMin + (stop - 1) * cacheStep))
+                        },
+                        valueRange = 0f..cacheStops.toFloat(),
+                        steps = (cacheStops - 1).coerceAtLeast(0),
+                        colors = NoTicks,
+                        modifier = Modifier.width(280.dp),
                     )
-                    if (editor.hasCustomCodeTheme) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                prefs.codeThemeName ?: stringResource(R.string.custom_theme),
-                                color = palette.text.toComposeColor(),
-                                fontSize = 13.sp,
-                            )
-                            TextButton(onClick = { editor.resetCodeTheme() }) { Text(stringResource(R.string.reset), fontSize = 13.sp) }
-                        }
-                    }
-                    TextButton(onClick = { onImportCodeTheme() }) { Text(stringResource(R.string.import_theme), fontSize = 13.sp) }
+                    PrefHelp(stringResource(R.string.pref_cache_help))
                 }
-            }
-            if (shown(PrefCategory.APPEARANCE)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                SectionTitle(stringResource(R.string.pref_fonts))
-                Text(
-                    stringResource(R.string.pref_fonts_help),
-                    color = palette.textDim.toComposeColor(),
-                    fontSize = 12.sp,
-                )
-                TextButton(onClick = { onImportFont() }) { Text(stringResource(R.string.import_font), fontSize = 13.sp) }
-                for (font in editor.customFonts) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            font.label,
-                            color = palette.text.toComposeColor(),
-                            fontSize = 13.sp,
-                            style = TextStyle(fontFamily = font.face.toComposeFamily()),
-                        )
-                        if (font.mono) {
-                            Text(stringResource(R.string.mono_suffix), color = palette.accent.toComposeColor(), fontSize = 11.sp)
-                        }
-                        TextButton(onClick = { editor.removeCustomFont(font.face) }) { Text(stringResource(R.string.remove), fontSize = 12.sp) }
+                PrefCard {
+                    CheckRow(stringResource(R.string.pref_disable_front_buffering), prefs.disableFrontBuffering) {
+                        update(prefs.copy(disableFrontBuffering = it))
                     }
+                    PrefHelp(stringResource(R.string.pref_front_buffering_help))
                 }
             }
             if (shown(PrefCategory.TOOLBAR)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                if (all) SectionTitle(stringResource(R.string.pref_toolbar))
-                ToolbarSettings(editor, prefs, ::updateHome, toolbarDrag)
-            }
-            if (shown(PrefCategory.EXPORT_IMPORT)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                SectionTitle(stringResource(R.string.pref_backup))
-                Text(stringResource(R.string.pref_backup_help), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { onBackup(true, false) }) { Text(stringResource(R.string.export_settings), fontSize = 13.sp) }
-                    TextButton(onClick = { onBackup(true, true) }) { Text(stringResource(R.string.export_settings_with_notes), fontSize = 13.sp) }
-                    TextButton(onClick = { onBackup(false, false) }) { Text(stringResource(R.string.import_settings), fontSize = 13.sp) }
+                header(PrefCategory.TOOLBAR)
+                PrefCard { ToolbarLookControls(editor, prefs, ::updateHome) }
+                PrefCard { ToolbarLayoutControls(toolbarDrag) }
+                PrefCard(stringResource(R.string.pref_hidden_shapes)) { ShapeToolControls(prefs, ::updateHome, toolbarDrag) }
+                PrefCard(stringResource(R.string.pref_selection_bar)) { SelectionBarControls(editor, toolbarDrag) }
+                PrefCard(stringResource(R.string.pref_tab_bar_tools)) { TabBarToolControls(toolbarDrag) }
+                // Already a card of its own, shared with the tabs menu.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.tabs_settings), color = palette.text.toComposeColor(), fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp).searchAnchor(stringResource(R.string.tabs_settings)))
+                    TabWidthSettings(prefs, ::updateHome)
                 }
             }
             if (shown(PrefCategory.CLOUD_SYNC)) {
-                if (all) HorizontalDivider(color = palette.border.toComposeColor())
-                Box(Modifier.onPlaced { syncTop = it.positionInParent().y.roundToInt() }.searchAnchor(stringResource(R.string.search_keywords_sync)).sectionAnchor(stringResource(R.string.pref_cloud_sync))) { CloudSyncSection(editor, onOpenLog = { onSyncLog(true) }) }
+                header(PrefCategory.CLOUD_SYNC)
+                Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_sync))) { CloudSyncSection(editor, onOpenLog = { onSyncLog(true) }) }
             }
+            category?.takeIf { !searching }?.let { open -> RelatedLinks(open) { category = it } }
             Spacer(Modifier.size(8.dp))
         }
         }
@@ -683,7 +677,33 @@ fun PreferencesPane(
 
 @Composable
 internal fun SectionTitle(text: String) {
-    Text(text, color = LocalPalette.current.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.searchAnchor(text).sectionAnchor(text))
+    Text(text, color = LocalPalette.current.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.searchAnchor(text))
+}
+
+/** A category's title over its cards while a search shows every category. */
+@Composable
+internal fun CategoryHeader(text: String) {
+    Text(text, color = LocalPalette.current.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(top = 8.dp).searchAnchor(text))
+}
+
+/** A group of related settings: an optional [title] over a filled card, in light theme too. */
+@Composable
+internal fun PrefCard(title: String? = null, spacing: Dp = 10.dp, content: @Composable ColumnScope.() -> Unit) {
+    val palette = LocalPalette.current
+    val fill = if (palette.isDark || com.xnotes.ui.glass.LocalOnGlass.current) panelColors().card else palette.surfaceHi.toComposeColor()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        title?.let { Text(it, color = palette.text.toComposeColor(), fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp).searchAnchor(it)) }
+        Column(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(fill).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun PrefHelp(text: String) {
+    Text(text, color = LocalPalette.current.textDim.toComposeColor(), fontSize = 12.sp)
 }
 
 /** One stylus side button: the tool it arms while held, and the action a click of it runs. */
@@ -1018,10 +1038,12 @@ internal fun PageColorGridPopup(initial: Rgba?, onDismiss: () -> Unit, onPick: (
 
 @Composable
 internal fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onChange(!checked) }) {
-        Checkbox(checked = checked, onCheckedChange = onChange)
-        Spacer(Modifier.width(2.dp))
-        Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.searchAnchor(label))
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(role = Role.Switch) { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp).searchAnchor(label))
+        CompactSwitch(checked, onChange = onChange)
     }
 }
 
@@ -1030,21 +1052,22 @@ internal fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
  * cleared and retyped; only a value that parses inside the settable range reaches the preference.
  */
 @Composable
-private fun MillimetreField(label: String, value: Double, onChange: (Double) -> Unit) {
+private fun RowScope.MillimetreField(label: String, value: Double, onChange: (Double) -> Unit) {
     var text by remember { mutableStateOf(formatMm(value)) }
     // Adopt an outside change (Reset to defaults) without ever rewriting what is being typed.
     LaunchedEffect(value) { if (text.trim().toDoubleOrNull() != value) text = formatMm(value) }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { raw ->
-            text = raw
-            parseMm(raw)?.let(onChange)
-        },
-        singleLine = true,
-        label = { Text(label, fontSize = 12.sp) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-        modifier = Modifier.width(136.dp),
-    )
+    Box(Modifier.weight(1f)) {
+        DialogField(
+            text,
+            { raw ->
+                text = raw
+                parseMm(raw)?.let(onChange)
+            },
+            label = label,
+            keyboard = KeyboardType.Decimal,
+            outlined = true,
+        )
+    }
 }
 
 /** The shared preferences dropdown: a bordered field showing the current choice and a down chevron. */
@@ -1056,10 +1079,11 @@ internal fun OptionDropdown(options: List<Pair<String, String>>, selectedId: Str
     Box {
         Row(
             Modifier
-                .clip(MaterialTheme.shapes.small)
-                .border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.small)
+                .height(44.dp)
+                .clip(MaterialTheme.shapes.medium)
+                .border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.medium)
                 .clickable { expanded = true }
-                .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 14.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, color = palette.text.toComposeColor(), fontSize = 14.sp)
