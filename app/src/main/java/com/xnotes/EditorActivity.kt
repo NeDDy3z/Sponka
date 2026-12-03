@@ -1253,7 +1253,7 @@ private fun EditorScreen(
             if (editor.browseRoot == null) editor.useInternalStorage()
             when {
                 importUris.size > 1 -> editor.requestImports(importUris.map(::pendingOf))
-                markdown -> editor.requestImport(com.xnotes.ui.ImportKind.PDF, com.xnotes.core.util.Paths.stem(name ?: "Document"), src.toString(), markdown = true)
+                markdown -> editor.requestImport(com.xnotes.ui.ImportKind.PDF, com.xnotes.core.util.Paths.stem(name ?: "Document"), src.toString(), sourceName = name ?: "", markdown = true)
                 else -> pendingOf(src).let { editor.requestImport(it.kind, it.defaultName, it.uri, it.sourceName, it.mime) }
             }
             backstageView = com.xnotes.ui.BackstageView.HOME

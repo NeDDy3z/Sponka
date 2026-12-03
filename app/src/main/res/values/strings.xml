@@ -686,7 +686,8 @@
     <string name="loading">Loading…</string>
     <string name="folder_empty">This folder has no notes.</string>
     <string name="import_title">Import</string>
-    <string name="keep_as_pdf">Keep as PDF</string>
+    <string name="keep_as_ext">Keep as .%1$s</string>
+    <string name="keep_originals">Keep originals</string>
     <string name="convert_to_pdf">Convert to PDF</string>
     <string name="convert_to_note">Convert to note</string>
     <string name="converting_to_pdf">Converting to PDF…</string>
@@ -910,12 +911,12 @@
     <string name="importing_markdown">Importing Markdown…</string>
     <string name="import_progress">%1$d of %2$d imported</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Import %d PDF</item>
-        <item quantity="other">Import %d PDFs</item>
+        <item quantity="one">Import %d file</item>
+        <item quantity="other">Import %d files</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">Imported %d PDF</item>
-        <item quantity="other">Imported %d PDFs</item>
+        <item quantity="one">Imported %d file</item>
+        <item quantity="other">Imported %d files</item>
     </plurals>
     <string name="unlock_zoom">Unlock zoom</string>
     <string name="lock_zoom">Lock zoom</string>
@@ -1358,9 +1359,9 @@
     <string name="last_folder">Last folder</string>
     <string name="recent_and_pinned">Recent &amp; pinned</string>
     <string name="pref_tapping_file">Tapping a file</string>
-    <string name="pref_import_pdfs">Imported PDFs become</string>
+    <string name="pref_import_pdfs">Imported files become</string>
     <string name="import_as_ask">Ask each time</string>
-    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_pdf">Original file</string>
     <string name="import_as_note">Note</string>
     <string name="tap_opens">Opens it</string>
     <string name="tap_previews">Shows info</string>

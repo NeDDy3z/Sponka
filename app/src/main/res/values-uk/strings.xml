@@ -645,7 +645,8 @@
     <string name="loading">Завантаження…</string>
     <string name="folder_empty">У цій папці немає нотаток.</string>
     <string name="import_title">Імпорт</string>
-    <string name="keep_as_pdf">Залишити як PDF</string>
+    <string name="keep_as_ext">Залишити як .%1$s</string>
+    <string name="keep_originals">Залишити оригінали</string>
     <string name="convert_to_pdf">Перетворити на PDF</string>
     <string name="convert_to_note">Перетворити на нотатку</string>
     <string name="converting_to_pdf">Перетворення на PDF…</string>
@@ -887,16 +888,16 @@
     <string name="importing_markdown">Імпорт Markdown…</string>
     <string name="import_progress">Імпортовано %1$d з %2$d</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Імпортувати %d PDF</item>
-        <item quantity="few">Імпортувати %d PDF</item>
-        <item quantity="many">Імпортувати %d PDF</item>
-        <item quantity="other">Імпортувати %d PDF</item>
+        <item quantity="one">Імпортувати %d файл</item>
+        <item quantity="few">Імпортувати %d файли</item>
+        <item quantity="many">Імпортувати %d файлів</item>
+        <item quantity="other">Імпортувати %d файлу</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">Імпортовано %d PDF</item>
-        <item quantity="few">Імпортовано %d PDF</item>
-        <item quantity="many">Імпортовано %d PDF</item>
-        <item quantity="other">Імпортовано %d PDF</item>
+        <item quantity="one">Імпортовано %d файл</item>
+        <item quantity="few">Імпортовано %d файли</item>
+        <item quantity="many">Імпортовано %d файлів</item>
+        <item quantity="other">Імпортовано %d файлу</item>
     </plurals>
     <string name="unlock_zoom">Розблокувати масштаб</string>
     <string name="lock_zoom">Зафіксувати масштаб</string>
@@ -1361,9 +1362,9 @@
     <string name="last_folder">Остання папка</string>
     <string name="recent_and_pinned">Недавні та закріплені</string>
     <string name="pref_tapping_file">Дотик до файлу</string>
-    <string name="pref_import_pdfs">Імпортовані PDF стають</string>
+    <string name="pref_import_pdfs">Імпортовані файли стають</string>
     <string name="import_as_ask">Питати щоразу</string>
-    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_pdf">Вихідний файл</string>
     <string name="import_as_note">Нотатка</string>
     <string name="tap_opens">Відкриває його</string>
     <string name="tap_previews">Показує відомості</string>

@@ -628,7 +628,8 @@
     <string name="loading">Cargando…</string>
     <string name="folder_empty">Esta carpeta no tiene notas.</string>
     <string name="import_title">Importar</string>
-    <string name="keep_as_pdf">Mantener como PDF</string>
+    <string name="keep_as_ext">Mantener como .%1$s</string>
+    <string name="keep_originals">Mantener originales</string>
     <string name="convert_to_pdf">Convertir a PDF</string>
     <string name="folder_name">Nombre de la carpeta</string>
     <string name="delete_confirm_title">¿Eliminar?</string>
@@ -856,14 +857,14 @@
     <string name="importing_markdown">Importando Markdown…</string>
     <string name="import_progress">%1$d de %2$d importados</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Importar %d PDF</item>
-        <item quantity="many">Importar %d PDF</item>
-        <item quantity="other">Importar %d PDF</item>
+        <item quantity="one">Importar %d archivo</item>
+        <item quantity="many">Importar %d archivos</item>
+        <item quantity="other">Importar %d archivos</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">%d PDF importado</item>
-        <item quantity="many">%d PDF importados</item>
-        <item quantity="other">%d PDF importados</item>
+        <item quantity="one">%d archivo importado</item>
+        <item quantity="many">%d archivos importados</item>
+        <item quantity="other">%d archivos importados</item>
     </plurals>
     <string name="unlock_zoom">Desbloquear zoom</string>
     <string name="lock_zoom">Bloquear zoom</string>
@@ -1316,9 +1317,9 @@
     <string name="last_folder">Última carpeta</string>
     <string name="recent_and_pinned">Recientes y anclados</string>
     <string name="pref_tapping_file">Al tocar un archivo</string>
-    <string name="pref_import_pdfs">Los PDF importados se convierten en</string>
+    <string name="pref_import_pdfs">Los archivos importados se convierten en</string>
     <string name="import_as_ask">Preguntar cada vez</string>
-    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_pdf">Archivo original</string>
     <string name="import_as_note">Nota</string>
     <string name="tap_opens">Se abre</string>
     <string name="tap_previews">Muestra información</string>

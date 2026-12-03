@@ -645,7 +645,8 @@
     <string name="loading">Загрузка…</string>
     <string name="folder_empty">В этой папке нет заметок.</string>
     <string name="import_title">Импорт</string>
-    <string name="keep_as_pdf">Оставить как PDF</string>
+    <string name="keep_as_ext">Оставить как .%1$s</string>
+    <string name="keep_originals">Оставить оригиналы</string>
     <string name="convert_to_pdf">Преобразовать в PDF</string>
     <string name="convert_to_note">Преобразовать в заметку</string>
     <string name="converting_to_pdf">Преобразование в PDF…</string>
@@ -887,16 +888,16 @@
     <string name="importing_markdown">Импорт Markdown…</string>
     <string name="import_progress">Импортировано %1$d из %2$d</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Импортировать %d PDF</item>
-        <item quantity="few">Импортировать %d PDF</item>
-        <item quantity="many">Импортировать %d PDF</item>
-        <item quantity="other">Импортировать %d PDF</item>
+        <item quantity="one">Импортировать %d файл</item>
+        <item quantity="few">Импортировать %d файла</item>
+        <item quantity="many">Импортировать %d файлов</item>
+        <item quantity="other">Импортировать %d файла</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">Импортирован %d PDF</item>
-        <item quantity="few">Импортировано %d PDF</item>
-        <item quantity="many">Импортировано %d PDF</item>
-        <item quantity="other">Импортировано %d PDF</item>
+        <item quantity="one">Импортирован %d файл</item>
+        <item quantity="few">Импортировано %d файла</item>
+        <item quantity="many">Импортировано %d файлов</item>
+        <item quantity="other">Импортировано %d файла</item>
     </plurals>
     <string name="unlock_zoom">Разблокировать масштаб</string>
     <string name="lock_zoom">Зафиксировать масштаб</string>
@@ -1361,9 +1362,9 @@
     <string name="last_folder">Последняя папка</string>
     <string name="recent_and_pinned">Недавние и закреплённые</string>
     <string name="pref_tapping_file">Нажатие на файл</string>
-    <string name="pref_import_pdfs">Импортированные PDF становятся</string>
+    <string name="pref_import_pdfs">Импортированные файлы становятся</string>
     <string name="import_as_ask">Спрашивать каждый раз</string>
-    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_pdf">Исходный файл</string>
     <string name="import_as_note">Заметка</string>
     <string name="tap_opens">Открывает его</string>
     <string name="tap_previews">Показывает сведения</string>

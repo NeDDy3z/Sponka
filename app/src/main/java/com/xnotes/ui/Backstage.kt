@@ -2186,32 +2186,31 @@ private fun ExplorerSection(
     // at a time, taking each note's name from its source. This runs here because the explorer is
     // where the target folder is known. Cancelling keeps whatever already landed.
     val pendingImports = editor.pendingImports
-    fun landImports(asPdf: Boolean) {
+    fun landImports(keepOriginal: Boolean) {
         scope.launch {
-            val n = editor.commitImportsAsync(root, createDocId, asPdf)
+            val n = editor.commitImportsAsync(root, createDocId, keepOriginal)
             refreshKey++
             if (n > 0) editor.message = context.resources.getQuantityString(R.plurals.imported_pdfs, n, n)
         }
     }
-    val importsHavePdf = pendingImports.any { it.kind == ImportKind.PDF }
-    // Images and text only ever become notes, so there is nothing to ask.
+    val importsCanKeep = pendingImports.any { it.keepExt != null }
+    // Notes and canvases only ever land as they are, so there is nothing to ask.
     LaunchedEffect(pendingImports) {
-        if (pendingImports.isNotEmpty() && !importsHavePdf) landImports(asPdf = false)
+        if (pendingImports.isNotEmpty() && !importsCanKeep) landImports(keepOriginal = false)
     }
-    if (pendingImports.isNotEmpty() && importsHavePdf && !editor.importing) {
-        // Asked once for all of them: each PDF stays a PDF, or each becomes a note.
-        fun land(asPdf: Boolean) = landImports(asPdf)
+    if (pendingImports.isNotEmpty() && importsCanKeep && !editor.importing) {
+        // Asked once for all of them: each file stays as it is, or each becomes a note.
         // The Preferences answer stands in for the question when one is set.
         if (prefs.importPdfAs != "ask") {
-            LaunchedEffect(pendingImports) { land(asPdf = prefs.importPdfAs == "pdf") }
+            LaunchedEffect(pendingImports) { landImports(keepOriginal = prefs.importPdfAs == "pdf") }
         } else {
             SheetDialog(
                 title = pluralStringResource(R.plurals.import_pdfs_title, pendingImports.size, pendingImports.size),
                 onDismiss = { editor.requestImports(emptyList()) },
                 foot = {
                     DialogButtons {
-                        DialogButton(stringResource(R.string.keep_as_pdf), ButtonKind.CHOICE) { land(asPdf = true) }
-                        DialogButton(stringResource(R.string.make_a_note), ButtonKind.CHOICE) { land(asPdf = false) }
+                        DialogButton(stringResource(R.string.keep_originals), ButtonKind.CHOICE) { landImports(keepOriginal = true) }
+                        DialogButton(stringResource(R.string.make_a_note), ButtonKind.CHOICE) { landImports(keepOriginal = false) }
                     }
                     SheetButton(stringResource(R.string.cancel), Modifier.fillMaxWidth()) { editor.requestImports(emptyList()) }
                 },
@@ -2254,9 +2253,9 @@ private fun ExplorerSection(
     // actually being written, so only the "Importing…" dialog shows.
     if ((createMode == CreateMode.CANVAS || createMode == CreateMode.FOLDER || pendingImport != null) && !editor.importing) {
         val isFolder = pendingImport == null && createMode == CreateMode.FOLDER
-        // A PDF coming in is asked whether it stays a PDF unless Preferences already says; anything else only ever becomes a note.
-        val pdfIn = pendingImport != null && pendingImport.kind == ImportKind.PDF && !pendingImport.markdown
-        val keepPdf = pdfIn && prefs.importPdfAs == "pdf"
+        // A file coming in is asked whether it stays as it is unless Preferences already says.
+        val keepExt = pendingImport?.keepExt
+        val keepOriginal = keepExt != null && prefs.importPdfAs == "pdf"
         val default = when {
             pendingImport != null -> pendingImport.defaultName // import names default to the source file
             createMode == CreateMode.FILE || createMode == CreateMode.CANVAS ->
@@ -2273,14 +2272,14 @@ private fun ExplorerSection(
             initial = default,
             confirmLabel = when {
                 pendingImport == null -> stringResource(R.string.create)
-                pendingImport.kind != ImportKind.PDF || pendingImport.markdown -> stringResource(R.string.save)
-                keepPdf -> stringResource(R.string.keep_as_pdf)
+                keepExt == null -> stringResource(R.string.save)
+                keepOriginal -> stringResource(R.string.keep_as_ext, keepExt)
                 else -> stringResource(R.string.make_a_note)
             },
-            secondLabel = if (pdfIn && prefs.importPdfAs == "ask") stringResource(R.string.keep_as_pdf) else null,
+            secondLabel = if (keepExt != null && prefs.importPdfAs == "ask") stringResource(R.string.keep_as_ext, keepExt) else null,
             onSecond = { n ->
                 scope.launch {
-                    val uri = editor.commitImportAsync(root, createDocId, n, asPdf = true)
+                    val uri = editor.commitImportAsync(root, createDocId, n, keepOriginal = true)
                     when {
                         uri != null -> refreshKey++
                         editor.pendingImport != null -> fieldError = context.getString(
@@ -2297,7 +2296,7 @@ private fun ExplorerSection(
                     pendingImport != null -> scope.launch {
                         // Land the import in the current folder; it opens only when the user taps it.
                         // commitImportAsync drives the "Importing…" dialog and runs the copy off-thread.
-                        val uri = editor.commitImportAsync(root, pendingImport.parentDocId ?: createDocId, n, asPdf = keepPdf)
+                        val uri = editor.commitImportAsync(root, pendingImport.parentDocId ?: createDocId, n, keepOriginal = keepOriginal)
                         when {
                             uri != null -> refreshKey++
                             editor.pendingImport != null -> fieldError = context.getString( // genuine failure; keep the prompt
