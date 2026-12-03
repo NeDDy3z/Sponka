@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +51,6 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.pref_updates), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Text(
             stringResource(R.string.update_intro),
             color = palette.textDim.toComposeColor(), fontSize = 12.sp,
@@ -89,7 +87,9 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     s.apkUrl?.let { url ->
-                        TextButton(
+                        OutlinedSheetButton(
+                            stringResource(R.string.update_download_apk),
+                            enabled = downloadProgress == null,
                             onClick = {
                                 error = null
                                 downloadProgress = 0f
@@ -99,10 +99,9 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
                                     downloadProgress = null
                                 }
                             },
-                            enabled = downloadProgress == null,
-                        ) { Text(stringResource(R.string.update_download_apk), fontSize = 13.sp) }
+                        )
                     }
-                    TextButton(onClick = { open(s.releaseUrl) }) { Text(stringResource(R.string.update_view_release), fontSize = 13.sp) }
+                    OutlinedSheetButton(stringResource(R.string.update_view_release)) { open(s.releaseUrl) }
                 }
                 downloadProgress?.let {
                     Text(stringResource(R.string.update_downloading, (it * 100).toInt()), color = palette.textDim.toComposeColor(), fontSize = 12.sp)

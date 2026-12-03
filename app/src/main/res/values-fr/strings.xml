@@ -471,6 +471,11 @@
     <string name="pref_accent_colour">Couleur d\'accentuation</string>
     <string name="pref_start_fullscreen">Démarrer en plein écran</string>
     <string name="pref_input">Saisie</string>
+    <string name="pref_card_touch">Tactile</string>
+    <string name="pref_card_stylus">Stylet</string>
+    <string name="pref_card_gestures">Gestes</string>
+    <string name="pref_card_visibility">Afficher et masquer</string>
+    <string name="pref_related_title">Vous cherchez autre chose ?</string>
     <string name="pref_one_finger_drag">Glisser à un doigt</string>
     <string name="pref_two_finger_drag">Glisser à deux doigts</string>
     <string name="finger_current_tool">Outil actuel (dessiner)</string>
@@ -547,7 +552,8 @@
     <string name="pref_hidden_shapes_help">Décochez une page pour masquer toutes ses puces, ou touchez une puce pour masquer uniquement celle-ci. Faites glisser une page par sa poignée, ou appuyez longuement sur une puce et faites-la glisser, pour changer l\'ordre.</string>
     <string name="pref_shapes_heading">Formes</string>
     <string name="pref_connectors_heading">Connecteurs</string>
-    <string name="reset_order">Réinitialiser l\'ordre</string>
+    <string name="reset_layout_title">Réinitialiser la disposition ?</string>
+    <string name="reset_layout_text">%1$s revient à son ordre et à sa visibilité par défaut. Action irréversible.</string>
     <string name="pref_toolbar_colours_n">"Couleurs dans la barre d\'outils  %1$d"</string>
 
     <!-- Home screen and explorer -->
@@ -1293,7 +1299,7 @@
     <string name="import_as_pdf">PDF</string>
     <string name="import_as_note">Note</string>
     <string name="tap_opens">L\'ouvre</string>
-    <string name="tap_previews">Affiche un aperçu</string>
+    <string name="tap_previews">Affiche les infos</string>
     <string name="pref_keep_deleted">Conserver les éléments supprimés</string>
     <string name="until_emptied">Jusqu\'au vidage</string>
     <string name="pref_colour_names">Noms des couleurs</string>
@@ -1502,7 +1508,6 @@
     <string name="pref_share_split_toolbar">Une barre d\'outils pour les notes côte à côte</string>
     <string name="pref_disable_back_button">Désactiver le bouton Retour</string>
     <string name="pref_updates">Mises à jour</string>
-    <string name="pref_split_categories">Répartir les paramètres en catégories</string>
     <string name="pref_snap_rotation_90">Aimanter la rotation à 90 degrés</string>
     <string name="on">Activé</string>
     <string name="caption_edge">Bord</string>

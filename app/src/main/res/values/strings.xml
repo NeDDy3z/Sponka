@@ -487,6 +487,11 @@
     <string name="pref_accent_colour">Accent colour</string>
     <string name="pref_start_fullscreen">Start in fullscreen</string>
     <string name="pref_input">Input</string>
+    <string name="pref_card_touch">Touch</string>
+    <string name="pref_card_stylus">Stylus</string>
+    <string name="pref_card_gestures">Gestures</string>
+    <string name="pref_card_visibility">Show and hide</string>
+    <string name="pref_related_title">Looking for something else?</string>
     <string name="pref_one_finger_drag">One-finger drag</string>
     <string name="pref_two_finger_drag">Two-finger drag</string>
     <string name="finger_current_tool">Current tool (draw)</string>
@@ -605,7 +610,8 @@
     <string name="pref_hidden_shapes_help">Untick a page to hide all of its chips, or tap a chip to hide just that one. Drag a page by its handle, or long-press a chip and drag it, to change the order.</string>
     <string name="pref_shapes_heading">Shapes</string>
     <string name="pref_connectors_heading">Connectors</string>
-    <string name="reset_order">Reset order</string>
+    <string name="reset_layout_title">Reset layout?</string>
+    <string name="reset_layout_text">%1$s goes back to its default order and visibility. This can\'t be undone.</string>
     <string name="pref_toolbar_colours_n">"Colours on the toolbar  %1$d"</string>
 
     <!-- Home screen and explorer -->
@@ -1357,7 +1363,7 @@
     <string name="import_as_pdf">PDF</string>
     <string name="import_as_note">Note</string>
     <string name="tap_opens">Opens it</string>
-    <string name="tap_previews">Shows a preview</string>
+    <string name="tap_previews">Shows info</string>
     <string name="pref_keep_deleted">Keep deleted items</string>
     <string name="until_emptied">Until emptied</string>
     <string name="pref_colour_names">Colour names</string>
@@ -1561,7 +1567,6 @@
     <string name="pref_share_split_toolbar">One toolbar for notes side by side</string>
     <string name="pref_disable_back_button">Disable back button</string>
     <string name="pref_updates">Updates</string>
-    <string name="pref_split_categories">Split settings into categories</string>
     <string name="pref_snap_rotation_90">Snap rotation to 90 degrees</string>
     <string name="pref_ocr_handwriting_language">Handwriting recognition language (Convert to text)</string>
     <string name="pref_ocr_math">Handwritten math (Convert to math)</string>

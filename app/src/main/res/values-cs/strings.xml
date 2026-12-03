@@ -471,6 +471,11 @@
     <string name="pref_accent_colour">Barva zvýraznění</string>
     <string name="pref_start_fullscreen">Spouštět na celou obrazovku</string>
     <string name="pref_input">Vstup</string>
+    <string name="pref_card_touch">Dotyk</string>
+    <string name="pref_card_stylus">Stylus</string>
+    <string name="pref_card_gestures">Gesta</string>
+    <string name="pref_card_visibility">Zobrazit a skrýt</string>
+    <string name="pref_related_title">Hledáte něco jiného?</string>
     <string name="pref_one_finger_drag">Tah jedním prstem</string>
     <string name="pref_two_finger_drag">Tah dvěma prsty</string>
     <string name="finger_current_tool">Aktuální nástroj (kreslit)</string>
@@ -547,7 +552,8 @@
     <string name="pref_hidden_shapes_help">Odškrtnutím stránky skryješ všechny její čipy, klepnutím na čip skryješ jen ten jeden. Pořadí změníš přetažením stránky za úchyt nebo dlouhým stisknutím a přetažením čipu.</string>
     <string name="pref_shapes_heading">Tvary</string>
     <string name="pref_connectors_heading">Spojnice</string>
-    <string name="reset_order">Obnovit pořadí</string>
+    <string name="reset_layout_title">Obnovit rozložení?</string>
+    <string name="reset_layout_text">%1$s se vrátí do výchozího pořadí a viditelnosti. Nelze to vrátit zpět.</string>
     <string name="pref_toolbar_colours_n">"Barvy na panelu nástrojů  %1$d"</string>
 
     <!-- Home screen and explorer -->
@@ -1338,7 +1344,7 @@
     <string name="import_as_pdf">PDF</string>
     <string name="import_as_note">Poznámka</string>
     <string name="tap_opens">Otevře ho</string>
-    <string name="tap_previews">Zobrazí náhled</string>
+    <string name="tap_previews">Zobrazí informace</string>
     <string name="pref_keep_deleted">Uchovávat smazané položky</string>
     <string name="until_emptied">Do vysypání</string>
     <string name="pref_colour_names">Názvy barev</string>
@@ -1547,7 +1553,6 @@
     <string name="pref_share_split_toolbar">Jeden panel nástrojů pro poznámky vedle sebe</string>
     <string name="pref_disable_back_button">Vypnout tlačítko Zpět</string>
     <string name="pref_updates">Aktualizace</string>
-    <string name="pref_split_categories">Rozdělit nastavení do kategorií</string>
     <string name="pref_snap_rotation_90">Přichytávat otočení po 90 stupních</string>
     <string name="on">Zapnuto</string>
     <string name="caption_edge">Okraj</string>

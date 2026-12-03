@@ -471,6 +471,11 @@
     <string name="pref_accent_colour">Color de énfasis</string>
     <string name="pref_start_fullscreen">Iniciar en pantalla completa</string>
     <string name="pref_input">Entrada</string>
+    <string name="pref_card_touch">Táctil</string>
+    <string name="pref_card_stylus">Lápiz</string>
+    <string name="pref_card_gestures">Gestos</string>
+    <string name="pref_card_visibility">Mostrar y ocultar</string>
+    <string name="pref_related_title">¿Buscas otra cosa?</string>
     <string name="pref_one_finger_drag">Arrastrar con un dedo</string>
     <string name="pref_two_finger_drag">Arrastrar con dos dedos</string>
     <string name="finger_current_tool">Herramienta actual (dibujar)</string>
@@ -547,7 +552,8 @@
     <string name="pref_hidden_shapes_help">Desmarca una página para ocultar todos sus chips, o toca un chip para ocultar solo ese. Arrastra una página por su asa, o mantén pulsado un chip y arrástralo, para cambiar el orden.</string>
     <string name="pref_shapes_heading">Formas</string>
     <string name="pref_connectors_heading">Conectores</string>
-    <string name="reset_order">Restablecer orden</string>
+    <string name="reset_layout_title">¿Restablecer diseño?</string>
+    <string name="reset_layout_text">%1$s vuelve a su orden y visibilidad predeterminados. No se puede deshacer.</string>
     <string name="pref_toolbar_colours_n">"Colores en la barra de herramientas  %1$d"</string>
 
     <!-- Home screen and explorer -->
@@ -1315,7 +1321,7 @@
     <string name="import_as_pdf">PDF</string>
     <string name="import_as_note">Nota</string>
     <string name="tap_opens">Se abre</string>
-    <string name="tap_previews">Muestra una vista previa</string>
+    <string name="tap_previews">Muestra información</string>
     <string name="pref_keep_deleted">Conservar elementos eliminados</string>
     <string name="until_emptied">Hasta vaciarla</string>
     <string name="pref_colour_names">Nombres de colores</string>
@@ -1524,7 +1530,6 @@
     <string name="pref_share_split_toolbar">Una barra de herramientas para notas lado a lado</string>
     <string name="pref_disable_back_button">Desactivar el botón Atrás</string>
     <string name="pref_updates">Actualizaciones</string>
-    <string name="pref_split_categories">Dividir los ajustes en categorías</string>
     <string name="pref_snap_rotation_90">Ajustar la rotación a 90 grados</string>
     <string name="on">Activado</string>
     <string name="caption_edge">Borde</string>
