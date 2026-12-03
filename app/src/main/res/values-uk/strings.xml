@@ -1569,6 +1569,7 @@
     <string name="pref_new_note_tool_last">Останній використаний</string>
     <string name="pref_slider_buttons">Показувати кнопки - і + біля повзунків</string>
     <string name="pref_share_split_toolbar">Одна панель інструментів для нотаток поруч</string>
+    <string name="split_one_toolbar">Одна панель інструментів</string>
     <string name="pref_disable_back_button">Вимкнути кнопку \"Назад\"</string>
     <string name="pref_updates">Оновлення</string>
     <string name="pref_snap_rotation_90">Прив\'язувати поворот до 90 градусів</string>
@@ -1808,6 +1809,8 @@
     <string name="tab_width_fixed">Фіксована</string>
     <string name="tab_width_dp">%1$d dp</string>
     <string name="tab_list_width">Та сама ширина в цьому списку</string>
+    <string name="pref_tabs_fill_bar">Вкладки на всю висоту панелі</string>
+    <string name="tab_drop_open_here">Відкрити %1$s тут</string>
     <string name="narrower">Вужче</string>
     <string name="wider">Ширше</string>
     <string name="pref_tab_bar_tools">Інструменти панелі вкладок</string>

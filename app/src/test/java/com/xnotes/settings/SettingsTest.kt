@@ -156,6 +156,15 @@ class SettingsTest {
         assertEquals(Tool.PEN, Settings.fromJson(Settings(lastCanvasTool = Tool.MARKUP).toJson()).lastCanvasTool)
     }
 
+    @Test fun lastCanvasPenAndSelectionRoundTripAndDropToolsOutsideTheirFamily() {
+        val back = Settings.fromJson(Settings(lastCanvasPen = Tool.CALLIGRAPHY, lastCanvasSelection = Tool.LASSO).toJson())
+        assertEquals(Tool.CALLIGRAPHY, back.lastCanvasPen)
+        assertEquals(Tool.LASSO, back.lastCanvasSelection)
+        val wrong = Settings.fromJson(Settings(lastCanvasPen = Tool.LASSO, lastCanvasSelection = Tool.PEN).toJson())
+        assertEquals(Tool.PEN, wrong.lastCanvasPen)
+        assertEquals(Tool.SELECT, wrong.lastCanvasSelection)
+    }
+
     @Test fun theSpeedPensSmoothingAndTopSpeedRoundTrip() {
         val speed = com.xnotes.core.tools.ToolDefaults.configFor(Tool.SPEED).copy(speedSmoothing = 0.6, speedTop = 0.9)
         val back = Settings.fromJson(Settings(tools = mapOf(Tool.SPEED to speed)).toJson()).configFor(Tool.SPEED)

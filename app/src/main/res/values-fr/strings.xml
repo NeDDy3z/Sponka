@@ -1507,6 +1507,7 @@
     <string name="pref_new_note_tool_last">Dernier utilisé</string>
     <string name="pref_slider_buttons">Afficher les boutons - et + sur les curseurs</string>
     <string name="pref_share_split_toolbar">Une barre d\'outils pour les notes côte à côte</string>
+    <string name="split_one_toolbar">Une barre d\'outils</string>
     <string name="pref_disable_back_button">Désactiver le bouton Retour</string>
     <string name="pref_updates">Mises à jour</string>
     <string name="pref_snap_rotation_90">Aimanter la rotation à 90 degrés</string>
@@ -1759,6 +1760,8 @@
     <string name="tab_width_fixed">Fixe</string>
     <string name="tab_width_dp">%1$d dp</string>
     <string name="tab_list_width">Même largeur dans cette liste</string>
+    <string name="pref_tabs_fill_bar">Onglets sur toute la hauteur de la barre</string>
+    <string name="tab_drop_open_here">Ouvrir %1$s ici</string>
     <string name="narrower">Plus étroit</string>
     <string name="wider">Plus large</string>
     <string name="pref_tab_bar_tools">Outils de la barre d\'onglets</string>

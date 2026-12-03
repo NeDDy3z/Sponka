@@ -895,7 +895,8 @@ private fun EditorScreen(
      *  types share the explorer but not much else. Reads off-thread behind the "Opening note…"
      *  spinner so a big embedded PDF doesn't freeze the UI. */
     suspend fun openInto(target: Editor, uriStr: String) {
-        val name = displayNameOf(resolver, Uri.parse(uriStr))
+        // Off the main thread: the provider query cost a frame on every tab switch.
+        val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uriStr)) }
         // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
         if (name != null && com.xnotes.core.util.ReaderKind.isReadable(name)) {
             readerStack.add(com.xnotes.ui.ReaderFile(uriStr, name))
@@ -1466,6 +1467,7 @@ private fun EditorScreen(
                 kotlinx.coroutines.delay(400)
                 editor.setPairRatio(shownPair.first, editor.splitRatio)
             }
+            val tabDrop = remember { com.xnotes.ui.TabDropOut() }
             val tabStrip: @Composable () -> Unit = {
                 editor.prefsVersion // re-read the preferences below whenever they change
                 val tabs = editor.openTabs
@@ -1523,10 +1525,12 @@ private fun EditorScreen(
                         tray = editor.tray,
                         prefs = editor.preferences,
                         onPrefs = editor::applyHomePreferences,
+                        drop = tabDrop,
+                        onDropOut = { t, first -> tabActions.splitTab(t.uri, before = first) },
                     )
                 }
             }
-            SplitHost(editor, actions, readerSplit, tabStrip, tabActions::swapSides) { file, modifier ->
+            SplitHost(editor, actions, readerSplit, tabStrip, tabDrop, tabActions::swapSides) { file, modifier ->
                 Box(modifier) {
                     androidx.compose.runtime.key(file.uri) {
                         com.xnotes.ui.ReaderScreen(editor, file, actions.fullscreen, actions.onToggleFullscreen, onClose = { readerSplit.remove(file) }, onWikiLink = tabActions::followWikiLink)
@@ -1860,6 +1864,7 @@ private fun SplitHost(
     actions: PaneActions,
     readers: List<com.xnotes.ui.ReaderFile>,
     tabStrip: @Composable () -> Unit,
+    tabDrop: com.xnotes.ui.TabDropOut,
     onSwap: () -> Unit,
     reader: @Composable (com.xnotes.ui.ReaderFile, Modifier) -> Unit,
 ) {
@@ -1980,10 +1985,12 @@ private fun SplitHost(
                     },
                     reading = reading || com.xnotes.ui.toolbarAway(editor),
                     onPlace = editor::placeToolbar,
-                    modifier = Modifier.padding(top = FOCUS_LINE),
+                    // Below the panes' focus lines, which a split tab stands in for.
+                    modifier = Modifier.padding(top = if (editor.shownUri?.let(editor::tabPair) == null) FOCUS_LINE else 0.dp),
                 )
                 com.xnotes.ui.glass.GlassMenuLayer(sharedMenus)
             }
+            if (readerPair == null) com.xnotes.ui.TabDropZones(tabDrop, sideBySide, if (split) ratio else 0.5f)
         }
     }
 }

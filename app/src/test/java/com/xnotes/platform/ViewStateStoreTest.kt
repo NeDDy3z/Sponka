@@ -118,4 +118,12 @@ class ViewStateStoreTest {
         ViewStateStore(json).put("auth|old", 1.0, 0.0, 0.0, NoteViewOverrides())
         assertEquals(null, ViewStateStore(json).get("auth|old")!!.tool)
     }
+
+    @Test fun remembersTheNotesPenAndSelectionKinds() {
+        val json = store()
+        ViewStateStore(json).put("auth|doc", 1.0, 0.0, 0.0, NoteViewOverrides(), "pen", "calligraphy", "lasso")
+        val back = ViewStateStore(json).get("auth|doc")!!
+        assertEquals("calligraphy", back.pen)
+        assertEquals("lasso", back.selection)
+    }
 }

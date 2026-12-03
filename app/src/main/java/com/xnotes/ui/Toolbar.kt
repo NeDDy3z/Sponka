@@ -183,8 +183,8 @@ private fun ToolbarItemView(
         ToolbarItem.SIDEBAR ->
             ToolbarIcon(XnotesIcons.sidebar, stringResource(R.string.side_panel), active = editor.sidebarVisible, shortcut = Keys.SIDEBAR) { editor.toggleSidebar() }
 
-        ToolbarItem.PEN -> shownOf(Tool.PENS, editor.tool).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
-        ToolbarItem.SELECT -> shownOf(Tool.SELECTIONS, editor.tool).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
+        ToolbarItem.PEN -> shownOf(Tool.PENS, editor.tool, editor.lastPen).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
+        ToolbarItem.SELECT -> shownOf(Tool.SELECTIONS, editor.tool, editor.lastSelection).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
         ToolbarItem.HIGHLIGHTER, ToolbarItem.ERASER, ToolbarItem.PAN, ToolbarItem.SCREENSHOT, ToolbarItem.SHAPE,
         ToolbarItem.TEXT, ToolbarItem.TEXT_BOX, ToolbarItem.TABLE, ToolbarItem.TAPE, ToolbarItem.INSERT_SPACE -> {
             val tool = Tool.fromId(item.id)
@@ -279,14 +279,8 @@ private fun ToolButton(
     }
 }
 
-/** Which of [family] a merged toolbar button shows: the armed one, else the last one armed there. */
-// shortcut: the last kind lives only while the bar is composed, so a restart shows the first; persist it if that bothers.
-@Composable
-internal fun shownOf(family: List<Tool>, armed: Tool): Tool {
-    var last by remember { mutableStateOf(family[0]) }
-    LaunchedEffect(armed) { if (armed in family) last = armed }
-    return if (armed in family) armed else last
-}
+/** Which of [family] a merged toolbar button shows: the armed one, else [last], the one last armed there. */
+internal fun shownOf(family: List<Tool>, armed: Tool, last: Tool): Tool = if (armed in family) armed else last
 
 /** The single keys that arm a tool in a note (see [Editor.handleKeyDown]). */
 private val PAGED_TOOL_KEYS = mapOf(

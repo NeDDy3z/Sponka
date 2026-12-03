@@ -1,11 +1,9 @@
-- Merged xnotes 0.9.12: new light theme and liquid glass (experimental)
-- Annotations list in the side panel
-- A tool for the second stylus button
-- Draw shapes from their centre, highlighter snaps to shapes
-- Tap a page corner to bookmark it
-- Choose what imported PDFs become
-- Optional single toolbar across a split
-- Zoom bar shows while pinching when hidden
-- File menu reorganized, with icons on every action
-- Rename from the tab menu
-- Fixed table slider +/- buttons
+- Merged xnotes 0.9.13: tray beside the tabs with timers, time and battery
+- Back returns Home with every tab kept
+- Redesigned Preferences with cards and switches
+- Keep original or make a note on every import
+- Pen and selection kind remembered per note
+- Open tabs in split from the tab menu or by dragging onto the note
+- Tabs fill the bar option
+- Fixed Filen downloads failing with other clients
+- Fixed spacing-only LaTeX and cut-short md previews

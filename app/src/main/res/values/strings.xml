@@ -569,6 +569,8 @@
     <string name="tab_width_fixed">Fixed</string>
     <string name="tab_width_dp">%1$d dp</string>
     <string name="tab_list_width">Same width in this list</string>
+    <string name="pref_tabs_fill_bar">Tabs fill the bar</string>
+    <string name="tab_drop_open_here">Open %1$s here</string>
     <string name="narrower">Narrower</string>
     <string name="wider">Wider</string>
     <string name="pref_tab_bar_tools">Tab bar tools</string>
@@ -1566,6 +1568,7 @@
     <string name="pref_new_note_tool_last">Last used</string>
     <string name="pref_slider_buttons">Show - and + buttons on sliders</string>
     <string name="pref_share_split_toolbar">One toolbar for notes side by side</string>
+    <string name="split_one_toolbar">One Toolbar</string>
     <string name="pref_disable_back_button">Disable back button</string>
     <string name="pref_updates">Updates</string>
     <string name="pref_snap_rotation_90">Snap rotation to 90 degrees</string>

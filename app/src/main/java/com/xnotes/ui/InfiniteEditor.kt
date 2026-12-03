@@ -158,6 +158,10 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     var tool by mutableStateOf(Tool.PEN)
         private set
 
+    /** The pen and selection kinds last armed, shown on their merged toolbar buttons. */
+    var lastPen by mutableStateOf(Tool.PEN)
+    var lastSelection by mutableStateOf(Tool.SELECT)
+
     /** The active ink colour, used by any tool without a colour override of its own. */
     var inkColor by mutableStateOf(InkPalette.DEFAULT)
         private set
@@ -461,6 +465,8 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
             if (next == Tool.ERASER) toolBeforeEraser = tool
             if (next == Tool.SELECT) toolBeforeSelect = tool
         }
+        if (next in Tool.PENS) lastPen = next
+        if (next in Tool.SELECTIONS) lastSelection = next
         adoptTool(next)
     }
 
