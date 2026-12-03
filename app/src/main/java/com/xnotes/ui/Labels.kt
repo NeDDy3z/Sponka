@@ -153,6 +153,9 @@ val ToolbarItem.labelRes: Int
         ToolbarItem.ADD_PAGE -> R.string.add_page
         ToolbarItem.MARGINS -> R.string.title_margins
         ToolbarItem.VIEW -> R.string.toolbar_view
+        ToolbarItem.TIMER -> R.string.tray_timer
+        ToolbarItem.POMODORO -> R.string.tray_pomodoro
+        ToolbarItem.STOPWATCH -> R.string.tray_stopwatch
         ToolbarItem.COLORS -> R.string.toolbar_colours
         ToolbarItem.PENCILCASE -> R.string.toolbar_pencilcase
     }

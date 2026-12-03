@@ -116,6 +116,45 @@ internal fun TrayCells(tray: Tray) {
     }
 }
 
+/** A toolbar button for a tray tool: lit while it counts, opening the same menu as its cell. */
+@Composable
+internal fun TrayToolButton(tray: Tray, item: com.xnotes.core.tools.ToolbarItem) {
+    var open by remember { mutableStateOf(false) }
+    val run = when (item) {
+        com.xnotes.core.tools.ToolbarItem.TIMER -> tray.timer.run
+        com.xnotes.core.tools.ToolbarItem.POMODORO -> tray.pomodoro.run
+        else -> tray.stopwatch.run
+    }
+    // The strip's ticker may be hidden, so the button keeps the clock going while it counts or is open.
+    val ticking = open || run == Run.RUNNING
+    LaunchedEffect(tray, ticking) {
+        while (ticking) {
+            tray.tick()
+            delay(1000L - tray.now % 1000L)
+        }
+    }
+    val close = { open = false }
+    Box {
+        when (item) {
+            com.xnotes.core.tools.ToolbarItem.TIMER -> {
+                val name = stringResource(R.string.tray_timer)
+                ToolbarIcon(XnotesIcons.hourglass, name, active = open || run != Run.IDLE) { if (run == Run.DONE) tray.resetTimer() else open = true }
+                Popover(open, name, close) { TimerPopover(tray, close) }
+            }
+            com.xnotes.core.tools.ToolbarItem.POMODORO -> {
+                val name = stringResource(R.string.tray_pomodoro)
+                ToolbarIcon(XnotesIcons.pomodoro, name, active = open || run != Run.IDLE) { if (run == Run.DONE) tray.acknowledgePomodoro() else open = true }
+                Popover(open, name, close) { PomodoroPopover(tray) }
+            }
+            else -> {
+                val name = stringResource(R.string.tray_stopwatch)
+                ToolbarIcon(XnotesIcons.stopwatch, name, active = open || run != Run.IDLE) { open = true }
+                Popover(open, name, close) { StopwatchPopover(tray, close) }
+            }
+        }
+    }
+}
+
 /** One cell: an icon alone, or an icon and what it reads; [lit] fills it as the current tab is. */
 @Composable
 private fun Cell(
