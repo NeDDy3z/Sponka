@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -279,13 +280,14 @@ private fun ToolButton(
     }
 }
 
+/** The last tool armed in each merged button's family, keyed by the family's first tool; outlives any one bar. */
+internal val lastInFamily = mutableStateMapOf<Tool, Tool>()
+
 /** Which of [family] a merged toolbar button shows: the armed one, else the last one armed there. */
-// shortcut: the last kind lives only while the bar is composed, so a restart shows the first; persist it if that bothers.
 @Composable
 internal fun shownOf(family: List<Tool>, armed: Tool): Tool {
-    var last by remember { mutableStateOf(family[0]) }
-    LaunchedEffect(armed) { if (armed in family) last = armed }
-    return if (armed in family) armed else last
+    LaunchedEffect(armed) { if (armed in family) lastInFamily[family[0]] = armed }
+    return if (armed in family) armed else lastInFamily[family[0]] ?: family[0]
 }
 
 /** The single keys that arm a tool in a note (see [Editor.handleKeyDown]). */

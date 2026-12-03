@@ -3303,6 +3303,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         controller.tableToolDefaults = { com.xnotes.canvas.TableToolDefaults(tableToolCols, tableToolRows, tableToolLook, tableToolColor) }
         for (t in ToolDefaults.persistedTools) controller.setToolConfig(t, settings.configFor(t))
         controller.inkColor = toolbarColors[activeColorIndex]
+        lastInFamily.putIfAbsent(Tool.PEN, settings.lastPen)
+        lastInFamily.putIfAbsent(Tool.SELECT, settings.lastSelection)
         selectTool(settings.lastTool)
         pushToolsToCanvas()
         applyPagePrefsToState(settings.prefs)
@@ -3607,6 +3609,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 activeColor = activeColorIndex,
                 lastTool = tool,
                 lastCanvasTool = fromCanvas?.tool ?: settings.lastCanvasTool,
+                lastPen = lastInFamily[Tool.PEN] ?: settings.lastPen,
+                lastSelection = lastInFamily[Tool.SELECT] ?: settings.lastSelection,
                 sidebarVisible = sidebarVisible,
                 renderScale = renderScale,
             )
