@@ -512,7 +512,7 @@ private fun TabCounter(
                         ReorderItem(toolOrder, i, item.id, items.size, card, { from, to ->
                             tray.reorder(items.toMutableList().apply { add(to, removeAt(from)) })
                         }) {
-                            ListRow(trayIcon(item), trayLabel(item), selected = tray.has(item)) { tray.toggle(item) }
+                            ListRow(trayIcon(item), trayLabel(item), selected = tray.has(item), grip = true) { tray.toggle(item) }
                         }
                     }
                     if (caret == items.size) DropLine(vertical = true)
@@ -636,6 +636,7 @@ private fun ListRow(
     danger: Boolean = false,
     enabled: Boolean = true,
     next: Boolean = false,
+    grip: Boolean = false,
     onMore: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -660,6 +661,7 @@ private fun ListRow(
         Spacer(Modifier.width(12.dp))
         Text(label, color = fg, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (next) Icon(XnotesIcons.next, contentDescription = null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
+        if (grip) Icon(XnotesIcons.grip, stringResource(R.string.drag_to_reorder), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
         if (onMore != null) {
             Box(
                 Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onMore),
