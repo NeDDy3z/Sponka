@@ -1,6 +1,5 @@
 package com.xnotes.ui
 
-import com.xnotes.core.tray.TrayItem
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -885,14 +884,7 @@ internal fun ToolbarSettings(editor: Editor, prefs: Preferences, updateHome: (Pr
         val hidden = prefs.hiddenShapes
         updateHome(prefs.copy(hiddenShapes = if (key in hidden) hidden - key else hidden + key))
     }
-    val tray = editor.tray
-    // Tray tools share the shapes' reorder, told apart by their key prefix.
-    val trayOrder = tray.items + TrayItem.entries.filter { it !in tray.items }
-    val trayKeys = trayOrder.map { TRAY_KEY + it.id }
-    reorder.onMove = { keys, from, slot ->
-        if (from.startsWith(TRAY_KEY)) tray.reorder(reorderedKeys(trayKeys, keys, from, slot).mapNotNull { TrayItem.of(it.removePrefix(TRAY_KEY)) })
-        else updateHome(prefs.copy(shapeOrder = reorderedKeys(prefs.shapeOrder, keys, from, slot)))
-    }
+    reorder.onMove = { keys, from, slot -> updateHome(prefs.copy(shapeOrder = reorderedKeys(prefs.shapeOrder, keys, from, slot))) }
     @Composable
     fun ShapePageRows(pageKeys: List<String>, label: @Composable (Int) -> String, chips: (Int) -> List<Pair<String, @Composable () -> Unit>>) {
         Column {
@@ -948,18 +940,8 @@ internal fun ToolbarSettings(editor: Editor, prefs: Preferences, updateHome: (Pr
     drag.SelectionBody()
     FieldLabel(stringResource(R.string.pref_tab_bar_tools))
     Text(stringResource(R.string.pref_tab_bar_tools_help), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        trayOrder.forEachIndexed { j, item -> key(item) {
-            val chipKey = trayKeys[j]
-            val chip = @Composable { CheckChip(trayLabel(item), tray.has(item)) { tray.toggle(item) } }
-            if (reorder.slotIn(trayKeys) == j) ChipDropCaret()
-            Box(Modifier.reorderItem(reorder, chipKey).reorderDrag(reorder, chipKey, trayKeys, stacked = false, longPress = true) { ChipDragGhost(chip) }) { chip() }
-        } }
-        if (reorder.slotIn(trayKeys) == trayKeys.size) ChipDropCaret()
-    }
+    drag.TrayBody()
 }
-
-private const val TRAY_KEY = "tray:"
 
 /** Preferences search. Section titles and setting labels register their place in the scrolled column,
  * so a query can light up matches and step the scroll between them. */

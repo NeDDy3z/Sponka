@@ -1,5 +1,6 @@
 package com.xnotes.ui
 
+import com.xnotes.core.tray.TrayItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -511,7 +512,16 @@ class ToolbarDrag(private val editor: Editor) {
     private val actionBounds = mutableMapOf<SelectionAction, Rect>()
     private val actionListBounds = mutableMapOf<Int, Rect>()
 
-    val active: Boolean get() = item != null || section != null || action != null || shapes.dragging != null
+    /** The tab bar tool being dragged within its one list. */
+    private var trayItem by mutableStateOf<TrayItem?>(null)
+    private var trayTarget by mutableStateOf<Int?>(null)
+    private val trayBounds = mutableMapOf<TrayItem, Rect>()
+    private val trayListBounds = mutableMapOf<Int, Rect>()
+
+    /** Every tool, those on the tab bar first in its order, then the rest. */
+    private fun trayOrder(): List<TrayItem> = editor.tray.items + TrayItem.entries.filter { it !in editor.tray.items }
+
+    val active: Boolean get() = item != null || section != null || action != null || trayItem != null || shapes.dragging != null
     /** Where the finger is in whichever drag is running. */
     val pointer: Offset get() = if (shapes.dragging != null) shapes.finger else finger
     val layout: ToolbarLayout get() = if (canvasTab) editor.canvasToolbarLayout else editor.toolbarLayout
@@ -527,6 +537,7 @@ class ToolbarDrag(private val editor: Editor) {
         else if (item != null) dropTarget = toolbarDropTarget(layout, finger, chipBounds, sectionBounds)
         else if (section != null) sectionDropTarget = toolbarSectionDropTarget(layout, finger, sectionBounds)
         else if (action != null) actionTarget = chipDropTarget(editor.selectionBarLayout.sections.map { s -> s.map { it.action } }, finger, actionBounds, actionListBounds)
+        else if (trayItem != null) trayTarget = chipDropTarget(listOf(trayOrder()), finger, trayBounds, trayListBounds)?.second
     }
 
     fun showTab(canvas: Boolean) {
@@ -670,6 +681,58 @@ class ToolbarDrag(private val editor: Editor) {
         }
     }
 
+    /** The tab bar tools: tap to put one on the bar or take it off, long-press and drag to reorder. */
+    @Composable
+    fun TrayBody() {
+        val palette = LocalPalette.current
+        val tray = editor.tray
+        val order = trayOrder()
+        val dragging = trayItem != null
+        FlowRow(
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { trayListBounds[0] = it.boundsInRoot() }
+                .clip(MaterialTheme.shapes.small)
+                .border(1.dp, (if (dragging) palette.accent else palette.border).toComposeColor(), MaterialTheme.shapes.small)
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            order.forEachIndexed { idx, t ->
+                if (dragging && trayTarget == idx) InsertionCaret()
+                ChipCell(
+                    key = t,
+                    icon = trayIcon(t),
+                    label = trayLabel(t),
+                    visible = tray.has(t),
+                    dragging = trayItem == t,
+                    onTap = { tray.toggle(t) },
+                    onDragStart = { local ->
+                        trayItem = t
+                        grab = local
+                        finger = (trayBounds[t]?.topLeft ?: Offset.Zero) + local
+                        retarget()
+                    },
+                    onDrag = { delta -> finger += delta; retarget() },
+                    onDrop = {
+                        val target = trayTarget
+                        val moving = trayItem
+                        if (target != null && moving != null) {
+                            val rest = trayOrder() - moving
+                            val from = trayOrder().indexOf(moving)
+                            tray.reorder(rest.toMutableList().apply { add((if (target > from) target - 1 else target).coerceIn(0, size), moving) })
+                        }
+                        trayItem = null
+                        trayTarget = null
+                    },
+                    onCancel = { trayItem = null; trayTarget = null },
+                    onBounds = { trayBounds[t] = it },
+                )
+            }
+            if (dragging && trayTarget == order.size) InsertionCaret()
+        }
+    }
+
     /** The dragged chip or section's floating copy, placed relative to the host root at [rootTopLeft]. */
     @Composable
     fun Ghost(rootTopLeft: Offset) {
@@ -680,6 +743,9 @@ class ToolbarDrag(private val editor: Editor) {
         if (shapes.dragging != null) {
             val f = shapes.finger - shapes.grab - rootTopLeft
             Box(Modifier.offset { IntOffset(f.x.toInt(), f.y.toInt()) }) { shapes.ghost() }
+        } else if (trayItem != null) {
+            val t = trayItem ?: return
+            Box(Modifier.offset { IntOffset(x, y) }) { ToolbarDragGhost(trayIcon(t), trayLabel(t)) }
         } else if (action != null) {
             val a = action ?: return
             Box(Modifier.offset { IntOffset(x, y) }) { ToolbarDragGhost(a.icon, stringResource(a.labelRes)) }
