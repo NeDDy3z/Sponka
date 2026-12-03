@@ -378,6 +378,8 @@ object XnotesIcons {
     val toolbarHide = icon(roundRect(3.0, 3.0, 18.0, 18.0, 2.0), "M3 9h18", "M9 16l3-3 3 3")
     val tune = icon("M21 4h-7", "M10 4H3", "M21 12h-9", "M8 12H3", "M21 20h-5", "M12 20H3", "M14 2v4", "M8 10v4", "M16 18v4")
 
+    val tabs = icon(roundRect(2.0, 4.0, 20.0, 16.0, 2.0), "M2 9h20", "M9 4v5")
+
     // Lucide "wrench", the toolbar's Tools button.
     val wrench = icon(
         "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",

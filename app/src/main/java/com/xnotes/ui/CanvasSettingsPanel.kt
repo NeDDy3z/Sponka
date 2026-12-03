@@ -96,6 +96,7 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
     PanelGap()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QuickTile(XnotesIcons.fullscreen, stringResource(R.string.toolbar_fullscreen), fullscreenState(fullscreen), fullscreen, Modifier.weight(1f)) { onToggleFullscreen() }
+        if (tabTileShown(owner)) HideTabsTile(owner, Modifier.weight(1f))
         QuickTile(
             XnotesIcons.map,
             stringResource(R.string.toolbar_minimap),

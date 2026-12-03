@@ -39,6 +39,9 @@ class Tray internal constructor(private val store: JsonStore) {
     var showBattery by mutableStateOf(true)
         private set
 
+    /** The tab strip is put away from the gear panel, across launches. */
+    var tabsHidden by mutableStateOf(false)
+
     /** The Preferences sheet is open over the note. */
     var preferencesOpen by mutableStateOf(false)
 
@@ -124,6 +127,7 @@ class Tray internal constructor(private val store: JsonStore) {
                     .put("items", JSONArray().apply { items.forEach { put(it.id) } })
                     .put("toolbarHidden", toolbarHidden)
                     .put("battery", showBattery)
+                    .put("tabsHidden", tabsHidden)
                     .put("timer", span(timer.span).put("set", timer.setMs))
                     .put(
                         "pomodoro",
@@ -150,6 +154,7 @@ class Tray internal constructor(private val store: JsonStore) {
         o.optJSONArray("items")?.let { a -> items = (0 until a.length()).mapNotNull { TrayItem.of(a.optString(it)) }.distinct() }
         toolbarHidden = o.optBoolean("toolbarHidden", false) && has(TrayItem.HIDE_TOOLBAR)
         showBattery = o.optBoolean("battery", true)
+        tabsHidden = o.optBoolean("tabsHidden", false)
         o.optJSONObject("timer")?.let { t ->
             val set = t.optLong("set", Countdown.DEFAULT_MS).coerceIn(Countdown.MIN_MS, Countdown.MAX_MS)
             timer = Countdown(set, span(t, set))
