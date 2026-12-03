@@ -12,7 +12,7 @@ import org.json.JSONObject
  */
 class ViewStateStore(private val store: JsonStore) {
 
-    class View(val zoom: Double, val scrollX: Double, val scrollY: Double, val overrides: NoteViewOverrides, val tool: String? = null)
+    class View(val zoom: Double, val scrollX: Double, val scrollY: Double, val overrides: NoteViewOverrides, val tool: String? = null, val pen: String? = null, val selection: String? = null)
 
     private val views: MutableMap<String, View> = load()
 
@@ -27,6 +27,8 @@ class ViewStateStore(private val store: JsonStore) {
                 e.optDouble("scrollY", 0.0),
                 ViewOverridesJson.readNote(e),
                 e.optString("tool").ifEmpty { null },
+                e.optString("pen").ifEmpty { null },
+                e.optString("selection").ifEmpty { null },
             )
         }
         return out
@@ -36,8 +38,8 @@ class ViewStateStore(private val store: JsonStore) {
     fun get(key: String): View? = views[key]
 
     @Synchronized
-    fun put(key: String, zoom: Double, scrollX: Double, scrollY: Double, overrides: NoteViewOverrides, tool: String? = null) {
-        views[key] = View(zoom, scrollX, scrollY, overrides, tool)
+    fun put(key: String, zoom: Double, scrollX: Double, scrollY: Double, overrides: NoteViewOverrides, tool: String? = null, pen: String? = null, selection: String? = null) {
+        views[key] = View(zoom, scrollX, scrollY, overrides, tool, pen, selection)
         store.write(toJson())
     }
 
@@ -73,7 +75,7 @@ class ViewStateStore(private val store: JsonStore) {
     private fun toJson(): JSONObject {
         val o = JSONObject()
         for ((k, v) in views) {
-            val e = JSONObject().put("zoom", v.zoom).put("scrollX", v.scrollX).put("scrollY", v.scrollY).put("tool", v.tool)
+            val e = JSONObject().put("zoom", v.zoom).put("scrollX", v.scrollX).put("scrollY", v.scrollY).put("tool", v.tool).put("pen", v.pen).put("selection", v.selection)
             o.put(k, ViewOverridesJson.writeNote(e, v.overrides))
         }
         return o

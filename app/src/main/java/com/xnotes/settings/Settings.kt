@@ -81,9 +81,9 @@ data class Settings(
     /** The tool armed when the app was last paused, re-armed on the next launch. */
     val lastTool: Tool = Tool.DEFAULT,
     val lastCanvasTool: Tool = Tool.PEN,
-    /** The pen and selection kinds last armed, shown on their merged toolbar buttons. */
-    val lastPen: Tool = Tool.PEN,
-    val lastSelection: Tool = Tool.SELECT,
+    /** The canvas's last pen and selection kinds, shown on its merged toolbar buttons; notes keep their own. */
+    val lastCanvasPen: Tool = Tool.PEN,
+    val lastCanvasSelection: Tool = Tool.SELECT,
     val recentColors: List<Rgba> = emptyList(),
     /** The colour circles of each [SwatchRole] the user recoloured; the rest keep their defaults. */
     val swatches: Map<SwatchRole, List<Rgba>> = emptyMap(),
@@ -181,8 +181,8 @@ data class Settings(
             .put("active_color", activeColor)
             .put("last_tool", lastTool.id)
             .put("last_canvas_tool", lastCanvasTool.id)
-            .put("last_pen", lastPen.id)
-            .put("last_selection", lastSelection.id)
+            .put("last_canvas_pen", lastCanvasPen.id)
+            .put("last_canvas_selection", lastCanvasSelection.id)
             .put("recent_colors", JSONArray().apply { recentColors.forEach { put(rgbaArr(it)) } })
             .apply {
                 if (swatches.isNotEmpty()) put("swatches", JSONObject().apply {
@@ -260,8 +260,8 @@ data class Settings(
                     ?.takeIf { it in Tool.wheelOrder } ?: Tool.DEFAULT,
                 lastCanvasTool = Tool.fromId(o.optString("last_canvas_tool", ""))
                     ?.takeIf { it in CANVAS_TOOLS } ?: Tool.PEN,
-                lastPen = Tool.fromId(o.optString("last_pen", ""))?.takeIf { it in Tool.PENS } ?: Tool.PEN,
-                lastSelection = Tool.fromId(o.optString("last_selection", ""))?.takeIf { it in Tool.SELECTIONS } ?: Tool.SELECT,
+                lastCanvasPen = Tool.fromId(o.optString("last_canvas_pen", ""))?.takeIf { it in Tool.PENS } ?: Tool.PEN,
+                lastCanvasSelection = Tool.fromId(o.optString("last_canvas_selection", ""))?.takeIf { it in Tool.SELECTIONS } ?: Tool.SELECT,
                 recentColors = rgbaList(o.optJSONArray("recent_colors")).take(24),
                 swatches = swatches(o.optJSONObject("swatches")),
                 browseRoot = o.optString("browse_root", "").ifEmpty { null },

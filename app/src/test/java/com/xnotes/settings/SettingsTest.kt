@@ -156,13 +156,13 @@ class SettingsTest {
         assertEquals(Tool.PEN, Settings.fromJson(Settings(lastCanvasTool = Tool.MARKUP).toJson()).lastCanvasTool)
     }
 
-    @Test fun lastPenAndSelectionRoundTripAndDropToolsOutsideTheirFamily() {
-        val back = Settings.fromJson(Settings(lastPen = Tool.CALLIGRAPHY, lastSelection = Tool.LASSO).toJson())
-        assertEquals(Tool.CALLIGRAPHY, back.lastPen)
-        assertEquals(Tool.LASSO, back.lastSelection)
-        val wrong = Settings.fromJson(Settings(lastPen = Tool.LASSO, lastSelection = Tool.PEN).toJson())
-        assertEquals(Tool.PEN, wrong.lastPen)
-        assertEquals(Tool.SELECT, wrong.lastSelection)
+    @Test fun lastCanvasPenAndSelectionRoundTripAndDropToolsOutsideTheirFamily() {
+        val back = Settings.fromJson(Settings(lastCanvasPen = Tool.CALLIGRAPHY, lastCanvasSelection = Tool.LASSO).toJson())
+        assertEquals(Tool.CALLIGRAPHY, back.lastCanvasPen)
+        assertEquals(Tool.LASSO, back.lastCanvasSelection)
+        val wrong = Settings.fromJson(Settings(lastCanvasPen = Tool.LASSO, lastCanvasSelection = Tool.PEN).toJson())
+        assertEquals(Tool.PEN, wrong.lastCanvasPen)
+        assertEquals(Tool.SELECT, wrong.lastCanvasSelection)
     }
 
     @Test fun theSpeedPensSmoothingAndTopSpeedRoundTrip() {

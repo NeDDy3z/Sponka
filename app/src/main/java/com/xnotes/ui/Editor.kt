@@ -658,6 +658,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     var tool by mutableStateOf(Tool.DEFAULT)
         private set
 
+    /** This note's last pen and selection kinds, shown on their merged toolbar buttons. */
+    var lastPen by mutableStateOf(Tool.PEN)
+        private set
+    var lastSelection by mutableStateOf(Tool.SELECT)
+        private set
+
     var palette by mutableStateOf(state.palette)
         private set
     /** How round the chrome is, [Preferences.cornerStyle]. */
@@ -1038,6 +1044,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             }
             it.pad.frontBuffering = !settings.prefs.disableFrontBuffering
             it.pickColor(activeColorIndex)
+            it.lastPen = settings.lastCanvasPen
+            it.lastSelection = settings.lastCanvasSelection
             it.armTool(settings.lastCanvasTool)
             // A style tuned on the canvas is the same style, so it persists through this editor.
             it.onToolStyleChanged = { settingsDirty = true }
@@ -3309,8 +3317,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         controller.tableToolDefaults = { com.xnotes.canvas.TableToolDefaults(tableToolCols, tableToolRows, tableToolLook, tableToolColor) }
         for (t in ToolDefaults.persistedTools) controller.setToolConfig(t, settings.configFor(t))
         controller.inkColor = toolbarColors[activeColorIndex]
-        lastInFamily.putIfAbsent(Tool.PEN, settings.lastPen)
-        lastInFamily.putIfAbsent(Tool.SELECT, settings.lastSelection)
         selectTool(settings.lastTool)
         pushToolsToCanvas()
         applyPagePrefsToState(settings.prefs)
@@ -3615,8 +3621,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 activeColor = activeColorIndex,
                 lastTool = tool,
                 lastCanvasTool = fromCanvas?.tool ?: settings.lastCanvasTool,
-                lastPen = lastInFamily[Tool.PEN] ?: settings.lastPen,
-                lastSelection = lastInFamily[Tool.SELECT] ?: settings.lastSelection,
+                lastCanvasPen = fromCanvas?.lastPen ?: settings.lastCanvasPen,
+                lastCanvasSelection = fromCanvas?.lastSelection ?: settings.lastCanvasSelection,
                 sidebarVisible = sidebarVisible,
                 renderScale = renderScale,
             )
@@ -3705,6 +3711,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             // Prefer this note's own remembered view (folder notes); fall back to the session's
             // saved view for a non-folder/unsaved note; otherwise fit width.
             val saved = viewKey(snap.document.path)?.let { viewStates.get(it) }
+            restoreToolKinds(saved)
             Tool.fromId(saved?.tool)?.let(::selectTool)
             installViewOverrides(saved?.overrides ?: snap.viewOverrides)
             state.pendingInitialView = when {
@@ -7388,7 +7395,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     private fun saveViewState() {
         if (!state.didInitialFit || state.viewportW <= 0) return // nothing meaningful established yet
         val key = viewKey(currentUri) ?: return
-        viewStates.put(key, state.zoom, state.scrollX, state.scrollY, noteViewOverrides, tool.id)
+        viewStates.put(key, state.zoom, state.scrollX, state.scrollY, noteViewOverrides, tool.id, lastPen.id, lastSelection.id)
     }
 
     /** Update the theme's View-menu defaults (the menu's "Default for all notes" checkbox),
@@ -7584,6 +7591,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         setAutoScroll(false)
         val saved = viewKey(path)?.let { viewStates.get(it) }
         // A note comes back with its own last tool; one never opened before (a new note) gets the preferred one.
+        restoreToolKinds(saved)
         (if (saved == null) Tool.fromId(settings.prefs.newNoteTool) else Tool.fromId(saved.tool))?.let(::selectTool)
         installViewOverrides(saved?.overrides ?: com.xnotes.canvas.NoteViewOverrides())
         state.pendingInitialView =
@@ -8655,6 +8663,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val armed = if (markupResting) Tool.PAN else t
         controller.setTool(armed)
         tool = armed
+        if (armed in Tool.PENS) lastPen = armed
+        if (armed in Tool.SELECTIONS) lastSelection = armed
+    }
+
+    private fun restoreToolKinds(saved: com.xnotes.platform.ViewStateStore.View?) {
+        lastPen = Tool.fromId(saved?.pen)?.takeIf { it in Tool.PENS } ?: Tool.PEN
+        lastSelection = Tool.fromId(saved?.selection)?.takeIf { it in Tool.SELECTIONS } ?: Tool.SELECT
     }
 
 
@@ -9677,7 +9692,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             }
             if (importCancelled.get()) return@launch onDone(null)
             if (made == null) message = appContext.getString(R.string.err_merge_notes)
-            else viewStates.get(documentKey(uris.first()))?.let { v -> viewStates.put(documentKey(made.uri), v.zoom, v.scrollX, v.scrollY, v.overrides, v.tool) }
+            else viewStates.get(documentKey(uris.first()))?.let { v -> viewStates.put(documentKey(made.uri), v.zoom, v.scrollX, v.scrollY, v.overrides, v.tool, v.pen, v.selection) }
             onDone(made)
         }
     }

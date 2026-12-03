@@ -36,7 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -184,8 +183,8 @@ private fun ToolbarItemView(
         ToolbarItem.SIDEBAR ->
             ToolbarIcon(XnotesIcons.sidebar, stringResource(R.string.side_panel), active = editor.sidebarVisible, shortcut = Keys.SIDEBAR) { editor.toggleSidebar() }
 
-        ToolbarItem.PEN -> shownOf(Tool.PENS, editor.tool).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
-        ToolbarItem.SELECT -> shownOf(Tool.SELECTIONS, editor.tool).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
+        ToolbarItem.PEN -> shownOf(Tool.PENS, editor.tool, editor.lastPen).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
+        ToolbarItem.SELECT -> shownOf(Tool.SELECTIONS, editor.tool, editor.lastSelection).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
         ToolbarItem.HIGHLIGHTER, ToolbarItem.ERASER, ToolbarItem.PAN, ToolbarItem.SCREENSHOT, ToolbarItem.SHAPE,
         ToolbarItem.TEXT, ToolbarItem.TEXT_BOX, ToolbarItem.TABLE, ToolbarItem.TAPE, ToolbarItem.INSERT_SPACE -> {
             val tool = Tool.fromId(item.id)
@@ -280,15 +279,8 @@ private fun ToolButton(
     }
 }
 
-/** The last tool armed in each merged button's family, keyed by the family's first tool; outlives any one bar. */
-internal val lastInFamily = mutableStateMapOf<Tool, Tool>()
-
-/** Which of [family] a merged toolbar button shows: the armed one, else the last one armed there. */
-@Composable
-internal fun shownOf(family: List<Tool>, armed: Tool): Tool {
-    LaunchedEffect(armed) { if (armed in family) lastInFamily[family[0]] = armed }
-    return if (armed in family) armed else lastInFamily[family[0]] ?: family[0]
-}
+/** Which of [family] a merged toolbar button shows: the armed one, else [last], the one last armed there. */
+internal fun shownOf(family: List<Tool>, armed: Tool, last: Tool): Tool = if (armed in family) armed else last
 
 /** The single keys that arm a tool in a note (see [Editor.handleKeyDown]). */
 private val PAGED_TOOL_KEYS = mapOf(

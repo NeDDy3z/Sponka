@@ -106,8 +106,8 @@ fun InfiniteToolbar(
 
                     in CANVAS_TOOL_OF -> {
                         val tool = when (item) {
-                            ToolbarItem.PEN -> shownOf(Tool.PENS, editor.tool)
-                            ToolbarItem.SELECT -> shownOf(Tool.SELECTIONS, editor.tool)
+                            ToolbarItem.PEN -> shownOf(Tool.PENS, editor.tool, editor.lastPen)
+                            ToolbarItem.SELECT -> shownOf(Tool.SELECTIONS, editor.tool, editor.lastSelection)
                             else -> CANVAS_TOOL_OF.getValue(item)
                         }
                         val icon = toolIcons[tool]
