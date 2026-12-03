@@ -115,18 +115,22 @@ internal class TabDropOut {
     var area = Rect.Zero
     var sideBySide = true
 
-    /** Whether the finger is over the note's first half (left or top), or null while it is off the note. */
+    /** The first pane's share of the note area: the split's divider, or half while there is no split. */
+    var ratio = 0.5f
+
+    /** Whether the finger is over the first pane (left or top), or null while it is off the note. */
     fun firstHalf(): Boolean? = when {
         !area.contains(at) -> null
-        sideBySide -> at.x < area.center.x
-        else -> at.y < area.center.y
+        sideBySide -> at.x < area.left + area.width * ratio
+        else -> at.y < area.top + area.height * ratio
     }
 }
 
 /** Lights the half of the note a carried tab would open in. Draws nothing and takes no touches otherwise. */
 @Composable
-internal fun TabDropZones(drop: TabDropOut, sideBySide: Boolean) {
+internal fun TabDropZones(drop: TabDropOut, sideBySide: Boolean, ratio: Float) {
     drop.sideBySide = sideBySide
+    drop.ratio = ratio
     Box(Modifier.fillMaxSize().onGloballyPositioned { drop.area = it.boundsInRoot() }) {
         val tab = drop.tab
         val first = drop.firstHalf()
@@ -134,7 +138,8 @@ internal fun TabDropZones(drop: TabDropOut, sideBySide: Boolean) {
             val palette = LocalPalette.current
             val accent = palette.accent.toComposeColor()
             val shape = MaterialTheme.shapes.large
-            val half = if (sideBySide) Modifier.fillMaxHeight().fillMaxWidth(0.5f) else Modifier.fillMaxWidth().fillMaxHeight(0.5f)
+            val share = if (first) ratio else 1f - ratio
+            val half = if (sideBySide) Modifier.fillMaxHeight().fillMaxWidth(share) else Modifier.fillMaxWidth().fillMaxHeight(share)
             val corner = when { first -> Alignment.TopStart; sideBySide -> Alignment.TopEnd; else -> Alignment.BottomStart }
             Box(
                 half.align(corner).padding(8.dp).clip(shape).background(accent.copy(alpha = 0.16f)).border(2.dp, accent, shape),
@@ -193,7 +198,10 @@ internal fun TabStrip(
     // shortcut: the history lives with the strip, so it starts over while the strip is hidden; move it to Editor if that matters.
     val history = remember { mutableStateListOf<String>() }
     val activeUri = tabs.getOrNull(active)?.uri
-    LaunchedEffect(activeUri) { activeUri?.let { history.remove(it); history.add(it) } }
+    LaunchedEffect(activeUri) {
+        history.retainAll { u -> tabs.any { it.uri == u } }
+        activeUri?.let { history.remove(it); history.add(it) }
+    }
     val partner = splitPartner(tabs, active, visible, history)
     val fill = prefs.tabsFillBar
     Row(
@@ -336,8 +344,11 @@ private fun ReorderItem(
             .pointerInput(key, index) {
                 val leave = (STRIP_HEIGHT + OUT_SLACK).toPx()
                 fun finger() = order.start + Offset(order.shift, order.cross)
+                // Held from the start of the carry, so its drop state is always cleared even if the tab comes on screen meanwhile.
+                var held: ((Offset?, Boolean) -> Unit)? = null
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
+                        held = out
                         order.shift = 0f
                         order.cross = 0f
                         order.start = (order.bounds[index]?.topLeft ?: Offset.Zero) + it
@@ -348,15 +359,16 @@ private fun ReorderItem(
                         val wasOut = order.out
                         order.grabbed = null
                         order.out = false
-                        if (wasOut) out?.invoke(finger(), true) else if (to != index) drop(index, to)
+                        if (wasOut) held?.invoke(finger().takeIf { out != null }, true) else if (to != index) drop(index, to)
+                        held = null
                     },
-                    onDragCancel = { order.grabbed = null; order.out = false; out?.invoke(null, false) },
+                    onDragCancel = { order.grabbed = null; order.out = false; held?.invoke(null, false); held = null },
                 ) { change, drag ->
                     change.consume()
                     order.shift += order.along(drag)
                     order.cross += if (order.vertical) drag.x else drag.y
-                    val carry = out ?: return@detectDragGesturesAfterLongPress
-                    order.out = order.cross > leave
+                    val carry = held ?: return@detectDragGesturesAfterLongPress
+                    order.out = out != null && order.cross > leave
                     carry(if (order.out) finger() else null, false)
                 }
             },
@@ -368,8 +380,9 @@ private fun ReorderItem(
 private fun DropLine(vertical: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier
-            // Under the carried item, so it never paints over the tab in hand.
-            .zIndex(0.5f)
+            // In the strip under the carried tab, so it never paints over it; in a list above the
+            // carried row, which hangs over the very gap the line marks.
+            .zIndex(if (vertical) 2f else 0.5f)
             .then(if (vertical) Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(2.dp) else Modifier.width(2.dp).height(22.dp))
             .background(LocalPalette.current.accent.toComposeColor()),
     )

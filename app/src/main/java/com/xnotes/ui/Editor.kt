@@ -1275,6 +1275,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         onSelectionChanged = { selected -> hasSelection = selected; flowSelTick++; refreshTextBar() },
         onToolChanged = { t ->
             tool = t
+            if (t in Tool.PENS) lastPen = t
+            if (t in Tool.SELECTIONS) lastSelection = t
             if (t != Tool.TEXT) {
                 endTableEdit()
                 tableMenu = null

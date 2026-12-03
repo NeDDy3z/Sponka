@@ -56,6 +56,20 @@ internal class TabActions(
     fun splitTab(uri: String, before: Boolean? = null) {
         val second = editor.secondaryPane()
         readerSplit.clear()
+        // Dropped on the side the first pane holds in an open split, it takes that pane's place.
+        if (second.noteOpen && before != null && before != editor.splitSwapped) {
+            guarded(editor) {
+                scope.launch {
+                    openInto(editor, uri)
+                    editor.focusPane(Pane.PRIMARY)
+                    editor.shownUri?.let { first ->
+                        second.shownUri?.let { editor.pairTabs(first, it, editor.splitRatio) }
+                        if (editor.splitSwapped) editor.swapTabPair(first)
+                    }
+                }
+            }
+            return
+        }
         if (!second.noteOpen) { editor.splitRatio = 0.5f; editor.splitSwapped = false }
         guarded(second) {
             scope.launch {

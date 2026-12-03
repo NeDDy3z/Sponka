@@ -1988,7 +1988,7 @@ private fun SplitHost(
                 )
                 com.xnotes.ui.glass.GlassMenuLayer(sharedMenus)
             }
-            if (readerPair == null) com.xnotes.ui.TabDropZones(tabDrop, sideBySide)
+            if (readerPair == null) com.xnotes.ui.TabDropZones(tabDrop, sideBySide, if (split) ratio else 0.5f)
         }
     }
 }
