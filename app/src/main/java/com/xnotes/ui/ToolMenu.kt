@@ -126,9 +126,9 @@ internal fun MenuCard(groups: List<MenuGroup>) {
     }
 }
 
-/** A switch across the card, the whole row its target. A long [label] may take up to [lines] lines. */
+/** A switch across the card, the whole row its target. */
 @Composable
-internal fun MenuSwitch(label: String, checked: Boolean, enabled: Boolean = true, lines: Int = 1, onChange: (Boolean) -> Unit) {
+internal fun MenuSwitch(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val palette = LocalPalette.current
     Row(
         Modifier
@@ -142,7 +142,7 @@ internal fun MenuSwitch(label: String, checked: Boolean, enabled: Boolean = true
             label,
             color = (if (enabled) palette.text else palette.disabled).toComposeColor(),
             fontSize = 14.sp,
-            maxLines = lines,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )

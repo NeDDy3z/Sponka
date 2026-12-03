@@ -1552,6 +1552,7 @@
     <string name="pref_new_note_tool_last">Naposledy použitý</string>
     <string name="pref_slider_buttons">Zobrazit tlačítka - a + u posuvníků</string>
     <string name="pref_share_split_toolbar">Jeden panel nástrojů pro poznámky vedle sebe</string>
+    <string name="split_one_toolbar">Jeden panel nástrojů</string>
     <string name="pref_disable_back_button">Vypnout tlačítko Zpět</string>
     <string name="pref_updates">Aktualizace</string>
     <string name="pref_snap_rotation_90">Přichytávat otočení po 90 stupních</string>

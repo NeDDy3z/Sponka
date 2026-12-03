@@ -1984,7 +1984,8 @@ private fun SplitHost(
                     },
                     reading = reading || com.xnotes.ui.toolbarAway(editor),
                     onPlace = editor::placeToolbar,
-                    modifier = Modifier.padding(top = FOCUS_LINE),
+                    // Below the panes' focus lines, which a split tab stands in for.
+                    modifier = Modifier.padding(top = if (editor.shownUri?.let(editor::tabPair) == null) FOCUS_LINE else 0.dp),
                 )
                 com.xnotes.ui.glass.GlassMenuLayer(sharedMenus)
             }

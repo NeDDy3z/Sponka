@@ -1398,6 +1398,7 @@
     <string name="pref_new_note_tool_last">上次使用</string>
     <string name="pref_slider_buttons">在滑块两侧显示 - 和 + 按钮</string>
     <string name="pref_share_split_toolbar">并排笔记共用一个工具栏</string>
+    <string name="split_one_toolbar">一个工具栏</string>
     <string name="pref_disable_back_button">禁用返回键</string>
     <string name="pref_updates">更新</string>
     <string name="pref_snap_rotation_90">旋转时吸附到 90 度</string>

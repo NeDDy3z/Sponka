@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -601,9 +602,9 @@ private fun SplitActions(
 ) {
     if (!first) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first), onClick = onMoveFirst)
     ListRow(XnotesIcons.flipHorizontal, stringResource(R.string.swap_sides), onClick = onSwap)
-    ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true, onClick = onColours)
     ListRow(XnotesIcons.split, stringResource(R.string.unsplit_tab), onClick = onUnsplit)
-    if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, lines = 2, onChange = onShareBar)
+    if (shareBar != null) ListSwitch(XnotesIcons.toolbar, stringResource(R.string.split_one_toolbar), shareBar, onShareBar)
+    ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true, onClick = onColours)
 }
 
 private fun splitName(first: OpenTab, second: OpenTab) =
@@ -761,7 +762,7 @@ private fun TabCounter(
                         ListRow(XnotesIcons.wrench, stringResource(R.string.tools), next = true) { tools = true }
                         ListRow(XnotesIcons.settings, stringResource(R.string.tabs_settings), next = true) { settings = true }
                         if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
-                        if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, lines = 2, onChange = onShareBar)
+                        if (shareBar != null) ListSwitch(XnotesIcons.toolbar, stringResource(R.string.pref_share_split_toolbar), shareBar, onShareBar)
                         MenuDivider()
                         val caret = order.caret(slots.size)
                         val card = panelColors().card
@@ -864,6 +865,28 @@ private const val TAB_FIXED_DEFAULT = 160
 private const val TAB_FIXED_MIN = 80
 private const val TAB_FIXED_MAX = 400
 private const val TAB_FIXED_STEP = 20
+
+/** A switch on a card of its own, as the tabs list's rows are; a long [label] wraps to a second line. */
+@Composable
+private fun ListSwitch(icon: ImageVector, label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(panelColors().card)
+            .clickable(role = Role.Switch) { onChange(!checked) }
+            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(label, color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        CompactSwitch(checked, onChange = onChange)
+    }
+}
 
 /** One row of the tabs list, on a card of its own as the tool menus' rows are. */
 @Composable
