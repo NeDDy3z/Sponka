@@ -332,8 +332,8 @@ private fun Tab(
             if (colours) ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) }
             else {
                 if (!first) MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp) { menu = false; onMoveFirst() }
-                MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
                 MenuItem(stringResource(R.string.rename), XnotesIcons.edit) { menu = false; onRename() }
+                MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
             }
         }
     }
@@ -555,8 +555,8 @@ private fun TabCounter(
                     MenuBack(DocumentKind.stripSuffix(tab.name)) { acting = null }
                     if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp) { open = false; onMoveFirst(tab) }
                     MenuItem(stringResource(R.string.open_in_split), XnotesIcons.split, enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
-                    MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
                     MenuItem(stringResource(R.string.rename), XnotesIcons.edit) { open = false; onRename(tab) }
+                    MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
                     MenuItem(stringResource(R.string.close_tab), XnotesIcons.close, danger = true) { open = false; onClose(tab) }
                 }
                 else -> Column(listWidth.padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
