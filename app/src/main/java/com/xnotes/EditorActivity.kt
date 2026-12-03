@@ -119,6 +119,7 @@ import com.xnotes.ui.openTabs
 import com.xnotes.ui.pairTabs
 import com.xnotes.ui.setPairRatio
 import com.xnotes.ui.swapTabPair
+import com.xnotes.ui.tabIndex
 import com.xnotes.ui.tabPair
 import com.xnotes.ui.tabPairSwapped
 import com.xnotes.ui.unpairTab
@@ -895,7 +896,9 @@ private fun EditorScreen(
      *  types share the explorer but not much else. Reads off-thread behind the "Opening note…"
      *  spinner so a big embedded PDF doesn't freeze the UI. */
     suspend fun openInto(target: Editor, uriStr: String) {
-        val name = displayNameOf(resolver, Uri.parse(uriStr))
+        // A tab already knows its name; asking the provider costs a main-thread query per switch.
+        val name = editor.openTabs.getOrNull(editor.tabIndex(uriStr))?.name
+            ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uriStr)) }
         // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
         if (name != null && com.xnotes.core.util.ReaderKind.isReadable(name)) {
             readerStack.add(com.xnotes.ui.ReaderFile(uriStr, name))
