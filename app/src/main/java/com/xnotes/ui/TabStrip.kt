@@ -2,7 +2,10 @@ package com.xnotes.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -238,9 +241,13 @@ internal fun TabStrip(
                             val swapped = tabs[range.first].swapped
                             val (left, right) = if (swapped) range.last to range.first else range.first to range.last
                             val focused = when (active) { left -> 0; right -> 1; else -> -1 }
-                            SplitTab(tabs[left], tabs[right], focused, below, Modifier.width(width * SPLIT_WIDTH), fill, onSelect) {
-                                onUnsplit(tabs[range.first])
-                            }
+                            val lead = tabs[range.first]
+                            SplitTab(
+                                tabs[left], tabs[right], focused, below, Modifier.width(width * SPLIT_WIDTH), fill, onSelect,
+                                atStart = s == 0, onMoveFirst = { onMoveFirst(lead) }, onSwap = { onSwap(lead) },
+                                onColor = { c -> onColor(tabs[left], c); onColor(tabs[right], c) },
+                                shareBar = shareBar, onShareBar = onShareBar,
+                            ) { onUnsplit(lead) }
                         } else {
                             val tab = tabs[range.first]
                             Tab(
@@ -409,50 +416,57 @@ private fun Tab(
     var menu by remember { mutableStateOf(false) }
     var colours by remember { mutableStateOf(false) }
     LaunchedEffect(menu) { if (!menu) colours = false }
-    Box(modifier.height(tabHeight(fill))) {
-        Row(
-            Modifier
-                .fillMaxHeight()
-                .tabFrame(fill)
-                .background(if (shown) below else Color.Transparent)
-                .clickable(role = Role.Tab) { if (shown) menu = true else onSelect() }
-                .padding(start = 10.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val dim = (if (shown) palette.selectionForeground else palette.textDim).toComposeColor()
-            Icon(
-                kindIcon(tab.name),
-                contentDescription = null,
-                tint = tab.color?.toComposeColor() ?: dim,
-                modifier = Modifier.size(15.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                DocumentKind.stripSuffix(tab.name),
-                color = dim,
-                fontSize = 13.sp,
-                fontWeight = if (shown) FontWeight.Medium else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = if (fullName) Modifier.padding(end = 4.dp) else Modifier.weight(1f),
-            )
-            Box(
-                Modifier.size(24.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose),
-                contentAlignment = Alignment.Center,
+    val press = remember { MutableInteractionSource() }
+    // The whole slot takes the tap, top to bottom of the strip and from its edge up to the x, not only the drawn tab.
+    Box(
+        modifier.fillMaxHeight().clickable(press, indication = null, role = Role.Tab) { if (shown) menu = true else onSelect() },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.height(tabHeight(fill))) {
+            Row(
+                Modifier
+                    .fillMaxHeight()
+                    .tabFrame(fill)
+                    .background(if (shown) below else Color.Transparent)
+                    .indication(press, LocalIndication.current)
+                    .padding(start = 10.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(XnotesIcons.close, contentDescription = stringResource(R.string.close_tab), tint = dim, modifier = Modifier.size(14.dp))
+                val dim = (if (shown) palette.selectionForeground else palette.textDim).toComposeColor()
+                Icon(
+                    kindIcon(tab.name),
+                    contentDescription = null,
+                    tint = tab.color?.toComposeColor() ?: dim,
+                    modifier = Modifier.size(15.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    DocumentKind.stripSuffix(tab.name),
+                    color = dim,
+                    fontSize = 13.sp,
+                    fontWeight = if (shown) FontWeight.Medium else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (fullName) Modifier.padding(end = 4.dp) else Modifier.weight(1f),
+                )
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(XnotesIcons.close, contentDescription = stringResource(R.string.close_tab), tint = dim, modifier = Modifier.size(14.dp))
+                }
             }
-        }
-        tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), if (fill) 10.dp else 13.dp, if (fill) 0.dp else 3.dp) }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
-            PanelPages(colours, depth = { if (it) 1 else 0 }) { page ->
-                if (page) ListPage { ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) } }
-                else ListPage {
-                    ListTitle(DocumentKind.stripSuffix(tab.name))
-                    if (!first) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { menu = false; onMoveFirst() }
-                    ListRow(XnotesIcons.split, stringResource(R.string.open_in_split), enabled = onSplitWith != null) { menu = false; onSplitWith?.invoke() }
-                    ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { menu = false; onRename() }
-                    ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
+            tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), if (fill) 10.dp else 13.dp, if (fill) 0.dp else 3.dp) }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
+                PanelPages(colours, depth = { if (it) 1 else 0 }) { page ->
+                    if (page) ListPage { ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) } }
+                    else ListPage {
+                        ListTitle(DocumentKind.stripSuffix(tab.name))
+                        if (!first) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { menu = false; onMoveFirst() }
+                        ListRow(XnotesIcons.split, stringResource(R.string.open_in_split), enabled = onSplitWith != null) { menu = false; onSplitWith?.invoke() }
+                        ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { menu = false; onRename() }
+                        ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
+                    }
                 }
             }
         }
@@ -494,49 +508,102 @@ private fun SplitTab(
     modifier: Modifier,
     fill: Boolean,
     onSelect: (OpenTab) -> Unit,
+    atStart: Boolean,
+    onMoveFirst: () -> Unit,
+    onSwap: () -> Unit,
+    onColor: (com.xnotes.core.model.Rgba?) -> Unit,
+    shareBar: Boolean?,
+    onShareBar: (Boolean) -> Unit,
     onUnsplit: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val shown = focused >= 0
     val dim = if (shown) palette.selectionForeground.toComposeColor().copy(alpha = 0.7f) else palette.textDim.toComposeColor()
-    Box(modifier.height(tabHeight(fill))) {
-        Row(
-            Modifier
-                .fillMaxHeight()
-                .tabFrame(fill)
-                .background(if (shown) below else Color.Transparent)
-                .padding(end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            @Composable
-            fun half(tab: OpenTab, on: Boolean) {
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Tab) { onSelect(tab) }) {
-                    Row(Modifier.fillMaxHeight().padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(kindIcon(tab.name), contentDescription = null, tint = tab.color?.toComposeColor() ?: dim, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            DocumentKind.stripSuffix(tab.name),
-                            color = if (on) palette.selectionForeground.toComposeColor() else dim,
-                            fontSize = 13.sp,
-                            fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+    // The focused half's second tap opens the split's own menu.
+    var menu by remember { mutableStateOf(false) }
+    var colours by remember { mutableStateOf(false) }
+    LaunchedEffect(menu) { if (!menu) colours = false }
+    val presses = remember { listOf(MutableInteractionSource(), MutableInteractionSource()) }
+    Box(modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+        // Each half takes taps over its whole share of the slot, top to bottom; the x keeps its own.
+        Row(Modifier.matchParentSize()) {
+            listOf(first to 0, second to 1).forEach { (tab, i) ->
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(presses[i], indication = null, role = Role.Tab) { if (focused == i) menu = true else onSelect(tab) })
+            }
+            Spacer(Modifier.width(SPLIT_CLOSE_ROOM))
+        }
+        Box(Modifier.height(tabHeight(fill))) {
+            Row(
+                Modifier
+                    .fillMaxHeight()
+                    .tabFrame(fill)
+                    .background(if (shown) below else Color.Transparent)
+                    .padding(end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                @Composable
+                fun half(tab: OpenTab, on: Boolean, press: MutableInteractionSource) {
+                    Box(Modifier.weight(1f).fillMaxHeight().indication(press, LocalIndication.current)) {
+                        Row(Modifier.fillMaxHeight().padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(kindIcon(tab.name), contentDescription = null, tint = tab.color?.toComposeColor() ?: dim, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                DocumentKind.stripSuffix(tab.name),
+                                color = if (on) palette.selectionForeground.toComposeColor() else dim,
+                                fontSize = 13.sp,
+                                fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), 10.dp, 0.dp) }
                     }
-                    tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), 10.dp, 0.dp) }
+                }
+                half(first, focused == 0, presses[0])
+                Box(Modifier.width(1.dp).height(16.dp).background(palette.border.toComposeColor()))
+                half(second, focused == 1, presses[1])
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onUnsplit),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(XnotesIcons.close, contentDescription = stringResource(R.string.close_split), tint = dim, modifier = Modifier.size(14.dp))
                 }
             }
-            half(first, focused == 0)
-            Box(Modifier.width(1.dp).height(16.dp).background(palette.border.toComposeColor()))
-            half(second, focused == 1)
-            Box(
-                Modifier.size(24.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onUnsplit),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(XnotesIcons.close, contentDescription = stringResource(R.string.close_split), tint = dim, modifier = Modifier.size(14.dp))
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
+                PanelPages(colours, depth = { if (it) 1 else 0 }) { page ->
+                    if (page) ListPage { ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) } }
+                    else ListPage {
+                        ListTitle(splitName(first, second))
+                        SplitActions(
+                            atStart, { menu = false; onMoveFirst() }, onSwap, { colours = true }, { menu = false; onUnsplit() },
+                            shareBar, onShareBar,
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+/** What the x of a split tab and the room around it take at its end. */
+private val SPLIT_CLOSE_ROOM = 31.dp
+
+/** A split tab's own actions, in its menu and on its page of the tabs list. */
+@Composable
+private fun SplitActions(
+    first: Boolean,
+    onMoveFirst: () -> Unit,
+    onSwap: () -> Unit,
+    onColours: () -> Unit,
+    onUnsplit: () -> Unit,
+    shareBar: Boolean? = null,
+    onShareBar: (Boolean) -> Unit = {},
+) {
+    if (!first) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first), onClick = onMoveFirst)
+    ListRow(XnotesIcons.flipHorizontal, stringResource(R.string.swap_sides), onClick = onSwap)
+    ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true, onClick = onColours)
+    ListRow(XnotesIcons.split, stringResource(R.string.unsplit_tab), onClick = onUnsplit)
+    if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, lines = 2, onChange = onShareBar)
 }
 
 private fun splitName(first: OpenTab, second: OpenTab) =
@@ -678,10 +745,7 @@ private fun TabCounter(
                     }
                     tab != null && partner != null -> ListPage {
                         MenuBack(splitName(tab, partner)) { acting = null }
-                        if (tabs.firstOrNull() != tab) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { open = false; onMoveFirst(tab) }
-                        ListRow(XnotesIcons.flipHorizontal, stringResource(R.string.swap_sides)) { onSwap(tab) }
-                        ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
-                        ListRow(XnotesIcons.split, stringResource(R.string.unsplit_tab)) { open = false; onUnsplit(tab) }
+                        SplitActions(tabs.firstOrNull() == tab, { open = false; onMoveFirst(tab) }, { onSwap(tab) }, { colours = true }, { open = false; onUnsplit(tab) })
                     }
                     tab != null -> ListPage {
                         MenuBack(DocumentKind.stripSuffix(tab.name)) { acting = null }
@@ -697,7 +761,7 @@ private fun TabCounter(
                         ListRow(XnotesIcons.wrench, stringResource(R.string.tools), next = true) { tools = true }
                         ListRow(XnotesIcons.settings, stringResource(R.string.tabs_settings), next = true) { settings = true }
                         if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
-                        if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, onChange = onShareBar)
+                        if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, lines = 2, onChange = onShareBar)
                         MenuDivider()
                         val caret = order.caret(slots.size)
                         val card = panelColors().card
