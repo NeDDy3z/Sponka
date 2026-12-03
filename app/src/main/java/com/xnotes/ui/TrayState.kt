@@ -67,6 +67,11 @@ class Tray internal constructor(private val store: JsonStore) {
         }
     }
 
+    /** Puts the items on the strip in [order]; items not in the tray are skipped. */
+    fun reorder(order: List<TrayItem>) {
+        items = order.filter { it in items }
+    }
+
     /** Reads the clock, and lets a timer that has run out say so. */
     fun tick(at: Long = System.currentTimeMillis()) {
         now = at
