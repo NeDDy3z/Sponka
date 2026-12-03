@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -75,8 +76,6 @@ private val ICON_CELL = 36.dp
 private val DIGITS = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
 
 private val READOUT = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")
-
-private val POPOVER_W = 300.dp
 
 /** The toolbar is put away: asked for in the tray, and only while the bar is up to bring it back. */
 internal fun toolbarAway(editor: Editor): Boolean {
@@ -216,7 +215,7 @@ private fun TimerCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismiss: 
         label,
         held = open,
         onClick = { if (c.run == Run.DONE) tray.resetTimer() else onOpen() },
-        popup = { Popover(open, onDismiss) { TimerPopover(tray, onDismiss) } },
+        popup = { Popover(open, name, onDismiss) { TimerPopover(tray, onDismiss) } },
     ) {
         when (c.run) {
             Run.IDLE -> CellIcon(XnotesIcons.hourglass)
@@ -243,7 +242,7 @@ private fun PomodoroCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismis
         label,
         held = open,
         onClick = { if (p.run == Run.DONE) tray.acknowledgePomodoro() else onOpen() },
-        popup = { Popover(open, onDismiss) { PomodoroPopover(tray) } },
+        popup = { Popover(open, name, onDismiss) { PomodoroPopover(tray) } },
     ) {
         when (p.run) {
             Run.IDLE -> CellIcon(XnotesIcons.pomodoro)
@@ -263,7 +262,7 @@ private fun StopwatchCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismi
         if (w.run == Run.IDLE) name else stringResource(R.string.tray_cell, name, time),
         held = open,
         onClick = onOpen,
-        popup = { Popover(open, onDismiss) { StopwatchPopover(tray) } },
+        popup = { Popover(open, name, onDismiss) { StopwatchPopover(tray) } },
     ) {
         when (w.run) {
             Run.IDLE -> CellIcon(XnotesIcons.stopwatch)
@@ -285,12 +284,8 @@ private fun ClockCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismiss: 
     val dim = palette.textDim.toComposeColor()
     val label = if (level != null) stringResource(R.string.tray_cell, time, stringResource(R.string.tray_battery, level)) else time
     Cell(label, held = open, onClick = onOpen, popup = {
-        Popover(open, onDismiss, width = null) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.tray_show_battery)) },
-                onClick = tray::toggleBattery,
-                trailingIcon = { RowCheck(tray.showBattery) },
-            )
+        Popover(open, stringResource(R.string.tray_clock), onDismiss) {
+            MenuCard(listOf { MenuSwitch(stringResource(R.string.tray_show_battery), tray.showBattery) { tray.toggleBattery() } })
         }
     }) {
         Text(time, style = DIGITS, color = dim, maxLines = 1, softWrap = false)
@@ -348,20 +343,12 @@ internal fun trayIcon(item: TrayItem): ImageVector = when (item) {
     TrayItem.PREFERENCES -> XnotesIcons.tune
 }
 
-// --- the popovers under the cells ---
+// --- the popovers under the cells: tool menus, as the toolbar's are ---
 
+/** A cell's menu: the tool menus' sheet, its [title] at the top left, and their cards. */
 @Composable
-private fun Popover(open: Boolean, onDismiss: () -> Unit, width: androidx.compose.ui.unit.Dp? = POPOVER_W, content: @Composable () -> Unit) {
-    DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
-        if (width == null) {
-            content()
-        } else {
-            Column(
-                Modifier.width(width).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { content() }
-        }
-    }
+private fun Popover(open: Boolean, title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    if (open) ToolMenu(title, onDismiss, content = content)
 }
 
 @Composable
@@ -371,98 +358,53 @@ private fun Caption(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Readout(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = READOUT, color = LocalPalette.current.text.toComposeColor(), textAlign = TextAlign.Center, maxLines = 1, modifier = modifier)
+    Text(text, style = READOUT, color = LocalPalette.current.text.toComposeColor(), textAlign = TextAlign.Center, maxLines = 1, modifier = modifier.fillMaxWidth())
 }
 
-/** A tall button: the main action, filled as a selection is, or a plain one on the card colour. */
+/** The big time on its card, with an optional caption over it. */
 @Composable
-private fun TallButton(label: String, modifier: Modifier = Modifier, main: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    val palette = LocalPalette.current
-    val bg = if (main) palette.selectionBackground.toComposeColor() else panelColors().card
-    val fg = when {
-        !enabled -> palette.disabled
-        main -> palette.selectionForeground
-        else -> palette.text
-    }.toComposeColor()
-    Box(
-        modifier
-            .height(44.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(bg)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
-}
-
-@Composable
-private fun ResetButton(onClick: () -> Unit) {
-    val palette = LocalPalette.current
-    val label = stringResource(R.string.reset)
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(panelColors().card)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { Icon(XnotesIcons.restore, contentDescription = null, tint = palette.text.toComposeColor(), modifier = Modifier.size(18.dp)) }
-}
-
-@Composable
-private fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    val palette = LocalPalette.current
-    Box(
-        Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(panelColors().card)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, contentDescription = null, tint = palette.text.toComposeColor(), modifier = Modifier.size(18.dp)) }
+private fun ReadoutCard(time: String, caption: String? = null, end: (@Composable RowScope.() -> Unit)? = null) {
+    MenuCard(listOf {
+        Column(Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 12.dp)) {
+            if (caption != null) PanelCaption(caption, end = end)
+            Readout(time)
+        }
+    })
 }
 
 @Composable
 private fun TimerPopover(tray: Tray, onDismiss: () -> Unit) {
     val c = tray.timer
-    val palette = LocalPalette.current
     if (c.run == Run.IDLE) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(XnotesIcons.minus, stringResource(R.string.tray_minute_less)) { tray.setTimer(c.setMs - MINUTE_MS) }
-            Readout(TrayTime.countdown(c.setMs))
-            RoundButton(XnotesIcons.plus, stringResource(R.string.tray_minute_more)) { tray.setTimer(c.setMs + MINUTE_MS) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (m in Countdown.PRESETS) {
-                val on = c.setMs == m * MINUTE_MS
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(32.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(if (on) palette.selectionBackground.toComposeColor() else panelColors().card)
-                        .clickable(role = Role.Button) { tray.setTimer(m * MINUTE_MS) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("$m", style = DIGITS, color = (if (on) palette.selectionForeground else palette.text).toComposeColor())
+        MenuCard(listOf(
+            {
+                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RoundButton(XnotesIcons.minus, stringResource(R.string.tray_minute_less)) { tray.setTimer(c.setMs - MINUTE_MS) }
+                    Readout(TrayTime.countdown(c.setMs), Modifier.weight(1f))
+                    RoundButton(XnotesIcons.plus, stringResource(R.string.tray_minute_more)) { tray.setTimer(c.setMs + MINUTE_MS) }
                 }
-            }
-            Caption(stringResource(R.string.tray_min))
-        }
-        TallButton(stringResource(R.string.tray_start), Modifier.fillMaxWidth(), main = true) {
+            },
+            {
+                Column(Modifier.padding(10.dp)) {
+                    PanelCaption(stringResource(R.string.tray_min))
+                    val presets = Countdown.PRESETS
+                    PanelSegmented(presets.map { "$it" }, presets.indexOfFirst { c.setMs == it * MINUTE_MS }, { tray.setTimer(presets[it] * MINUTE_MS) })
+                }
+            },
+        ))
+        MenuAction(stringResource(R.string.tray_start), XnotesIcons.play, Modifier.fillMaxWidth()) {
             tray.startTimer()
             onDismiss()
         }
     } else {
-        Caption(stringResource(R.string.tray_timer_caption, (c.span.lengthMs / MINUTE_MS).toInt()))
-        Readout(TrayTime.countdown(c.span.left(tray.now)), Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val running = c.run == Run.RUNNING
-            TallButton(stringResource(if (running) R.string.tray_pause else R.string.tray_resume), Modifier.weight(1f), main = true, enabled = c.run != Run.DONE) { tray.toggleTimer() }
-            TallButton(stringResource(R.string.tray_add_minute), enabled = c.run != Run.DONE) { tray.addMinute() }
-            ResetButton {
+        ReadoutCard(TrayTime.countdown(c.span.left(tray.now)), stringResource(R.string.tray_timer_caption, (c.span.lengthMs / MINUTE_MS).toInt()))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (c.run != Run.DONE) {
+                val running = c.run == Run.RUNNING
+                MenuAction(stringResource(if (running) R.string.tray_pause else R.string.tray_resume), if (running) XnotesIcons.pause else XnotesIcons.play, Modifier.weight(1f)) { tray.toggleTimer() }
+                MenuAction(stringResource(R.string.tray_add_minute), XnotesIcons.plus, Modifier.weight(1f)) { tray.addMinute() }
+            }
+            MenuAction(stringResource(R.string.reset), XnotesIcons.restore, Modifier.weight(1f)) {
                 tray.resetTimer()
                 onDismiss()
             }
@@ -482,8 +424,7 @@ private fun PomodoroPopover(tray: Tray) {
             else -> R.string.tray_long_break
         },
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Caption(stringResource(R.string.tray_round, phase, p.round, Pomodoro.ROUNDS))
+    ReadoutCard(TrayTime.countdown(p.span.left(tray.now)), stringResource(R.string.tray_round, phase, p.round, Pomodoro.ROUNDS)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val accent = palette.accent.toComposeColor()
             repeat(Pomodoro.ROUNDS) { i ->
@@ -492,51 +433,37 @@ private fun PomodoroPopover(tray: Tray) {
             }
         }
     }
-    Readout(TrayTime.countdown(p.span.left(tray.now)), Modifier.fillMaxWidth())
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val main = when (p.run) {
-            Run.IDLE -> R.string.tray_start
-            Run.RUNNING -> R.string.tray_pause
-            Run.PAUSED -> R.string.tray_resume
-            Run.DONE -> R.string.tray_skip
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val (main, icon) = when (p.run) {
+            Run.IDLE -> R.string.tray_start to XnotesIcons.play
+            Run.RUNNING -> R.string.tray_pause to XnotesIcons.pause
+            Run.PAUSED -> R.string.tray_resume to XnotesIcons.play
+            Run.DONE -> R.string.tray_skip to XnotesIcons.skipForward
         }
-        TallButton(stringResource(main), Modifier.weight(1f), main = true) { tray.togglePomodoro() }
-        TallButton(stringResource(R.string.tray_skip), enabled = p.run != Run.IDLE) { tray.skipPomodoro() }
-        ResetButton { tray.resetPomodoro() }
+        MenuAction(stringResource(main), icon, Modifier.weight(1f)) { tray.togglePomodoro() }
+        if (p.run != Run.IDLE) MenuAction(stringResource(R.string.tray_skip), XnotesIcons.skipForward, Modifier.weight(1f)) { tray.skipPomodoro() }
+        MenuAction(stringResource(R.string.reset), XnotesIcons.restore, Modifier.weight(1f)) { tray.resetPomodoro() }
     }
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(panelColors().card).padding(vertical = 4.dp)) {
-        StepperRow(stringResource(R.string.tray_focus), p.focusMin, 5) { tray.setPomodoro(focus = it) }
-        StepperRow(stringResource(R.string.tray_break), p.breakMin, 1) { tray.setPomodoro(brk = it) }
-        StepperRow(stringResource(R.string.tray_long_break), p.longMin, 5) { tray.setPomodoro(long = it) }
-    }
-    Caption(stringResource(R.string.tray_long_after, Pomodoro.ROUNDS), Modifier.padding(horizontal = 4.dp))
+    MenuCard(listOf(
+        { MinutesRow(stringResource(R.string.tray_focus), p.focusMin, 5) { tray.setPomodoro(focus = it) } },
+        { MinutesRow(stringResource(R.string.tray_break), p.breakMin, 1) { tray.setPomodoro(brk = it) } },
+        { MinutesRow(stringResource(R.string.tray_long_break), p.longMin, 5) { tray.setPomodoro(long = it) } },
+    ))
+    Caption(stringResource(R.string.tray_long_after, Pomodoro.ROUNDS), Modifier.padding(start = 14.dp, end = 14.dp, bottom = 6.dp))
 }
 
 @Composable
-private fun StepperRow(label: String, minutes: Int, step: Int, onChange: (Int) -> Unit) {
-    val palette = LocalPalette.current
-    Row(Modifier.fillMaxWidth().height(44.dp).padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = palette.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Row(Modifier.height(32.dp).clip(MaterialTheme.shapes.small).background(panelColors().raised), verticalAlignment = Alignment.CenterVertically) {
-            StepButton(XnotesIcons.minus, stringResource(R.string.tray_shorter, label)) { onChange(minutes - step) }
-            Text(
-                stringResource(R.string.tray_minutes, minutes),
-                style = DIGITS,
-                color = palette.text.toComposeColor(),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 52.dp),
-            )
-            StepButton(XnotesIcons.plus, stringResource(R.string.tray_longer, label)) { onChange(minutes + step) }
-        }
+private fun MinutesRow(label: String, minutes: Int, step: Int, onChange: (Int) -> Unit) {
+    MenuRow(label) {
+        MenuStepper(
+            stringResource(R.string.tray_minutes, minutes),
+            stringResource(R.string.tray_shorter, label),
+            stringResource(R.string.tray_longer, label),
+            Modifier.width(132.dp),
+            onLess = { onChange(minutes - step) },
+            onMore = { onChange(minutes + step) },
+        )
     }
-}
-
-@Composable
-private fun StepButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Box(
-        Modifier.size(32.dp).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, contentDescription = null, tint = LocalPalette.current.text.toComposeColor(), modifier = Modifier.size(14.dp)) }
 }
 
 @Composable
@@ -550,15 +477,14 @@ private fun StopwatchPopover(tray: Tray) {
             delay(100L)
         }
     }
-    Caption(stringResource(R.string.tray_stopwatch))
-    Readout(TrayTime.elapsed(elapsed, tenths = true), Modifier.fillMaxWidth())
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val main = when (w.run) {
-            Run.RUNNING -> R.string.tray_pause
-            Run.PAUSED -> R.string.tray_resume
-            else -> R.string.tray_start
+    ReadoutCard(TrayTime.elapsed(elapsed, tenths = true))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val (main, icon) = when (w.run) {
+            Run.RUNNING -> R.string.tray_pause to XnotesIcons.pause
+            Run.PAUSED -> R.string.tray_resume to XnotesIcons.play
+            else -> R.string.tray_start to XnotesIcons.play
         }
-        TallButton(stringResource(main), Modifier.weight(1f), main = true) { tray.toggleStopwatch() }
-        ResetButton { tray.resetStopwatch() }
+        MenuAction(stringResource(main), icon, Modifier.weight(1f)) { tray.toggleStopwatch() }
+        MenuAction(stringResource(R.string.reset), XnotesIcons.restore, Modifier.weight(1f)) { tray.resetStopwatch() }
     }
 }
