@@ -144,7 +144,10 @@ internal fun TabStrip(
                             }
                         } else {
                             val tab = tabs[range.first]
-                            Tab(tab, range.first == active, below, Modifier.width(width), { onSelect(tab) }, { onClose(tab) })
+                            Tab(
+                                tab, range.first == active, below, Modifier.width(width), { onSelect(tab) }, { onClose(tab) },
+                                first = s == 0, onMoveFirst = { onMoveFirst(tab) }, onColor = { onColor(tab, it) }, onRename = { onRename(tab) },
+                            )
                         }
                     }
                 }
@@ -259,8 +262,16 @@ private fun Tab(
     modifier: Modifier,
     onSelect: () -> Unit,
     onClose: () -> Unit,
+    first: Boolean,
+    onMoveFirst: () -> Unit,
+    onColor: (com.xnotes.core.model.Rgba?) -> Unit,
+    onRename: () -> Unit,
 ) {
     val palette = LocalPalette.current
+    // The shown tab's second tap opens its own menu.
+    var menu by remember { mutableStateOf(false) }
+    var colours by remember { mutableStateOf(false) }
+    LaunchedEffect(menu) { if (!menu) colours = false }
     Box(modifier.height(STRIP_HEIGHT - 6.dp)) {
         Row(
             Modifier
@@ -269,7 +280,7 @@ private fun Tab(
                 .tabOutline()
                 .clip(MaterialTheme.shapes.small)
                 .background(if (shown) below else Color.Transparent)
-                .clickable(role = Role.Tab, onClick = onSelect)
+                .clickable(role = Role.Tab) { if (shown) menu = true else onSelect() }
                 .padding(start = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -298,6 +309,14 @@ private fun Tab(
             }
         }
         tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), if (shown) 10.dp else 13.dp, 3.dp) }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
+            if (colours) ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) }
+            else {
+                if (!first) MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp) { menu = false; onMoveFirst() }
+                MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
+                MenuItem(stringResource(R.string.rename), XnotesIcons.edit) { menu = false; onRename() }
+            }
+        }
     }
 }
 
@@ -457,14 +476,14 @@ private fun TabCounter(
                 }
                 tab != null && partner != null -> {
                     MenuBack(splitName(tab, partner)) { acting = null }
-                    MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp, enabled = tabs.firstOrNull() != tab) { open = false; onMoveFirst(tab) }
+                    if (tabs.firstOrNull() != tab) MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp) { open = false; onMoveFirst(tab) }
                     MenuItem(stringResource(R.string.swap_sides), XnotesIcons.flipHorizontal) { onSwap(tab) }
                     MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
                     MenuItem(stringResource(R.string.unsplit_tab), XnotesIcons.split) { open = false; onUnsplit(tab) }
                 }
                 tab != null -> {
                     MenuBack(DocumentKind.stripSuffix(tab.name)) { acting = null }
-                    MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp, enabled = slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) { open = false; onMoveFirst(tab) }
+                    if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp) { open = false; onMoveFirst(tab) }
                     MenuItem(stringResource(R.string.open_in_split), XnotesIcons.split, enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
                     MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
                     MenuItem(stringResource(R.string.rename), XnotesIcons.edit) { open = false; onRename(tab) }

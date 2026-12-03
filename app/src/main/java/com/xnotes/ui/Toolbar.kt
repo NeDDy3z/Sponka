@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -172,7 +173,11 @@ private fun ToolbarItemView(
     onRecordAudio: () -> Unit,
 ) {
     when (item) {
-        ToolbarItem.HOME -> ToolbarIcon(XnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
+        ToolbarItem.HOME -> {
+            ToolbarIcon(XnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
+            val untitled = editor.state.document.displayName == null && editor.state.document.path == null
+            ToolbarTitle(editor, if (untitled) stringResource(R.string.untitled) else editor.title) { editor.renameCurrentDocument(it) }
+        }
         ToolbarItem.READER ->
             ToolbarIcon(XnotesIcons.bookOpen, stringResource(R.string.read_only), enabled = editor.canReadOnly) { editor.toggleReadOnly() }
         ToolbarItem.SIDEBAR ->
@@ -293,6 +298,24 @@ private val PAGED_TOOL_KEYS = mapOf(
     Tool.SHAPE to "S",
     Tool.TEXT to "T",
 )
+
+/** The open file's name, shown only while no tab strip names it (and not down a side rail); a tap renames it. */
+@Composable
+internal fun ToolbarTitle(owner: Editor, name: String, onRename: (String) -> Boolean) {
+    if (LocalBar.current.vertical || owner.openTabs.size >= 2) return
+    var renaming by remember { mutableStateOf(false) }
+    Tooltip(stringResource(R.string.rename_note)) {
+        Label(name, Modifier.widthIn(max = 160.dp).clip(MaterialTheme.shapes.extraSmall).clickable { renaming = true })
+    }
+    if (renaming) {
+        val failed = stringResource(R.string.err_rename_note)
+        RenameDialog(
+            initial = name,
+            onConfirm = { renaming = false; if (!onRename(it)) owner.message = failed },
+            onDismiss = { renaming = false },
+        )
+    }
+}
 
 /** Renames a note from its tab's menu: a small prefilled text field; the ".xnote" suffix is implicit. */
 @Composable

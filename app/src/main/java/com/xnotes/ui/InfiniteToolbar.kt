@@ -95,7 +95,14 @@ fun InfiniteToolbar(
             if (index > 0) Separator()
             for (entry in section.visibleEntries) {
                 when (val item = entry.item) {
-                    ToolbarItem.HOME -> ToolbarIcon(XnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
+                    ToolbarItem.HOME -> {
+                        ToolbarIcon(XnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
+                        val untitled = editor.document.displayName == null && editor.document.path == null
+                        ToolbarTitle(owner, if (untitled) stringResource(R.string.untitled) else editor.title) { name ->
+                            val fileName = com.xnotes.core.util.DocumentKind.withSuffix(com.xnotes.core.util.DocumentKind.stripSuffix(name.trim()), com.xnotes.core.util.DocumentKind.CANVAS)
+                            editor.document.path?.let { owner.renameDocument(it, fileName) } ?: false
+                        }
+                    }
 
                     in CANVAS_TOOL_OF -> {
                         val tool = when (item) {
