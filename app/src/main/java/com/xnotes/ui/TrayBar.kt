@@ -262,7 +262,7 @@ private fun StopwatchCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismi
         if (w.run == Run.IDLE) name else stringResource(R.string.tray_cell, name, time),
         held = open,
         onClick = onOpen,
-        popup = { Popover(open, name, onDismiss) { StopwatchPopover(tray) } },
+        popup = { Popover(open, name, onDismiss) { StopwatchPopover(tray, onDismiss) } },
     ) {
         when (w.run) {
             Run.IDLE -> CellIcon(XnotesIcons.stopwatch)
@@ -422,10 +422,7 @@ private fun TimerPopover(tray: Tray, onDismiss: () -> Unit) {
                 MenuAction(stringResource(if (running) R.string.tray_pause else R.string.tray_resume), if (running) XnotesIcons.pause else XnotesIcons.play, Modifier.weight(1f)) { tray.toggleTimer() }
                 MenuAction(stringResource(R.string.tray_add_minute), XnotesIcons.plus, Modifier.weight(1f)) { tray.addMinute() }
             }
-            MenuAction(stringResource(R.string.reset), XnotesIcons.restore, Modifier.weight(1f)) {
-                tray.resetTimer()
-                onDismiss()
-            }
+            MenuAction(stringResource(R.string.reset), XnotesIcons.restore, Modifier.weight(1f)) { tray.resetTimer() }
         }
     }
 }
@@ -462,7 +459,7 @@ private fun PomodoroPopover(tray: Tray) {
         }
         MenuAction(stringResource(main), icon, Modifier.weight(1f)) { tray.togglePomodoro() }
         if (p.run != Run.IDLE) MenuAction(stringResource(R.string.tray_skip), XnotesIcons.skipForward, Modifier.weight(1f)) { tray.skipPomodoro() }
-        MenuAction(stringResource(R.string.reset), XnotesIcons.restore, Modifier.weight(1f)) { tray.resetPomodoro() }
+        if (p.run != Run.IDLE) MenuAction(stringResource(R.string.reset), XnotesIcons.restore, Modifier.weight(1f)) { tray.resetPomodoro() }
     }
     MenuCard(listOf(
         { MinutesRow(stringResource(R.string.tray_focus), p.focusMin, 5) { tray.setPomodoro(focus = it) } },
@@ -487,7 +484,7 @@ private fun MinutesRow(label: String, minutes: Int, step: Int, onChange: (Int) -
 }
 
 @Composable
-private fun StopwatchPopover(tray: Tray) {
+private fun StopwatchPopover(tray: Tray, onDismiss: () -> Unit) {
     val w = tray.stopwatch
     // Tenths move faster than the tray's clock, so the open popover reads the time itself.
     val elapsed by produceState(w.elapsed(System.currentTimeMillis()), w) {
@@ -504,7 +501,11 @@ private fun StopwatchPopover(tray: Tray) {
             Run.PAUSED -> R.string.tray_resume to XnotesIcons.play
             else -> R.string.tray_start to XnotesIcons.play
         }
-        MenuAction(stringResource(main), icon, Modifier.weight(1f)) { tray.toggleStopwatch() }
-        MenuAction(stringResource(R.string.reset), XnotesIcons.restore, Modifier.weight(1f)) { tray.resetStopwatch() }
+        MenuAction(stringResource(main), icon, Modifier.weight(1f)) {
+            val starting = w.run == Run.IDLE
+            tray.toggleStopwatch()
+            if (starting) onDismiss()
+        }
+        if (w.run != Run.IDLE) MenuAction(stringResource(R.string.reset), XnotesIcons.restore, Modifier.weight(1f)) { tray.resetStopwatch() }
     }
 }
