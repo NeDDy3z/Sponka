@@ -533,27 +533,33 @@ private fun TabCounter(
                 }
                 settings -> ListPage {
                     MenuBack(stringResource(R.string.settings)) { settings = false }
-                    PanelCaption(stringResource(R.string.tab_width))
-                    val mode = when (prefs.tabWidth) { 0 -> 0; TAB_FULL_NAME -> 1; else -> 2 }
-                    PanelSegmented(
-                        listOf(stringResource(R.string.tab_width_fit), stringResource(R.string.tab_width_full), stringResource(R.string.tab_width_fixed)),
-                        mode,
-                        { onPrefs(prefs.copy(tabWidth = when (it) { 0 -> 0; 1 -> TAB_FULL_NAME; else -> TAB_FIXED_DEFAULT })) },
-                    )
-                    if (prefs.tabWidth > 0) {
-                        val w = prefs.tabWidth
-                        MenuStepper(
-                            stringResource(R.string.tab_width_dp, w),
-                            stringResource(R.string.narrower),
-                            stringResource(R.string.wider),
-                            Modifier.fillMaxWidth(),
-                            canLess = w > TAB_FIXED_MIN,
-                            canMore = w < TAB_FIXED_MAX,
-                            onLess = { onPrefs(prefs.copy(tabWidth = (w - TAB_FIXED_STEP).coerceAtLeast(TAB_FIXED_MIN))) },
-                            onMore = { onPrefs(prefs.copy(tabWidth = (w + TAB_FIXED_STEP).coerceAtMost(TAB_FIXED_MAX))) },
-                        )
-                    }
-                    MenuSwitch(stringResource(R.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) }
+                    MenuCard(listOf(
+                        {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PanelCaption(stringResource(R.string.tab_width))
+                                val mode = when (prefs.tabWidth) { 0 -> 0; TAB_FULL_NAME -> 1; else -> 2 }
+                                PanelSegmented(
+                                    listOf(stringResource(R.string.tab_width_fit), stringResource(R.string.tab_width_full), stringResource(R.string.tab_width_fixed)),
+                                    mode,
+                                    { onPrefs(prefs.copy(tabWidth = when (it) { 0 -> 0; 1 -> TAB_FULL_NAME; else -> TAB_FIXED_DEFAULT })) },
+                                )
+                                if (prefs.tabWidth > 0) {
+                                    val w = prefs.tabWidth
+                                    MenuStepper(
+                                        stringResource(R.string.tab_width_dp, w),
+                                        stringResource(R.string.narrower),
+                                        stringResource(R.string.wider),
+                                        Modifier.fillMaxWidth(),
+                                        canLess = w > TAB_FIXED_MIN,
+                                        canMore = w < TAB_FIXED_MAX,
+                                        onLess = { onPrefs(prefs.copy(tabWidth = (w - TAB_FIXED_STEP).coerceAtLeast(TAB_FIXED_MIN))) },
+                                        onMore = { onPrefs(prefs.copy(tabWidth = (w + TAB_FIXED_STEP).coerceAtMost(TAB_FIXED_MAX))) },
+                                    )
+                                }
+                            }
+                        },
+                        { MenuSwitch(stringResource(R.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) } },
+                    ))
                 }
                 tab != null && colours -> ListPage {
                     ColorCodeMenuContent({ colours = false }) { c ->
