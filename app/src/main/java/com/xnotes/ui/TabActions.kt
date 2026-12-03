@@ -51,8 +51,9 @@ internal class TabActions(
         if (next == null) guarded(pane) { editor.unpairTab(uri); pane.goHome(); editor.closeTab(uri) }
         else switchTab(next.uri) { editor.unpairTab(uri); editor.closeTab(uri) }
     }
-    /** Open [uri] in the second pane beside the note, or in place of what the second pane shows. */
-    fun splitTab(uri: String) {
+    /** Open [uri] in the second pane beside the note, or in place of what the second pane shows.
+     * [before] puts it on the left or top (true) or the right or bottom (false); null keeps the sides as they are. */
+    fun splitTab(uri: String, before: Boolean? = null) {
         val second = editor.secondaryPane()
         readerSplit.clear()
         if (!second.noteOpen) { editor.splitRatio = 0.5f; editor.splitSwapped = false }
@@ -62,6 +63,7 @@ internal class TabActions(
                 if (second.noteOpen) {
                     editor.focusPane(com.xnotes.ui.Pane.SECONDARY)
                     editor.shownUri?.let { first -> second.shownUri?.let { editor.pairTabs(first, it, editor.splitRatio) } }
+                    if (before != null && editor.splitSwapped != before) swapSides()
                 } else { editor.abandonSecondary(); editor.message = context.getString(R.string.err_open_second) }
             }
         }

@@ -1466,6 +1466,7 @@ private fun EditorScreen(
                 kotlinx.coroutines.delay(400)
                 editor.setPairRatio(shownPair.first, editor.splitRatio)
             }
+            val tabDrop = remember { com.xnotes.ui.TabDropOut() }
             val tabStrip: @Composable () -> Unit = {
                 editor.prefsVersion // re-read the preferences below whenever they change
                 val tabs = editor.openTabs
@@ -1523,10 +1524,12 @@ private fun EditorScreen(
                         tray = editor.tray,
                         prefs = editor.preferences,
                         onPrefs = editor::applyHomePreferences,
+                        drop = tabDrop,
+                        onDropOut = { t, first -> tabActions.splitTab(t.uri, before = first) },
                     )
                 }
             }
-            SplitHost(editor, actions, readerSplit, tabStrip, tabActions::swapSides) { file, modifier ->
+            SplitHost(editor, actions, readerSplit, tabStrip, tabDrop, tabActions::swapSides) { file, modifier ->
                 Box(modifier) {
                     androidx.compose.runtime.key(file.uri) {
                         com.xnotes.ui.ReaderScreen(editor, file, actions.fullscreen, actions.onToggleFullscreen, onClose = { readerSplit.remove(file) }, onWikiLink = tabActions::followWikiLink)
@@ -1860,6 +1863,7 @@ private fun SplitHost(
     actions: PaneActions,
     readers: List<com.xnotes.ui.ReaderFile>,
     tabStrip: @Composable () -> Unit,
+    tabDrop: com.xnotes.ui.TabDropOut,
     onSwap: () -> Unit,
     reader: @Composable (com.xnotes.ui.ReaderFile, Modifier) -> Unit,
 ) {
@@ -1984,6 +1988,7 @@ private fun SplitHost(
                 )
                 com.xnotes.ui.glass.GlassMenuLayer(sharedMenus)
             }
+            if (readerPair == null) com.xnotes.ui.TabDropZones(tabDrop, sideBySide)
         }
     }
 }

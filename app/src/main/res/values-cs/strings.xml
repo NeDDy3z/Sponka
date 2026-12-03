@@ -1808,6 +1808,8 @@
     <string name="tab_width_fixed">Pevná</string>
     <string name="tab_width_dp">%1$d dp</string>
     <string name="tab_list_width">Stejná šířka v tomto seznamu</string>
+    <string name="pref_tabs_fill_bar">Karty vyplní celou lištu</string>
+    <string name="tab_drop_open_here">Otevřít %1$s zde</string>
     <string name="narrower">Užší</string>
     <string name="wider">Širší</string>
     <string name="pref_tab_bar_tools">Nástroje lišty karet</string>

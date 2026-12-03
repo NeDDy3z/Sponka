@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,6 +99,60 @@ private fun slots(tabs: List<OpenTab>): List<IntRange> = buildList {
 private fun landing(slots: List<IntRange>, from: Int, to: Int): Int =
     slots.filterIndexed { i, _ -> i != from }.take(to).sumOf { it.count() }
 
+/** The tab the [active] one opens beside: the latest in [history] (uris, oldest first), else the next one along.
+ * Never one already in a split or on screen. */
+internal fun splitPartner(tabs: List<OpenTab>, active: Int, onScreen: Set<Int>, history: List<String>): OpenTab? {
+    val free = slots(tabs).filter { it.count() == 1 }.map { it.first }.filter { it != active && it !in onScreen }
+    if (free.isEmpty()) return null
+    history.asReversed().firstNotNullOfOrNull { uri -> free.firstOrNull { tabs[it].uri == uri } }?.let { return tabs[it] }
+    return tabs[free.firstOrNull { it > active } ?: free.first()]
+}
+
+/** A tab carried off the strip over the note, to open it beside the one there. [at] is the finger, in root coordinates. */
+internal class TabDropOut {
+    var tab by mutableStateOf<OpenTab?>(null)
+    var at by mutableStateOf(Offset.Zero)
+    var area = Rect.Zero
+    var sideBySide = true
+
+    /** Whether the finger is over the note's first half (left or top), or null while it is off the note. */
+    fun firstHalf(): Boolean? = when {
+        !area.contains(at) -> null
+        sideBySide -> at.x < area.center.x
+        else -> at.y < area.center.y
+    }
+}
+
+/** Lights the half of the note a carried tab would open in. Draws nothing and takes no touches otherwise. */
+@Composable
+internal fun TabDropZones(drop: TabDropOut, sideBySide: Boolean) {
+    drop.sideBySide = sideBySide
+    Box(Modifier.fillMaxSize().onGloballyPositioned { drop.area = it.boundsInRoot() }) {
+        val tab = drop.tab
+        val first = drop.firstHalf()
+        if (tab != null && first != null) {
+            val palette = LocalPalette.current
+            val accent = palette.accent.toComposeColor()
+            val shape = MaterialTheme.shapes.large
+            val half = if (sideBySide) Modifier.fillMaxHeight().fillMaxWidth(0.5f) else Modifier.fillMaxWidth().fillMaxHeight(0.5f)
+            val corner = when { first -> Alignment.TopStart; sideBySide -> Alignment.TopEnd; else -> Alignment.BottomStart }
+            Box(
+                half.align(corner).padding(8.dp).clip(shape).background(accent.copy(alpha = 0.16f)).border(2.dp, accent, shape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    Modifier.clip(MaterialTheme.shapes.medium).background(panelColors().sheet).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(kindIcon(tab.name), contentDescription = null, tint = tab.color?.toComposeColor() ?: accent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.tab_drop_open_here, DocumentKind.stripSuffix(tab.name)), color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
 /** Browser-style tabs: the [shown] tab is cut from the surface below, the rest sit dim. A split is one tab.
  * [onScreen] lists the open documents, matched by [same]. A long press lets a tab be moved. */
 @Composable
@@ -121,6 +178,8 @@ internal fun TabStrip(
     tray: Tray,
     prefs: Preferences,
     onPrefs: (Preferences) -> Unit,
+    drop: TabDropOut,
+    onDropOut: (OpenTab, first: Boolean) -> Unit,
 ) {
     val palette = LocalPalette.current
     // The strip is the toolbar's colour; the shown tab stands out as a selection does in a menu.
@@ -131,6 +190,12 @@ internal fun TabStrip(
     val visible = tabs.indices.filter { i -> onScreen.any { same(tabs[i].uri, it) } }.toSet()
     val lead = slots.indexOfFirst { active in it }
     val order = remember { TabDrag(vertical = false) }
+    // shortcut: the history lives with the strip, so it starts over while the strip is hidden; move it to Editor if that matters.
+    val history = remember { mutableStateListOf<String>() }
+    val activeUri = tabs.getOrNull(active)?.uri
+    LaunchedEffect(activeUri) { activeUri?.let { history.remove(it); history.add(it) } }
+    val partner = splitPartner(tabs, active, visible, history)
+    val fill = prefs.tabsFillBar
     Row(
         Modifier.fillMaxWidth().height(STRIP_HEIGHT).background(strip),
         verticalAlignment = Alignment.CenterVertically,
@@ -145,17 +210,27 @@ internal fun TabStrip(
             LaunchedEffect(lead, slots.size) { if (lead >= 0) scroll.animateScrollTo((lead * widthPx - widthPx).coerceAtLeast(0)) }
             // shortcut: the strip does not scroll while a tab is carried to its edge; add it if long strips need it.
             // As wide as the strip, so a tab carried past the last one is not cut off where they end.
-            Row(Modifier.fillMaxSize().fadeEdges(scroll).horizontalScroll(scroll).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxSize().fadeEdges(scroll).horizontalScroll(scroll).padding(start = if (fill) 0.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 val caret = order.caret(slots.size)
+                val rule = palette.border.toComposeColor()
                 slots.forEachIndexed { s, range ->
                     if (caret == s) DropLine(vertical = false)
-                    ReorderItem(order, s, tabs[range.first].uri, slots.size, strip, { from, to -> onMove(tabs[slots[from].first], landing(slots, from, to)) }) {
+                    // Touching tabs are told apart by a hairline, except beside the shown one.
+                    else if (fill && s > 0 && active !in range && active !in slots[s - 1]) Box(Modifier.width(1.dp).height(16.dp).background(rule))
+                    // A lone tab off screen can be carried down onto the note to open beside it.
+                    val carryOut: ((Offset?, Boolean) -> Unit)? = if (shown != null && range.count() == 1 && range.first !in visible) { at, released ->
+                        val tab = tabs[range.first]
+                        if (at != null) drop.at = at
+                        drop.tab = tab.takeIf { at != null && !released }
+                        if (released && at != null) drop.firstHalf()?.let { onDropOut(tab, it) }
+                    } else null
+                    ReorderItem(order, s, tabs[range.first].uri, slots.size, strip, { from, to -> onMove(tabs[slots[from].first], landing(slots, from, to)) }, carryOut) {
                         if (range.count() == 2) {
                             // The halves in the order the panes stand on screen.
                             val swapped = tabs[range.first].swapped
                             val (left, right) = if (swapped) range.last to range.first else range.first to range.last
                             val focused = when (active) { left -> 0; right -> 1; else -> -1 }
-                            SplitTab(tabs[left], tabs[right], focused, below, Modifier.width(width * SPLIT_WIDTH), onSelect) {
+                            SplitTab(tabs[left], tabs[right], focused, below, Modifier.width(width * SPLIT_WIDTH), fill, onSelect) {
                                 onUnsplit(tabs[range.first])
                             }
                         } else {
@@ -163,7 +238,8 @@ internal fun TabStrip(
                             Tab(
                                 tab, range.first == active, below, if (fullName) Modifier.widthIn(min = TAB_MIN) else Modifier.width(width), { onSelect(tab) }, { onClose(tab) },
                                 first = s == 0, onMoveFirst = { onMoveFirst(tab) }, onColor = { onColor(tab, it) }, onRename = { onRename(tab) },
-                                fullName = fullName,
+                                onSplitWith = partner?.let { p -> { onSplit(p) } },
+                                fullName = fullName, fill = fill,
                             )
                         }
                     }
@@ -192,12 +268,20 @@ private fun Modifier.fadeEdges(scroll: ScrollState): Modifier =
 
 private val TAB_FADE = 16.dp
 
+/** A tab carried this far below the strip has left it for the note. */
+private val OUT_SLACK = 24.dp
+
 /** A long-press drag that moves one of a row's or column's items, all in root coordinates. */
 private class TabDrag(val vertical: Boolean) {
     var grabbed by mutableStateOf<Int?>(null)
 
     /** How far the grabbed item has been carried from its place. */
     var shift by mutableFloatStateOf(0f)
+
+    /** How far it has been carried across the row, where the finger started, and whether it left the row for the note. */
+    var cross = 0f
+    var start = Offset.Zero
+    var out by mutableStateOf(false)
 
     /** Each item's place at rest. */
     val bounds = mutableStateMapOf<Int, Rect>()
@@ -213,6 +297,7 @@ private class TabDrag(val vertical: Boolean) {
     /** The gap the drop line marks, or null while the item would stay where it is. */
     fun caret(count: Int): Int? {
         val from = grabbed ?: return null
+        if (out) return null
         val to = target(from, count)
         return if (to == from) null else if (to < from) to else to + 1
     }
@@ -226,10 +311,12 @@ private fun ReorderItem(
     count: Int,
     lifted: Color,
     onDrop: (from: Int, to: Int) -> Unit,
+    carryOut: ((at: Offset?, released: Boolean) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val drop by rememberUpdatedState(onDrop)
     val size by rememberUpdatedState(count)
+    val out by rememberUpdatedState(carryOut)
     val carried = order.grabbed == index
     val palette = LocalPalette.current
     Box(
@@ -239,6 +326,7 @@ private fun ReorderItem(
             .graphicsLayer {
                 if (carried) {
                     if (order.vertical) translationY = order.shift else translationX = order.shift
+                    if (order.out) alpha = 0.4f
                 }
             }
             .then(
@@ -246,17 +334,30 @@ private fun ReorderItem(
                 else Modifier.clip(MaterialTheme.shapes.small).background(lifted).border(1.dp, palette.accent.toComposeColor(), MaterialTheme.shapes.small),
             )
             .pointerInput(key, index) {
+                val leave = (STRIP_HEIGHT + OUT_SLACK).toPx()
+                fun finger() = order.start + Offset(order.shift, order.cross)
                 detectDragGesturesAfterLongPress(
-                    onDragStart = { order.shift = 0f; order.grabbed = index },
+                    onDragStart = {
+                        order.shift = 0f
+                        order.cross = 0f
+                        order.start = (order.bounds[index]?.topLeft ?: Offset.Zero) + it
+                        order.grabbed = index
+                    },
                     onDragEnd = {
                         val to = order.target(index, size)
+                        val wasOut = order.out
                         order.grabbed = null
-                        if (to != index) drop(index, to)
+                        order.out = false
+                        if (wasOut) out?.invoke(finger(), true) else if (to != index) drop(index, to)
                     },
-                    onDragCancel = { order.grabbed = null },
+                    onDragCancel = { order.grabbed = null; order.out = false; out?.invoke(null, false) },
                 ) { change, drag ->
                     change.consume()
                     order.shift += order.along(drag)
+                    order.cross += if (order.vertical) drag.x else drag.y
+                    val carry = out ?: return@detectDragGesturesAfterLongPress
+                    order.out = order.cross > leave
+                    carry(if (order.out) finger() else null, false)
                 }
             },
     ) { content() }
@@ -267,8 +368,8 @@ private fun ReorderItem(
 private fun DropLine(vertical: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier
-            // Above the carried item, which hangs over the very gap the line marks.
-            .zIndex(2f)
+            // Under the carried item, so it never paints over the tab in hand.
+            .zIndex(0.5f)
             .then(if (vertical) Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(2.dp) else Modifier.width(2.dp).height(22.dp))
             .background(LocalPalette.current.accent.toComposeColor()),
     )
@@ -286,20 +387,20 @@ private fun Tab(
     onMoveFirst: () -> Unit,
     onColor: (com.xnotes.core.model.Rgba?) -> Unit,
     onRename: () -> Unit,
+    onSplitWith: (() -> Unit)?,
     fullName: Boolean = false,
+    fill: Boolean = false,
 ) {
     val palette = LocalPalette.current
     // The shown tab's second tap opens its own menu.
     var menu by remember { mutableStateOf(false) }
     var colours by remember { mutableStateOf(false) }
     LaunchedEffect(menu) { if (!menu) colours = false }
-    Box(modifier.height(STRIP_HEIGHT - 6.dp)) {
+    Box(modifier.height(tabHeight(fill))) {
         Row(
             Modifier
                 .fillMaxHeight()
-                .padding(horizontal = if (shown) 0.dp else 3.dp, vertical = 3.dp)
-                .tabOutline()
-                .clip(MaterialTheme.shapes.small)
+                .tabFrame(shown, fill)
                 .background(if (shown) below else Color.Transparent)
                 .clickable(role = Role.Tab) { if (shown) menu = true else onSelect() }
                 .padding(start = 10.dp, end = 4.dp),
@@ -329,14 +430,17 @@ private fun Tab(
                 Icon(XnotesIcons.close, contentDescription = stringResource(R.string.close_tab), tint = dim, modifier = Modifier.size(14.dp))
             }
         }
-        tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), if (shown) 10.dp else 13.dp, 3.dp) }
+        tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), if (shown || fill) 10.dp else 13.dp, if (fill) 0.dp else 3.dp) }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
-            if (colours) ListPage { ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) } }
-            else ListPage {
-                ListTitle(DocumentKind.stripSuffix(tab.name))
-                if (!first) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { menu = false; onMoveFirst() }
-                ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { menu = false; onRename() }
-                ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
+            PanelPages(colours, depth = { if (it) 1 else 0 }) { page ->
+                if (page) ListPage { ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) } }
+                else ListPage {
+                    ListTitle(DocumentKind.stripSuffix(tab.name))
+                    if (!first) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { menu = false; onMoveFirst() }
+                    ListRow(XnotesIcons.split, stringResource(R.string.open_in_split), enabled = onSplitWith != null) { menu = false; onSplitWith?.invoke() }
+                    ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { menu = false; onRename() }
+                    ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
+                }
             }
         }
     }
@@ -345,6 +449,14 @@ private fun Tab(
 /** A thin outline that tells the tabs apart. */
 @Composable
 private fun Modifier.tabOutline(): Modifier = border(1.dp, LocalPalette.current.border.toComposeColor(), MaterialTheme.shapes.small)
+
+private fun tabHeight(fill: Boolean) = if (fill) STRIP_HEIGHT else STRIP_HEIGHT - 6.dp
+
+/** A tab's inset, outline and corners. Filling the bar, tabs touch from top to bottom and only the top corners round. */
+@Composable
+private fun Modifier.tabFrame(shown: Boolean, fill: Boolean): Modifier =
+    if (fill) clip(MaterialTheme.shapes.small.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize))
+    else padding(horizontal = if (shown) 0.dp else 3.dp, vertical = 3.dp).tabOutline().clip(MaterialTheme.shapes.small)
 
 /** A tab's colour code, run along its top edge as a tab group's is. */
 @Composable
@@ -367,19 +479,18 @@ private fun SplitTab(
     focused: Int,
     below: Color,
     modifier: Modifier,
+    fill: Boolean,
     onSelect: (OpenTab) -> Unit,
     onUnsplit: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val shown = focused >= 0
     val dim = if (shown) palette.selectionForeground.toComposeColor().copy(alpha = 0.7f) else palette.textDim.toComposeColor()
-    Box(modifier.height(STRIP_HEIGHT - 6.dp)) {
+    Box(modifier.height(tabHeight(fill))) {
         Row(
             Modifier
                 .fillMaxHeight()
-                .padding(horizontal = if (shown) 0.dp else 3.dp, vertical = 3.dp)
-                .tabOutline()
-                .clip(MaterialTheme.shapes.small)
+                .tabFrame(shown, fill)
                 .background(if (shown) below else Color.Transparent)
                 .padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -513,84 +624,107 @@ private fun TabCounter(
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
-            val tab = acting?.let { uri -> tabs.firstOrNull { it.uri == uri } }
-            // A split tab is acted on as one: its colour goes to both halves.
-            val partner = tab?.let { t -> slots.firstOrNull { it.count() == 2 && it.first == tabs.indexOf(t) }?.let { tabs[it.last] } }
-            when {
-                tools -> ListPage {
-                    MenuBack(stringResource(R.string.tools)) { tools = false }
-                    val items = tray.ordered
-                    val caret = toolOrder.caret(items.size)
-                    val card = panelColors().card
-                    items.forEachIndexed { i, item ->
-                        if (caret == i) DropLine(vertical = true)
-                        ReorderItem(toolOrder, i, item.id, items.size, card, { from, to ->
-                            tray.reorder(items.toMutableList().apply { add(to, removeAt(from)) })
-                        }) {
-                            ListRow(trayIcon(item), trayLabel(item), selected = tray.has(item), grip = true) { tray.toggle(item) }
-                        }
-                    }
-                    if (caret == items.size) DropLine(vertical = true)
-                }
-                settings -> ListPage {
-                    MenuBack(stringResource(R.string.tabs_settings)) { settings = false }
-                    TabWidthSettings(prefs, onPrefs)
-                }
-                tab != null && colours -> ListPage {
-                    ColorCodeMenuContent({ colours = false }) { c ->
-                        open = false
-                        onColor(tab, c)
-                        partner?.let { onColor(it, c) }
-                    }
-                }
-                tab != null && partner != null -> ListPage {
-                    MenuBack(splitName(tab, partner)) { acting = null }
-                    if (tabs.firstOrNull() != tab) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { open = false; onMoveFirst(tab) }
-                    ListRow(XnotesIcons.flipHorizontal, stringResource(R.string.swap_sides)) { onSwap(tab) }
-                    ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
-                    ListRow(XnotesIcons.split, stringResource(R.string.unsplit_tab)) { open = false; onUnsplit(tab) }
-                }
-                tab != null -> ListPage {
-                    MenuBack(DocumentKind.stripSuffix(tab.name)) { acting = null }
-                    if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { open = false; onMoveFirst(tab) }
-                    ListRow(XnotesIcons.split, stringResource(R.string.open_in_split), enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
-                    ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { open = false; onRename(tab) }
-                    ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
-                    ListRow(XnotesIcons.close, stringResource(R.string.close_tab), danger = true) { open = false; onClose(tab) }
-                }
-                else -> ListPage(listWidth) {
-                    ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
-                    ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; confirmClose = true }
-                    ListRow(XnotesIcons.wrench, stringResource(R.string.tools)) { tools = true }
-                    ListRow(XnotesIcons.settings, stringResource(R.string.tabs_settings)) { settings = true }
-                    if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
-                    if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, onChange = onShareBar)
-                    MenuDivider()
-                    val caret = order.caret(slots.size)
-                    val card = panelColors().card
-                    slots.forEachIndexed { s, range ->
-                        if (caret == s) DropLine(vertical = true)
-                        ReorderItem(order, s, tabs[range.first].uri, slots.size, card, { from, to -> onMove(tabs[slots[from].first], landing(slots, from, to)) }) {
-                            // A split tab is one row under the split screen's icon, its names in the panes' order.
-                            val t = tabs[range.first]
-                            val label = when {
-                                range.count() == 1 -> DocumentKind.stripSuffix(t.name)
-                                t.swapped -> splitName(tabs[range.last], t)
-                                else -> splitName(t, tabs[range.last])
+            val page = when {
+                tools -> CounterPage(CounterPage.TOOLS)
+                settings -> CounterPage(CounterPage.SETTINGS)
+                acting != null && colours -> CounterPage(CounterPage.COLOURS, acting)
+                acting != null -> CounterPage(CounterPage.TAB, acting)
+                else -> CounterPage(CounterPage.LIST)
+            }
+            PanelPages(page, depth = CounterPage::depth) { p ->
+                // The page drawn, not the flags, says which tab: an outgoing page keeps its own while it slides away.
+                val tab = p.uri?.let { uri -> tabs.firstOrNull { it.uri == uri } }
+                // A split tab is acted on as one: its colour goes to both halves.
+                val partner = tab?.let { t -> slots.firstOrNull { it.count() == 2 && it.first == tabs.indexOf(t) }?.let { tabs[it.last] } }
+                when {
+                    p.kind == CounterPage.TOOLS -> ListPage {
+                        MenuBack(stringResource(R.string.tools)) { tools = false }
+                        val items = tray.ordered
+                        val caret = toolOrder.caret(items.size)
+                        val card = panelColors().card
+                        items.forEachIndexed { i, item ->
+                            if (caret == i) DropLine(vertical = true)
+                            ReorderItem(toolOrder, i, item.id, items.size, card, { from, to ->
+                                tray.reorder(items.toMutableList().apply { add(to, removeAt(from)) })
+                            }) {
+                                ListRow(trayIcon(item), trayLabel(item), selected = tray.has(item), grip = true) { tray.toggle(item) }
                             }
-                            ListRow(
-                                if (range.count() == 2) XnotesIcons.split else kindIcon(t.name),
-                                label,
-                                tint = t.color?.toComposeColor(),
-                                selected = range.any { it == shown || it in onScreen },
-                                onMore = { acting = t.uri },
-                            ) { open = false; onSelect(t) }
+                        }
+                        if (caret == items.size) DropLine(vertical = true)
+                    }
+                    p.kind == CounterPage.SETTINGS -> ListPage {
+                        MenuBack(stringResource(R.string.tabs_settings)) { settings = false }
+                        TabWidthSettings(prefs, onPrefs)
+                    }
+                    tab != null && p.kind == CounterPage.COLOURS -> ListPage {
+                        ColorCodeMenuContent({ colours = false }) { c ->
+                            open = false
+                            onColor(tab, c)
+                            partner?.let { onColor(it, c) }
                         }
                     }
-                    if (caret == slots.size) DropLine(vertical = true)
+                    tab != null && partner != null -> ListPage {
+                        MenuBack(splitName(tab, partner)) { acting = null }
+                        if (tabs.firstOrNull() != tab) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { open = false; onMoveFirst(tab) }
+                        ListRow(XnotesIcons.flipHorizontal, stringResource(R.string.swap_sides)) { onSwap(tab) }
+                        ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
+                        ListRow(XnotesIcons.split, stringResource(R.string.unsplit_tab)) { open = false; onUnsplit(tab) }
+                    }
+                    tab != null -> ListPage {
+                        MenuBack(DocumentKind.stripSuffix(tab.name)) { acting = null }
+                        if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { open = false; onMoveFirst(tab) }
+                        ListRow(XnotesIcons.split, stringResource(R.string.open_in_split), enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
+                        ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { open = false; onRename(tab) }
+                        ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
+                        ListRow(XnotesIcons.close, stringResource(R.string.close_tab), danger = true) { open = false; onClose(tab) }
+                    }
+                    else -> ListPage(listWidth) {
+                        ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
+                        ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; confirmClose = true }
+                        ListRow(XnotesIcons.wrench, stringResource(R.string.tools), next = true) { tools = true }
+                        ListRow(XnotesIcons.settings, stringResource(R.string.tabs_settings), next = true) { settings = true }
+                        if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
+                        if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, onChange = onShareBar)
+                        MenuDivider()
+                        val caret = order.caret(slots.size)
+                        val card = panelColors().card
+                        slots.forEachIndexed { s, range ->
+                            if (caret == s) DropLine(vertical = true)
+                            ReorderItem(order, s, tabs[range.first].uri, slots.size, card, { from, to -> onMove(tabs[slots[from].first], landing(slots, from, to)) }) {
+                                // A split tab is one row under the split screen's icon, its names in the panes' order.
+                                val t = tabs[range.first]
+                                val label = when {
+                                    range.count() == 1 -> DocumentKind.stripSuffix(t.name)
+                                    t.swapped -> splitName(tabs[range.last], t)
+                                    else -> splitName(t, tabs[range.last])
+                                }
+                                ListRow(
+                                    if (range.count() == 2) XnotesIcons.split else kindIcon(t.name),
+                                    label,
+                                    tint = t.color?.toComposeColor(),
+                                    selected = range.any { it == shown || it in onScreen },
+                                    onMore = { acting = t.uri },
+                                ) { open = false; onSelect(t) }
+                            }
+                        }
+                        if (caret == slots.size) DropLine(vertical = true)
+                    }
                 }
             }
         }
+    }
+}
+
+/** Which page of the tabs menu shows, and for which tab ([uri]). */
+private data class CounterPage(val kind: Int, val uri: String? = null) {
+    companion object {
+        const val LIST = 0
+        const val TOOLS = 1
+        const val SETTINGS = 2
+        const val TAB = 3
+        const val COLOURS = 4
+
+        fun depth(p: CounterPage) = when (p.kind) { LIST -> 0; COLOURS -> 2; else -> 1 }
     }
 }
 
@@ -625,6 +759,7 @@ internal fun TabWidthSettings(prefs: Preferences, onPrefs: (Preferences) -> Unit
             }
         },
         { MenuSwitch(stringResource(R.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) } },
+        { MenuSwitch(stringResource(R.string.pref_tabs_fill_bar), prefs.tabsFillBar) { onPrefs(prefs.copy(tabsFillBar = it)) } },
     ))
 }
 
