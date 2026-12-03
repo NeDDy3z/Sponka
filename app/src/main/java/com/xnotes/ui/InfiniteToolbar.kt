@@ -184,6 +184,7 @@ fun InfiniteToolbar(
             }
         }
         if (sections.isNotEmpty()) Separator()
+        TrayToolsButton(owner)
         CanvasSettingsButton(editor, owner, fullscreen, onToggleFullscreen)
 
         if (!LocalBar.current.vertical) editor.renderFailure?.let {

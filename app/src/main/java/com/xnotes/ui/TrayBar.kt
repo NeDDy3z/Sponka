@@ -562,3 +562,33 @@ private fun StopwatchPopover(tray: Tray) {
         ResetButton { tray.resetStopwatch() }
     }
 }
+
+/** The tray's items, a check each, ticked to put them on the tab strip. */
+@Composable
+internal fun TrayToolRows(tray: Tray) {
+    for (item in TrayItem.entries) {
+        if (item == TrayItem.HIDE_TOOLBAR) MenuDivider()
+        DropdownMenuItem(
+            text = { Text(trayLabel(item)) },
+            onClick = { tray.toggle(item) },
+            leadingIcon = { Icon(trayIcon(item), contentDescription = null, modifier = Modifier.size(18.dp)) },
+            trailingIcon = { RowCheck(tray.has(item)) },
+        )
+    }
+}
+
+/** A toolbar button beside the gear, opening the tray's tools. */
+@Composable
+internal fun TrayToolsButton(editor: Editor) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ToolbarIcon(XnotesIcons.hourglass, stringResource(R.string.tools), active = open) { open = !open }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+            containerColor = panelColors().sheet,
+            inWindow = true,
+        ) { TrayToolRows(editor.tray) }
+    }
+}

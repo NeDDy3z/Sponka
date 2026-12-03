@@ -1,6 +1,5 @@
 package com.xnotes.ui
 
-import com.xnotes.core.tray.TrayItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -480,15 +479,7 @@ private fun TabCounter(
             when {
                 tools -> {
                     MenuBack(stringResource(R.string.tools)) { tools = false }
-                    for (item in TrayItem.entries) {
-                        if (item == TrayItem.HIDE_TOOLBAR) MenuDivider()
-                        DropdownMenuItem(
-                            text = { Text(trayLabel(item)) },
-                            onClick = { tray.toggle(item) },
-                            leadingIcon = { Icon(trayIcon(item), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                            trailingIcon = { RowCheck(tray.has(item)) },
-                        )
-                    }
+                    TrayToolRows(tray)
                 }
                 tab != null && colours -> ColorCodeMenuContent({ colours = false }) { c ->
                     open = false
