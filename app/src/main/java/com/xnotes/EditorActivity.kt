@@ -1272,7 +1272,7 @@ private fun EditorScreen(
         snackbarHost = { SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.ime.exclude(contentInsets))) },
         contentWindowInsets = contentInsets,
     ) { inner ->
-        // Preferences reach these from Home and from the tray's sheet over a note.
+        // What Preferences on Home hand back to the activity.
         val importCodeTheme = { importCodeThemeLauncher.launch(arrayOf("*/*")) }
         val importFont = { importFontLauncher.launch(arrayOf("*/*")) }
         val backup = { export: Boolean, withNotes: Boolean ->
@@ -1532,15 +1532,6 @@ private fun EditorScreen(
                         com.xnotes.ui.ReaderScreen(editor, file, actions.fullscreen, actions.onToggleFullscreen, onClose = { readerSplit.remove(file) }, onWikiLink = tabActions::followWikiLink)
                     }
                 }
-            }
-            if (editor.tray.preferencesOpen && editor.active.noteOpen) {
-                com.xnotes.ui.PreferencesSheet(
-                    editor,
-                    top = if (com.xnotes.ui.stripShown(editor)) com.xnotes.ui.STRIP_HEIGHT else 0.dp,
-                    onImportCodeTheme = importCodeTheme,
-                    onImportFont = importFont,
-                    onBackup = backup,
-                )
             }
 
             readerStack.lastOrNull()?.let { file ->

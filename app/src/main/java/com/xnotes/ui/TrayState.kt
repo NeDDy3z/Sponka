@@ -43,8 +43,6 @@ class Tray internal constructor(private val store: JsonStore) {
     var tabsHidden by mutableStateOf(false)
         private set
 
-    /** The Preferences sheet is open over the note. */
-    var preferencesOpen by mutableStateOf(false)
 
     /** The wall clock as the tray last read it, so its cells move on as it does. */
     var now by mutableLongStateOf(System.currentTimeMillis())
@@ -70,7 +68,6 @@ class Tray internal constructor(private val store: JsonStore) {
             TrayItem.POMODORO -> pomodoro = pomodoro.reset()
             TrayItem.STOPWATCH -> stopwatch = stopwatch.reset()
             TrayItem.HIDE_TOOLBAR -> toolbarHidden = false
-            TrayItem.PREFERENCES -> preferencesOpen = false
             TrayItem.CLOCK -> Unit
         }
     }

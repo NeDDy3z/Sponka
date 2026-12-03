@@ -6,8 +6,7 @@ enum class TrayItem(val id: String) {
     POMODORO("pomodoro"),
     STOPWATCH("stopwatch"),
     CLOCK("clock"),
-    HIDE_TOOLBAR("hide_toolbar"),
-    PREFERENCES("preferences");
+    HIDE_TOOLBAR("hide_toolbar");
 
     companion object {
         fun of(id: String): TrayItem? = entries.firstOrNull { it.id == id }

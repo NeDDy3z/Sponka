@@ -107,9 +107,6 @@ internal fun TrayCells(tray: Tray) {
                     TrayItem.HIDE_TOOLBAR -> Cell(stringResource(R.string.tray_hide_toolbar), lit = tray.toolbarHidden, onClick = tray::toggleToolbar) {
                         CellIcon(XnotesIcons.toolbarHide, lit = tray.toolbarHidden)
                     }
-                    TrayItem.PREFERENCES -> Cell(stringResource(R.string.preferences), lit = tray.preferencesOpen, onClick = { tray.preferencesOpen = true }) {
-                        CellIcon(XnotesIcons.tune, lit = tray.preferencesOpen)
-                    }
                 }
             }
         }
@@ -369,7 +366,6 @@ internal fun trayLabel(item: TrayItem): String = stringResource(
         TrayItem.STOPWATCH -> R.string.tray_stopwatch
         TrayItem.CLOCK -> R.string.tray_clock
         TrayItem.HIDE_TOOLBAR -> R.string.tray_hide_toolbar
-        TrayItem.PREFERENCES -> R.string.preferences
     },
 )
 
@@ -379,7 +375,6 @@ internal fun trayIcon(item: TrayItem): ImageVector = when (item) {
     TrayItem.STOPWATCH -> XnotesIcons.stopwatch
     TrayItem.CLOCK -> XnotesIcons.clock
     TrayItem.HIDE_TOOLBAR -> XnotesIcons.toolbarHide
-    TrayItem.PREFERENCES -> XnotesIcons.tune
 }
 
 // --- the popovers under the cells: tool menus, as the toolbar's are ---
