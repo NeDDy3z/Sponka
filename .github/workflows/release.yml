@@ -265,7 +265,7 @@ jobs:
           PY
           if ! cmp -s docs/release-notes.md whatsnew/whatsnew-en-US; then echo "::warning::Release notes cut to 500 characters for Play"; fi
 
-      # For production: set track to production, or promote the alpha release in the Play Console.
+      # For production: set tracks to production, or promote the alpha release in the Play Console.
       # Staged rollout: status inProgress plus userFraction, e.g. 0.1.
       - uses: r0adkll/upload-google-play@v1.1.5
         with:
@@ -273,7 +273,7 @@ jobs:
           packageName: com.neddy.nnotes
           releaseFiles: out/sponka-${{ inputs.version }}.aab
           releaseName: ${{ inputs.version }}
-          track: alpha
+          tracks: alpha
           status: completed
           mappingFile: out/sponka-${{ inputs.version }}-play-mapping.txt
           whatsNewDirectory: whatsnew
