@@ -938,6 +938,11 @@ internal fun ToolbarSettings(editor: Editor, prefs: Preferences, updateHome: (Pr
     }
     Text(stringResource(R.string.pref_selection_bar_help), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     drag.SelectionBody()
+    FieldLabel(stringResource(R.string.pref_tab_bar_tools))
+    Text(stringResource(R.string.pref_tab_bar_tools_help), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+    drag.TrayBody()
+    FieldLabel(stringResource(R.string.tabs_settings))
+    TabWidthSettings(prefs, updateHome)
 }
 
 /** Preferences search. Section titles and setting labels register their place in the scrolled column,
