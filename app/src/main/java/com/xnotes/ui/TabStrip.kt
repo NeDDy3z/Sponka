@@ -66,6 +66,7 @@ import com.xnotes.settings.OpenTab
 import com.xnotes.settings.Preferences
 import com.xnotes.settings.TAB_FULL_NAME
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ColumnScope
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
@@ -329,11 +330,12 @@ private fun Tab(
         }
         tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), if (shown) 10.dp else 13.dp, 3.dp) }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
-            if (colours) ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) }
-            else {
-                if (!first) MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp) { menu = false; onMoveFirst() }
-                MenuItem(stringResource(R.string.rename), XnotesIcons.edit) { menu = false; onRename() }
-                MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
+            if (colours) ListPage { ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) } }
+            else ListPage {
+                ListTitle(DocumentKind.stripSuffix(tab.name))
+                if (!first) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { menu = false; onMoveFirst() }
+                ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { menu = false; onRename() }
+                ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
             }
         }
     }
@@ -500,7 +502,7 @@ private fun TabCounter(
             // A split tab is acted on as one: its colour goes to both halves.
             val partner = tab?.let { t -> slots.firstOrNull { it.count() == 2 && it.first == tabs.indexOf(t) }?.let { tabs[it.last] } }
             when {
-                tools -> Column(Modifier.width(LIST_WIDTH).padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                tools -> ListPage {
                     MenuBack(stringResource(R.string.tools)) { tools = false }
                     val items = tray.ordered
                     val caret = toolOrder.caret(items.size)
@@ -515,7 +517,7 @@ private fun TabCounter(
                     }
                     if (caret == items.size) DropLine(vertical = true)
                 }
-                settings -> Column(Modifier.width(LIST_WIDTH).padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                settings -> ListPage {
                     MenuBack(stringResource(R.string.settings)) { settings = false }
                     PanelCaption(stringResource(R.string.tab_width))
                     val mode = when (prefs.tabWidth) { 0 -> 0; TAB_FULL_NAME -> 1; else -> 2 }
@@ -539,27 +541,29 @@ private fun TabCounter(
                     }
                     MenuSwitch(stringResource(R.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) }
                 }
-                tab != null && colours -> ColorCodeMenuContent({ colours = false }) { c ->
-                    open = false
-                    onColor(tab, c)
-                    partner?.let { onColor(it, c) }
+                tab != null && colours -> ListPage {
+                    ColorCodeMenuContent({ colours = false }) { c ->
+                        open = false
+                        onColor(tab, c)
+                        partner?.let { onColor(it, c) }
+                    }
                 }
-                tab != null && partner != null -> {
+                tab != null && partner != null -> ListPage {
                     MenuBack(splitName(tab, partner)) { acting = null }
-                    if (tabs.firstOrNull() != tab) MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp) { open = false; onMoveFirst(tab) }
-                    MenuItem(stringResource(R.string.swap_sides), XnotesIcons.flipHorizontal) { onSwap(tab) }
-                    MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
-                    MenuItem(stringResource(R.string.unsplit_tab), XnotesIcons.split) { open = false; onUnsplit(tab) }
+                    if (tabs.firstOrNull() != tab) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { open = false; onMoveFirst(tab) }
+                    ListRow(XnotesIcons.flipHorizontal, stringResource(R.string.swap_sides)) { onSwap(tab) }
+                    ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
+                    ListRow(XnotesIcons.split, stringResource(R.string.unsplit_tab)) { open = false; onUnsplit(tab) }
                 }
-                tab != null -> {
+                tab != null -> ListPage {
                     MenuBack(DocumentKind.stripSuffix(tab.name)) { acting = null }
-                    if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) MenuItem(stringResource(R.string.move_to_first), XnotesIcons.arrowUp) { open = false; onMoveFirst(tab) }
-                    MenuItem(stringResource(R.string.open_in_split), XnotesIcons.split, enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
-                    MenuItem(stringResource(R.string.rename), XnotesIcons.edit) { open = false; onRename(tab) }
-                    MenuItem(stringResource(R.string.colour_code), XnotesIcons.palette, more = true) { colours = true }
-                    MenuItem(stringResource(R.string.close_tab), XnotesIcons.close, danger = true) { open = false; onClose(tab) }
+                    if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { open = false; onMoveFirst(tab) }
+                    ListRow(XnotesIcons.split, stringResource(R.string.open_in_split), enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
+                    ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { open = false; onRename(tab) }
+                    ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
+                    ListRow(XnotesIcons.close, stringResource(R.string.close_tab), danger = true) { open = false; onClose(tab) }
                 }
-                else -> Column(listWidth.padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                else -> ListPage(listWidth) {
                     ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
                     ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; onCloseOthers() }
                     ListRow(XnotesIcons.wrench, stringResource(R.string.tools)) { tools = true }
@@ -597,6 +601,23 @@ private fun TabCounter(
 
 private val LIST_WIDTH = 280.dp
 
+/** One page of the tabs menus: rows on cards, as the tabs list itself. */
+@Composable
+private fun ListPage(modifier: Modifier = Modifier.width(LIST_WIDTH), content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+
+/** A menu's name at its top left, as on the tool menus. */
+@Composable
+private fun ListTitle(text: String) = Text(
+    text,
+    color = LocalPalette.current.text.toComposeColor(),
+    fontSize = 15.sp,
+    fontWeight = FontWeight.Medium,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 4.dp),
+)
+
 /** A list row's icon, gaps and options button around its name. */
 private val LIST_CHROME = 100.dp
 
@@ -613,11 +634,14 @@ private fun ListRow(
     tint: Color? = null,
     selected: Boolean = false,
     danger: Boolean = false,
+    enabled: Boolean = true,
+    next: Boolean = false,
     onMore: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val fg = when {
+        !enabled -> palette.disabled
         selected -> palette.selectionForeground
         danger -> palette.danger
         else -> palette.text
@@ -628,13 +652,14 @@ private fun ListRow(
             .height(44.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(if (selected) palette.selectionBackground.toComposeColor() else panelColors().card)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(start = 12.dp, end = if (onMore != null) 4.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = tint ?: if (selected || danger) fg else palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(12.dp))
         Text(label, color = fg, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (next) Icon(XnotesIcons.next, contentDescription = null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
         if (onMore != null) {
             Box(
                 Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onMore),
