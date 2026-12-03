@@ -15,7 +15,8 @@
 - **Animated GIFs**: GIFs play on the page.
 - **Receive from xnotes**: open notes and canvases shared from xnotes.
 - **Tabs**: sponka's own tabs instead of the xnotes ones. Colour-code them, reorder them, pair two into a split, swap sides, and open a file beside a note.
-- **Tools button**: a button left of the gear, and a Tools entry in the tabs menu, to put the xnotes tray tools (timer, Pomodoro, stopwatch, time and battery, hide toolbar, preferences) on the tab strip.
+- **Tab tools and settings**: the tabs menu has Tools to pick and reorder the xnotes tray tools (timer, Pomodoro, stopwatch, time and battery, hide toolbar, preferences), and Settings for the tab width: fit, full name or fixed.
+- **Hide tabs**: hide the tab strip from the gear panel.
 - **Back closes the note**: Back closes the open note instead of going Home and setting every tab aside like xnotes.
 - **Note templates**: save a note as a template and start new notes from it.
 - **Document links**: link to another note or file and jump back with one tap.
