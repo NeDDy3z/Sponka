@@ -1140,19 +1140,6 @@ internal fun MenuDivider() {
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).height(1.dp).background(LocalPalette.current.border.toComposeColor()))
 }
 
-/** A small heading over a group of a menu's rows. */
-@Composable
-internal fun MenuCaption(text: String) {
-    Text(
-        text,
-        color = LocalPalette.current.textDim.toComposeColor(),
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        maxLines = 1,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 4.dp),
-    )
-}
-
 /** A menu row for one of several choices; the current one wears the selection container. */
 @Composable
 internal fun ChoiceMenuItem(
