@@ -1521,6 +1521,8 @@ private fun EditorScreen(
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
                         onRename = { renamingTab = it },
                         tray = editor.tray,
+                        prefs = editor.preferences,
+                        onPrefs = editor::applyHomePreferences,
                     )
                 }
             }

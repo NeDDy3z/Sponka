@@ -63,6 +63,9 @@ import androidx.compose.ui.zIndex
 import com.xnotes.R
 import com.xnotes.core.util.DocumentKind
 import com.xnotes.settings.OpenTab
+import com.xnotes.settings.Preferences
+import com.xnotes.settings.TAB_FULL_NAME
+import androidx.compose.foundation.layout.IntrinsicSize
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
@@ -116,6 +119,8 @@ internal fun TabStrip(
     onShareBar: (Boolean) -> Unit,
     onRename: (OpenTab) -> Unit,
     tray: Tray,
+    prefs: Preferences,
+    onPrefs: (Preferences) -> Unit,
 ) {
     val palette = LocalPalette.current
     // The strip is the toolbar's colour; the shown tab stands out as a selection does in a menu.
@@ -132,7 +137,9 @@ internal fun TabStrip(
     ) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
             val widths = slots.sumOf { if (it.count() == 2) SPLIT_WIDTH.toDouble() else 1.0 }.coerceAtLeast(1.0)
-            val width = (maxWidth / widths.toFloat()).coerceIn(TAB_MIN, TAB_MAX)
+            val fullName = prefs.tabWidth == TAB_FULL_NAME
+            val width = if (prefs.tabWidth > 0) prefs.tabWidth.dp else (maxWidth / widths.toFloat()).coerceIn(TAB_MIN, TAB_MAX)
+            // shortcut: with full names the scroll to the shown tab guesses from the fitted width; measure tabs if it lands off.
             val scroll = rememberScrollState()
             val widthPx = with(LocalDensity.current) { width.roundToPx() }
             LaunchedEffect(lead, slots.size) { if (lead >= 0) scroll.animateScrollTo((lead * widthPx - widthPx).coerceAtLeast(0)) }
@@ -154,8 +161,9 @@ internal fun TabStrip(
                         } else {
                             val tab = tabs[range.first]
                             Tab(
-                                tab, range.first == active, below, Modifier.width(width), { onSelect(tab) }, { onClose(tab) },
+                                tab, range.first == active, below, if (fullName) Modifier.widthIn(min = TAB_MIN) else Modifier.width(width), { onSelect(tab) }, { onClose(tab) },
                                 first = s == 0, onMoveFirst = { onMoveFirst(tab) }, onColor = { onColor(tab, it) }, onRename = { onRename(tab) },
+                                fullName = fullName,
                             )
                         }
                     }
@@ -164,7 +172,7 @@ internal fun TabStrip(
             }
         }
         TrayCells(tray)
-        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, shareBar, onShareBar, onRename, tray)
+        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, shareBar, onShareBar, onRename, tray, prefs, onPrefs)
     }
 }
 
@@ -276,6 +284,7 @@ private fun Tab(
     onMoveFirst: () -> Unit,
     onColor: (com.xnotes.core.model.Rgba?) -> Unit,
     onRename: () -> Unit,
+    fullName: Boolean = false,
 ) {
     val palette = LocalPalette.current
     // The shown tab's second tap opens its own menu.
@@ -309,7 +318,7 @@ private fun Tab(
                 fontWeight = if (shown) FontWeight.Medium else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = if (fullName) Modifier.padding(end = 4.dp) else Modifier.weight(1f),
             )
             Box(
                 Modifier.size(24.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose),
@@ -435,6 +444,8 @@ private fun TabCounter(
     onShareBar: (Boolean) -> Unit,
     onRename: (OpenTab) -> Unit,
     tray: Tray,
+    prefs: Preferences,
+    onPrefs: (Preferences) -> Unit,
 ) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
@@ -442,7 +453,14 @@ private fun TabCounter(
     var acting by remember { mutableStateOf<String?>(null) }
     var colours by remember { mutableStateOf(false) }
     var tools by remember { mutableStateOf(false) }
-    LaunchedEffect(open) { if (!open) { acting = null; colours = false; tools = false } }
+    var settings by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (!open) { acting = null; colours = false; tools = false; settings = false } }
+    // The list follows the tabs' width when asked: whole names, or the fixed width and the row's icon and button.
+    val listWidth = when {
+        !prefs.tabListWidth || prefs.tabWidth == 0 -> Modifier.width(LIST_WIDTH)
+        prefs.tabWidth == TAB_FULL_NAME -> Modifier.width(IntrinsicSize.Max).widthIn(min = LIST_WIDTH)
+        else -> Modifier.width(prefs.tabWidth.dp + LIST_CHROME)
+    }
     val order = remember { TabDrag(vertical = true) }
     val toolOrder = remember { TabDrag(vertical = true) }
     val text = palette.text.toComposeColor()
@@ -482,24 +500,44 @@ private fun TabCounter(
             // A split tab is acted on as one: its colour goes to both halves.
             val partner = tab?.let { t -> slots.firstOrNull { it.count() == 2 && it.first == tabs.indexOf(t) }?.let { tabs[it.last] } }
             when {
-                tools -> {
+                tools -> Column(Modifier.width(LIST_WIDTH).padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     MenuBack(stringResource(R.string.tools)) { tools = false }
                     val items = tray.ordered
                     val caret = toolOrder.caret(items.size)
+                    val card = panelColors().card
                     items.forEachIndexed { i, item ->
                         if (caret == i) DropLine(vertical = true)
-                        ReorderItem(toolOrder, i, item.id, items.size, panelColors().card, { from, to ->
+                        ReorderItem(toolOrder, i, item.id, items.size, card, { from, to ->
                             tray.reorder(items.toMutableList().apply { add(to, removeAt(from)) })
                         }) {
-                            DropdownMenuItem(
-                                text = { Text(trayLabel(item)) },
-                                onClick = { tray.toggle(item) },
-                                leadingIcon = { Icon(trayIcon(item), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                                trailingIcon = { RowCheck(tray.has(item)) },
-                            )
+                            ListRow(trayIcon(item), trayLabel(item), selected = tray.has(item)) { tray.toggle(item) }
                         }
                     }
                     if (caret == items.size) DropLine(vertical = true)
+                }
+                settings -> Column(Modifier.width(LIST_WIDTH).padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MenuBack(stringResource(R.string.settings)) { settings = false }
+                    PanelCaption(stringResource(R.string.tab_width))
+                    val mode = when (prefs.tabWidth) { 0 -> 0; TAB_FULL_NAME -> 1; else -> 2 }
+                    PanelSegmented(
+                        listOf(stringResource(R.string.tab_width_fit), stringResource(R.string.tab_width_full), stringResource(R.string.tab_width_fixed)),
+                        mode,
+                        { onPrefs(prefs.copy(tabWidth = when (it) { 0 -> 0; 1 -> TAB_FULL_NAME; else -> TAB_FIXED_DEFAULT })) },
+                    )
+                    if (prefs.tabWidth > 0) {
+                        val w = prefs.tabWidth
+                        MenuStepper(
+                            stringResource(R.string.tab_width_dp, w),
+                            stringResource(R.string.narrower),
+                            stringResource(R.string.wider),
+                            Modifier.fillMaxWidth(),
+                            canLess = w > TAB_FIXED_MIN,
+                            canMore = w < TAB_FIXED_MAX,
+                            onLess = { onPrefs(prefs.copy(tabWidth = (w - TAB_FIXED_STEP).coerceAtLeast(TAB_FIXED_MIN))) },
+                            onMore = { onPrefs(prefs.copy(tabWidth = (w + TAB_FIXED_STEP).coerceAtMost(TAB_FIXED_MAX))) },
+                        )
+                    }
+                    MenuSwitch(stringResource(R.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) }
                 }
                 tab != null && colours -> ColorCodeMenuContent({ colours = false }) { c ->
                     open = false
@@ -521,13 +559,14 @@ private fun TabCounter(
                     MenuItem(stringResource(R.string.rename), XnotesIcons.edit) { open = false; onRename(tab) }
                     MenuItem(stringResource(R.string.close_tab), XnotesIcons.close, danger = true) { open = false; onClose(tab) }
                 }
-                else -> Column(Modifier.width(LIST_WIDTH).padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ListRow(XnotesIcons.wrench, stringResource(R.string.tools)) { tools = true }
+                else -> Column(listWidth.padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
                     ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; onCloseOthers() }
+                    ListRow(XnotesIcons.wrench, stringResource(R.string.tools)) { tools = true }
+                    ListRow(XnotesIcons.settings, stringResource(R.string.settings)) { settings = true }
                     if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
                     if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, onChange = onShareBar)
-                    Spacer(Modifier.height(4.dp))
+                    MenuDivider()
                     val caret = order.caret(slots.size)
                     val card = panelColors().card
                     slots.forEachIndexed { s, range ->
@@ -557,6 +596,14 @@ private fun TabCounter(
 }
 
 private val LIST_WIDTH = 280.dp
+
+/** A list row's icon, gaps and options button around its name. */
+private val LIST_CHROME = 100.dp
+
+private const val TAB_FIXED_DEFAULT = 160
+private const val TAB_FIXED_MIN = 80
+private const val TAB_FIXED_MAX = 400
+private const val TAB_FIXED_STEP = 20
 
 /** One row of the tabs list, on a card of its own as the tool menus' rows are. */
 @Composable

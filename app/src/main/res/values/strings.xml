@@ -556,6 +556,14 @@
     <string name="toggle_previous">Toggle previous tool</string>
     <string name="tools">Tools</string>
     <string name="hide_tabs">Hide tabs</string>
+    <string name="tab_width">Tab width</string>
+    <string name="tab_width_fit">Fit</string>
+    <string name="tab_width_full">Full name</string>
+    <string name="tab_width_fixed">Fixed</string>
+    <string name="tab_width_dp">%1$d dp</string>
+    <string name="tab_list_width">Same width in this list</string>
+    <string name="narrower">Narrower</string>
+    <string name="wider">Wider</string>
     <string name="pref_tab_bar_tools">Tab bar tools</string>
     <string name="pref_tab_bar_tools_help">Tap a tool to show or hide it on the tab bar. Long-press and drag to reorder.</string>
     <string name="tray_timer">Timer</string>

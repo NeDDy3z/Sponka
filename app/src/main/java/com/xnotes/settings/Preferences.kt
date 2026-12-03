@@ -12,6 +12,9 @@ import org.json.JSONObject
 /** What a swipe on Home can do: show or hide the sidebar, step up a folder, or back into the one just left. */
 val HOME_SWIPES = listOf("sidebar_open", "sidebar_close", "folder_up", "folder_deeper", "none")
 
+/** [Preferences.tabWidth] for tabs as wide as their names. */
+const val TAB_FULL_NAME = -1
+
 /**
  * Global, document-independent preferences (spec 09 §4). Forgiving load: every
  * field falls back to its default if missing or malformed.
@@ -99,6 +102,10 @@ data class Preferences(
     val sliderButtons: Boolean = true,
     /** Two notes side by side share one toolbar instead of one each. */
     val shareSplitToolbar: Boolean = false,
+    /** How wide a tab is: 0 fits the strip, [TAB_FULL_NAME] shows the whole name, any other value is fixed dp. */
+    val tabWidth: Int = 0,
+    /** The tabs list in the tabs menu takes the tabs' width too. */
+    val tabListWidth: Boolean = false,
     /** While a note or canvas is open, the Back button does nothing, so a stray press can't leave it. */
     val disableBackButton: Boolean = false,
     /** Look for a newer release on GitHub each time the app starts. */
@@ -287,6 +294,8 @@ data class Preferences(
         .put("keep_screen_on", keepScreenOn)
         .put("slider_buttons", sliderButtons)
         .put("share_split_toolbar", shareSplitToolbar)
+        .put("tab_width", tabWidth)
+        .put("tab_list_width", tabListWidth)
         .put("disable_back_button", disableBackButton)
         .put("check_updates_on_startup", checkUpdatesOnStartup)
         .put("prefs_categories", prefsCategories)
@@ -518,6 +527,8 @@ data class Preferences(
                 keepScreenOn = o.optBoolean("keep_screen_on", false),
                 sliderButtons = o.optBoolean("slider_buttons", true),
                 shareSplitToolbar = o.optBoolean("share_split_toolbar", false),
+                tabWidth = o.optInt("tab_width", 0),
+                tabListWidth = o.optBoolean("tab_list_width", false),
                 disableBackButton = o.optBoolean("disable_back_button", false),
                 checkUpdatesOnStartup = o.optBoolean("check_updates_on_startup", true),
                 prefsCategories = o.optBoolean("prefs_categories", true),
