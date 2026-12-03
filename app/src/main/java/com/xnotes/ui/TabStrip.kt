@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -482,10 +481,10 @@ private fun Modifier.tabOutline(): Modifier = border(1.dp, LocalPalette.current.
 
 private fun tabHeight(fill: Boolean) = if (fill) STRIP_HEIGHT else STRIP_HEIGHT - 6.dp
 
-/** A tab's inset, outline and corners. Filling the bar, tabs touch from top to bottom and only the top corners round. */
+/** A tab's inset, outline and corners. Filling the bar, tabs touch from top to bottom. */
 @Composable
 private fun Modifier.tabFrame(fill: Boolean): Modifier =
-    if (fill) clip(MaterialTheme.shapes.small.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize))
+    if (fill) clip(MaterialTheme.shapes.small)
     else padding(3.dp).tabOutline().clip(MaterialTheme.shapes.small)
 
 /** A tab's colour code, run along its top edge as a tab group's is. */
