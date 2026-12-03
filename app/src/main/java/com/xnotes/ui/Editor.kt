@@ -240,7 +240,13 @@ data class PendingImport(
     val title: String? = null,
     /** A .md opened or shared from another app, read as Paste as Markdown reads it. */
     val markdown: Boolean = false,
-)
+) {
+    /** The extension shown on "Keep as .EXT", or null when the file can only land one way. */
+    val keepExt: String?
+        get() = if (kind == ImportKind.OPEN || kind == ImportKind.BOOK || title != null) null
+        else sourceName.substringAfterLast('.', "").uppercase()
+            .ifEmpty { if (markdown) "MD" else if (kind == ImportKind.PDF) "PDF" else null }
+}
 
 /** How far a multi-file PDF import has got; drives the count in the import dialog. */
 data class ImportProgress(val done: Int, val total: Int)
@@ -6036,22 +6042,22 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      *  Copies the picked file to a local temp first (the slow part, shown under the import loader), then
      *  builds the note and drops the temp. Clears the request on success or cancel; keeps it on a genuine
      *  failure so the user can retry the name. IO — call off-thread. */
-    suspend fun commitImport(treeUri: String, parentDocId: String, rawName: String, asPdf: Boolean = false): String? {
+    suspend fun commitImport(treeUri: String, parentDocId: String, rawName: String, keepOriginal: Boolean = false): String? {
         val pending = pendingImport ?: return null
         importCancelled.set(false)
-        val uri = if (pending.markdown) {
+        val uri = if (pending.markdown && !keepOriginal) {
             lastImportError = null
             readMarkdown(pending.uri)?.let { createMarkdownNoteFile(treeUri, parentDocId, rawName, it) }
-        } else if (asPdf && isUnderTree(pending.uri, treeUri)) {
+        } else if (keepOriginal && isUnderTree(pending.uri, treeUri)) {
             lastImportError = null
-            pending.uri // already a PDF in the folder: there is nothing to copy
+            pending.uri // already in the folder: there is nothing to copy
         } else {
             lastImportError = null
             val staged = runCatching {
                 appContext.contentResolver.openInputStream(android.net.Uri.parse(pending.uri))?.let { stageImport(it) }
             }.getOrNull()
             if (staged == null) null else try {
-                createImportedNoteFile(treeUri, parentDocId, rawName, staged, pending, VersionPick(several = false), asPdf)
+                createImportedNoteFile(treeUri, parentDocId, rawName, staged, pending, VersionPick(several = false), keepOriginal)
             } finally {
                 staged.delete()
             }
@@ -6064,17 +6070,21 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     private suspend fun createImportedNoteFile(
         treeUri: String, parentDocId: String, rawName: String, staged: java.io.File, item: PendingImport,
-        pick: VersionPick, asPdf: Boolean,
-    ): String? =
-        when (item.kind) {
-            ImportKind.PDF ->
-                if (asPdf) createPdfCopy(treeUri, parentDocId, rawName, staged)
-                else pick.make { createPdfNoteFile(treeUri, parentDocId, rawName, staged, it) }
-            ImportKind.IMAGE -> createImageNoteFile(treeUri, parentDocId, rawName, staged)
-            ImportKind.TEXT -> createTextNoteFile(treeUri, parentDocId, rawName, staged, item.sourceName, item.mime)
-            ImportKind.OPEN -> createNoteFileFromFile(treeUri, parentDocId, rawName, staged, item.sourceName)
-            ImportKind.BOOK -> createFileCopy(treeUri, parentDocId, rawName, staged, item.sourceName.substringAfterLast('.', "").lowercase())
+        pick: VersionPick, keepOriginal: Boolean,
+    ): String? {
+        val keepExt = item.keepExt?.lowercase()?.takeIf { keepOriginal }
+        return when {
+            keepExt != null && item.kind == ImportKind.PDF && !item.markdown -> createPdfCopy(treeUri, parentDocId, rawName, staged)
+            keepExt != null -> createFileCopy(treeUri, parentDocId, rawName, staged, keepExt)
+            else -> when (item.kind) {
+                ImportKind.PDF -> pick.make { createPdfNoteFile(treeUri, parentDocId, rawName, staged, it) }
+                ImportKind.IMAGE -> createImageNoteFile(treeUri, parentDocId, rawName, staged)
+                ImportKind.TEXT -> createTextNoteFile(treeUri, parentDocId, rawName, staged, item.sourceName, item.mime)
+                ImportKind.OPEN -> createNoteFileFromFile(treeUri, parentDocId, rawName, staged, item.sourceName)
+                ImportKind.BOOK -> createFileCopy(treeUri, parentDocId, rawName, staged, item.sourceName.substringAfterLast('.', "").lowercase())
+            }
         }
+    }
 
     /** Copies [file] under [parentDocId] as it is, named [rawName] with the [ext] it came with; returns its URI, or null. IO. */
     private fun createFileCopy(treeUri: String, parentDocId: String, rawName: String, file: java.io.File, ext: String): String? {
@@ -6092,11 +6102,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      *  [importing]. Returns the new note's URI, or null on failure/cancel. On cancel [pendingImport]
      *  is cleared (dialog dismisses); on a genuine failure it's kept so the caller can show an error
      *  and let the user retry. */
-    suspend fun commitImportAsync(treeUri: String, parentDocId: String, rawName: String, asPdf: Boolean = false): String? {
+    suspend fun commitImportAsync(treeUri: String, parentDocId: String, rawName: String, keepOriginal: Boolean = false): String? {
         importing = true
         return try {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                commitImport(treeUri, parentDocId, rawName, asPdf)
+                commitImport(treeUri, parentDocId, rawName, keepOriginal)
             }
         } finally {
             importing = false
@@ -6113,7 +6123,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      *  so a batch costs the same memory as a single import however long the list is. Names come from
      *  the source files. Cancel stops after the file in flight, discarding only that one; whatever
      *  already landed stays. [importProgress] drives the dialog's count. IO — runs off-thread. */
-    suspend fun commitImportsAsync(treeUri: String, parentDocId: String, asPdf: Boolean = false): Int {
+    suspend fun commitImportsAsync(treeUri: String, parentDocId: String, keepOriginal: Boolean = false): Int {
         val items = pendingImports
         if (items.isEmpty() || importing) return 0 // a second tap while the first lot is landing
         importCancelled.set(false)
@@ -6125,15 +6135,15 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 val pick = VersionPick(several = items.size > 1)
                 for (item in items) {
                     if (importCancelled.get()) break
-                    if (asPdf && item.kind == ImportKind.PDF && isUnderTree(item.uri, treeUri)) {
-                        done++ // already a PDF in the folder: there is nothing to copy
+                    if (keepOriginal && item.keepExt != null && isUnderTree(item.uri, treeUri)) {
+                        done++ // already in the folder: there is nothing to copy
                     } else {
                         val staged = runCatching {
                             appContext.contentResolver.openInputStream(android.net.Uri.parse(item.uri))?.let { stageImport(it) }
                         }.getOrNull()
                         if (staged != null) {
                             try {
-                                if (createImportedNoteFile(treeUri, parentDocId, item.defaultName, staged, item, pick, asPdf) != null) done++
+                                if (createImportedNoteFile(treeUri, parentDocId, item.defaultName, staged, item, pick, keepOriginal) != null) done++
                             } finally {
                                 staged.delete()
                             }

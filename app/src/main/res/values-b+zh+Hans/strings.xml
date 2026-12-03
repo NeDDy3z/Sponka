@@ -563,7 +563,8 @@
     <string name="loading">正在加载…</string>
     <string name="folder_empty">此文件夹中没有笔记。</string>
     <string name="import_title">导入</string>
-    <string name="keep_as_pdf">保留为 PDF</string>
+    <string name="keep_as_ext">保留为 .%1$s</string>
+    <string name="keep_originals">保留原文件</string>
     <string name="convert_to_pdf">转换为 PDF</string>
     <string name="folder_name">文件夹名称</string>
     <string name="delete_confirm_title">删除？</string>
@@ -732,10 +733,10 @@
     <string name="importing_markdown">正在导入 Markdown...</string>
     <string name="import_progress">已导入 %1$d/%2$d</string>
     <plurals name="import_pdfs_title">
-        <item quantity="other">导入 %d 个 PDF</item>
+        <item quantity="other">导入 %d 个文件</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="other">已导入 %d 个 PDF</item>
+        <item quantity="other">已导入 %d 个文件</item>
     </plurals>
     <string name="making_note">正在创建笔记…</string>
     <string name="extract_to_new_note">提取到新笔记…</string>
@@ -1189,9 +1190,9 @@
     <string name="last_folder">上次的文件夹</string>
     <string name="recent_and_pinned">最近与已固定</string>
     <string name="pref_tapping_file">点按文件时</string>
-    <string name="pref_import_pdfs">导入的 PDF 成为</string>
+    <string name="pref_import_pdfs">导入的文件成为</string>
     <string name="import_as_ask">每次询问</string>
-    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_pdf">原文件</string>
     <string name="import_as_note">笔记</string>
     <string name="tap_opens">直接打开</string>
     <string name="tap_previews">显示信息</string>

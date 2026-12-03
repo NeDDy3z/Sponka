@@ -628,7 +628,8 @@
     <string name="loading">Chargement…</string>
     <string name="folder_empty">Ce dossier ne contient aucune note.</string>
     <string name="import_title">Importer</string>
-    <string name="keep_as_pdf">Garder en PDF</string>
+    <string name="keep_as_ext">Garder en .%1$s</string>
+    <string name="keep_originals">Garder les originaux</string>
     <string name="convert_to_pdf">Convertir en PDF</string>
     <string name="folder_name">Nom du dossier</string>
     <string name="delete_confirm_title">Supprimer ?</string>
@@ -847,12 +848,12 @@
     <string name="importing_markdown">Import du Markdown…</string>
     <string name="import_progress">%1$d sur %2$d importés</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Importer %d PDF</item>
-        <item quantity="other">Importer %d PDF</item>
+        <item quantity="one">Importer %d fichier</item>
+        <item quantity="other">Importer %d fichiers</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">%d PDF importé</item>
-        <item quantity="other">%d PDF importés</item>
+        <item quantity="one">%d fichier importé</item>
+        <item quantity="other">%d fichiers importés</item>
     </plurals>
     <string name="unlock_zoom">Déverrouiller le zoom</string>
     <string name="lock_zoom">Verrouiller le zoom</string>
@@ -1294,9 +1295,9 @@
     <string name="last_folder">Dernier dossier</string>
     <string name="recent_and_pinned">Récents et épinglés</string>
     <string name="pref_tapping_file">Appui sur un fichier</string>
-    <string name="pref_import_pdfs">Les PDF importés deviennent</string>
+    <string name="pref_import_pdfs">Les fichiers importés deviennent</string>
     <string name="import_as_ask">Demander à chaque fois</string>
-    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_pdf">Fichier d\'origine</string>
     <string name="import_as_note">Note</string>
     <string name="tap_opens">L\'ouvre</string>
     <string name="tap_previews">Affiche les infos</string>

@@ -628,7 +628,8 @@
     <string name="loading">Načítání…</string>
     <string name="folder_empty">V této složce nejsou žádné poznámky.</string>
     <string name="import_title">Import</string>
-    <string name="keep_as_pdf">Ponechat jako PDF</string>
+    <string name="keep_as_ext">Ponechat jako .%1$s</string>
+    <string name="keep_originals">Ponechat originály</string>
     <string name="convert_to_pdf">Převést do PDF</string>
     <string name="folder_name">Název složky</string>
     <string name="delete_confirm_title">Smazat?</string>
@@ -865,16 +866,16 @@
     <string name="importing_markdown">Importování Markdownu…</string>
     <string name="import_progress">Importováno %1$d z %2$d</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Importovat %d PDF</item>
-        <item quantity="few">Importovat %d PDF</item>
-        <item quantity="many">Importovat %d PDF</item>
-        <item quantity="other">Importovat %d PDF</item>
+        <item quantity="one">Importovat %d soubor</item>
+        <item quantity="few">Importovat %d soubory</item>
+        <item quantity="many">Importovat %d souboru</item>
+        <item quantity="other">Importovat %d souborů</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">Importováno %d PDF</item>
-        <item quantity="few">Importována %d PDF</item>
-        <item quantity="many">Importováno %d PDF</item>
-        <item quantity="other">Importováno %d PDF</item>
+        <item quantity="one">Importován %d soubor</item>
+        <item quantity="few">Importovány %d soubory</item>
+        <item quantity="many">Importováno %d souboru</item>
+        <item quantity="other">Importováno %d souborů</item>
     </plurals>
     <string name="unlock_zoom">Odemknout přiblížení</string>
     <string name="lock_zoom">Zamknout přiblížení</string>
@@ -1339,9 +1340,9 @@
     <string name="last_folder">Poslední složka</string>
     <string name="recent_and_pinned">Nedávné a připnuté</string>
     <string name="pref_tapping_file">Klepnutí na soubor</string>
-    <string name="pref_import_pdfs">Importovaná PDF se stanou</string>
+    <string name="pref_import_pdfs">Importované soubory se stanou</string>
     <string name="import_as_ask">Pokaždé se zeptat</string>
-    <string name="import_as_pdf">PDF</string>
+    <string name="import_as_pdf">Původní soubor</string>
     <string name="import_as_note">Poznámka</string>
     <string name="tap_opens">Otevře ho</string>
     <string name="tap_previews">Zobrazí informace</string>
