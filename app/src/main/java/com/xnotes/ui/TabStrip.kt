@@ -1,5 +1,6 @@
 package com.xnotes.ui
 
+import com.xnotes.core.tray.TrayItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,7 +68,11 @@ import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 
-private val STRIP_HEIGHT = 38.dp
+internal val STRIP_HEIGHT = 38.dp
+
+/** Whether the strip shows over the open note: two or more tabs, or anything in the tray. */
+internal fun stripShown(editor: Editor): Boolean =
+    editor.active.noteOpen && (editor.openTabs.size >= 2 || editor.tray.items.isNotEmpty())
 private val TAB_MIN = 120.dp
 private val TAB_MAX = 220.dp
 
@@ -107,6 +112,7 @@ internal fun TabStrip(
     shareBar: Boolean?,
     onShareBar: (Boolean) -> Unit,
     onRename: (OpenTab) -> Unit,
+    tray: Tray,
 ) {
     val palette = LocalPalette.current
     // The strip is the toolbar's colour; the shown tab stands out as a selection does in a menu.
@@ -154,7 +160,8 @@ internal fun TabStrip(
                 if (caret == slots.size) DropLine(vertical = false)
             }
         }
-        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, shareBar, onShareBar, onRename)
+        TrayCells(tray)
+        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, shareBar, onShareBar, onRename, tray)
     }
 }
 
@@ -424,13 +431,15 @@ private fun TabCounter(
     shareBar: Boolean?,
     onShareBar: (Boolean) -> Unit,
     onRename: (OpenTab) -> Unit,
+    tray: Tray,
 ) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
     // The tab whose own actions the list shows in place of the tabs, and whether that is its colours.
     var acting by remember { mutableStateOf<String?>(null) }
     var colours by remember { mutableStateOf(false) }
-    LaunchedEffect(open) { if (!open) { acting = null; colours = false } }
+    var tools by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (!open) { acting = null; colours = false; tools = false } }
     val order = remember { TabDrag(vertical = true) }
     val text = palette.text.toComposeColor()
     Box(Modifier.fillMaxHeight().padding(end = 6.dp), contentAlignment = Alignment.Center) {
@@ -469,6 +478,18 @@ private fun TabCounter(
             // A split tab is acted on as one: its colour goes to both halves.
             val partner = tab?.let { t -> slots.firstOrNull { it.count() == 2 && it.first == tabs.indexOf(t) }?.let { tabs[it.last] } }
             when {
+                tools -> {
+                    MenuBack(stringResource(R.string.tools)) { tools = false }
+                    for (item in TrayItem.entries) {
+                        if (item == TrayItem.HIDE_TOOLBAR) MenuDivider()
+                        DropdownMenuItem(
+                            text = { Text(trayLabel(item)) },
+                            onClick = { tray.toggle(item) },
+                            leadingIcon = { Icon(trayIcon(item), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            trailingIcon = { RowCheck(tray.has(item)) },
+                        )
+                    }
+                }
                 tab != null && colours -> ColorCodeMenuContent({ colours = false }) { c ->
                     open = false
                     onColor(tab, c)
@@ -493,6 +514,7 @@ private fun TabCounter(
                     ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
                     ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; onCloseOthers() }
                     if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
+                    ListRow(XnotesIcons.hourglass, stringResource(R.string.tools)) { tools = true }
                     if (shareBar != null) MenuSwitch(stringResource(R.string.pref_share_split_toolbar), shareBar, onChange = onShareBar)
                     Spacer(Modifier.height(4.dp))
                     val caret = order.caret(slots.size)

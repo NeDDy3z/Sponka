@@ -1272,6 +1272,14 @@ private fun EditorScreen(
         snackbarHost = { SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.ime.exclude(contentInsets))) },
         contentWindowInsets = contentInsets,
     ) { inner ->
+        // Preferences reach these from Home and from the tray's sheet over a note.
+        val importCodeTheme = { importCodeThemeLauncher.launch(arrayOf("*/*")) }
+        val importFont = { importFontLauncher.launch(arrayOf("*/*")) }
+        val backup = { export: Boolean, withNotes: Boolean ->
+            exportWithNotes = withNotes
+            if (export) exportSettingsLauncher.launch("sponka-${if (withNotes) "backup" else "settings"}-${java.time.LocalDate.now()}.zip")
+            else importSettingsLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+        }
         Box(modifier = Modifier.fillMaxSize().padding(inner).consumeWindowInsets(contentInsets)) {
             // BASE LAYER: backstage is the root of the stack — always present underneath.
             com.xnotes.ui.Backstage(
@@ -1279,13 +1287,9 @@ private fun EditorScreen(
                 view = backstageView,
                 onSelectView = { backstageView = it },
                 onExitApp = { (context as? android.app.Activity)?.finish() },
-                onImportCodeTheme = { importCodeThemeLauncher.launch(arrayOf("*/*")) },
-                onImportFont = { importFontLauncher.launch(arrayOf("*/*")) },
-                onBackup = { export, withNotes ->
-                    exportWithNotes = withNotes
-                    if (export) exportSettingsLauncher.launch("sponka-${if (withNotes) "backup" else "settings"}-${java.time.LocalDate.now()}.zip")
-                    else importSettingsLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
-                },
+                onImportCodeTheme = importCodeTheme,
+                onImportFont = importFont,
+                onBackup = backup,
                 onImportPdf = { importPdfLauncher.launch(importMimeTypes + arrayOf("application/octet-stream", "application/zip")) }, // .xnote/.xcanvas have no registered type
                 onOpenFile = { uri ->
                     val name = displayNameOf(resolver, Uri.parse(uri)).orEmpty()
@@ -1490,7 +1494,7 @@ private fun EditorScreen(
                         },
                     )
                 }
-                if (tabs.size >= 2 && pane.noteOpen) {
+                if (com.xnotes.ui.stripShown(editor)) {
                     com.xnotes.ui.TabStrip(
                         tabs = tabs,
                         shown = pane.shownUri,
@@ -1516,6 +1520,7 @@ private fun EditorScreen(
                         shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
                         onRename = { renamingTab = it },
+                        tray = editor.tray,
                     )
                 }
             }
@@ -1525,6 +1530,15 @@ private fun EditorScreen(
                         com.xnotes.ui.ReaderScreen(editor, file, actions.fullscreen, actions.onToggleFullscreen, onClose = { readerSplit.remove(file) }, onWikiLink = tabActions::followWikiLink)
                     }
                 }
+            }
+            if (editor.tray.preferencesOpen && editor.active.noteOpen) {
+                com.xnotes.ui.PreferencesSheet(
+                    editor,
+                    top = if (com.xnotes.ui.stripShown(editor)) com.xnotes.ui.STRIP_HEIGHT else 0.dp,
+                    onImportCodeTheme = importCodeTheme,
+                    onImportFont = importFont,
+                    onBackup = backup,
+                )
             }
 
             readerStack.lastOrNull()?.let { file ->
@@ -1971,7 +1985,7 @@ private fun SplitHost(
                             }
                         }
                     },
-                    reading = reading,
+                    reading = reading || com.xnotes.ui.toolbarAway(editor),
                     onPlace = editor::placeToolbar,
                     modifier = Modifier.padding(top = FOCUS_LINE),
                 )
@@ -2045,6 +2059,7 @@ private fun EditorPane(
     val focusRequester = remember { FocusRequester() }
     val focused = app.active === editor
     val chrome = remember(editor) { com.xnotes.ui.ReadingChrome() }
+    val barAway = com.xnotes.ui.toolbarAway(app)
     SideEffect { editor.openInPane = { uri -> actions.onOpenFile(editor, uri) } }
     // This pane owns the keyboard while it is the focused one; (re)grab it as that changes.
     LaunchedEffect(focused, editor.noteOpen) {
@@ -2087,7 +2102,7 @@ private fun EditorPane(
                 val canvas = editor.infinite
                 // The canvas is drawn by OpenGL, which glass cannot see through, so its chrome stays solid.
                 CompositionLocalProvider(com.xnotes.ui.glass.LocalGlassLook provides com.xnotes.ui.glass.GlassLook()) {
-                ToolbarAround(bar, onCover = canvas::setToolbarCover, onPlace = app::placeToolbar, seat = seat) { floatingBar ->
+                ToolbarAround(bar, onCover = canvas::setToolbarCover, onPlace = app::placeToolbar, seat = seat, hidden = barAway) { floatingBar ->
                     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
                         AndroidView(
                             factory = {
@@ -2166,7 +2181,7 @@ private fun EditorPane(
                     com.xnotes.ui.glass.LocalGlassBackdrop provides backdrop.takeIf { glassShown },
                     com.xnotes.ui.glass.LocalGlassMenus provides glassMenus,
                 ) {
-                ToolbarAround(bar, onCover = editor::setToolbarCover, onPlace = app::placeToolbar, strip = strip, reading = editor.readOnly, islands = islands, seat = seat) { floatingBar ->
+                ToolbarAround(bar, onCover = editor::setToolbarCover, onPlace = app::placeToolbar, strip = strip, reading = editor.readOnly, islands = islands, seat = seat, hidden = barAway) { floatingBar ->
                     val panel: @Composable (Modifier) -> Unit = { m ->
                         com.xnotes.ui.SidePanel(
                             editor,

@@ -165,6 +165,7 @@ fun PreferencesPane(
     canHostNav: Boolean = false,
     /** Handed the categories while Home's sidebar shows them, null otherwise. */
     onSidebarNav: (State<PrefsNav>?) -> Unit = {},
+    onClose: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     val focusManager = LocalFocusManager.current
@@ -309,6 +310,14 @@ fun PreferencesPane(
                 IconButton(onClick = { category = null }) {
                     Icon(XnotesIcons.prev, stringResource(R.string.preferences), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                 }
+            } else if (onClose != null) {
+                val closeLabel = stringResource(R.string.tray_close_preferences)
+                Tooltip(closeLabel) {
+                    IconButton(onClick = onClose) {
+                        Icon(XnotesIcons.close, closeLabel, tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                    }
+                }
+                Spacer(Modifier.width(4.dp))
             } else if (compact) {
                 Tooltip(stringResource(R.string.back_to_home)) {
                     IconButton(onClick = onBackToHome) {
