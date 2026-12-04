@@ -463,7 +463,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         if (tool != next) {
             previousTool = tool
             if (next == Tool.ERASER) toolBeforeEraser = tool
-            if (next == Tool.SELECT) toolBeforeSelect = tool
+            if (next in Tool.SELECTIONS && tool !in Tool.SELECTIONS) toolBeforeSelect = tool
         }
         if (next in Tool.PENS) lastPen = next
         if (next in Tool.SELECTIONS) lastSelection = next
@@ -485,7 +485,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
      */
     private fun maybeSwitchBackAfterSelect() {
         if (interaction.grabbing) return
-        if (tool != Tool.SELECT || !toolConfig(Tool.SELECT).switchBackAfterSelect) return
+        if (tool !in Tool.SELECTIONS || !toolConfig(tool).switchBackAfterSelect) return
         toolBeforeSelect?.takeIf { it.isStroke }?.let { armTool(it) }
     }
 

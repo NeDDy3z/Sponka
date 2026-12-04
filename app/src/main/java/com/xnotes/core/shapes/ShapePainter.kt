@@ -24,7 +24,7 @@ object ShapePainter {
     }
 
     /** The pen a [role] path strokes with, given the shape's own [pen]; null when it is not stroked. */
-    fun strokePen(role: PathRole, pen: Pen): Pen? = when (role) {
+    fun strokePen(role: PathRole, pen: Pen): Pen? = if (pen.width <= 0.0) null else when (role) {
         PathRole.OUTLINE, PathRole.STROKE_ONLY -> pen
         PathRole.HIDDEN ->
             if (pen.dashed) pen

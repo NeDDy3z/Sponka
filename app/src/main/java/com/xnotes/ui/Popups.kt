@@ -151,7 +151,9 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     var smoothing by remember(tool) { mutableStateOf(ToolConversions.blurToSmoothing(base.speedSmoothing).toFloat()) }
     var topSpeed by remember(tool) { mutableStateOf(ToolConversions.dpPerMsToTopSpeed(base.speedTop).toFloat()) }
     var taperTip by remember(tool) { mutableStateOf((base.taperMinFactor * 100).toFloat()) }
-    var width by remember(tool) { mutableStateOf(ToolConversions.snapWidth(tool, base.baseWidth).toFloat()) }
+    var width by remember(tool) { mutableStateOf(ToolConversions.snapWidth(tool, base.baseWidth, ToolConversions.FINE_WIDTH_STEP).toFloat()) }
+    // Opens expanded when the width already sits past the narrow range, so its slider never pins short.
+    var wide by remember(tool) { mutableStateOf(width > ToolConversions.PEN_NARROW_WIDTH) }
     var glow by remember(tool) { mutableStateOf(base.neon) }
     var glowIntensity by remember(tool) { mutableStateOf(ToolConversions.neonStrengthToIntensity(base.neonStrength).toFloat()) }
     var dashLen by remember(tool) { mutableStateOf(base.dashLength.toFloat()) }
@@ -167,6 +169,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     var steadyStrength by remember(tool) { mutableStateOf(ToolConversions.trailToStrength(base.stabilizeTrail).toFloat()) }
     var crossover by remember(tool) { mutableStateOf(ToolConversions.dpPerSToCrossover(base.stabilizeCrossover).toFloat()) }
     var snapShapes by remember(tool) { mutableStateOf(editor.snapHeldToShapes) }
+    var scribble by remember { mutableStateOf(editor.toolConfig(Tool.ERASER).scribbleErase) }
 
     fun current(): ToolConfig {
         val m = ToolConversions.sensitivityToMinFactor(sensitivity.toDouble())
@@ -178,7 +181,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
         val ha = if (tool == Tool.HIGHLIGHTER) ToolConversions.intensityToHighlighterAlpha(intensity.toDouble()) else base.highlighterAlpha
         val op = if (tool != Tool.HIGHLIGHTER) ToolConversions.percentToOpacity(opacity.toDouble()) else base.opacity
         return base.copy(
-            baseWidth = ToolConversions.snapWidth(tool, width.toDouble()),
+            baseWidth = ToolConversions.snapWidth(tool, width.toDouble(), ToolConversions.FINE_WIDTH_STEP),
             pressureEnabled = pressure,
             pressureMinFactor = m,
             directionStrength = ds,
@@ -211,7 +214,9 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     // Glow is offered on every stroke tool except the highlighter (translucent) and the
     // dashed pen (it draws a line, not a fillable ribbon, so a halo has nothing to hug).
     val hasGlow = tool.isStroke && tool != Tool.HIGHLIGHTER && tool != Tool.DASHED
-    val range = ToolConversions.widthRange(tool)
+    val expandable = tool in Tool.PENS
+    val range = ToolConversions.widthRange(tool, expanded = !expandable || wide)
+    val widthStep = if (expandable && wide) ToolConversions.FINE_WIDTH_STEP else ToolConversions.WIDTH_STEP
 
     ToolMenu(stringResource(tool.labelRes), onDismiss) {
         // The stroke itself: how it comes out, its colour and its width.
@@ -240,8 +245,9 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             add {
                 MenuSlider(
                     stringResource(R.string.caption_thickness), width,
-                    range.start.toFloat()..range.endInclusive.toFloat(), step = ToolConversions.WIDTH_STEP.toFloat(),
+                    range.start.toFloat()..range.endInclusive.toFloat(), step = widthStep.toFloat(),
                 ) { width = it; emit() }
+                if (expandable) MenuSwitch(stringResource(R.string.expand_range), wide) { wide = it }
             }
             if (tool == Tool.HIGHLIGHTER) add { MenuSlider(stringResource(R.string.caption_intensity), intensity, 10f..100f) { intensity = it; emit() } }
             if (tool == Tool.DASHED) {
@@ -292,6 +298,13 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             // Global dwell shape detection (holding the pen still). Off for the highlighter, which never dwells.
             if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
                 MenuSwitch(stringResource(R.string.caption_snap_to_shapes), snapShapes) { snapShapes = it; editor.snapHeldToShapes = it }
+            }
+            // The eraser's own switch, mirrored here since scribbling happens with the pen.
+            if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
+                MenuSwitch(stringResource(R.string.caption_scribble_erase), scribble) {
+                    scribble = it
+                    editor.updateToolConfig(Tool.ERASER, editor.toolConfig(Tool.ERASER).copy(scribbleErase = it))
+                }
             }
         })
     }
@@ -624,10 +637,8 @@ fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (
             add { MenuSwitch(stringResource(R.string.caption_select_whole_items), whole) { whole = it; emit() } }
             // Re-arm the previous pen/highlighter once a selection action (move, resize, delete,
             // cut, copy, duplicate) finishes, so a quick edit doesn't strand you in select.
-            if (tool == Tool.SELECT) {
-                add { MenuSwitch(stringResource(R.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
-                if (editor.hostIsPaged) add { MenuSwitch(stringResource(R.string.caption_snap_to_margins), snap) { snap = it; emit() } }
-            }
+            add { MenuSwitch(stringResource(R.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
+            if (tool == Tool.SELECT && editor.hostIsPaged) add { MenuSwitch(stringResource(R.string.caption_snap_to_margins), snap) { snap = it; emit() } }
         })
     }
 }

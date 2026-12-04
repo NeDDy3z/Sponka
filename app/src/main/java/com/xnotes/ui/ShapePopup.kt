@@ -82,14 +82,16 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
                     }
                 }
             }
+            // A filled closed shape may drop its border altogether.
+            val borderless = !connecting && chip.kind.isClosed && config.fill
             add {
-                MenuSlider(stringResource(R.string.caption_thickness), config.strokeWidth.toFloat(), 1f..20f, step = ToolConversions.WIDTH_STEP.toFloat()) {
+                MenuSlider(stringResource(R.string.caption_thickness), config.strokeWidth.toFloat(), (if (borderless) 0f else 1f)..20f, step = ToolConversions.WIDTH_STEP.toFloat()) {
                     emit(config.copy(strokeWidth = it.toDouble()))
                 }
             }
             if (!connecting && chip.kind.isClosed) {
                 add {
-                    MenuSwitch(stringResource(R.string.caption_fill), config.fill) { emit(config.copy(fill = it)) }
+                    MenuSwitch(stringResource(R.string.caption_fill), config.fill) { emit(config.copy(fill = it, strokeWidth = if (it) config.strokeWidth else config.strokeWidth.coerceAtLeast(1.0))) }
                     if (config.fill) {
                         FillColourRow(config.fillColor, ink, editor) { emit(config.copy(fillColor = it)) }
                         val minPct = (ShapeConfig.FILL_ALPHA_MIN * 100).toFloat()

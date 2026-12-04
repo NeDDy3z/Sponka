@@ -526,7 +526,7 @@ private fun ItemButton(item: PencilcaseItem, widthMark: String, description: Str
                 .size(18.dp),
         )
         if (item.tool.isStroke && widthMark == "dot") {
-            val range = ToolConversions.widthRange(item.tool)
+            val range = ToolConversions.widthRange(item.tool, expanded = false)
             val f = ((item.config.baseWidth - range.start) / (range.endInclusive - range.start)).coerceIn(0.0, 1.0).toFloat()
             Box(
                 Modifier
@@ -539,7 +539,7 @@ private fun ItemButton(item: PencilcaseItem, widthMark: String, description: Str
         }
         if (item.tool.isStroke && widthMark == "number") {
             // The thickness as the tool menu's slider shows it.
-            val width = ToolConversions.snapWidth(item.tool, item.config.baseWidth)
+            val width = ToolConversions.snapWidth(item.tool, item.config.baseWidth, ToolConversions.FINE_WIDTH_STEP)
             androidx.compose.material3.Text(
                 "%.1f".format(width).trimEnd('0').trimEnd('.', ','),
                 color = palette.text.toComposeColor(),

@@ -277,20 +277,27 @@ object ToolConversions {
     fun opacityToPercent(o: Double): Double = o * 100.0
 
     /** WIDTH slider range per tool (spec 04 §5): 4..120 for the highlighter, 1..80 for the eraser
-     *  (its radius, default 24), tape's own range, else 1..20. */
-    fun widthRange(tool: Tool): ClosedFloatingPointRange<Double> = when (tool) {
+     *  (its radius, default 24), tape's own range, pens 1..20 or 1..100 when [expanded], else 1..20. */
+    fun widthRange(tool: Tool, expanded: Boolean = true): ClosedFloatingPointRange<Double> = when (tool) {
         Tool.HIGHLIGHTER -> 4.0..120.0
         Tool.ERASER -> 1.0..80.0
         Tool.TAPE -> TapeItem.MIN_WIDTH..TapeItem.MAX_WIDTH
+        in Tool.PENS -> if (expanded) 1.0..PEN_MAX_WIDTH else 1.0..PEN_NARROW_WIDTH
         else -> 1.0..20.0
     }
+
+    const val PEN_NARROW_WIDTH = 20.0
+    const val PEN_MAX_WIDTH = 100.0
 
     /** Every ink width slider moves in these steps, so the width its label shows is the width drawn. */
     const val WIDTH_STEP = 1.0
 
-    /** [value] on the [WIDTH_STEP] grid, held inside the tool's own range. */
-    fun snapWidth(tool: Tool, value: Double): Double {
+    /** A pen's width slider steps with Expand range on. */
+    const val FINE_WIDTH_STEP = 0.5
+
+    /** [value] on the [step] grid, held inside the tool's own range. */
+    fun snapWidth(tool: Tool, value: Double, step: Double = WIDTH_STEP): Double {
         val range = widthRange(tool)
-        return ((value / WIDTH_STEP).roundToInt() * WIDTH_STEP).coerceIn(range.start, range.endInclusive)
+        return ((value / step).roundToInt() * step).coerceIn(range.start, range.endInclusive)
     }
 }

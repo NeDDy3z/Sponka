@@ -1068,11 +1068,14 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                     }
                     host.selectionCount()?.let { sc ->
                         add {
+                            // Held here: the shape's count is not observable, so the menu would keep showing the opening one.
+                            var n by remember { mutableStateOf(sc.n) }
+                            fun step(to: Int) { n = to.coerceIn(sc.range); host.setSelectionCount(n) }
                             MenuRow(stringResource(countLabel(sc.kind))) {
                                 MenuStepper(
-                                    "${sc.n}", stringResource(R.string.count_fewer), stringResource(R.string.count_more), Modifier.width(116.dp),
-                                    canLess = sc.n > sc.range.first, canMore = sc.n < sc.range.last,
-                                    onLess = { host.setSelectionCount(sc.n - 1) }, onMore = { host.setSelectionCount(sc.n + 1) },
+                                    "$n", stringResource(R.string.count_fewer), stringResource(R.string.count_more), Modifier.width(116.dp),
+                                    canLess = n > sc.range.first, canMore = n < sc.range.last,
+                                    onLess = { step(n - 1) }, onMore = { step(n + 1) },
                                 )
                             }
                         }

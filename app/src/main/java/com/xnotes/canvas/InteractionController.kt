@@ -727,7 +727,7 @@ class InteractionController(
         }
         // Remember what to re-arm if the eraser/select/screenshot/text later switches back (the tool it replaced).
         if (t == Tool.ERASER) toolBeforeEraser = tool
-        if (t == Tool.SELECT) toolBeforeSelect = tool
+        if (t in Tool.SELECTIONS && tool !in Tool.SELECTIONS) toolBeforeSelect = tool
         if (t == Tool.SCREENSHOT) toolBeforeScreenshot = tool
         if (tool == Tool.INSERT_SPACE) insertSpace.hoverAt(null)
         commitTextEdit()
@@ -2088,7 +2088,7 @@ class InteractionController(
      */
     private fun maybeSwitchBackAfterSelect() {
         if (longPressPrevTool != null) return
-        if (tool != Tool.SELECT || !configFor(Tool.SELECT).switchBackAfterSelect) return
+        if (tool !in Tool.SELECTIONS || !configFor(tool).switchBackAfterSelect) return
         val back = toolBeforeSelect ?: return
         if (back.isStroke) setTool(back)
     }

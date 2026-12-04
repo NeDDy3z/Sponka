@@ -88,7 +88,9 @@ class ToolsTest {
 
     @Test fun widthRanges() {
         assertEquals(4.0..120.0, ToolConversions.widthRange(Tool.HIGHLIGHTER))
-        assertEquals(1.0..20.0, ToolConversions.widthRange(Tool.PEN))
+        assertEquals(1.0..100.0, ToolConversions.widthRange(Tool.PEN))
+        assertEquals(1.0..20.0, ToolConversions.widthRange(Tool.PEN, expanded = false))
+        assertEquals(1.0..20.0, ToolConversions.widthRange(Tool.SHAPE))
     }
 
     @Test fun widthSnapsToWholePixels() {
@@ -99,10 +101,16 @@ class ToolsTest {
         assertEquals(3.0, ToolConversions.snapWidth(Tool.PEN, 2.8), 0.0)
         assertEquals(2.0, ToolConversions.snapWidth(Tool.PEN, 2.0), 0.0)
         // and stays inside the tool's own range
-        assertEquals(20.0, ToolConversions.snapWidth(Tool.PEN, 20.7), 0.0)
+        assertEquals(21.0, ToolConversions.snapWidth(Tool.PEN, 20.7), 0.0)
+        assertEquals(100.0, ToolConversions.snapWidth(Tool.PEN, 140.0), 0.0)
         assertEquals(1.0, ToolConversions.snapWidth(Tool.PEN, 0.2), 0.0)
         assertEquals(4.0, ToolConversions.snapWidth(Tool.HIGHLIGHTER, 1.0), 0.0)
         assertEquals(120.0, ToolConversions.snapWidth(Tool.HIGHLIGHTER, 500.0), 0.0)
+    }
+
+    @Test fun expandedPenWidthKeepsHalfSteps() {
+        assertEquals(20.5, ToolConversions.snapWidth(Tool.PEN, 20.6, ToolConversions.FINE_WIDTH_STEP), 0.0)
+        assertEquals(99.5, ToolConversions.snapWidth(Tool.TAPER, 99.4, ToolConversions.FINE_WIDTH_STEP), 0.0)
     }
 
     @Test fun strokeToolsAndAlpha() {
