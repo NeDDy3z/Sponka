@@ -21,6 +21,8 @@ data class CanvasBackground(
     val spacing: Double = PageStyle.DEFAULT_SPACING,
     /** Paper colour, or null to take the theme's. */
     val paperColor: Rgba? = null,
+    /** Zooming in never divides the grid finer than its spacing and one subdivision. */
+    val limitedGrid: Boolean = false,
 ) {
     val clampedSpacing: Double
         get() = spacing.coerceIn(PageStyle.MIN_SPACING, PageStyle.MAX_SPACING)

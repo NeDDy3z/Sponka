@@ -1029,6 +1029,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             it.imageDir = imageDir
             it.onMessage = { m, action -> say(m, action) }
             it.onSaveSticker = { items, dpi, thumb -> saveSticker(items, dpi, thumb) }
+            it.boxDefaults = { boxDefaults }
             for (t in ToolDefaults.persistedTools) it.setToolConfig(t, settings.configFor(t))
             it.armShapeConfig(settings.shapeConfig)
             it.onDetectShapesChanged = { v -> snapHeldToShapes = v }
@@ -11546,6 +11547,23 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val flow = liveFlow
         val on = !allMath(flow, sel)
         flowText.flushBurst()
+        if (on && sel.start.para != sel.end.para) {
+            // LaTeX copied from an editor spans lines; it becomes one formula with its lines joined.
+            val lines = (sel.start.para..sel.end.para).map { p ->
+                val text = flow.paragraphs[p].plainText()
+                text.substring(if (p == sel.start.para) sel.start.offset else 0, if (p == sel.end.para) sel.end.offset else text.length).trim()
+            }.filter { it.isNotEmpty() }
+            if (lines.isNotEmpty()) {
+                val ed = FlowEditor(flow)
+                val (cmd, after) = ed.replaceRange(sel, PlainMath.toLatex(lines.joinToString(" ")), ed.styleAtRangeStart(sel).copy(math = true))
+                if (cmd != null) {
+                    flowText.mirrorStale = true
+                    flowText.commitEdit(cmd, after)
+                    flowSelTick++
+                    return
+                }
+            }
+        }
         if (on) {
             // Each paragraph's part becomes one formula; spaces around it stay outside, as plain text.
             val ed = FlowEditor(flow)

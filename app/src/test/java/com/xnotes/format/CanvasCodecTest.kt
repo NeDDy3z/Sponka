@@ -28,6 +28,9 @@ import com.xnotes.core.model.TapeItem
 import com.xnotes.core.model.TapeMode
 import com.xnotes.core.model.TapePattern
 import com.xnotes.core.model.TapeShape
+import com.xnotes.core.model.BoxStyle
+import com.xnotes.core.model.TextItem
+import com.xnotes.core.text.CharStyle
 import com.xnotes.core.stroke.Sample
 import com.xnotes.core.shapes.Axis
 import com.xnotes.core.shapes.Elbow
@@ -496,8 +499,7 @@ class CanvasCodecTest {
         val doc = readManifest(
             """{"format":"xcanvas","items":[
                {"kind":"hologram","fancy":true},
-               {"kind":"stroke","tool":"pen","samples":[[1,2,1]]},
-               {"kind":"text","text":"nope"}
+               {"kind":"stroke","tool":"pen","samples":[[1,2,1]]}
             ]}""",
         )
         assertEquals(1, doc.itemCount)
@@ -1072,5 +1074,31 @@ class CanvasCodecTest {
         assertEquals(TapeItem.DEFAULT_WIDTH, odd.shape.width, 0.0)
         assertEquals(TapePattern.SOLID, odd.pattern)
         assertEquals(2, doc.items.size)
+    }
+
+    @Test fun textBoxesRoundTripOnACanvas() {
+        val doc = InfiniteDocument()
+        val plain = TextItem(Pt(-3000.0, 25.0), text = "hi \uD83D\uDE00 there", rgba = Rgba(200, 40, 40, 255), pointSize = 20.0, face = FontFace.SERIF, measurer = FakeTextMeasurer(), autoWidth = true)
+        plain.box = BoxStyle(fill = Rgba(1, 2, 3, 255), border = Rgba(4, 5, 6, 255), borderWidth = 2.0, corner = 6.0)
+        val rich = TextItem(Pt(10.0, 900.0), width = 240.0, text = "bold words", measurer = FakeTextMeasurer())
+        rich.flow.paragraphs[0].runs[0].style = CharStyle(bold = true)
+        rich.reflow()
+        doc.add(plain)
+        doc.add(rich)
+        doc.add(TextItem(Pt(0.0, 0.0), text = "  ", measurer = FakeTextMeasurer()))
+        val back = roundTrip(doc).items.map { it as TextItem }
+        assertEquals("an empty box is dropped", 2, back.size)
+        val (p, r) = back
+        assertEquals(plain.text, p.text)
+        assertEquals(plain.pos, p.pos)
+        assertEquals(Rgba(200, 40, 40, 255), p.rgba)
+        assertEquals(20.0, p.pointSize, 0.0)
+        assertEquals(FontFace.SERIF, p.face)
+        assertTrue(p.autoWidth)
+        assertEquals(plain.box, p.box)
+        assertEquals("bold words", r.text)
+        assertEquals(240.0, r.width, 0.0)
+        assertFalse(r.autoWidth)
+        assertTrue(r.flow.paragraphs[0].runs.all { it.style.bold })
     }
 }

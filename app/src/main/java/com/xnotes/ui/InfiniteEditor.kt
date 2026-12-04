@@ -15,11 +15,15 @@ import com.xnotes.core.fill.FillGrid
 import com.xnotes.core.geometry.Affine
 import com.xnotes.core.geometry.Pt
 import com.xnotes.core.geometry.Rect
+import com.xnotes.core.history.BoxBase
+import com.xnotes.core.history.BoxEdit
 import com.xnotes.core.history.Command
 import com.xnotes.core.history.CompositeCommand
 import com.xnotes.core.history.EditLabel
+import com.xnotes.core.history.FlowSplice
 import com.xnotes.core.history.History
 import com.xnotes.core.history.LockItems
+import com.xnotes.core.history.RebaseBox
 import com.xnotes.core.history.RefillShapes
 import com.xnotes.core.history.RestyleItems
 import com.xnotes.core.infinite.AddCanvasItem
@@ -61,6 +65,7 @@ import com.xnotes.core.model.TextStyle
 import com.xnotes.core.pal.FontFace
 import com.xnotes.core.pal.Renderer
 import com.xnotes.core.pal.TextMeasurer
+import com.xnotes.core.text.Paragraph
 import com.xnotes.core.tools.InkPalette
 import com.xnotes.core.tools.ShapeConfig
 import com.xnotes.core.tools.Tool
@@ -145,7 +150,8 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         hasPasteContent = { hasClipboardItems || clipboardHasImage },
         onToolChanged = { adoptTool(it) },
         onDoubleTap = { vp, toolType, selectedBefore -> onDoubleTap(vp, toolType, selectedBefore) },
-        isEditingText = { editingLabel != null },
+        isEditingText = { editingText },
+        onTextBoxTap = { tapTextBox(it) },
         onCommitText = { commitText() },
         onAudioTap = { tapAudio(it) },
         onPeelTape = { peelTape(it) },
@@ -370,6 +376,11 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         // Held back while the front buffer is still the only thing showing this stroke. The
         // document and the history already have it; only its triangles wait.
         for (h in heldItems) if (h === item) return
+        if (item is TextItem) {
+            // The overlay shows a box while it is typed in.
+            if (item === editingBox) scene.remove(item) else scene.upsertText(item)
+            return
+        }
         if (item is ImageItem) {
             if (!pushVectorImage(item)) scene.upsertImage(item, item.paintBounds())
             return
@@ -798,7 +809,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         val bg = document.background
         if (bg.pattern != com.xnotes.core.model.PagePattern.NONE) {
             val spacing = bg.clampedSpacing
-            val period = spacing * com.xnotes.core.infinite.BackgroundPattern.levelMultiplier(spacing, res)
+            val period = spacing * com.xnotes.core.infinite.BackgroundPattern.levelMultiplier(spacing, res, bg.limitedGrid)
             com.xnotes.core.model.paintPagePattern(r, bg.pattern, bg.patternColor, period, bounds, bounds)
         }
         for (item in items) item.paint(r)
@@ -1003,10 +1014,95 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     private var textFace: FontFace = TextItem.DEFAULT_FACE
     private var textPointSize: Double = TextItem.DEFAULT_POINT_SIZE
 
-    /** A double tap on an unselected shape that takes a label types it, with the tools a note allows. */
+    /** A double tap on an unselected shape that takes a label, or on a text box, types in it, with the tools a note allows. */
     private fun onDoubleTap(vp: com.xnotes.core.geometry.Pt, toolType: Int, selectedBefore: Set<CanvasItem>) {
-        if (editingLabel != null) return
-        interaction.labelTargetAt(vp, toolType, selectedBefore)?.let { startLabelEdit(it) }
+        if (editingText) return
+        when (val target = interaction.labelTargetAt(vp, toolType, selectedBefore)) {
+            is Labelled -> startLabelEdit(target)
+            is TextItem -> startBoxEdit(target, isNew = false)
+            else -> Unit
+        }
+    }
+
+    private val editingText: Boolean get() = editingLabel != null || editingBox != null
+
+    /** The text box open in the overlay, and how it was before; null for a new box, placed only once it has words. */
+    private var editingBox: TextItem? = null
+    private var boxBefore: BoxBefore? = null
+
+    private class BoxBefore(val paras: List<Paragraph>, val text: String, val base: BoxBase)
+
+    /** The Text box tool's tap: type in the box under it, or start a new one hugging its text there. */
+    private fun tapTextBox(at: Pt) {
+        val reach = 1.0 / viewport.zoom
+        val hit = document.itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+            .lastOrNull { it is TextItem && !it.locked && it.contains(at) } as? TextItem
+        if (hit != null) return startBoxEdit(hit, isNew = false)
+        val d = boxDefaults()
+        val line = textMeasurer.lineHeight(com.xnotes.core.pal.FontSpec(d.sizePt, d.face))
+        val box = TextItem(Pt(at.x, at.y - line / 2.0), text = "", rgba = d.color ?: inkColor, pointSize = d.sizePt, face = d.face, measurer = textMeasurer, autoWidth = true)
+        box.box = d.box
+        startBoxEdit(box, isNew = true)
+    }
+
+    /** What a new text box starts as; the Text box tool's popup, owned by the paged editor. */
+    var boxDefaults: () -> com.xnotes.core.model.BoxDefaults = { com.xnotes.core.model.BoxDefaults() }
+
+    private fun startBoxEdit(box: TextItem, isNew: Boolean) {
+        commitText()
+        interaction.clearSelection()
+        editingBox = box
+        boxBefore = if (isNew) null else BoxBefore(box.flow.paragraphs.toList(), box.text, BoxBase.of(box))
+        textFace = box.face
+        textPointSize = box.pointSize
+        pushItem(box)
+        refreshField()
+        view.publish()
+    }
+
+    /**
+     * End the box edit. A new box goes on the canvas only with words, an emptied one comes off, and
+     * any change is one undo step. The overlay types plain text, so a box keeps its rich runs unless its words changed.
+     */
+    private fun commitBox(box: TextItem) {
+        val before = boxBefore
+        editingBox = null
+        boxBefore = null
+        editingField = null
+        textBar = null
+        when {
+            before == null -> if (box.text.isNotBlank()) commitItem(box)
+            box.text.isBlank() -> {
+                RebaseBox(box, BoxBase.of(box), before.base).redo()
+                box.flow.paragraphs.clear()
+                box.flow.paragraphs.addAll(before.paras)
+                box.reflow()
+                history.push(EraseCanvasItems.capture(document, listOf(box)))
+                document.remove(box)
+                markDirty()
+                refresh()
+            }
+            else -> {
+                val words = if (box.text == before.text) before.paras else box.flow.paragraphs.toList()
+                val base = BoxBase.of(box)
+                box.flow.paragraphs.clear()
+                box.flow.paragraphs.addAll(before.paras)
+                if (words === before.paras && base == before.base) {
+                    box.reflow()
+                    document.itemChanged(box)
+                } else {
+                    val edit = CompositeCommand(
+                        listOf(FlowSplice(box.flow, 0, before.paras, words), RebaseBox(box, before.base, base)),
+                    )
+                    val command = OnCanvas(document, BoxEdit(box, edit), listOf(box))
+                    command.redo()
+                    history.push(command)
+                    markDirty()
+                    refresh()
+                }
+            }
+        }
+        view.publish()
     }
 
     /**
@@ -1028,6 +1124,11 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     }
 
     override fun updateEditingText(text: String) {
+        editingBox?.let { box ->
+            box.text = text
+            refreshField()
+            return
+        }
         val shape = editingLabel ?: return
         shape.label = shape.label?.withText(text)
         document.itemChanged(shape)
@@ -1035,7 +1136,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     }
 
     override fun panWhileEditing(dxFinger: Float, dyFinger: Float) {
-        if (editingLabel == null) return
+        if (!editingText) return
         viewport.panByViewport(dxFinger.toDouble(), dyFinger.toDouble())
         onViewChanged()
         view.publish()
@@ -1054,6 +1155,11 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
 
     /** Restyle the open label; the whole edit is one undo step, taken when it ends. */
     private fun restyleLabel(change: (TextStyle) -> TextStyle) {
+        editingBox?.let { box ->
+            change(TextStyle.of(box)).applyTo(box)
+            refreshField()
+            return
+        }
         val shape = editingLabel ?: return
         val l = shape.label ?: return
         shape.label = l.withStyle(change(l.style))
@@ -1063,6 +1169,10 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
 
     /** End the label edit with its current (or [text]) words: blank clears the label; any change is one undo step. */
     override fun commitText(text: String?) {
+        editingBox?.let { box ->
+            text?.let { box.text = it }
+            return commitBox(box)
+        }
         val shape = editingLabel ?: return
         text?.let { t -> shape.label = shape.label?.withText(t) }
         val before = labelBefore
@@ -1085,6 +1195,24 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
 
     /** Put the overlay back over the open label after its text, its style or the view moved. */
     private fun refreshField() {
+        editingBox?.let { box ->
+            val r = box.textRect()
+            val topLeft = viewport.contentToViewport(r.topLeft)
+            val f = com.xnotes.canvas.EditingField(
+                x = topLeft.x,
+                y = topLeft.y,
+                width = r.w,
+                height = r.h,
+                fontPx = box.pointSize * com.xnotes.platform.AndroidText.POINTS_TO_PX,
+                zoom = viewport.zoom,
+                face = box.face,
+                rgba = box.rgba,
+                text = box.text,
+            )
+            editingField = f
+            textBar = com.xnotes.canvas.TextBar(f.screenBounds(), box.face, box.pointSize, editing = true)
+            return
+        }
         val shape = editingLabel
         val l = shape?.label
         val r = shape?.labelFrame()
@@ -1308,7 +1436,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
 
     private val colorDropper = ColorDropper(object : DropSurface {
         override fun beginDrop() {
-            if (editingLabel != null) commitText()
+            if (editingText) commitText()
             // A selection stays out through the drag (the canvas is never touched), so dropping the
             // colour back on it recolours all of it. Only a drag without one clears what was there.
             if (selection.isEmpty) interaction.clearSelection()
@@ -2364,7 +2492,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     /** Keyboard shortcuts. Only the ones that mean something without pages. */
     fun handleKeyDown(e: android.view.KeyEvent): Boolean {
         // An open label's field takes the keys; only Escape ends it.
-        if (editingLabel != null) {
+        if (editingText) {
             if (e.keyCode != android.view.KeyEvent.KEYCODE_ESCAPE) return false
             commitText()
             return true
@@ -2457,6 +2585,8 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         editingLabel?.labelHidden = false
         editingLabel = null
         labelBefore = null
+        editingBox = null
+        boxBefore = null
         editingField = null
         textBar = null
         document.listener = null
@@ -2601,7 +2731,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     }
 
     private fun onViewChanged() {
-        if (editingLabel != null) refreshField()
+        if (editingText) refreshField()
         // The connection marks are sized for the screen and only cover what is on it.
         if (interaction.marking) publishOverlay()
         document.lastView = viewport.toWaypoint()

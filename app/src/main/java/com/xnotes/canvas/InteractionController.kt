@@ -108,6 +108,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 import kotlin.math.sin
+import com.xnotes.core.model.displayPoint
 import com.xnotes.core.model.sourcePoint
 
 /** The pointer state machine modes (spec 06 §1). */
@@ -2349,13 +2350,37 @@ class InteractionController(
             val members = SelectionMath.lassoMembers(state.document.pages, state.pageRects, lassoPoints, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.ERASER).erasableKinds) { i, p ->
                 state.toPageSpace(i, p)
             }.filter { it.pageIndex in drawable }
+            val markups = lassoEraseMarkups(drawable)
             if (members.isNotEmpty()) {
                 setSelection(members)
-                deleteSelection()
+                deleteSelection(markups)
+            } else if (markups.isNotEmpty()) {
+                history.push(markups.singleOrNull() ?: CompositeCommand(markups))
+                state.document.dirty = true
+                onContentChanged()
             }
         }
         lassoPoints.clear()
         requestRender()
+    }
+
+    /** Takes off the text markups with a corner inside the lasso, when the eraser is set to. */
+    private fun lassoEraseMarkups(drawable: IntRange): List<RemoveMarkup> {
+        if (!configFor(Tool.ERASER).eraseMarkups) return emptyList()
+        val pxPerPt = state.document.dpi / 72.0
+        val removed = ArrayList<RemoveMarkup>()
+        for (pi in drawable) {
+            val page = state.document.pages.getOrNull(pi) ?: continue
+            if (page.markups.isEmpty()) continue
+            val ring = lassoPoints.map { state.toPageSpace(pi, it) }
+            val hit = page.markups.filter { m ->
+                m.quads.any { q -> MarkupPainter.corners(q).any { c -> Geometry.pointInPolygon(ring, page.displayPoint(Pt(c.x * pxPerPt, c.y * pxPerPt))) } }
+            }
+            if (hit.isEmpty()) continue
+            for (m in hit) removed += RemoveMarkup(page, m).also { it.redo() }
+            state.rebakeBackground(page, emptyList())
+        }
+        return removed
     }
 
     private fun beginLasso(content: Pt) {
@@ -4362,11 +4387,11 @@ class InteractionController(
 
     // --- public edit operations (toolbar / context menu) ---
 
-    fun deleteSelection() {
+    fun deleteSelection(alongWith: List<Command> = emptyList()) {
         if (selection.isEmpty()) return
         val removals = selection.map { state.document.pages[it.pageIndex] to it.item }
         for ((page, item) in removals) page.items.remove(item)
-        history.push(EraseItems(removals))
+        history.push(if (alongWith.isEmpty()) EraseItems(removals) else CompositeCommand(listOf(EraseItems(removals)) + alongWith))
         state.document.dirty = true
         // clearSelection repairs the vacated regions in place; the removed items were lifted
         // (already out of the ink cache) so they simply stop being drawn. The background/PDF

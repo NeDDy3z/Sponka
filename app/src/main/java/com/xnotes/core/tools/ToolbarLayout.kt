@@ -178,14 +178,14 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
 
         /**
          * The two bars hold different things, so each has its own set and neither can be handed the
-         * other's: text, the ruler and the page tools mean nothing on an unbounded canvas. An item
+         * other's: flowing text, the ruler and the page tools mean nothing on an unbounded canvas. An item
          * outside a layout's set is dropped on load rather than drawn as a dead chip.
          */
         val CANVAS_ITEMS: Set<ToolbarItem> = setOf(
             ToolbarItem.HOME,
             ToolbarItem.PEN, ToolbarItem.HIGHLIGHTER, ToolbarItem.ERASER,
             ToolbarItem.PAN, ToolbarItem.SELECT, ToolbarItem.WAND,
-            ToolbarItem.TAPE, ToolbarItem.SHAPE,
+            ToolbarItem.TAPE, ToolbarItem.SHAPE, ToolbarItem.TEXT_BOX,
             ToolbarItem.IMAGE, ToolbarItem.COLORS, ToolbarItem.PENCILCASE, ToolbarItem.UNDO, ToolbarItem.REDO,
             ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH,
         )
@@ -212,7 +212,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             listOf(ToolbarItem.HOME),
             listOf(ToolbarItem.PEN, ToolbarItem.HIGHLIGHTER, ToolbarItem.ERASER),
             listOf(ToolbarItem.PAN, ToolbarItem.PENCILCASE, ToolbarItem.SELECT),
-            listOf(ToolbarItem.WAND, ToolbarItem.TAPE, ToolbarItem.SHAPE),
+            listOf(ToolbarItem.WAND, ToolbarItem.TAPE, ToolbarItem.SHAPE, ToolbarItem.TEXT_BOX),
             listOf(ToolbarItem.IMAGE),
             listOf(ToolbarItem.COLORS),
             listOf(ToolbarItem.UNDO, ToolbarItem.REDO),

@@ -34,6 +34,7 @@ import com.xnotes.core.model.ShapeItem
 import com.xnotes.core.model.Stroke
 import com.xnotes.core.model.TapeItem
 import com.xnotes.core.model.TapeMode
+import com.xnotes.core.model.TextItem
 import com.xnotes.core.shapes.ShapeKind
 import com.xnotes.core.stroke.Sample
 import com.xnotes.core.stroke.Scribble
@@ -135,6 +136,8 @@ class InfiniteInteraction(
     private val isEditingText: () -> Boolean = { false },
     /** End that edit, keeping what was typed. */
     private val onCommitText: () -> Unit = {},
+    /** A tap of the Text box tool, at this content point. */
+    private val onTextBoxTap: (Pt) -> Unit = {},
     /** A pan that ended as a tap, at this content point, which an audio pill there may take. */
     private val onAudioTap: (Pt) -> Boolean = { false },
     /** Peel this tape back, or cover it again: a look, never an edit. */
@@ -292,6 +295,7 @@ class InfiniteInteraction(
 
     // A finger press while a label is open became a pan; a tap there ends the edit.
     private var panMayCommit = false
+    private var textBoxTapArmed = false
 
     // This stroke began by dismissing a live selection; a bare tap then leaves no dot.
     private var strokeDismissedSelection = false
@@ -443,12 +447,12 @@ class InfiniteInteraction(
     }
 
     /**
-     * The topmost unlocked shape at viewport [vp] that takes a label, for a double tap with the
+     * The topmost unlocked shape at viewport [vp] that takes a label, or text box, for a double tap with the
      * Shape or Select tool or a finger that pans: on its outline, fill or label, or anywhere inside.
      * None when that shape was in [selectedBefore], the selection as the first tap went down: on a
      * selected shape a double tap is a vertex's, whatever its kind.
      */
-    fun labelTargetAt(vp: Pt, toolType: Int, selectedBefore: Set<CanvasItem>): Labelled? {
+    fun labelTargetAt(vp: Pt, toolType: Int, selectedBefore: Set<CanvasItem>): CanvasItem? {
         val fingerPans = toolType == MotionEvent.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff
         if (tool != Tool.SHAPE && tool != Tool.SELECT && !fingerPans) return null
         if (tool == Tool.SHAPE && shapeConfig().placesCorners) return null
@@ -459,9 +463,10 @@ class InfiniteInteraction(
             !item.locked && when (item) {
                 is ShapeItem -> item.takesLabel && (item.touches(at, reach) || (item.shape.isClosed && item.encloses(at)))
                 is ConnectorItem -> item.touches(at, reach)
+                is TextItem -> item.contains(at)
                 else -> false
             }
-        } as? Labelled
+        }
         return target?.takeUnless { it in selectedBefore }
     }
 
@@ -530,6 +535,8 @@ class InfiniteInteraction(
             minimapWandered = false
             return
         }
+        // A tap that ends an edit only ends it, rather than starting another box.
+        textBoxTapArmed = tool == Tool.TEXT_BOX && !isEditingText()
         // A press off an open label: a finger's tap ends the edit and its drag scrolls with it kept
         // open, as on a note; anything else ends it and goes on as usual.
         if (isEditingText()) {
@@ -793,6 +800,8 @@ class InfiniteInteraction(
         // A tape lies over whatever else the tap could reach, so it takes the tap first.
         val tapeTapped = panTap && peelTapeAt(viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
         val audioTapped = !tapeTapped && panTap && onAudioTap(viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
+        if (textBoxTapArmed && panTap && !tapeTapped && !audioTapped) onTextBoxTap(viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
+        textBoxTapArmed = false
         // A finger tap off the selection puts it away; a tap is the only way to say so with a
         // finger, since a drag there is a pan.
         if (!audioTapped && !tapeTapped && mode == CanvasPointerMode.PAN &&

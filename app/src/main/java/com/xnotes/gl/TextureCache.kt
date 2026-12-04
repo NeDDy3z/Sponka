@@ -30,15 +30,17 @@ class TextureCache(private val budgetBytes: Long = DEFAULT_BUDGET_BYTES) {
         /** Longest edge, in pixels, this texture was decoded for. */
         val decodedFor: Int,
         var lastUsedFrame: Long,
+        /** What the pixels show; a different one asks for a new render while this one stands in. */
+        val version: Any?,
     ) {
         val bytes: Long get() = width.toLong() * height * 4
     }
 
-    private class Pending(val image: ImageData, val bitmap: Bitmap, val decodedFor: Int)
+    private class Pending(val key: Any, val bitmap: Bitmap, val decodedFor: Int, val version: Any?)
 
-    private val entries = IdentityHashMap<ImageData, Entry>()
+    private val entries = IdentityHashMap<Any, Entry>()
     private val ready = ConcurrentLinkedQueue<Pending>()
-    private val decoding = IdentityHashMap<ImageData, Int>()
+    private val decoding = IdentityHashMap<Any, Pair<Int, Any?>>()
 
     private var contextGen = -1
     private var frame = 0L
@@ -62,9 +64,9 @@ class TextureCache(private val budgetBytes: Long = DEFAULT_BUDGET_BYTES) {
     fun uploadPending() {
         while (true) {
             val next = ready.poll() ?: return
-            decoding.remove(next.image)
+            decoding.remove(next.key)
             if (next.bitmap.isRecycled) continue
-            val existing = entries.remove(next.image)
+            val existing = entries.remove(next.key)
             if (existing != null) {
                 residentBytes -= existing.bytes
                 GLES30.glDeleteTextures(1, intArrayOf(existing.texture), 0)
@@ -77,8 +79,8 @@ class TextureCache(private val budgetBytes: Long = DEFAULT_BUDGET_BYTES) {
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
             GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, next.bitmap, 0)
-            val entry = Entry(name[0], next.bitmap.width, next.bitmap.height, next.decodedFor, frame)
-            entries[next.image] = entry
+            val entry = Entry(name[0], next.bitmap.width, next.bitmap.height, next.decodedFor, frame, next.version)
+            entries[next.key] = entry
             residentBytes += entry.bytes
             next.bitmap.recycle()
         }
@@ -89,17 +91,30 @@ class TextureCache(private val budgetBytes: Long = DEFAULT_BUDGET_BYTES) {
      * not ready yet. Asks for a decode when there is nothing, or when what is held is coarse enough
      * that the difference would show.
      */
-    fun textureFor(image: ImageData, wantedLongEdge: Int, decodeOn: (Runnable) -> Unit): Int {
+    fun textureFor(image: ImageData, wantedLongEdge: Int, decodeOn: (Runnable) -> Unit): Int =
+        textureFor(image, null, maxEdge(image), wantedLongEdge, decodeOn) { edge ->
+            ImageDecoder.decodeSampledFile(image.file.path, edge, edge)
+        }
+
+    /**
+     * The texture for [key] as [render] draws it at a long edge it is given, the way [textureFor]
+     * works for an image. A new [version] re-renders, showing the old pixels until it lands.
+     */
+    fun textureFor(key: Any, version: Any?, maxEdge: Int, wantedLongEdge: Int, decodeOn: (Runnable) -> Unit, render: (Int) -> Bitmap?): Int {
         val target = targetSize(wantedLongEdge)
-        val entry = entries[image]
+        val entry = entries[key]
         if (entry != null) {
             entry.lastUsedFrame = frame
             // Re-decode only on a real step up: re-uploading for every small zoom change would
             // spend more time decoding than drawing.
-            if (target > entry.decodedFor && entry.decodedFor < maxEdge(image)) request(image, target, decodeOn)
+            if (entry.version !== version) {
+                request(key, version, maxOf(target, entry.decodedFor), maxEdge, decodeOn, render)
+            } else if (target > entry.decodedFor && entry.decodedFor < maxEdge) {
+                request(key, version, target, maxEdge, decodeOn, render)
+            }
             return entry.texture
         }
-        request(image, target, decodeOn)
+        request(key, version, target, maxEdge, decodeOn, render)
         return 0
     }
 
@@ -125,20 +140,20 @@ class TextureCache(private val budgetBytes: Long = DEFAULT_BUDGET_BYTES) {
         residentBytes = 0
     }
 
-    private fun request(image: ImageData, target: Int, decodeOn: (Runnable) -> Unit) {
-        val already = decoding[image]
-        if (already != null && already >= target) return
-        decoding[image] = target
+    private fun request(key: Any, version: Any?, target: Int, maxEdge: Int, decodeOn: (Runnable) -> Unit, render: (Int) -> Bitmap?) {
+        val already = decoding[key]
+        if (already != null && already.first >= target && already.second === version) return
+        decoding[key] = target to version
         val gen = contextGen
         decodeOn(
             Runnable {
-                val edge = target.coerceAtMost(maxEdge(image))
-                val bitmap = runCatching { ImageDecoder.decodeSampledFile(image.file.path, edge, edge) }.getOrNull()
+                val edge = target.coerceAtMost(maxEdge)
+                val bitmap = runCatching { render(edge) }.getOrNull()
                 if (bitmap == null || gen != contextGen) {
                     bitmap?.recycle()
                     return@Runnable
                 }
-                ready.add(Pending(image, bitmap, target))
+                ready.add(Pending(key, bitmap, target, version))
             },
         )
     }

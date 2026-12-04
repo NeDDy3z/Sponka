@@ -31,11 +31,12 @@ private val CANVAS_TOOL_OF: Map<ToolbarItem, Tool> = mapOf(
     ToolbarItem.SELECT to Tool.SELECT,
     ToolbarItem.SHAPE to Tool.SHAPE,
     ToolbarItem.TAPE to Tool.TAPE,
+    ToolbarItem.TEXT_BOX to Tool.TEXT_BOX,
 )
 
 /**
  * The infinite canvas's chrome. A separate bar from the paged [Toolbar] because most of that one
- * addresses pages, viewing modes, pagination and text, none of which exist here; but it is built
+ * addresses pages, viewing modes, pagination and flowing text, none of which exist here; but it is built
  * from the same pieces, so the two look like one app rather than two.
  *
  * It draws from its own [com.xnotes.core.tools.ToolbarLayout], arranged in Preferences exactly as
@@ -70,12 +71,14 @@ fun InfiniteToolbar(
         Tool.SELECT to XnotesIcons.select,
         Tool.LASSO to XnotesIcons.lasso,
         Tool.TAPE to XnotesIcons.tape,
+        Tool.TEXT_BOX to XnotesIcons.textBox,
     )
     var eraserOpen by remember { mutableStateOf(false) }
     var shapeOpen by remember { mutableStateOf(false) }
     var penOpen by remember { mutableStateOf<Tool?>(null) }
     var selectOpen by remember { mutableStateOf<Tool?>(null) }
     var tapeOpen by remember { mutableStateOf(false) }
+    var textBoxOpen by remember { mutableStateOf(false) }
     var panOpen by remember { mutableStateOf(false) }
     // Which swatch has the colour picker open, as on the paged bar: tapping the armed swatch again
     // opens it, so the five colours are both the ink and the way to change it.
@@ -115,7 +118,7 @@ fun InfiniteToolbar(
                             Box {
                                 // Tapping the armed tool again opens its settings, as the paged bar does.
                                 val armed = editor.tool == tool
-                                val configurable = tool.isStroke || tool == Tool.ERASER || tool == Tool.SHAPE || tool == Tool.SELECT || tool == Tool.LASSO || tool == Tool.TAPE || tool == Tool.PAN
+                                val configurable = tool.isStroke || tool == Tool.ERASER || tool == Tool.SHAPE || tool == Tool.SELECT || tool == Tool.LASSO || tool == Tool.TAPE || tool == Tool.PAN || tool == Tool.TEXT_BOX
                                 ToolbarIcon(
                                     icon,
                                     stringResource(tool.labelRes),
@@ -128,6 +131,7 @@ fun InfiniteToolbar(
                                         (tool == Tool.SELECT || tool == Tool.LASSO) && editor.tool == tool -> selectOpen = tool
                                         tool == Tool.PAN && editor.tool == tool -> panOpen = true
                                         tool == Tool.TAPE && editor.tool == tool -> tapeOpen = true
+                                        tool == Tool.TEXT_BOX && editor.tool == tool -> textBoxOpen = true
                                         tool.isStroke && editor.tool == tool -> penOpen = tool
                                         else -> editor.armTool(tool)
                                     }
@@ -139,6 +143,7 @@ fun InfiniteToolbar(
                                 if (selectOpen == tool) SelectConfigPopup(editor, tool, onPick = { editor.armTool(it); selectOpen = it }) { selectOpen = null }
                                 if (tool == Tool.PAN && panOpen) PanConfigPopup(editor) { panOpen = false }
                                 if (tool == Tool.TAPE && tapeOpen) TapeConfigPopup(editor) { tapeOpen = false }
+                                if (tool == Tool.TEXT_BOX && textBoxOpen) TextBoxConfigPopup(owner) { textBoxOpen = false }
                                 if (penOpen == tool) ToolConfigPopup(editor, tool, onPick = { editor.armTool(it); penOpen = it }) { penOpen = null }
                             }
                         }

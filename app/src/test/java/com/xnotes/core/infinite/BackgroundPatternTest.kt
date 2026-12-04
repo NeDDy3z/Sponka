@@ -45,6 +45,11 @@ class BackgroundPatternTest {
         }
     }
 
+    @Test fun aLimitedGridNeverDividesFinerThanItsSpacingButStillCoarsens() {
+        assertEquals(1.0, BackgroundPattern.levelMultiplier(64.0, 16.0, limited = true), 1e-12)
+        assertEquals(BackgroundPattern.levelMultiplier(64.0, 0.1), BackgroundPattern.levelMultiplier(64.0, 0.1, limited = true), 1e-12)
+    }
+
     @Test fun aSpacingUnderTheFloorIsPulledUpRatherThanDrawnUnreadable() {
         // 16 content px at 100% zoom would be a 16 px grid; the floor coarsens it to 32.
         val k = BackgroundPattern.levelMultiplier(16.0, 1.0)

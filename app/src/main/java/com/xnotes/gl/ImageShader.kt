@@ -79,8 +79,9 @@ class ImageShader(contextGen: Int) {
             in vec2 vUv;
             out vec4 fragColor;
             void main() {
+                // GLUtils uploads premultiplied texels and the blend multiplies by alpha again, so undo the first.
                 vec4 c = texture(uTexture, vUv);
-                fragColor = vec4(c.rgb, c.a * uAlpha);
+                fragColor = c.a > 0.0 ? vec4(c.rgb / c.a, c.a * uAlpha) : vec4(0.0);
             }
         """.trimIndent()
     }

@@ -66,7 +66,7 @@ object BackgroundPattern {
      * was set to be. Zooming in halves it, zooming out doubles it, so the grid on screen always
      * looks the same density however far in or out the canvas is.
      */
-    fun levelMultiplier(spacing: Double, zoom: Double): Double {
+    fun levelMultiplier(spacing: Double, zoom: Double, limited: Boolean = false): Double {
         if (!spacing.isFinite() || spacing <= 0.0 || !zoom.isFinite() || zoom <= 0.0) return 1.0
         val base = spacing * zoom
         if (!base.isFinite() || base <= 0.0) return 1.0
@@ -81,7 +81,7 @@ object BackgroundPattern {
             k /= 2.0
             steps++
         }
-        return k
+        return if (limited) k.coerceAtLeast(1.0) else k
     }
 
     /**
@@ -112,7 +112,7 @@ object BackgroundPattern {
     /** [resolve] from a snapshot of the view, which is what the render thread actually holds. */
     fun resolve(background: CanvasBackground, zoom: Double, scrollX: Double, scrollY: Double): Resolved {
         val spacing = background.clampedSpacing
-        val contentPeriod = spacing * levelMultiplier(spacing, zoom)
+        val contentPeriod = spacing * levelMultiplier(spacing, zoom, background.limitedGrid)
         val subContentPeriod = contentPeriod / 2.0
         val periodPx = contentPeriod * zoom
         return Resolved(

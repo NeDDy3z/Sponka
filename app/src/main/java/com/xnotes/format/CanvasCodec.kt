@@ -8,6 +8,7 @@ import com.xnotes.core.infinite.InfiniteDocument
 import com.xnotes.core.infinite.Waypoint
 import com.xnotes.core.model.AudioData
 import com.xnotes.core.model.AudioItem
+import com.xnotes.core.model.BoxStyle
 import com.xnotes.core.model.CanvasItem
 import com.xnotes.core.model.ConnectorEnd
 import com.xnotes.core.model.ConnectorItem
@@ -16,6 +17,7 @@ import com.xnotes.core.model.FunctionSpec
 import com.xnotes.core.model.ImageCrop
 import com.xnotes.core.model.ImageData
 import com.xnotes.core.model.ImageItem
+import com.xnotes.core.model.MathOrigin
 import com.xnotes.core.model.PagePattern
 import com.xnotes.core.model.PageSize
 import com.xnotes.core.model.PageStyle
@@ -35,6 +37,8 @@ import com.xnotes.core.pal.FontFace
 import com.xnotes.core.pal.ImageCodec
 import com.xnotes.core.pal.TextMeasurer
 import com.xnotes.core.stroke.Sample
+import com.xnotes.core.text.CharStyle
+import com.xnotes.core.text.TextFlow
 import com.xnotes.core.stroke.StrokeEngine
 import com.xnotes.core.shapes.Axis
 import com.xnotes.core.shapes.Elbow
@@ -180,7 +184,8 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
             is ShapeItem -> writeShape(j, item, ids[item])
             is ConnectorItem -> writeConnector(j, item, ids)
             is TapeItem -> writeTape(j, item)
-            else -> {} // text and any unrecognized kind: not written, the canvas has none
+            is TextItem -> writeText(j, item, ids[item])
+            else -> {} // any unrecognized kind: not written
         }
     }
 
@@ -200,6 +205,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
             j.name("paper_color")
             writeRgba(j, it)
         }
+        if (bg.limitedGrid) j.name("limited_grid").value(true)
         j.endObject()
     }
 
@@ -422,6 +428,50 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         t.group?.let { j.name("group").value(it) }
         j.endObject()
     }
+
+    /** A text box, written as `.xnote` writes one, without its document link, which a canvas has no use for. */
+    private fun writeText(j: JsonWrite, t: TextItem, id: Int?) {
+        // Published whole, so a keystroke landing mid-write cannot tear it.
+        val c = t.content
+        val flow = c.frozen
+        val box = t.box
+        j.beginObject()
+        j.name("kind").value(TextItem.KIND)
+        id?.let { j.name("id").value(it) }
+        j.name("pos").beginArray().value(t.pos.x).value(t.pos.y).endArray()
+        j.name("width").value(if (t.autoWidth) c.w else t.width)
+        j.name("text").value(c.plain)
+        j.name("rgba")
+        writeRgba(j, c.frame.defaultColor)
+        j.name("point_size").value(flow.defaultSizePt)
+        if (flow.defaultFace != TextItem.DEFAULT_FACE) j.name("font_face").value(flow.defaultFace.id)
+        if (flow.defaultColor == null) j.name("auto_color").value(true)
+        if (t.autoWidth) j.name("auto_width").value(true)
+        if (isRich(flow)) j.name("flow").value(String(FlowXml.write(flow), Charsets.UTF_8))
+        box.fill?.let {
+            j.name("box_fill")
+            writeRgba(j, it)
+        }
+        box.border?.let {
+            j.name("box_border")
+            writeRgba(j, it)
+        }
+        if (box.borderWidth != 0.0) j.name("box_border_width").value(box.borderWidth)
+        if (box.corner != 0.0) j.name("box_corner").value(box.corner)
+        if (t.math) j.name("math").value(true)
+        t.ocr?.let {
+            j.name("math_ocr_model").value(it.model)
+            j.name("math_ocr_raw").value(it.raw)
+        }
+        t.sync?.let { writeSync(j, it) }
+        if (t.locked) j.name("locked").value(true)
+        t.group?.let { j.name("group").value(it) }
+        j.endObject()
+    }
+
+    /** Whether [flow] holds anything its plain text and the box's one style do not say. */
+    private fun isRich(flow: TextFlow): Boolean =
+        flow.paragraphs.any { p -> !p.isDefaultStyle() || p.runs.any { it.style != CharStyle.DEFAULT } }
 
     private fun writeConnector(j: JsonWrite, c: ConnectorItem, ids: Map<CanvasItem, Int>) {
         val line = PathFlattener.flatten(c.body(), STAND_IN_FLATTEN)
@@ -700,6 +750,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         var patternColor = def.patternColor
         var spacing = def.spacing
         var paperColor: Rgba? = null
+        var limitedGrid = false
         p.beginObject()
         while (p.hasNext()) {
             when (p.nextName()) {
@@ -707,11 +758,12 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
                 "pattern_color" -> patternColor = rgbaOrNull(p) ?: def.patternColor
                 "spacing" -> spacing = doubleOr(p, def.spacing)
                 "paper_color" -> paperColor = rgbaOrNull(p)
+                "limited_grid" -> limitedGrid = boolOr(p, false)
                 else -> p.skipValue()
             }
         }
         p.endObject()
-        return CanvasBackground(pattern, patternColor, spacing, paperColor)
+        return CanvasBackground(pattern, patternColor, spacing, paperColor, limitedGrid)
     }
 
     private fun parseWaypoints(p: JsonPull, out: MutableList<Waypoint>) {
@@ -810,6 +862,20 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         var rgba: Rgba? = null
         var cuts: List<CutEdge> = emptyList()
         var part: Rect? = null
+        var pos: Pt? = null
+        var text = ""
+        var pointSize = TextItem.DEFAULT_POINT_SIZE
+        var fontFace = ""
+        var autoColor = false
+        var autoWidth = false
+        var flowXml: String? = null
+        var boxFill: Rgba? = null
+        var boxBorder: Rgba? = null
+        var boxBorderWidth = 0.0
+        var boxCorner = 0.0
+        var textMath = false
+        var ocrModel: String? = null
+        var ocrRaw: String? = null
     }
 
     /** Stroke config fields as written; null = absent, so defaults resolve exactly as before. */
@@ -894,6 +960,20 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
                 "rgba" -> s.rgba = rgbaOrNull(p)
                 "cuts" -> s.cuts = parseCuts(p)
                 "part" -> s.part = rectOrNull(p)?.let { partWithin(it) }
+                "pos" -> s.pos = ptOrNull(p)
+                "text" -> s.text = stringOr(p, "")
+                "point_size" -> s.pointSize = doubleOr(p, TextItem.DEFAULT_POINT_SIZE)
+                "font_face" -> s.fontFace = stringOr(p, "")
+                "auto_color" -> s.autoColor = boolOr(p, false)
+                "auto_width" -> s.autoWidth = boolOr(p, false)
+                "flow" -> s.flowXml = stringOrNull(p)
+                "box_fill" -> s.boxFill = rgbaOrNull(p)
+                "box_border" -> s.boxBorder = rgbaOrNull(p)
+                "box_border_width" -> s.boxBorderWidth = doubleOr(p, 0.0)
+                "box_corner" -> s.boxCorner = doubleOr(p, 0.0)
+                "math" -> s.textMath = boolOr(p, false)
+                "math_ocr_model" -> s.ocrModel = stringOrNull(p)
+                "math_ocr_raw" -> s.ocrRaw = stringOrNull(p)
                 else -> p.skipValue()
             }
         }
@@ -924,13 +1004,48 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
                 items.add(if (c != null && s.kind == ShapeItem.KIND) buildConnector(s, c, glue) else buildShape(s))
             }
             TapeItem.KIND -> buildTape(s)?.let { items.add(it) }
-            else -> {} // text and any unrecognized kind: skipped (forgiving)
+            // A box is dropped when left empty, as on a note.
+            TextItem.KIND -> buildText(s).takeIf { it.text.isNotBlank() }?.let { items.add(it) }
+            else -> {} // any unrecognized kind: skipped (forgiving)
         }
         if (items.size > before) glue.named(items[before], s.id)
         // Absent on every canvas written before locking existed, which reads back as unlocked.
         if (s.locked && items.size > before) items[before].locked = true
         if (s.group != null && items.size > before) items[before].group = s.group
         if (sync != null && items.size > before) items[before].sync = sync
+    }
+
+    private fun buildText(s: ItemScratch): TextItem {
+        val color = if (s.autoColor) null else s.rgba ?: TextItem.DEFAULT_COLOR
+        val face = FontFace.fromId(s.fontFace)
+        val width = s.tapeWidth ?: TextItem.DEFAULT_WIDTH
+        val rich = s.flowXml?.let { xml ->
+            TextItem.boxFlow(color, s.pointSize, face).also { flow ->
+                FlowXml.readInto(flow, xml.toByteArray(Charsets.UTF_8))
+                TextItem.boxFlow(color, s.pointSize, face).let {
+                    flow.margins = it.margins
+                    flow.defaultColor = it.defaultColor
+                    flow.defaultSizePt = it.defaultSizePt
+                    flow.defaultFace = it.defaultFace
+                }
+            }.takeIf { it.paragraphs.isNotEmpty() }
+        }
+        val item = if (rich != null) {
+            TextItem(s.pos ?: Pt.ZERO, width, s.autoWidth, rich, textMeasurer)
+        } else {
+            TextItem(s.pos ?: Pt.ZERO, width, s.text, color, s.pointSize, face, textMeasurer, s.autoWidth)
+        }
+        item.math = s.textMath
+        val model = s.ocrModel
+        val raw = s.ocrRaw
+        if (model != null && raw != null) item.ocr = MathOrigin(model, raw)
+        if (s.boxFill != null || s.boxBorder != null || s.boxBorderWidth != 0.0 || s.boxCorner != 0.0) {
+            item.box = BoxStyle(
+                s.boxFill, s.boxBorder,
+                s.boxBorderWidth.coerceIn(0.0, BoxStyle.MAX_BORDER), s.boxCorner.coerceIn(0.0, BoxStyle.MAX_CORNER),
+            )
+        }
+        return item
     }
 
     /** A tape, or null without the points it runs along. A strip or a rectangle keeps its axis's two ends. */

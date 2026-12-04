@@ -13,6 +13,7 @@ import com.xnotes.core.infinite.MeshPart
 import com.xnotes.core.model.CanvasItem
 import com.xnotes.core.model.ImageItem
 import com.xnotes.core.model.Rgba
+import com.xnotes.core.model.TextItem
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.floor
@@ -60,7 +61,11 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         var z: Int,
         /** Set for a placed image, which is drawn as a texture rather than as coloured triangles. */
         val image: ImageItem? = null,
+        val text: TextQuad? = null,
     )
+
+    /** A text box drawn as a texture: a still copy to paint off the main thread, and what the live box showed then. */
+    private class TextQuad(val look: TextItem, val version: Any)
 
     /** An edit handed over from the main thread. */
     private sealed class Edit {
@@ -70,6 +75,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
             val bounds: Rect,
             /** Non-null for an image, which draws from a texture rather than from the parts. */
             val image: ImageItem? = null,
+            val text: TextQuad? = null,
             /**
              * Set on the message that commits the stroke under the pen. Clearing the wet buffer
              * and adding the committed stroke have to land in the same message: as two, a frame
@@ -202,12 +208,18 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
     // --- main-thread API ---
 
     fun upsert(item: CanvasItem, parts: List<MeshPart>, bounds: Rect, clearsWet: Boolean = false) {
-        post(Edit.Upsert(item, parts, bounds, null, clearsWet))
+        post(Edit.Upsert(item, parts, bounds, null, null, clearsWet))
     }
 
     /** File a placed image. It carries no geometry: the renderer draws it as a textured quad. */
     fun upsertImage(item: ImageItem, bounds: Rect) {
-        post(Edit.Upsert(item, emptyList(), bounds, item, false))
+        post(Edit.Upsert(item, emptyList(), bounds, item))
+    }
+
+    /** File a text box, drawn as a texture so colour emoji show; the copy keeps the painting off the main thread. */
+    fun upsertText(item: TextItem) {
+        val look = item.copy().also { it.link = item.link }
+        post(Edit.Upsert(item, emptyList(), look.paintBounds(), text = TextQuad(look, item.content)))
     }
 
     fun remove(item: CanvasItem) {
@@ -358,11 +370,13 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         val fade = fade
         for (record in visible) {
             val faded = fade != null && fade.fades(record.item)
-            if (record.image != null) {
+            if (record.image != null || record.text != null) {
                 flushRun(runStart, runCount)
                 runStart = -1
                 runCount = 0
-                drawImage(record, record.image, frame, alpha = if (faded) com.xnotes.core.audio.InkFade.ALPHA else 1.0)
+                val alpha = if (faded) com.xnotes.core.audio.InkFade.ALPHA else 1.0
+                if (record.image != null) drawImage(record, record.image, frame, alpha = alpha)
+                record.text?.let { drawText(record.item, it, frame, alpha = alpha) }
                 rebind(program, frame, camChunkX, camChunkY)
                 store.bindForDraw(contextGen)
                 store.bindAttributes(program)
@@ -489,8 +503,9 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
             val record = records[item] ?: continue
             val bounds = liftAt.bounds(record.bounds)
             if (!bounds.intersects(view)) continue
-            if (record.image != null) {
-                drawImage(record, record.image, frame, liftAt)
+            if (record.image != null || record.text != null) {
+                if (record.image != null) drawImage(record, record.image, frame, liftAt)
+                record.text?.let { drawText(record.item, it, frame, liftAt) }
                 applyView(program, frame, camChunkX, camChunkY, liftAt)
                 store.bindForDraw(contextGen)
                 store.bindAttributes(program)
@@ -706,12 +721,46 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
                 wx = rect.centerX + ox * co - oy * sn
                 wy = rect.centerY + ox * sn + oy * co
             }
-            val dx = (wx - frame.scrollX) * frame.zoom
-            val dy = (wy - frame.scrollY) * frame.zoom
-            corners[2 * i] = (dx / frame.widthPx * 2.0 - 1.0).toFloat()
-            corners[2 * i + 1] = (1.0 - dy / frame.heightPx * 2.0).toFloat()
+            toClip(wx, wy, frame, corners, i)
         }
         shader.draw(corners, texture, image.orientation / 90, alpha, image.part)
+        lastDrawCalls++
+    }
+
+    private fun toClip(wx: Double, wy: Double, frame: FrameState, into: FloatArray, i: Int) {
+        val dx = (wx - frame.scrollX) * frame.zoom
+        val dy = (wy - frame.scrollY) * frame.zoom
+        into[2 * i] = (dx / frame.widthPx * 2.0 - 1.0).toFloat()
+        into[2 * i + 1] = (1.0 - dy / frame.heightPx * 2.0).toFloat()
+    }
+
+    /** A text box as one upright textured quad, painted afresh when its words or the zoom need it. */
+    private fun drawText(item: CanvasItem, text: TextQuad, frame: FrameState, lift: LiftTransform = LiftTransform.NONE, alpha: Double = 1.0) {
+        val shader = imageShader ?: return
+        val look = text.look
+        val bounds = look.paintBounds()
+        val rect = bounds.translate(lift.dx, lift.dy)
+        val onScreenEdge = (maxOf(rect.w, rect.h) * frame.zoom).toInt().coerceAtLeast(1)
+        // shortcut: one texture per box, its long edge capped at TextureCache.MAX_EDGE, so a big box zoomed far in goes soft; tile it if that shows.
+        val texture = textures.textureFor(item, text.version, TextureCache.MAX_EDGE, onScreenEdge, decodeOn) { edge ->
+            val scale = edge / maxOf(bounds.w, bounds.h, 1.0)
+            val surface = com.xnotes.platform.AndroidRasterSurface.create(
+                kotlin.math.ceil(bounds.w * scale).toInt(),
+                kotlin.math.ceil(bounds.h * scale).toInt(),
+            )
+            val r = surface.renderer()
+            r.scale(scale, scale)
+            r.translate(-bounds.left, -bounds.top)
+            look.paint(r)
+            surface.bitmap
+        }
+        if (texture == 0) return
+        val corners = FloatArray(8)
+        toClip(rect.left, rect.top, frame, corners, 0)
+        toClip(rect.right, rect.top, frame, corners, 1)
+        toClip(rect.left, rect.bottom, frame, corners, 2)
+        toClip(rect.right, rect.bottom, frame, corners, 3)
+        shader.draw(corners, texture, 0, alpha)
         lastDrawCalls++
     }
 
@@ -1074,8 +1123,8 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
             val slice = store.put(part.mesh, baked) ?: continue
             parts.add(Part(slice, part.pass, part.color.withAlpha(255), part.color.a / 255.0, part.glow, part.covers))
         }
-        if (parts.isEmpty() && edit.image == null) return
-        val record = Record(edit.item, parts, edit.bounds, previousZ ?: nextZ++, edit.image)
+        if (parts.isEmpty() && edit.image == null && edit.text == null) return
+        val record = Record(edit.item, parts, edit.bounds, previousZ ?: nextZ++, edit.image, edit.text)
         records[edit.item] = record
         fileRecord(record)
     }

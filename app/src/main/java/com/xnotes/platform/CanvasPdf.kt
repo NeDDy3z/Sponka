@@ -148,7 +148,7 @@ object CanvasPdfExporter {
         val bg = doc.background
         if (bg.pattern == PagePattern.NONE) return
         val spacing = bg.clampedSpacing
-        val period = spacing * BackgroundPattern.levelMultiplier(spacing, layout.zoomEquivalent(doc.dpi))
+        val period = spacing * BackgroundPattern.levelMultiplier(spacing, layout.zoomEquivalent(doc.dpi), bg.limitedGrid)
         paintPagePattern(r, bg.pattern, bg.patternColor, period, layout.cover, layout.cover)
     }
 }

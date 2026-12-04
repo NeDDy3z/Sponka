@@ -613,7 +613,7 @@ object MathRendering : MathTypesetter {
      * have written by hand and the measurement and the raster cannot disagree.
      */
     private fun source(latex: String, display: Boolean): String =
-        braceFractionArgs(latex).let { if (display) "\\displaystyle $it" else it }
+        braceFractionArgs(latex.replace(VERTICAL_SPACE, "")).let { if (display) "\\displaystyle $it" else it }
 
     /**
      * Ask for the formula in page pixels rather than screen ones: dividing the
@@ -628,6 +628,9 @@ object MathRendering : MathTypesetter {
         )
     }
 }
+
+/** The renderer has no \vspace and draws it as an error; a formula sits on one line anyway. */
+private val VERTICAL_SPACE = Regex("""\\vspace\*?\s*\{[^}]*\}|\\vskip\s*-?[\d.]+\s*[a-z]{2}""")
 
 private val FRACTION_COMMAND = Regex("""\\(?:[dtc]?frac|[dt]?binom)(?![A-Za-z])""")
 

@@ -219,7 +219,7 @@ data class Settings(
 
     companion object {
         /** The tools the canvas bar can arm; a transient one restored there would show a tool never picked. */
-        private val CANVAS_TOOLS = Tool.PENS + Tool.SELECTIONS + listOf(Tool.HIGHLIGHTER, Tool.ERASER, Tool.PAN, Tool.SHAPE, Tool.TAPE)
+        private val CANVAS_TOOLS = Tool.PENS + Tool.SELECTIONS + listOf(Tool.HIGHLIGHTER, Tool.ERASER, Tool.PAN, Tool.SHAPE, Tool.TAPE, Tool.TEXT_BOX)
 
         fun fromJson(o: JSONObject): Settings {
             val toolsObj = o.optJSONObject("tools")
@@ -476,6 +476,7 @@ data class Settings(
             .put("pattern_color", rgbaArr(b.patternColor))
             .put("spacing", b.spacing)
             .apply { b.paperColor?.let { put("paper_color", rgbaArr(it)) } }
+            .put("limited_grid", b.limitedGrid)
 
         private fun canvasBackground(o: JSONObject?): CanvasBackground? {
             if (o == null) return null
@@ -485,6 +486,7 @@ data class Settings(
                 patternColor = rgba(o.optJSONArray("pattern_color")) ?: d.patternColor,
                 spacing = o.optDouble("spacing", d.spacing),
                 paperColor = rgba(o.optJSONArray("paper_color")),
+                limitedGrid = o.optBoolean("limited_grid", false),
             )
         }
 

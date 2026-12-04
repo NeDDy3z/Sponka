@@ -198,6 +198,9 @@ private fun CanvasStylesPage(editor: InfiniteEditor, onBack: () -> Unit) {
     PanelSlider(stringResource(R.string.caption_spacing), "${spacing.roundToInt()}", spacing, PageStyle.MIN_SPACING.toFloat()..PageStyle.MAX_SPACING.toFloat(), enabled = patterned) {
         apply(background.copy(spacing = it.toDouble()))
     }
+    PanelSwitch(stringResource(R.string.caption_limited_grid), background.limitedGrid, enabled = patterned) {
+        apply(background.copy(limitedGrid = it))
+    }
     Spacer(Modifier.height(12.dp))
     PanelCaption(stringResource(R.string.caption_pattern_colour))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
