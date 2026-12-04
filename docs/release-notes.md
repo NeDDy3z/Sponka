@@ -5,5 +5,15 @@
 - Pen and selection kind remembered per note
 - Open tabs in split from the tab menu or by dragging onto the note
 - Tabs fill the bar option
+- Lasso can switch back, snap to margins and centre
+- Scribble to erase option in the pen menu
+- Wider pen thickness range
+- Filled shapes can be borderless
+- Movable minimap
+- Charging bolt on the battery
+- Redesigned About with wiki and FAQ links
 - Fixed Filen downloads failing with other clients
 - Fixed spacing-only LaTeX and cut-short md previews
+- Fixed polygon sides stepper in Change Style
+- Fixed ruler length for pen
+- Fixed long names going under the preview close button
