@@ -1651,6 +1651,11 @@
     <string name="about_based_on">"Based on "</string>
     <string name="about_team">Team</string>
     <string name="about_special_thanks">Special thanks</string>
+    <string name="about_help_docs">Help &amp; docs</string>
+    <string name="about_wiki">Wiki</string>
+    <string name="about_faq">FAQ</string>
+    <string name="about_tips">Tips &amp; hidden features</string>
+    <string name="about_roadmap">Roadmap</string>
     <string name="ocr_unavailable_fdroid">Handwriting and math recognition aren\'t in the F-Droid version, because F-Droid doesn\'t allow the libraries they need. To use them, install Sponka from GitHub or Google Play.</string>
     <string name="ocr_get_github">Get Sponka from GitHub</string>
     <string name="ocr_get_play">Get Sponka on Google Play</string>

@@ -316,7 +316,8 @@ private fun ClockCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismiss: 
     val is24 = remember { android.text.format.DateFormat.is24HourFormat(context) }
     val format = remember(is24) { java.time.format.DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm") }
     val time = java.time.Instant.ofEpochMilli(tray.now).atZone(java.time.ZoneId.systemDefault()).format(format)
-    val level = if (tray.showBattery) batteryLevel() else null
+    val battery = if (tray.showBattery) batteryState() else null
+    val level = battery?.level
     val dim = palette.textDim.toComposeColor()
     val label = if (level != null) stringResource(R.string.tray_cell, time, stringResource(R.string.tray_battery, level)) else time
     Cell(label, held = open, onClick = onOpen, popup = {
@@ -327,34 +328,50 @@ private fun ClockCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismiss: 
         Text(time, style = DIGITS, color = dim, maxLines = 1, softWrap = false)
         if (level != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                BatteryGlyph(level, dim)
+                BatteryGlyph(level, battery.charging, dim)
                 Text("$level%", style = DIGITS, color = dim, maxLines = 1, softWrap = false)
             }
         }
     }
 }
 
-/** The battery's charge, read again every half minute. */
+private class BatteryState(val level: Int, val charging: Boolean)
+
+/** The battery's charge and whether it is charging, read again every few seconds. */
 @Composable
-private fun batteryLevel(): Int? {
+private fun batteryState(): BatteryState? {
     val context = LocalContext.current
-    val level by produceState<Int?>(null) {
+    val state by produceState<BatteryState?>(null) {
         val battery = context.getSystemService(BatteryManager::class.java)
         while (true) {
             value = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
-            delay(30_000L)
+                ?.let { BatteryState(it, battery.isCharging) }
+            delay(5_000L)
         }
     }
-    return level
+    return state
 }
 
 @Composable
-private fun BatteryGlyph(level: Int, color: Color) {
+private fun BatteryGlyph(level: Int, charging: Boolean, color: Color) {
     Canvas(Modifier.size(20.dp)) {
         val u = size.width / 24f
         drawRoundRect(color, Offset(2.5f * u, 7.5f * u), Size(16.5f * u, 9f * u), CornerRadius(2f * u), style = Stroke(1.6f * u))
-        drawRoundRect(color, Offset(4.3f * u, 9.3f * u), Size(12.9f * u * level / 100f, 5.4f * u), CornerRadius(0.8f * u))
+        // Charging dims the charge so the bolt over it still reads.
+        drawRoundRect(color.copy(alpha = if (charging) 0.35f else 1f), Offset(4.3f * u, 9.3f * u), Size(12.9f * u * level / 100f, 5.4f * u), CornerRadius(0.8f * u))
         drawLine(color, Offset(21f * u, 10.5f * u), Offset(21f * u, 13.5f * u), strokeWidth = 1.8f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        if (charging) {
+            val bolt = androidx.compose.ui.graphics.Path().apply {
+                moveTo(12.4f * u, 8.4f * u)
+                lineTo(7.6f * u, 12.6f * u)
+                lineTo(10.6f * u, 12.6f * u)
+                lineTo(9.4f * u, 15.6f * u)
+                lineTo(14.2f * u, 11.4f * u)
+                lineTo(11.2f * u, 11.4f * u)
+                close()
+            }
+            drawPath(bolt, color)
+        }
     }
 }
 

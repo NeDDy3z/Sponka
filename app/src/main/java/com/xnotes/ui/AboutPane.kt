@@ -9,18 +9,11 @@ import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import android.widget.Toast
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,37 +27,30 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xnotes.R
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 // n-notes: this fork. xnotes: the original project it's built on.
 private const val N_REPO_URL = "https://github.com/NeDDy3z/Sponka"
 private const val N_ISSUES_URL = "https://github.com/NeDDy3z/Sponka/issues/new"
+private const val N_WIKI_URL = "https://github.com/NeDDy3z/Sponka/wiki"
+private const val N_ROADMAP_URL = "https://github.com/users/NeDDy3z/projects/6"
 private const val XNOTES_REPO_URL = "https://github.com/shardulvs/xnotes-android"
-private const val MIN_FILL_MS = 120L
 
 // GitHub logins shown on the About pane.
 private val TEAM = listOf("NeDDy3z", "failure-404")
@@ -75,6 +61,7 @@ private val THANKS = listOf("shardulvs", "Luciana650", "rrcccontreras", "frpacif
  * project. Since the app ships with no accounts or telemetry, these links are the only
  * feedback channel. The bug/feature links open GitHub's new-issue form with the body
  * pre-filled (app version + device + OS for bug reports). Back from here returns to Home.
+ * Laid out in the same cards and rows as Preferences.
  */
 @Composable
 fun AboutPane() {
@@ -100,122 +87,77 @@ fun AboutPane() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
-            Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(top = 16.dp, bottom = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Image(
-                painterResource(R.drawable.sponka_logo), contentDescription = null, modifier = Modifier.size(72.dp),
-                colorFilter = ColorFilter.tint(palette.accent.toComposeColor()),
-            )
-            Spacer(Modifier.height(12.dp))
-            Text("Sponka", color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 24.sp)
-            Spacer(Modifier.height(5.dp))
-            Text(
-                stringResource(R.string.about_fork_tagline),
-                color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center,
-            )
-            if (version.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                // Tap to copy, so a version string is easy to paste into a report.
-                Tooltip(stringResource(R.string.copy_version)) {
-                    Row(
-                        Modifier.clickable { copyVersion(ctx, version) }.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.version_n, version), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-                        Spacer(Modifier.width(6.dp))
-                        Icon(XnotesIcons.copy, stringResource(R.string.copy_version), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(12.dp))
+            PrefCard {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Image(
+                        painterResource(R.drawable.sponka_logo), contentDescription = null, modifier = Modifier.size(56.dp),
+                        colorFilter = ColorFilter.tint(palette.accent.toComposeColor()),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("Sponka", color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Spacer(Modifier.height(2.dp))
+                        PrefHelp(stringResource(R.string.about_fork_tagline))
+                        if (version.isNotEmpty()) {
+                            // Tap to copy, so a version string is easy to paste into a report.
+                            Tooltip(stringResource(R.string.copy_version)) {
+                                Row(
+                                    Modifier.clip(MaterialTheme.shapes.small).clickable { copyVersion(ctx, version) }.padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(stringResource(R.string.version_n, version), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                                    Spacer(Modifier.width(6.dp))
+                                    Icon(XnotesIcons.copy, stringResource(R.string.copy_version), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(12.dp))
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            Spacer(Modifier.height(28.dp))
+            LinkCard(
+                stringResource(R.string.about_help_docs),
+                AboutLink(XnotesIcons.bookOpen, stringResource(R.string.about_wiki)) { open(N_WIKI_URL) },
+                AboutLink(XnotesIcons.info, stringResource(R.string.about_faq)) { open("$N_WIKI_URL/FAQ") },
+                AboutLink(XnotesIcons.magicWand, stringResource(R.string.about_tips)) { open("$N_WIKI_URL/Tips-and-hidden-features") },
+                AboutLink(XnotesIcons.map, stringResource(R.string.about_roadmap)) { open(N_ROADMAP_URL) },
+            )
             // The fork's own feedback channel: issues land on the n-notes repo.
-            Text(stringResource(R.string.help_make_n_notes_better), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Spacer(Modifier.height(14.dp))
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                AboutButton(XnotesIcons.github, stringResource(R.string.star_on_github)) { open(N_REPO_URL) }
-                AboutButton(XnotesIcons.bug, stringResource(R.string.report_bug)) { open(bugReportUrl(N_ISSUES_URL, version)) }
-                AboutButton(XnotesIcons.idea, stringResource(R.string.request_feature)) { open(featureRequestUrl(N_ISSUES_URL)) }
-            }
-
+            LinkCard(
+                stringResource(R.string.help_make_n_notes_better),
+                AboutLink(XnotesIcons.github, stringResource(R.string.star_on_github)) { open(N_REPO_URL) },
+                AboutLink(XnotesIcons.bug, stringResource(R.string.report_bug)) { open(bugReportUrl(N_ISSUES_URL, version)) },
+                AboutLink(XnotesIcons.idea, stringResource(R.string.request_feature)) { open(featureRequestUrl(N_ISSUES_URL)) },
+            )
             for ((title, people) in listOf(R.string.about_team to TEAM, R.string.about_special_thanks to THANKS)) {
-                Spacer(Modifier.height(26.dp))
-                Text(stringResource(title), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Spacer(Modifier.height(8.dp))
-                for (login in people) {
-                    Text(
-                        "@$login", color = palette.accent.toComposeColor(), fontSize = 13.sp,
-                        modifier = Modifier.clickable { open("https://github.com/$login") }.padding(4.dp),
-                    )
-                }
+                LinkCard(stringResource(title), *people.map { login -> AboutLink(XnotesIcons.github, "@$login") { open("https://github.com/$login") } }.toTypedArray())
             }
-
-            Spacer(Modifier.height(26.dp))
-            Row(
-                Modifier.clickable { open(XNOTES_REPO_URL) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.about_based_on), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-                Text("xnotes", color = palette.accent.toComposeColor(), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            }
+            LinkCard(null, AboutLink(XnotesIcons.github, stringResource(R.string.about_based_on) + "xnotes") { open(XNOTES_REPO_URL) })
         }
     }
 }
 
-/** A link button: line glyph above a label. Fills with the selection container while pressed. */
+private class AboutLink(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
+/** A Preferences card of link rows: accent glyph, label, and a chevron, split by dividers. */
 @Composable
-private fun RowScope.AboutButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun LinkCard(title: String?, vararg links: AboutLink) {
     val palette = LocalPalette.current
-    val interaction = remember { MutableInteractionSource() }
-    // Keep the pressed fill visible for a minimum time so even a millisecond tap registers.
-    var pressed by remember { mutableStateOf(false) }
-    LaunchedEffect(interaction) {
-        val scope = this
-        var pressedAt = 0L
-        var clearJob: Job? = null
-        interaction.interactions.collect { event ->
-            when (event) {
-                is PressInteraction.Press -> {
-                    clearJob?.cancel()
-                    pressedAt = System.currentTimeMillis()
-                    pressed = true
-                }
-                is PressInteraction.Release, is PressInteraction.Cancel -> {
-                    val remaining = MIN_FILL_MS - (System.currentTimeMillis() - pressedAt)
-                    clearJob?.cancel()
-                    clearJob = scope.launch {
-                        if (remaining > 0) delay(remaining)
-                        pressed = false
-                    }
-                }
+    PrefCard(title, spacing = 0.dp) {
+        links.forEachIndexed { i, link ->
+            if (i > 0) CardDivider(start = 36.dp)
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = link.onClick).padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Icon(link.icon, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(22.dp))
+                Text(link.label, color = palette.text.toComposeColor(), fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Icon(XnotesIcons.chevronRight, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
             }
         }
-    }
-    val accent = palette.accent.toComposeColor()
-    val onAccent = palette.selectionForeground.toComposeColor()
-    Column(
-        Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .clip(MaterialTheme.shapes.medium)
-            .background(if (pressed) palette.selectionBackground.toComposeColor() else Color.Transparent)
-            .border(1.dp, if (pressed) accent else palette.border.toComposeColor(), MaterialTheme.shapes.medium)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(vertical = 14.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(icon, null, tint = if (pressed) onAccent else accent, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(8.dp))
-        Text(
-            label,
-            color = if (pressed) onAccent else palette.text.toComposeColor(),
-            fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center,
-        )
     }
 }
 

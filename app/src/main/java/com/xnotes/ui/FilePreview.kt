@@ -44,6 +44,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -69,7 +70,7 @@ internal class PreviewActions(
  * file shows a preview" on, a tap shows it in a dialog.
  */
 @Composable
-internal fun FilePreview(b: ExplorerBody, e: BrowseEntry, where: String?, actions: PreviewActions, modifier: Modifier = Modifier) {
+internal fun FilePreview(b: ExplorerBody, e: BrowseEntry, where: String?, actions: PreviewActions, modifier: Modifier = Modifier, closeRoom: Dp = 0.dp) {
     val palette = LocalPalette.current
     val kind = b.kind(e)
     val pages = b.pages(e)
@@ -84,7 +85,7 @@ internal fun FilePreview(b: ExplorerBody, e: BrowseEntry, where: String?, action
             val details: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(b.label(e), color = palette.text.toComposeColor(), fontSize = 20.sp, fontWeight = FontWeight.Medium, lineHeight = 25.sp)
+                        Text(b.label(e), color = palette.text.toComposeColor(), fontSize = 20.sp, fontWeight = FontWeight.Medium, lineHeight = 25.sp, modifier = Modifier.padding(end = closeRoom))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(kindIcon(kind), null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(15.dp))
                             val count = if (pages > 0 && !landscape) " · " + pluralStringResource(R.plurals.pages_count, pages, pages) else ""
@@ -216,7 +217,8 @@ internal fun FilePreviewDialog(b: ExplorerBody, e: BrowseEntry, where: String?, 
                 .background(palette.menuBg.toComposeColor())
                 .border(1.dp, palette.border.toComposeColor(), shape),
         ) {
-            FilePreview(b, e, where, actions)
+            // The close button sits over the preview's corner, so a long name wraps short of it.
+            FilePreview(b, e, where, actions, closeRoom = 24.dp)
             Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
                 ExplorerIcon(XnotesIcons.close, stringResource(R.string.close_preview), palette.textDim.toComposeColor(), onClick = onDismiss)
             }

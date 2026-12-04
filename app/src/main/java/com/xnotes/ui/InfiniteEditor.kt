@@ -89,6 +89,9 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
 
     private val appContext = context.applicationContext
 
+    // Where the minimap was left is kept on this device only, for every canvas, as the pencilcase's place is.
+    private val minimapStore = appContext.getSharedPreferences("minimap", Context.MODE_PRIVATE)
+
     var document: InfiniteDocument = InfiniteDocument()
         private set
 
@@ -135,7 +138,9 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         onCommitSelection = { commitSelection(it) },
         onLiftSelection = { items, at -> scene.setLift(items, at) },
         devicePxPerDp = { devicePxPerDp },
-        onMinimapPress = { vx, vy -> minimapTap(vx, vy) },
+        onMinimapPress = { vx, vy -> minimapVisible && minimapPanel().contains(Pt(vx, vy)) },
+        onMinimapTap = { vx, vy -> minimapTap(vx, vy) },
+        onMinimapDrag = { dx, dy, done -> dragMinimap(dx, dy, done) },
         onContextMenu = { vp, content, locked -> contextMenu = ContextMenuTarget(vp.x, vp.y, content, locked) },
         hasPasteContent = { hasClipboardItems || clipboardHasImage },
         onToolChanged = { adoptTool(it) },
@@ -342,6 +347,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         view.onContextReady = { renderFailure = view.failure }
         pad.onSurfaceLost = { endFrontInk(); settleHeld() }
         view.minimapVisible = minimapVisible
+        view.minimapAt = minimapStore.let { Pt(it.getFloat("rx", 1f).toDouble(), it.getFloat("ry", 1f).toDouble()) }
         view.scene = scene
         // Decoding reads a file and can take tens of milliseconds, so it never runs on the render
         // thread; the finished bitmap is uploaded at the start of the next frame, which the decode
@@ -2541,10 +2547,20 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         markDirty()
     }
 
+    private fun minimapPanel() = Minimap.panel(viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, view.minimapAt)
+
+    /** A held minimap follows the finger, and on release sticks to a near edge and is remembered. */
+    private fun dragMinimap(dx: Double, dy: Double, done: Boolean) {
+        val panel = minimapPanel()
+        val at = Minimap.placeAt(panel.left + dx, panel.top + dy, viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, snap = done)
+        view.minimapAt = at
+        if (done) minimapStore.edit().putFloat("rx", at.x.toFloat()).putFloat("ry", at.y.toFloat()).apply()
+    }
+
     /** A tap on the minimap: centre the view on whatever was tapped. */
     fun minimapTap(vx: Double, vy: Double): Boolean {
         if (!minimapVisible) return false
-        val panel = Minimap.panel(viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom)
+        val panel = minimapPanel()
         if (!panel.contains(Pt(vx, vy))) return false
         val extent = Minimap.mappedExtent(document.contentBounds(), viewport.visibleContentRect())
         val target = Minimap.toContent(Pt(vx, vy), extent, panel)

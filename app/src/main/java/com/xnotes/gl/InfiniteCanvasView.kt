@@ -115,6 +115,13 @@ class InfiniteCanvasView @JvmOverloads constructor(
             publish()
         }
 
+    /** Where the minimap sits, as [com.xnotes.core.infinite.Minimap.panel] takes it. */
+    var minimapAt: com.xnotes.core.geometry.Pt = com.xnotes.core.infinite.Minimap.CORNER
+        set(value) {
+            field = value
+            publish()
+        }
+
     var contentBounds: com.xnotes.core.geometry.Rect? = null
         set(value) {
             field = value
@@ -165,6 +172,7 @@ class InfiniteCanvasView @JvmOverloads constructor(
             accent = accent,
             insetRight = viewport.insetRight,
             insetBottom = viewport.insetBottom,
+            minimapAt = minimapAt,
         )
         // In continuous mode the render thread is already drawing every refresh; otherwise ask for
         // a frame now. GLSurfaceView collapses a burst of requests into one draw by itself.

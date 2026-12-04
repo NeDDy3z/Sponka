@@ -1629,6 +1629,11 @@
     <string name="about_based_on">"Basado en "</string>
     <string name="about_team">Equipo</string>
     <string name="about_special_thanks">Agradecimientos especiales</string>
+    <string name="about_help_docs">Ayuda y documentación</string>
+    <string name="about_wiki">Wiki</string>
+    <string name="about_faq">Preguntas frecuentes</string>
+    <string name="about_tips">Consejos y funciones ocultas</string>
+    <string name="about_roadmap">Hoja de ruta</string>
     <string name="ocr_unavailable_fdroid">El reconocimiento de escritura a mano y de matemáticas no está en la versión de F-Droid, porque F-Droid no permite las bibliotecas que necesita. Para usarlo, instala Sponka desde GitHub o Google Play.</string>
     <string name="ocr_get_github">Descargar Sponka desde GitHub</string>
     <string name="ocr_get_play">Descargar Sponka en Google Play</string>

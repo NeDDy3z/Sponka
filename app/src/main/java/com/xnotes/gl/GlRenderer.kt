@@ -35,6 +35,8 @@ data class FrameState(
     /** What a floating toolbar covers of the right and bottom edges, which the minimap keeps clear of. */
     val insetRight: Double = 0.0,
     val insetBottom: Double = 0.0,
+    /** Where the minimap sits, as [com.xnotes.core.infinite.Minimap.panel] takes it. */
+    val minimapAt: com.xnotes.core.geometry.Pt = com.xnotes.core.infinite.Minimap.CORNER,
 ) {
     companion object {
         val EMPTY = FrameState(1.0, 0.0, 0.0, 0, 0, CanvasBackground(), Rgba(255, 255, 255, 255))

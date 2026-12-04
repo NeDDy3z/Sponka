@@ -23,13 +23,42 @@ object Minimap {
     /** Space left inside the panel around the mapped extent. */
     const val PAD_PX = 8.0
 
-    /** The panel's own rectangle in device pixels: bottom-right of the viewport, clear of a floating bar. */
-    fun panel(viewportW: Int, viewportH: Int, insetRight: Double = 0.0, insetBottom: Double = 0.0): Rect = Rect(
-        viewportW - insetRight - WIDTH_PX - MARGIN_PX,
-        viewportH - insetBottom - HEIGHT_PX - MARGIN_PX,
+    /** How close to an edge a dropped panel sticks to it. */
+    const val SNAP_PX = 64.0
+
+    /** The default place: the bottom-right corner. */
+    val CORNER = Pt(1.0, 1.0)
+
+    /**
+     * The panel's own rectangle in device pixels, clear of a floating bar. [at] places it in the room
+     * left around it as fractions, (0, 0) top-left to (1, 1) bottom-right, so it stays on screen when
+     * the viewport resizes.
+     */
+    fun panel(viewportW: Int, viewportH: Int, insetRight: Double = 0.0, insetBottom: Double = 0.0, at: Pt = CORNER): Rect = Rect(
+        MARGIN_PX + roomW(viewportW, insetRight) * at.x.coerceIn(0.0, 1.0),
+        MARGIN_PX + roomH(viewportH, insetBottom) * at.y.coerceIn(0.0, 1.0),
         WIDTH_PX,
         HEIGHT_PX,
     )
+
+    /** Where a panel with its top-left at [left], [top] sits as [panel]'s fractions; [snap] sticks it to a near edge. */
+    fun placeAt(left: Double, top: Double, viewportW: Int, viewportH: Int, insetRight: Double = 0.0, insetBottom: Double = 0.0, snap: Boolean = false): Pt {
+        fun fraction(offset: Double, room: Double): Double {
+            if (room <= 0.0) return 1.0
+            val f = (offset / room).coerceIn(0.0, 1.0)
+            if (!snap) return f
+            return when {
+                offset <= SNAP_PX -> 0.0
+                offset >= room - SNAP_PX -> 1.0
+                else -> f
+            }
+        }
+        return Pt(fraction(left - MARGIN_PX, roomW(viewportW, insetRight)), fraction(top - MARGIN_PX, roomH(viewportH, insetBottom)))
+    }
+
+    private fun roomW(viewportW: Int, insetRight: Double) = (viewportW - insetRight - WIDTH_PX - 2 * MARGIN_PX).coerceAtLeast(0.0)
+
+    private fun roomH(viewportH: Int, insetBottom: Double) = (viewportH - insetBottom - HEIGHT_PX - 2 * MARGIN_PX).coerceAtLeast(0.0)
 
     /**
      * The content region the panel maps: everything drawn, plus wherever the view is now, so the

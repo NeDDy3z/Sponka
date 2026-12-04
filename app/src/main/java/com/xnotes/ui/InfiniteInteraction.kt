@@ -54,7 +54,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /** What the current gesture is doing. */
-enum class CanvasPointerMode { IDLE, PAN, PINCH, DRAW, ERASE, SHAPE, BAND, LASSO, MOVE, RESIZE, ROTATE, VERTEX, POLYGON, CONNECT, JOINT, SLIDE, TAPE }
+enum class CanvasPointerMode { IDLE, MINIMAP, PAN, PINCH, DRAW, ERASE, SHAPE, BAND, LASSO, MOVE, RESIZE, ROTATE, VERTEX, POLYGON, CONNECT, JOINT, SLIDE, TAPE }
 
 /**
  * Gestures on the infinite canvas.
@@ -114,8 +114,12 @@ class InfiniteInteraction(
     private val onLiftSelection: (List<CanvasItem>, LiftTransform) -> Unit = { _, _ -> },
     /** Content pixels per dp, so the speed pen judges gesture speed independently of zoom. */
     private val devicePxPerDp: () -> Double = { 1.0 },
-    /** A press that landed on the minimap; returns true when it was consumed as navigation. */
+    /** Whether a press landed on the minimap, which then owns the gesture. */
     private val onMinimapPress: (Double, Double) -> Boolean = { _, _ -> false },
+    /** A tap on the minimap, to navigate there. */
+    private val onMinimapTap: (Double, Double) -> Unit = { _, _ -> },
+    /** A held minimap being dragged by [dx], [dy]; [done] once on release, to settle and remember it. */
+    private val onMinimapDrag: (dx: Double, dy: Double, done: Boolean) -> Unit = { _, _, _ -> },
     /**
      * A finger held still: open the paste menu at this viewport and content point, or offer to
      * release the locked item it landed on, which arrives as the third argument.
@@ -487,15 +491,43 @@ class InfiniteInteraction(
         stylusButtons.reset()
     }
 
+    // --- minimap ---
+
+    private var minimapAt = Pt.ZERO
+    private var minimapDownTime = 0L
+    private var minimapDragging = false
+
+    /** Moved off before the hold was long enough, so it is neither a tap nor a drag. */
+    private var minimapWandered = false
+
+    /** A press held past the long-press time and then moved drags the minimap, like the pencilcase. */
+    private fun extendMinimap(e: MotionEvent) {
+        val at = Pt(e.getX(0).toDouble(), e.getY(0).toDouble())
+        if (!minimapDragging) {
+            if (minimapWandered || at.distanceTo(minimapAt) <= MultiFingerTap.TAP_SLOP) return
+            if (e.eventTime - minimapDownTime < InteractionController.LONG_PRESS_MS) {
+                minimapWandered = true
+                return
+            }
+            minimapDragging = true
+        }
+        onMinimapDrag(at.x - minimapAt.x, at.y - minimapAt.y, false)
+        minimapAt = at
+    }
+
     // --- pointer handling ---
 
     private fun handleDown(e: MotionEvent) {
         stopFling() // a new touch halts any in-progress glide
         panMayCommit = false
         dismissPressAt = null
-        // The minimap sits over the canvas, so a press on it navigates rather than draws.
+        // The minimap sits over the canvas, so a press on it navigates (a tap) or moves it (held) rather than draws.
         if (onMinimapPress(e.getX(0).toDouble(), e.getY(0).toDouble())) {
-            mode = CanvasPointerMode.IDLE
+            mode = CanvasPointerMode.MINIMAP
+            minimapAt = Pt(e.getX(0).toDouble(), e.getY(0).toDouble())
+            minimapDownTime = e.eventTime
+            minimapDragging = false
+            minimapWandered = false
             return
         }
         // A press off an open label: a finger's tap ends the edit and its drag scrolls with it kept
@@ -712,6 +744,7 @@ class InfiniteInteraction(
             return
         }
         when (mode) {
+            CanvasPointerMode.MINIMAP -> extendMinimap(e)
             CanvasPointerMode.PAN -> extendPan(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.PINCH -> updatePinch(e)
             CanvasPointerMode.DRAW -> extendDraw(e)
@@ -787,6 +820,10 @@ class InfiniteInteraction(
             CanvasPointerMode.VERTEX -> endVertex(e.eventTime)
             CanvasPointerMode.JOINT -> endJoint(e.eventTime)
             CanvasPointerMode.SLIDE -> endSlide()
+            CanvasPointerMode.MINIMAP -> when {
+                minimapDragging -> onMinimapDrag(0.0, 0.0, true)
+                !minimapWandered -> onMinimapTap(e.getX(0).toDouble(), e.getY(0).toDouble())
+            }
             CanvasPointerMode.POLYGON -> endPolygonTap(viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())), e.eventTime)
             CanvasPointerMode.IDLE -> dismissPressAt?.let { at ->
                 dismissPressAt = null

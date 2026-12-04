@@ -192,6 +192,21 @@ class CanvasViewportTest {
         assertEquals(plain.y - 40.0, covered.y, 1e-9)
     }
 
+    @Test fun theMinimapDefaultsToTheBottomRightCorner() {
+        val p = Minimap.panel(1000, 800)
+        assertEquals(1000 - Minimap.WIDTH_PX - Minimap.MARGIN_PX, p.x, 1e-9)
+        assertEquals(800 - Minimap.HEIGHT_PX - Minimap.MARGIN_PX, p.y, 1e-9)
+    }
+
+    @Test fun aDroppedMinimapSticksToANearEdgeAndRoundTrips() {
+        val snapped = Minimap.placeAt(Minimap.MARGIN_PX + 20.0, 300.0, 1000, 800, snap = true)
+        assertEquals(0.0, snapped.x, 1e-9)
+        val free = Minimap.placeAt(400.0, 300.0, 1000, 800)
+        val back = Minimap.panel(1000, 800, at = free)
+        assertEquals(400.0, back.x, 1e-9)
+        assertEquals(300.0, back.y, 1e-9)
+    }
+
     @Test fun canvasRunsInEveryDirection() {
         val v = viewport()
         v.panByViewport(1e6, 1e6)

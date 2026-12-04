@@ -1654,6 +1654,11 @@
     <string name="about_based_on">"На основі "</string>
     <string name="about_team">Команда</string>
     <string name="about_special_thanks">Особлива подяка</string>
+    <string name="about_help_docs">Довідка та документація</string>
+    <string name="about_wiki">Вікі</string>
+    <string name="about_faq">Часті запитання</string>
+    <string name="about_tips">Поради та приховані функції</string>
+    <string name="about_roadmap">Дорожня карта</string>
     <string name="ocr_unavailable_fdroid">Розпізнавання рукописного тексту та формул немає у версії з F-Droid, бо F-Droid не дозволяє потрібні для нього бібліотеки. Щоб ним користуватися, встановіть Sponka з GitHub або з Google Play.</string>
     <string name="ocr_get_github">Завантажити Sponka з GitHub</string>
     <string name="ocr_get_play">Завантажити Sponka з Google Play</string>
