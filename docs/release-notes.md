@@ -1,19 +1,9 @@
-- Merged xnotes 0.9.13: tray beside the tabs with timers, time and battery
-- Back returns Home with every tab kept
-- Redesigned Preferences with cards and switches
-- Keep original or make a note on every import
-- Pen and selection kind remembered per note
-- Open tabs in split from the tab menu or by dragging onto the note
-- Tabs fill the bar option
-- Lasso can switch back, snap to margins and centre
-- Scribble to erase option in the pen menu
-- Wider pen thickness range
-- Filled shapes can be borderless
-- Movable minimap
-- Charging bolt on the battery
-- Redesigned About with wiki and FAQ links
-- Fixed Filen downloads failing with other clients
-- Fixed spacing-only LaTeX and cut-short md previews
-- Fixed polygon sides stepper in Change Style
-- Fixed ruler length for pen
-- Fixed long names going under the preview close button
+- Text boxes on the canvas
+- Keep grid squares fixed option for the canvas
+- Tabs for read-only files
+- Movable selection bar, placed lower below a selection
+- Multi-line LaTeX turns into one equation
+- Back swipe no longer fights the page curl at screen edges
+- Fixed lasso eraser not erasing PDF markups
+- Fixed Excel sheet links
+- Fixed hold to shape thickness when zoomed with scale off
