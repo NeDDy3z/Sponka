@@ -607,7 +607,7 @@ private fun selectKindIcon(k: SelectKind): ImageVector = when (k) {
 }
 
 /** Select or lasso settings: rectangle or lasso ([onPick] switches to the other), which item kinds a
- * selection picks up, and whether items must lie fully inside it. Also the select tool's SWITCH BACK. */
+ * selection picks up, and whether items must lie fully inside it. Also SWITCH BACK and, on a note, snapping. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (Tool) -> Unit = {}, onDismiss: () -> Unit) {
@@ -638,7 +638,7 @@ fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (
             // Re-arm the previous pen/highlighter once a selection action (move, resize, delete,
             // cut, copy, duplicate) finishes, so a quick edit doesn't strand you in select.
             add { MenuSwitch(stringResource(R.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
-            if (tool == Tool.SELECT && editor.hostIsPaged) add { MenuSwitch(stringResource(R.string.caption_snap_to_margins), snap) { snap = it; emit() } }
+            if (editor.hostIsPaged) add { MenuSwitch(stringResource(R.string.caption_snap_to_margins), snap) { snap = it; emit() } }
         })
     }
 }

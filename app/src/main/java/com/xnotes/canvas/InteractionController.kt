@@ -2603,7 +2603,7 @@ class InteractionController(
     /** Snaps the moved box's edges or centre to the page margins within [MARGIN_SNAP_PX]. Sets [snapGuides]. */
     private fun snapMove(raw: Pt): Pt {
         snapGuides = emptyList()
-        if (!configFor(Tool.SELECT).snapToMargins) return raw
+        if (!configFor(if (tool == Tool.LASSO) Tool.LASSO else Tool.SELECT).snapToMargins) return raw
         val box = selObb?.let { Rect.bounding(it.corners()) }?.translate(raw.x, raw.y) ?: return raw
         val pi = state.pageIndexAtContent(box.center) ?: return raw
         val m = marginRect(pi)
