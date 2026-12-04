@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version name, e.g. 0.9.11-1.16.7"
+        description: "Version name, e.g. 0.9.13-1.19.0"
         required: true
         type: string
       prerelease:
@@ -196,6 +196,7 @@ jobs:
         if: needs.check.outputs.reuse != 'true'
         run: |
           sed -i -E 's/versionCode = [0-9]+/versionCode = ${{ needs.check.outputs.code }}/; s/versionName = "[^"]+"/versionName = "${{ inputs.version }}"/' app/build.gradle.kts
+          sed -i -E 's/(Version name, e\.g\. )[^"]+/\1${{ inputs.version }}/' .github/workflows/release.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Bumped the version to $VERSION"
