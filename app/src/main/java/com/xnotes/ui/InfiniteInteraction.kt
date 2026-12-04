@@ -1976,7 +1976,7 @@ class InfiniteInteraction(
         val path = stroke.tip?.let { stroke.samples + it } ?: stroke.samples
         if (path.size < InteractionController.SHAPE_MIN_SAMPLES) return
         val rec = ShapeRecognizer.recognize(path) ?: return
-        val width = InteractionController.snappedShapeWidth(stroke)
+        val width = InteractionController.snappedShapeWidth(stroke, if (configFor(stroke.tool).scale) 1.0 else viewport.zoom)
         val color = stroke.config.rgba // the as-drawn colour, not the alpha-scaled render one
         val dashed = stroke.tool == Tool.DASHED // a dashed pen snaps to a dashed shape
         val shape: CanvasItem = if (stroke.tool == Tool.HIGHLIGHTER) HighlighterShape.trace(stroke, rec) ?: return

@@ -299,7 +299,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
                 MenuSwitch(stringResource(R.string.caption_snap_to_shapes), snapShapes) { snapShapes = it; editor.snapHeldToShapes = it }
             }
-            // The eraser's own switch, mirrored here since scribbling happens with the pen.
+            // Stored on the eraser, whose erase rules a scribble follows.
             if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
                 MenuSwitch(stringResource(R.string.caption_scribble_erase), scribble) {
                     scribble = it
@@ -519,7 +519,6 @@ fun EraserConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
     var switchBack by remember { mutableStateOf(base.switchBackAfterErase) }
     var scale by remember { mutableStateOf(base.scale) }
     var markups by remember { mutableStateOf(base.eraseMarkups) }
-    var scribble by remember { mutableStateOf(base.scribbleErase) }
     var dynamic by remember { mutableStateOf(base.dynamicErase) }
     var kinds by remember { mutableStateOf(base.erasableKinds) }
 
@@ -531,7 +530,6 @@ fun EraserConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             switchBackAfterErase = switchBack,
             scale = scale,
             eraseMarkups = markups,
-            scribbleErase = scribble,
             dynamicErase = dynamic,
             erasableKinds = kinds,
         ),
@@ -561,8 +559,6 @@ fun EraserConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             // you in the eraser.
             add { MenuSwitch(stringResource(R.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
             if (editor.hostHasPdf) add { MenuSwitch(stringResource(R.string.caption_erase_markups), markups) { markups = it; emit() } }
-            // A pen scribbled over ink erases it without picking up the eraser.
-            add { MenuSwitch(stringResource(R.string.caption_scribble_erase), scribble) { scribble = it; emit() } }
         })
     }
 }

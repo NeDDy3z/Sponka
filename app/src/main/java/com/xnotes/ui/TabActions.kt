@@ -31,6 +31,13 @@ internal class TabActions(
     fun shownIn(uri: String) = editor.openPanes.firstOrNull { p -> p.shownUri?.let { p.isSameDocument(it, uri) } == true }
     // A split tab opens as a split; any other tab opens on its own, the split waiting under its tab.
     fun switchTab(uri: String, after: () -> Unit = {}) {
+        // A read-only file's tab shows it over the panes; any other tab puts the shown file away.
+        readerTab(uri)?.let { tab ->
+            if (readerStack.lastOrNull()?.uri != tab.uri) { readerStack.clear(); readerStack.add(ReaderFile(tab.uri, tab.name)) }
+            after()
+            return
+        }
+        readerStack.clear()
         editor.tabPair(uri)?.let { showPair(it, uri, after); return }
         shownIn(uri)?.let { editor.focusPane(it.pane); after(); return }
         editor.secondary?.takeIf { it.noteOpen }?.let { second ->
@@ -40,8 +47,25 @@ internal class TabActions(
         val pane = editor.active
         guarded(pane) { scope.launch { openInto(pane, uri); after() } }
     }
+    private fun readerTab(uri: String) =
+        editor.openTabs.firstOrNull { editor.isSameDocument(it.uri, uri) }?.takeIf { com.xnotes.core.util.ReaderKind.isReadable(it.name) }
+
     fun closeTab(uri: String) {
         val pane = editor.active
+        val reader = readerStack.lastOrNull()
+        if (reader != null) {
+            if (reader.uri != uri) {
+                // The panes are out of sight under the file, so the note goes without switching to another.
+                if (readerTab(uri) == null && pane.shownUri?.let { editor.isSameDocument(it, uri) } == true) guarded(pane) { editor.unpairTab(uri); pane.goHome(); editor.closeTab(uri) }
+                else { editor.unpairTab(uri); editor.closeTab(uri) }
+                return
+            }
+            val tabs = editor.openTabs
+            val at = tabs.indexOfFirst { editor.isSameDocument(it.uri, uri) }
+            val next = tabs.getOrNull(at + 1) ?: tabs.getOrNull(at - 1)
+            if (next == null) { readerStack.clear(); editor.closeTab(uri) } else switchTab(next.uri) { editor.closeTab(uri) }
+            return
+        }
         // In a split, closing a tab on screen closes its pane; the other pane stays.
         if (editor.openPanes.size > 1) shownIn(uri)?.let { p -> guarded(p) { editor.unpairTab(uri); p.goHome(); editor.closeTab(uri) }; return }
         if (pane.shownUri?.let { editor.isSameDocument(it, uri) } != true) { editor.unpairTab(uri); editor.closeTab(uri); return }

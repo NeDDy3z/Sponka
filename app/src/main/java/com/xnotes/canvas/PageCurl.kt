@@ -9,6 +9,8 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
+import android.view.View
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan
@@ -19,6 +21,17 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** A page turning over like paper: the sheet rolls round a cylinder, lit and shadowed, drawn with bitmap meshes. */
+/** While pages curl, the side edges are kept from the system back swipe, so a curl can start at the screen's edge. */
+fun View.keepEdgesForCurl(on: Boolean) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    val d = resources.displayMetrics.density
+    val w = (48 * d).toInt()
+    // Android honours at most 200dp of exclusion per edge.
+    val h = min(height, (200 * d).toInt())
+    val top = (height - h) / 2
+    systemGestureExclusionRects = if (on && width > 0) listOf(Rect(0, top, w, top + h), Rect(width - w, top, width, top + h)) else emptyList()
+}
+
 class PageCurl {
     /** What the screen shows on one side of the turn: a [bitmap] of the viewport and where its [pages] sit on it, left to right. */
     class View(val bitmap: Bitmap, val pages: List<RectF>)

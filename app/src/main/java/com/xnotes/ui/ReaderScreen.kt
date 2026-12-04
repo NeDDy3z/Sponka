@@ -11,6 +11,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.xnotes.canvas.keepEdgesForCurl
 import com.xnotes.platform.readEntry
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -86,7 +87,8 @@ internal fun ReaderScreen(
     val (colors, look) = remember(prefs.readerTheme, prefs.readerCustomPaper, prefs.readerCustomText, prefs.readerPaperLook, appPalette) {
         readerTheme(editor, prefs, appPalette)
     }
-    BackHandler(onBack = onClose)
+    // Disable back button covers the back swipe too; Back is still taken so it can't leave the app.
+    BackHandler { if (!prefs.disableBackButton) onClose() }
 
     // The file and its parts are read off the main thread; a book in smaller parts, so each lays out quickly.
     val loaded by produceState<Pair<ReaderContent, List<String>>?>(null, file.uri) {
@@ -639,6 +641,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
+        keepEdgesForCurl(curl)
         if (ready) postDelayed({ queryZoom() }, 250)
     }
 
@@ -647,6 +650,10 @@ internal class ReaderWebView(context: Context) : WebView(context) {
 
     /** Whole pages roll over like paper (the page curl preference). */
     var curl = false
+        set(v) {
+            if (field != v) keepEdgesForCurl(v)
+            field = v
+        }
 
     /** The colour of a page's back. */
     var paper = android.graphics.Color.WHITE

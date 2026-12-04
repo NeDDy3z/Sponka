@@ -1809,7 +1809,7 @@ class InteractionController(
     private fun commitRecognizedShape(stroke: Stroke, pageIndex: Int, rec: RecognizedShape) {
         val page = state.document.pages.getOrNull(pageIndex) ?: return
         if (stroke.tool == Tool.HIGHLIGHTER) return commitSnapped(stroke, pageIndex, HighlighterShape.trace(stroke, rec) ?: return)
-        val strokeWidth = snappedShapeWidth(stroke)
+        val strokeWidth = snappedShapeWidth(stroke, if (configFor(stroke.tool).scale) 1.0 else state.zoom)
         val color = stroke.config.rgba // the as-drawn ink colour (not renderColor's alpha-scaled one)
         val dashed = stroke.tool == Tool.DASHED // a dashed pen snaps to a dashed shape
         // A neon pen snaps to a neon shape.
@@ -5996,11 +5996,12 @@ class InteractionController(
         const val SHAPE_MIN_SAMPLES = 8
 
         /** How thick a shape snapped from [stroke] is: the width it drew, on the width slider's steps. */
-        fun snappedShapeWidth(stroke: Stroke): Double {
+        fun snappedShapeWidth(stroke: Stroke, zoom: Double = 1.0): Double {
             val c = stroke.config
             val w = StrokeEngine.meanWidth(stroke.samples, c.baseWidth, c.pressureEnabled, c.pressureMinFactor)
             val step = ToolConversions.WIDTH_STEP
-            return (round(w / step) * step).coerceAtLeast(step)
+            // With Scale off the width was divided by the zoom, so it is rounded as seen on screen.
+            return (round(w * zoom / step) * step).coerceAtLeast(step) / zoom
         }
 
         /** With the Perfect switch on, a line/arrow keeps its angle to whole steps of this (deg). */

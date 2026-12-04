@@ -7484,6 +7484,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val strip = resolved.verticalScroll && resolved.horizontal
         controller.animateTurns = resolved.turnAnimation
         state.pageCurl = resolved.pageCurl && resolved.turnAnimation
+        view.curlEdges = state.pageCurl && !resolved.verticalScroll
         if (prev == resolved && state.horizontalStrip == strip) return
         viewSettings = resolved
         onViewSettingsChanged(prev, resolved, strip)

@@ -116,6 +116,8 @@ import com.xnotes.ui.keepOnlyTabs
 import com.xnotes.ui.moveTab
 import com.xnotes.ui.moveTabFirst
 import com.xnotes.ui.openTabs
+import com.xnotes.ui.setTabs
+import com.xnotes.ui.tabIndex
 import com.xnotes.ui.pairTabs
 import com.xnotes.ui.setPairRatio
 import com.xnotes.ui.swapTabPair
@@ -1356,7 +1358,7 @@ private fun EditorScreen(
                     closePane(focused)
                 }
                 // Read-only is left before the note is.
-                BackHandler(enabled = focused.readOnly) { focused.toggleReadOnly() }
+                BackHandler(enabled = focused.readOnly && !backDisabled) { focused.toggleReadOnly() }
             }
 
             val actions = PaneActions(
@@ -1472,6 +1474,7 @@ private fun EditorScreen(
                 editor.prefsVersion // re-read the preferences below whenever they change
                 val tabs = editor.openTabs
                 val pane = editor.active
+                val reader = readerStack.lastOrNull()
                 val second = editor.secondary?.takeIf { it.noteOpen }
                 // Stacked panes never share a bar, so the switch is only offered side by side.
                 val sideBySide = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -1484,23 +1487,25 @@ private fun EditorScreen(
                 }
                 var renamingTab by remember { mutableStateOf<com.xnotes.settings.OpenTab?>(null) }
                 renamingTab?.let { tab ->
+                    val readable = com.xnotes.core.util.ReaderKind.isReadable(tab.name)
                     val failed = stringResource(R.string.err_rename_note)
                     com.xnotes.ui.RenameDialog(
-                        initial = com.xnotes.core.util.DocumentKind.stripSuffix(tab.name),
+                        initial = if (readable) tab.name.substringBeforeLast('.') else com.xnotes.core.util.DocumentKind.stripSuffix(tab.name),
                         onDismiss = { renamingTab = null },
                         onConfirm = { name ->
                             renamingTab = null
                             val kind = com.xnotes.core.util.DocumentKind.ofName(tab.name) ?: com.xnotes.core.util.DocumentKind.NOTE
-                            val fileName = com.xnotes.core.util.DocumentKind.withSuffix(com.xnotes.core.util.DocumentKind.stripSuffix(name.trim()), kind)
+                            val fileName = if (readable) name.trim() + "." + tab.name.substringAfterLast('.')
+                            else com.xnotes.core.util.DocumentKind.withSuffix(com.xnotes.core.util.DocumentKind.stripSuffix(name.trim()), kind)
                             if (!editor.renameDocument(tab.uri, fileName)) editor.message = failed
                         },
                     )
                 }
-                if (com.xnotes.ui.stripShown(editor)) {
+                if (if (reader != null) com.xnotes.ui.tabsShown(editor) else com.xnotes.ui.stripShown(editor)) {
                     com.xnotes.ui.TabStrip(
                         tabs = tabs,
-                        shown = pane.shownUri,
-                        onScreen = editor.openPanes.mapNotNull { it.shownUri },
+                        shown = reader?.uri ?: pane.shownUri,
+                        onScreen = reader?.let { listOf(it.uri) } ?: editor.openPanes.mapNotNull { it.shownUri },
                         same = editor::isSameDocument,
                         onSelect = { tabActions.switchTab(it.uri) },
                         onClose = { tabActions.closeTab(it.uri) },
@@ -1517,7 +1522,7 @@ private fun EditorScreen(
                         },
                         onCloseSplit = second?.let { p -> { closePane(p) } },
                         onColor = { t, c -> editor.colorTab(t.uri, c) },
-                        onCloseOthers = { editor.keepOnlyTabs(editor.openPanes.mapNotNull { it.shownUri }) },
+                        onCloseOthers = { editor.keepOnlyTabs(listOfNotNull(reader?.uri) + editor.openPanes.mapNotNull { it.shownUri }) },
                         onOpenNote = { openingNote = true },
                         shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
@@ -1539,15 +1544,24 @@ private fun EditorScreen(
             }
 
             readerStack.lastOrNull()?.let { file ->
-                androidx.compose.runtime.key(file.uri) {
-                    com.xnotes.ui.ReaderScreen(
-                        editor = editor,
-                        file = file,
-                        fullscreen = actions.fullscreen,
-                        onToggleFullscreen = actions.onToggleFullscreen,
-                        onClose = { readerStack.removeLastOrNull() },
-                        onWikiLink = tabActions::followWikiLink,
-                    )
+                // A read-only file is a tab like a note, shown under the same strip.
+                LaunchedEffect(file.uri) {
+                    if (editor.tabIndex(file.uri) < 0) editor.setTabs(editor.openTabs + com.xnotes.settings.OpenTab(file.uri, file.name))
+                }
+                Column(Modifier.fillMaxSize()) {
+                    tabStrip()
+                    Box(Modifier.weight(1f)) {
+                        androidx.compose.runtime.key(file.uri) {
+                            com.xnotes.ui.ReaderScreen(
+                                editor = editor,
+                                file = file,
+                                fullscreen = actions.fullscreen,
+                                onToggleFullscreen = actions.onToggleFullscreen,
+                                onClose = { readerStack.removeLastOrNull() },
+                                onWikiLink = tabActions::followWikiLink,
+                            )
+                        }
+                    }
                 }
             }
         }

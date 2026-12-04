@@ -394,7 +394,8 @@ private fun ColumnScope.FileHomePage(
     }
     Spacer(Modifier.height(10.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickTile(XnotesIcons.fullscreen, stringResource(R.string.toolbar_fullscreen), fullscreenState(fullscreen), fullscreen, Modifier.weight(1f)) { onToggleFullscreen() }
+        QuickTile(XnotesIcons.fullscreen, stringResource(R.string.toolbar_fullscreen), fullscreenState(fullscreen), fullscreen, Modifier.weight(1f), compact = true) { onToggleFullscreen() }
+        TabsTile(editor, Modifier.weight(1f), compact = true)
         val speed = stringResource(R.string.speed_mm_s, tenths(p.autoScrollSpeed))
         QuickTile(
             XnotesIcons.autoscroll,
@@ -403,6 +404,7 @@ private fun ColumnScope.FileHomePage(
             autoscroll == true,
             Modifier.weight(1f),
             enabled = autoscroll != null,
+            compact = true,
         ) { onAutoscroll(autoscroll != true) }
     }
     Spacer(Modifier.height(10.dp))

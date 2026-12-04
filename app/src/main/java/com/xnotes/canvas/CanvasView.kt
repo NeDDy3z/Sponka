@@ -403,8 +403,16 @@ class CanvasView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
+    /** Pages turn sideways with a curl, so the side edges are kept from the system back swipe. */
+    var curlEdges = false
+        set(v) {
+            field = v
+            keepEdgesForCurl(v)
+        }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        keepEdgesForCurl(curlEdges)
         val st = state ?: return
         st.viewportW = w
         st.viewportH = h

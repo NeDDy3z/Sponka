@@ -428,6 +428,11 @@ object ReaderHtml {
           return Array.prototype.map.call(s.children,function(p){var r=p.getBoundingClientRect();return[r.left*k,r.top*k,r.right*k,r.bottom*k];});
         }
         window.R={go:go,turn:turn,heading:heading,find:find,anchor:anchor,inset:setInset,box:box,zoom:zoom};
+        // A link to this page jumps itself: the WebView may not hand a same-page link to the app (an Excel workbook's sheet links).
+        document.addEventListener('click',function(e){
+          var a=e.target.closest&&e.target.closest('a[href^="#"]'),el=a&&document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+          if(el){e.preventDefault();reveal(el);}
+        });
         if(document.readyState==='complete')run();else addEventListener('load',run);
         })();
     """.trimIndent()
