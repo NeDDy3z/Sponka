@@ -1,5 +1,6 @@
 package com.xnotes.sync
 
+import com.xnotes.platform.filesDir
 import com.xnotes.platform.PlatformContext
 import com.xnotes.platform.JsonStore
 import com.xnotes.settings.LiveSettings

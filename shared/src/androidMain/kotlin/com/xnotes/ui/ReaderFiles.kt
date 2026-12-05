@@ -1,5 +1,6 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.cacheDir
 import com.xnotes.platform.PlatformContext
 import android.net.Uri
 import android.provider.DocumentsContract

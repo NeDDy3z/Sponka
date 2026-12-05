@@ -41,6 +41,9 @@ kotlin {
                 implementation(compose.ui)
                 implementation(compose.material3)
                 implementation(compose.materialIconsExtended)
+                implementation(libs.latex.base)
+                implementation(libs.latex.parser)
+                implementation(libs.latex.renderer)
             }
         }
         androidMain.get().dependsOn(jvmShared)
@@ -70,9 +73,6 @@ kotlin {
             implementation(libs.androidsvg)
             implementation(libs.argon2kt)
             implementation(libs.androidx.work.runtime)
-            implementation(libs.latex.base)
-            implementation(libs.latex.parser)
-            implementation(libs.latex.renderer)
             compileOnly(libs.onnxruntime.android)
             implementation(libs.okhttp)
         }

@@ -1,8 +1,8 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.configurationKey
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
 import com.xnotes.core.model.PageEdge
 import com.xnotes.core.model.PageSize
 import com.xnotes.core.model.TapeMode
@@ -275,6 +275,6 @@ internal class ResourceWords : ExplorerWords {
 
 @Composable
 internal fun rememberExplorerWords(): ExplorerWords {
-    val configuration = LocalConfiguration.current
+    val configuration = configurationKey()
     return remember(configuration) { ResourceWords() }
 }

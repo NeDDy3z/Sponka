@@ -33,3 +33,9 @@ actual val passThroughPopup = PopupProperties(
     dismissOnClickOutside = false,
     excludeFromSystemGesture = false,
 )
+
+@Composable
+actual fun screenWidthDp(): Int = LocalConfiguration.current.screenWidthDp
+
+@Composable
+actual fun configurationKey(): Any = LocalConfiguration.current

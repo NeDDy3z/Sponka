@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.pm.PackageInfoCompat
-import com.xnotes.R
 import com.xnotes.res.*
 import com.xnotes.platform.showToast
 import com.xnotes.ui.icons.XnotesIcons

@@ -1,5 +1,6 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.is24HourFormat
 import android.os.BatteryManager
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -313,7 +314,7 @@ private fun StopwatchCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismi
 private fun ClockCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit) {
     val palette = LocalPalette.current
     val context = LocalPlatformContext.current
-    val is24 = remember { android.text.format.DateFormat.is24HourFormat(context) }
+    val is24 = remember { is24HourFormat(context) }
     val format = remember(is24) { java.time.format.DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm") }
     val time = java.time.Instant.ofEpochMilli(tray.now).atZone(java.time.ZoneId.systemDefault()).format(format)
     val battery = if (tray.showBattery) batteryState() else null

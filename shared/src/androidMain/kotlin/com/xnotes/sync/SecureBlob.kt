@@ -1,5 +1,6 @@
 package com.xnotes.sync
 
+import com.xnotes.platform.applicationContext
 import android.content.Context
 import com.xnotes.platform.PlatformContext
 import android.security.keystore.KeyGenParameterSpec

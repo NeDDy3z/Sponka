@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.sp
 import com.hrm.latex.renderer.Latex
 import com.hrm.latex.renderer.model.LatexConfig
 import com.hrm.latex.renderer.model.LatexTheme
-import com.xnotes.R
 import com.xnotes.canvas.StylusButtonLatch
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.Stroke

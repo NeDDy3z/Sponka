@@ -1,5 +1,6 @@
 package com.xnotes.sync
 
+import com.xnotes.platform.filesDir
 import com.xnotes.platform.PlatformContext
 import org.json.JSONArray
 import org.json.JSONObject

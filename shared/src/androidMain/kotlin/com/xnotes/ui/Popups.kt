@@ -82,7 +82,6 @@ import androidx.compose.ui.window.PopupProperties
 import com.hrm.latex.renderer.Latex
 import com.hrm.latex.renderer.model.LatexConfig
 import com.hrm.latex.renderer.model.LatexTheme
-import com.xnotes.R
 import com.xnotes.canvas.PdfColorFilter
 import com.xnotes.canvas.ReaderPageMode
 import com.xnotes.canvas.ReaderSettings

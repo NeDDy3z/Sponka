@@ -1,5 +1,6 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.applicationContext
 import com.xnotes.platform.Handler
 import com.xnotes.platform.mainLooper
 import android.content.BroadcastReceiver

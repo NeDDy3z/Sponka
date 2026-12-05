@@ -38,3 +38,27 @@ expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
 
 /** A non-validating pull parser as android.util.Xml makes it. */
 expect fun newXmlPullParser(): XmlPullParser
+
+/** Whether times show on a 24-hour clock by the system's setting. */
+expect fun is24HourFormat(context: PlatformContext): Boolean
+
+/** android.content.SharedPreferences on Android: small private key-value settings. */
+expect interface SharedPreferences {
+    fun getFloat(key: String, defValue: Float): Float
+    fun getInt(key: String, defValue: Int): Int
+    fun getBoolean(key: String, defValue: Boolean): Boolean
+    fun getString(key: String, defValue: String?): String?
+    fun edit(): SharedPreferencesEditor
+}
+
+expect interface SharedPreferencesEditor {
+    fun putFloat(key: String, value: Float): SharedPreferencesEditor
+    fun putInt(key: String, value: Int): SharedPreferencesEditor
+    fun putBoolean(key: String, value: Boolean): SharedPreferencesEditor
+    fun putString(key: String, value: String?): SharedPreferencesEditor
+    fun remove(key: String): SharedPreferencesEditor
+    fun apply()
+}
+
+/** The private preferences file [name]. */
+expect fun PlatformContext.preferences(name: String): SharedPreferences

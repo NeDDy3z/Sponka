@@ -1,5 +1,8 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.applicationContext
+import com.xnotes.platform.cacheDir
+import com.xnotes.platform.filesDir
 import com.xnotes.platform.Handler
 import com.xnotes.platform.mainLooper
 import com.xnotes.platform.sdkInt

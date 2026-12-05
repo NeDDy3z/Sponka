@@ -1,5 +1,7 @@
 package com.xnotes.sync
 
+import com.xnotes.platform.applicationContext
+import com.xnotes.platform.filesDir
 import com.xnotes.platform.PlatformContext
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints

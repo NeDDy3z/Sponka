@@ -1,5 +1,6 @@
 package com.xnotes.sync
 
+import com.xnotes.platform.cacheDir
 import com.xnotes.platform.PlatformContext
 import com.xnotes.core.util.DocumentKind
 import com.xnotes.platform.PdfExports

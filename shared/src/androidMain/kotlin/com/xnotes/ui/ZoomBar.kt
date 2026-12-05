@@ -1,5 +1,7 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.LocalPlatformContext
+import com.xnotes.platform.preferences
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -60,7 +62,7 @@ fun BoxScope.ZoomBar(
     val busy = (savedOpen && favorites.isNotEmpty()) || dragging
     LaunchedEffect(busy) { onBusy(busy) }
     // Kept on this device as fractions of the room it moves in, so it holds its place when the pane resizes.
-    val placeStore = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("zoombar", android.content.Context.MODE_PRIVATE)
+    val placeStore = LocalPlatformContext.current.preferences("zoombar")
     var rel by remember { mutableStateOf(Offset(placeStore.getFloat("x", 0f), placeStore.getFloat("y", 0f))) }
     fun room() = Offset((area.width - size.width).coerceAtLeast(0).toFloat(), (area.height - size.height).coerceAtLeast(0).toFloat())
     fun shown() = if (dragging) offset else Offset(-rel.x * room().x, rel.y * room().y)

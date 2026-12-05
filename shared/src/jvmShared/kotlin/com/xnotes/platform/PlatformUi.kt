@@ -16,3 +16,11 @@ expect fun KeepScreenOn()
 
 /** A popup that is never focusable or touchable, so the pen hovers and taps straight through it. */
 expect val passThroughPopup: PopupProperties
+
+/** The window's width in dp: LocalConfiguration's screenWidthDp on Android. */
+@Composable
+expect fun screenWidthDp(): Int
+
+/** Changes when the configuration (locale, size) does: LocalConfiguration on Android. */
+@Composable
+expect fun configurationKey(): Any

@@ -1,5 +1,6 @@
 package com.xnotes.settings
 
+import com.xnotes.platform.applicationContext
 import com.xnotes.platform.PlatformContext
 import com.xnotes.platform.JsonStore
 

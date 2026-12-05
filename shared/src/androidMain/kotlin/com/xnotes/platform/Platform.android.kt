@@ -31,3 +31,11 @@ actual object SystemClock {
 actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = androidx.activity.compose.BackHandler(enabled, onBack)
 
 actual fun newXmlPullParser(): XmlPullParser = android.util.Xml.newPullParser()
+
+actual fun is24HourFormat(context: PlatformContext): Boolean = android.text.format.DateFormat.is24HourFormat(context)
+
+actual typealias SharedPreferences = android.content.SharedPreferences
+
+actual typealias SharedPreferencesEditor = android.content.SharedPreferences.Editor
+
+actual fun PlatformContext.preferences(name: String): SharedPreferences = getSharedPreferences(name, android.content.Context.MODE_PRIVATE)

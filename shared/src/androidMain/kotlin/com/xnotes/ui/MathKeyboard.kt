@@ -1,5 +1,6 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.screenWidthDp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
@@ -200,7 +200,7 @@ internal class MathKeyActions(
 /** Wide screens show the number block beside the function pages; phones swap between them. */
 @Composable
 internal fun MathKeys(actions: MathKeyActions, modifier: Modifier = Modifier) {
-    val wide = LocalConfiguration.current.screenWidthDp >= COMPACT_WIDTH_DP
+    val wide = screenWidthDp() >= COMPACT_WIDTH_DP
     val size = if (wide) MathKeySize.LARGE else MathKeySize.NORMAL
     var functions by remember { mutableStateOf(false) }
     val onKey: (MathKey) -> Unit = { actions.onKey(it.insert) }

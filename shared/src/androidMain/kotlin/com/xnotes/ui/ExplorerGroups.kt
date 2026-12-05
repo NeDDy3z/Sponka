@@ -1,5 +1,6 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.is24HourFormat
 import com.xnotes.core.model.Rgba
 import com.xnotes.settings.ExplorerSortKey
 import com.xnotes.settings.GroupBy
@@ -147,7 +148,7 @@ internal fun hueOf(c: Rgba): Hue {
 }
 
 internal fun is24Hour(context: android.content.Context, clock: String): Boolean =
-    if (clock == "system") android.text.format.DateFormat.is24HourFormat(context) else clock == "24"
+    if (clock == "system") is24HourFormat(context) else clock == "24"
 
 internal fun clockText(w: ExplorerWords, t: LocalTime, clock24: Boolean): String =
     if (clock24) "%02d:%02d".format(Locale.ROOT, t.hour, t.minute)
