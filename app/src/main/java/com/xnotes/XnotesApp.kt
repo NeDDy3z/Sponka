@@ -1,6 +1,7 @@
 package com.xnotes
 
 import android.app.Application
+import com.xnotes.app.BuildConfig
 
 class XnotesApp : Application() {
     override fun onCreate() {

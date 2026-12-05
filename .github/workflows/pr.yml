@@ -28,15 +28,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      # Tests run on github only; the other flavors just have to compile, as their own source sets differ.
+      # Tests run once in :shared; each flavor and the desktop target just have to compile.
       - name: Unit tests and flavor compile
-        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --continue testGithubDebugUnitTest compilePlayDebugKotlin compileFdroidDebugKotlin
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --continue :shared:testDebugUnitTest :shared:compileKotlinDesktop compileGithubDebugKotlin compilePlayDebugKotlin compileFdroidDebugKotlin
 
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: test-reports
-          path: app/build/reports/tests/
+          path: shared/build/reports/tests/
 
   lint:
     runs-on: ubuntu-latest

@@ -17,8 +17,11 @@ val keystoreProperties = Properties().apply {
 
 android {
     // Upstream code keeps its old lint errors here, so CI fails only on new ones.
-    lint { baseline = file("lint-baseline.xml") }
-    namespace = "com.xnotes"
+    lint {
+        baseline = file("lint-baseline.xml")
+        checkDependencies = true
+    }
+    namespace = "com.xnotes.app"
     compileSdk = 36
     // Pinned toolchain for the vendored native builds (F-Droid reproducibility).
     ndkVersion = "27.0.12077973"
@@ -140,8 +143,6 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        // LatexInternals suppresses INVISIBLE_REFERENCE on purpose; this only silences the warning about that.
-        freeCompilerArgs.add("-Xdont-warn-on-error-suppression")
     }
 }
 
@@ -162,38 +163,17 @@ tasks.configureEach {
 }
 
 dependencies {
+    implementation(project(":shared"))
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.material.icons.extended)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.pdfbox.android)
-    implementation(libs.androidsvg)
-    implementation(libs.argon2kt)
-    implementation(libs.androidx.work.runtime)
     "githubImplementation"(libs.mlkit.digital.ink)
     "playImplementation"(libs.mlkit.digital.ink)
     "githubImplementation"(libs.play.services.auth)
     "playImplementation"(libs.play.services.auth)
-    implementation(libs.commonmark.autolink)
-    implementation(libs.latex.base)
-    implementation(libs.latex.parser)
-    implementation(libs.latex.renderer)
-    compileOnly(libs.onnxruntime.android)
     "githubImplementation"(libs.onnxruntime.android)
     "playImplementation"(libs.onnxruntime.android)
-    implementation(libs.bundles.commonmark)
-    implementation(libs.okhttp)
-    debugImplementation(libs.androidx.ui.tooling)
-
-    testImplementation(libs.junit)
-    testImplementation(libs.json)
-    testImplementation(libs.kxml2)
 }

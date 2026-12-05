@@ -342,7 +342,7 @@ class TemplateTest {
 
     // --- the bundled rulings match the painter they replace ---
 
-    private fun bundled(name: String) = TemplateReader.read(File("src/main/assets/templates/$name.xtemplate").readText())
+    private fun bundled(name: String) = TemplateReader.read(File("src/androidMain/assets/templates/$name.xtemplate").readText())
 
     @Test
     fun bundledRulingsMatchTheOldPainter() {
@@ -490,7 +490,7 @@ class TemplateTest {
 
     @Test
     fun theBundledAiGuideHoldsTheSpecAndExamplesThatRead() {
-        val text = File("src/main/assets/templates/AI.md").readText()
+        val text = File("src/androidMain/assets/templates/AI.md").readText()
         assertTrue(text.contains("\n# xtemplate for AI assistants\n"))
         assertTrue(text.contains("\n## xtemplate format, version 1\n"))
         val examples = text.substringAfter("\n## Examples\n").substringBefore("\n## Your turn\n")
@@ -501,7 +501,7 @@ class TemplateTest {
 
     @Test
     fun everyBundledCoverIsACoverAndDrawsOnAnyPageShape() {
-        val covers = File("src/main/assets/templates/examples").listFiles { f -> f.name.startsWith("cover-") }!!.sortedBy { it.name }
+        val covers = File("src/androidMain/assets/templates/examples").listFiles { f -> f.name.startsWith("cover-") }!!.sortedBy { it.name }
         assertEquals(10, covers.size)
         for (f in covers) {
             assertTrue("${f.name} is a package", TemplatePackage.isPackage(f))
@@ -519,7 +519,7 @@ class TemplateTest {
 
     @Test
     fun everyBundledCoverHasALabelOnThePageThatSizeZeroHides() {
-        val covers = File("src/main/assets/templates/examples").listFiles { f -> f.name.startsWith("cover-") }!!
+        val covers = File("src/androidMain/assets/templates/examples").listFiles { f -> f.name.startsWith("cover-") }!!
         for (f in covers) {
             val t = TemplateReader.read(TemplatePackage.readJson(f))
             for ((w, h) in listOf(210.0 to 297.0, 297.0 to 210.0, 190.5 to 338.7)) {
@@ -538,7 +538,7 @@ class TemplateTest {
 
     @Test
     fun everyPictureABundledCoverNamesIsAWebPInItsPackage() {
-        val covers = File("src/main/assets/templates/examples").listFiles { f -> f.name.startsWith("cover-") }!!
+        val covers = File("src/androidMain/assets/templates/examples").listFiles { f -> f.name.startsWith("cover-") }!!
         for (f in covers) {
             val out = TemplateEval().evaluate(TemplateReader.read(TemplatePackage.readJson(f)), TemplatePage(210.0, 297.0, ink = ink, accent = accent))
             for (src in out.layers.mapNotNull { it.image?.src }.toSet()) {
@@ -557,7 +557,7 @@ class TemplateTest {
 
     @Test
     fun everyOtherBundledTemplateIsAPage() {
-        val pages = File("src/main/assets/templates").walk().filter { it.isFile && it.name.endsWith(".xtemplate") && !it.name.startsWith("cover-") }.toList()
+        val pages = File("src/androidMain/assets/templates").walk().filter { it.isFile && it.name.endsWith(".xtemplate") && !it.name.startsWith("cover-") }.toList()
         assertTrue(pages.size >= 20)
         for (f in pages) assertEquals(f.name, TemplateKind.PAGE, TemplateReader.read(f.readText()).kind)
     }

@@ -275,7 +275,7 @@ private fun ServiceSignIn(service: CloudService, onBack: () -> Unit, onSignedIn:
 
 /** The end of a sign-in form: its error, a bar while it works, then Back beside Sign in. */
 @Composable
-internal fun SignInFoot(error: String?, busy: Boolean, enabled: Boolean, onBack: () -> Unit, afterField: Boolean = false, onSignIn: () -> Unit) {
+fun SignInFoot(error: String?, busy: Boolean, enabled: Boolean, onBack: () -> Unit, afterField: Boolean = false, onSignIn: () -> Unit) {
     val palette = LocalPalette.current
     // Stands in for the label a next field would have, so the gap to the buttons matches the gap between fields.
     if (afterField) Text(" ", fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp).alpha(0f))

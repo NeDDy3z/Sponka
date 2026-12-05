@@ -1,0 +1,106 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.compose)
+}
+
+kotlin {
+    androidTarget {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+    jvm("desktop") {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+    compilerOptions {
+        // LatexInternals suppresses INVISIBLE_REFERENCE on purpose; this only silences the warning about that.
+        freeCompilerArgs.add("-Xdont-warn-on-error-suppression")
+    }
+
+    sourceSets {
+        // Code both JVM platforms share: it may use the JDK, org.json and the other JVM libraries.
+        val jvmShared by creating {
+            dependsOn(commonMain.get())
+            dependencies {
+                // Android ships org.json in the platform, so only desktop packages the jar.
+                compileOnly(libs.json)
+                implementation(libs.bundles.commonmark)
+                implementation(libs.commonmark.autolink)
+            }
+        }
+        androidMain.get().dependsOn(jvmShared)
+        val desktopMain by getting {
+            dependsOn(jvmShared)
+            dependencies {
+                implementation(libs.json)
+            }
+        }
+
+        androidMain.dependencies {
+            implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.lifecycle.runtime.ktx)
+            implementation(libs.androidx.lifecycle.runtime.compose)
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
+            implementation(libs.androidx.activity.compose)
+            implementation(project.dependencies.platform(libs.androidx.compose.bom))
+            implementation(libs.androidx.ui)
+            implementation(libs.androidx.ui.graphics)
+            implementation(libs.androidx.ui.tooling.preview)
+            implementation(libs.androidx.material3)
+            implementation(libs.androidx.material.icons.extended)
+            implementation(libs.kotlinx.coroutines.android)
+            implementation(libs.pdfbox.android)
+            implementation(libs.androidsvg)
+            implementation(libs.argon2kt)
+            implementation(libs.androidx.work.runtime)
+            implementation(libs.latex.base)
+            implementation(libs.latex.parser)
+            implementation(libs.latex.renderer)
+            compileOnly(libs.onnxruntime.android)
+            implementation(libs.okhttp)
+        }
+        val androidUnitTest by getting {
+            dependencies {
+                implementation(libs.junit)
+                implementation(libs.json)
+                implementation(libs.kxml2)
+            }
+        }
+    }
+}
+
+// shortcut: desktop has no Compose code until the desktop UI milestone; enable it there.
+composeCompiler {
+    targetKotlinPlatforms.set(setOf(KotlinPlatformType.androidJvm))
+}
+
+android {
+    namespace = "com.xnotes"
+    compileSdk = 36
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    sourceSets.getByName("main") {
+        // The vendored material-color-utilities is Java.
+        java.srcDirs("src/androidMain/java")
+        // AGP does not package the Java resources of the shared JVM source set on its own.
+        resources.srcDirs("src/jvmShared/resources")
+    }
+}
+
+dependencies {
+    "debugImplementation"(libs.androidx.ui.tooling)
+}

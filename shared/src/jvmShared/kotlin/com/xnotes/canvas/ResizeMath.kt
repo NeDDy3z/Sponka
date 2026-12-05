@@ -24,6 +24,14 @@ data class ResizeHandle(val id: HandleId, val content: Pt)
 
 /** Pure resize-handle geometry and per-type resize updates (spec 06 §8). */
 object ResizeMath {
+    /** With the Perfect switch on, a line/arrow keeps its angle to whole steps of this (deg). */
+    const val SHAPE_PERFECT_STEP_DEG = 15.0
+
+    /** Half-width (rad) of the sticky zone around each 90-degree step for snap-rotation. */
+    val ROTATE_SNAP_STICK_RAD = Math.toRadians(12.0)
+
+    /** Half-width (rad) of the sticky zone around each 45-degree step, for every rotation and line end. */
+    val ANGLE_SNAP_RAD = Math.toRadians(8.0)
 
     const val MIN_SIZE = 24.0
 
@@ -330,7 +338,7 @@ object ResizeMath {
     fun drawnEnd(shape: ShapeItem, pen: Pt, perfect: Boolean): Pt {
         val kind = shape.shape
         return when {
-            kind.isEndpointShape && perfect -> stepAngle(shape.start, pen, InteractionController.SHAPE_PERFECT_STEP_DEG)
+            kind.isEndpointShape && perfect -> stepAngle(shape.start, pen, SHAPE_PERFECT_STEP_DEG)
             kind.isEndpointShape -> snapAxis(shape.start, pen)
             perfect -> aspectCorner(shape.start, pen, kind.perfectAspect(shape.n))
             kind.keepsAspect -> aspectCorner(shape.start, pen, 1.0)
@@ -393,7 +401,7 @@ object ResizeMath {
     }
 
     /** How close (rad) an angle must come to a [step] to be pulled onto it: wide for big steps, a third of a small one. */
-    fun snapWindow(step: Double): Double = minOf(InteractionController.ANGLE_SNAP_RAD, step / 3.0)
+    fun snapWindow(step: Double): Double = minOf(ANGLE_SNAP_RAD, step / 3.0)
 
     /** Whether [angle] (rad) sits exactly on a 15-degree step, as every snap leaves it. */
     fun onSnapStep(angle: Double): Boolean {
@@ -489,10 +497,10 @@ class AngleSnap {
             left = h
             held = null
         }
-        left?.let { if (abs(wrap(angle - it)) > InteractionController.ROTATE_SNAP_STICK_RAD) left = null }
+        left?.let { if (abs(wrap(angle - it)) > ResizeMath.ROTATE_SNAP_STICK_RAD) left = null }
         val quarter = Math.PI / 2.0
         val tries = listOfNotNull(
-            if (quarterTurns) quarter to InteractionController.ROTATE_SNAP_STICK_RAD else null,
+            if (quarterTurns) quarter to ResizeMath.ROTATE_SNAP_STICK_RAD else null,
             step?.let { it to ResizeMath.snapWindow(it) },
         )
         for ((s, window) in tries) {
