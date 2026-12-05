@@ -42,7 +42,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import com.xnotes.platform.asImageBitmap
+import com.xnotes.platform.transformed
 import com.xnotes.canvas.CanvasState
 import com.xnotes.canvas.CanvasView
 import com.xnotes.canvas.EditingField
@@ -170,9 +171,9 @@ import com.xnotes.format.FileWindow
 import com.xnotes.format.SvgColors
 import com.xnotes.format.XNoteFormatException
 import com.xnotes.format.XnotesPdf
-import com.xnotes.platform.AndroidImageCodec
-import com.xnotes.platform.AndroidSurfaceFactory
-import com.xnotes.platform.AndroidTextMeasurer
+import com.xnotes.platform.FileImageCodec
+import com.xnotes.platform.BitmapSurfaceFactory
+import com.xnotes.platform.SystemTextMeasurer
 import com.xnotes.platform.TemplateLibrary
 import com.xnotes.platform.asZipRead
 import com.xnotes.res.*
@@ -545,7 +546,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     val state = CanvasState(
         blankDocument().also { stampNewNoteDefaults(it) },
-        AndroidSurfaceFactory(),
+        BitmapSurfaceFactory(),
         buildPalette(settings.prefs),
     )
     val history = History()
@@ -562,8 +563,8 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         addView(view, android.widget.FrameLayout.LayoutParams(-1, -1))
         addView(pad, android.widget.FrameLayout.LayoutParams(-1, -1))
     }
-    internal val textMeasurer = AndroidTextMeasurer()
-    internal val imageCodec = AndroidImageCodec()
+    internal val textMeasurer = SystemTextMeasurer()
+    internal val imageCodec = FileImageCodec()
     internal val codec = DocumentCodec(imageCodec, textMeasurer) { doc, pdfPage ->
         pdfSource?.takeIf { doc.pdfFile != null && it.file == doc.pdfFile }?.pageGeometry(pdfPage)
     }
@@ -2361,7 +2362,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val file = bmp?.let { b ->
             runCatching {
                 java.io.File.createTempFile("img", ".png", imageDir).also { f ->
-                    java.io.FileOutputStream(f).use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    java.io.FileOutputStream(f).use { b.compress(com.xnotes.platform.CompressFormat.PNG, 100, it) }
                 }
             }.getOrNull()
         }
@@ -2470,7 +2471,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** The selected items alone over the pages beneath them, cut to their bounds; null with nothing selected. */
-    private fun renderSelectionBitmap(): android.graphics.Bitmap? {
+    private fun renderSelectionBitmap(): com.xnotes.platform.Bitmap? {
         val picked = controller.selectedItems()
         if (picked.isEmpty()) return null
         val locate = itemPageLocator()
@@ -2491,14 +2492,14 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     private fun renderRegionBitmap(
         content: com.xnotes.core.geometry.Rect,
         only: Set<com.xnotes.core.model.CanvasItem>? = null,
-    ): android.graphics.Bitmap? {
+    ): com.xnotes.platform.Bitmap? {
         if (content.w <= 0.0 || content.h <= 0.0) return null
         // 2x content for crispness, but cap the longest side so a big capture can't blow up memory.
         val maxDim = 4096.0
         val res = minOf(2.0, maxDim / content.w, maxDim / content.h).coerceAtLeast(0.05)
         val w = kotlin.math.ceil(content.w * res).toInt().coerceIn(1, maxDim.toInt())
         val h = kotlin.math.ceil(content.h * res).toInt().coerceIn(1, maxDim.toInt())
-        val surface = com.xnotes.platform.AndroidRasterSurface.create(w, h)
+        val surface = com.xnotes.platform.BitmapSurface.create(w, h)
         surface.fill(state.palette.desk) // the canvas/gap colour shows through any off-page area
         val r = surface.renderer()
         r.scale(res, res)
@@ -3176,7 +3177,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         if (file.extension == "xnote") java.io.File(file.parentFile, file.nameWithoutExtension + ".png") else file
 
     /** Keep [items] (already copies) as an item sticker: placed again later, they stay editable. */
-    fun saveSticker(items: List<CanvasItem>, dpi: Int, thumb: android.graphics.Bitmap?) {
+    fun saveSticker(items: List<CanvasItem>, dpi: Int, thumb: com.xnotes.platform.Bitmap?) {
         val box = items.map { it.bounds() }.reduceOrNull { a, b -> a.union(b) } ?: return
         for (item in items) item.translate(-box.left, -box.top)
         val doc = Document(dpi = dpi)
@@ -3187,7 +3188,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     note.outputStream().use { codec.write(doc, it) }
-                    thumb?.let { b -> java.io.File(stickerDir, "$base.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+                    thumb?.let { b -> java.io.File(stickerDir, "$base.png").outputStream().use { b.compress(com.xnotes.platform.CompressFormat.PNG, 100, it) } }
                 }.onFailure { note.delete() }.isSuccess
             }
             message = str(if (ok) Res.string.sticker_saved else Res.string.err_save_sticker)
@@ -4322,12 +4323,12 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * the side-panel row scrolled out of view — bails out instead of burning CPU the scroll needs.
      * [lineFloor] is the template's thinnest line in output px.
      */
-    fun renderThumbnail(page: Page, widthPx: Int, active: () -> Boolean = { true }, forExport: Boolean = false, lineFloor: Double = 0.0): android.graphics.Bitmap? {
+    fun renderThumbnail(page: Page, widthPx: Int, active: () -> Boolean = { true }, forExport: Boolean = false, lineFloor: Double = 0.0): com.xnotes.platform.Bitmap? {
         val cover = state.footprint(page)
         val scale = widthPx / cover.w
         val w = widthPx.coerceAtLeast(1)
         val h = (cover.h * scale).toInt().coerceAtLeast(1)
-        val surface = com.xnotes.platform.AndroidRasterSurface.create(w, h)
+        val surface = com.xnotes.platform.BitmapSurface.create(w, h)
         val paper = state.paperColor(page)
         surface.fill(paper)
         val r = surface.renderer()
@@ -4412,11 +4413,10 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** Rotate a page-space bitmap by the view rotation, for thumbnails that mirror the canvas. */
-    private fun rotateForView(bmp: android.graphics.Bitmap): android.graphics.Bitmap {
+    private fun rotateForView(bmp: com.xnotes.platform.Bitmap): com.xnotes.platform.Bitmap {
         val deg = viewSettings.rotation
         if (deg == 0) return bmp
-        val m = android.graphics.Matrix().apply { postRotate(deg.toFloat()) }
-        return android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        return bmp.transformed(deg)
     }
 
     fun addBookmark(label: String) {
@@ -5008,7 +5008,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      *  top (the square surface clips the overflow). Uses [itemsSnapshot] because the close-hook renders
      *  the live document off-thread, which a main-thread edit can mutate underneath it. [filter] and
      *  [rotation] are the note's own View settings resolved against the global defaults. */
-    private fun renderDocThumbnailSquare(doc: Document, sidePx: Int, filter: com.xnotes.canvas.PdfPageFilter, rotation: Int = 0): android.graphics.Bitmap? {
+    private fun renderDocThumbnailSquare(doc: Document, sidePx: Int, filter: com.xnotes.canvas.PdfPageFilter, rotation: Int = 0): com.xnotes.platform.Bitmap? {
         val page = doc.pages.firstOrNull() ?: return null
         val side = sidePx.coerceAtLeast(1)
         val cover = exportFootprint(doc, page)
@@ -5019,7 +5019,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         if (!turned && shownW <= shownH) return paintDocPage(doc, 0, side, side, side.toDouble() / cover.w, rotation, filter)
         // Otherwise the page as shown spans the tile's width: centred top to bottom when it's wider than tall.
         val whole = renderDocPage(doc, 0, (side * shownH / shownW).roundToInt().coerceAtLeast(1), filter, rotation) ?: return null
-        val tile = com.xnotes.platform.AndroidRasterSurface.create(side, side)
+        val tile = com.xnotes.platform.BitmapSurface.create(side, side)
         tile.fill(page.resolvedPageColor(doc, state.pageColorOverride) ?: state.palette.paper)
         android.graphics.Canvas(tile.bitmap).drawBitmap(whole, 0f, if (shownW > shownH) (side - whole.height) / 2f else 0f, null)
         whole.recycle()
@@ -5027,7 +5027,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** Page [index] whole, [heightPx] tall once turned by [rotation], at the page's own shape. */
-    private fun renderDocPage(doc: Document, index: Int, heightPx: Int, filter: com.xnotes.canvas.PdfPageFilter, rotation: Int = 0): android.graphics.Bitmap? {
+    private fun renderDocPage(doc: Document, index: Int, heightPx: Int, filter: com.xnotes.canvas.PdfPageFilter, rotation: Int = 0): com.xnotes.platform.Bitmap? {
         val page = doc.pages.getOrNull(index) ?: return null
         val cover = exportFootprint(doc, page)
         val turned = rotation == 90 || rotation == 270
@@ -5040,10 +5040,10 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** Page [index] painted from its top-left corner at [scale] onto a [w]×[h] surface, then turned by [rotation]. */
     private fun paintDocPage(
         doc: Document, index: Int, w: Int, h: Int, scale: Double, rotation: Int, filter: com.xnotes.canvas.PdfPageFilter,
-    ): android.graphics.Bitmap? {
+    ): com.xnotes.platform.Bitmap? {
         val page = doc.pages.getOrNull(index) ?: return null
         val cover = exportFootprint(doc, page)
-        val surface = com.xnotes.platform.AndroidRasterSurface.create(w, h)
+        val surface = com.xnotes.platform.BitmapSurface.create(w, h)
         // Resolve the paper colour against this note's own document/page style (not the open note's).
         val paper = page.resolvedPageColor(doc, state.pageColorOverride) ?: state.palette.paper
         surface.fill(paper)
@@ -5085,8 +5085,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         }) { it.paint(r) }
         val bmp = surface.bitmap
         if (rotation == 0) return bmp
-        val m = android.graphics.Matrix().apply { postRotate(rotation.toFloat()) }
-        return android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        return bmp.transformed(rotation)
     }
 
     /**
@@ -5098,17 +5097,17 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     private fun renderCanvasThumbnailSquare(
         doc: com.xnotes.core.infinite.InfiniteDocument,
         sidePx: Int,
-    ): android.graphics.Bitmap? = renderCanvasThumbnail(doc, sidePx, sidePx)
+    ): com.xnotes.platform.Bitmap? = renderCanvasThumbnail(doc, sidePx, sidePx)
 
     /** A canvas's content framed with a little margin in a [wPx]×[hPx] tile. */
     private fun renderCanvasThumbnail(
         doc: com.xnotes.core.infinite.InfiniteDocument,
         wPx: Int,
         hPx: Int,
-    ): android.graphics.Bitmap? {
+    ): com.xnotes.platform.Bitmap? {
         val w = wPx.coerceAtLeast(1)
         val h = hPx.coerceAtLeast(1)
-        val surface = com.xnotes.platform.AndroidRasterSurface.create(w, h)
+        val surface = com.xnotes.platform.BitmapSurface.create(w, h)
         surface.fill(doc.background.paperColor ?: state.palette.paper)
         val bounds = doc.contentBounds()
         if (bounds != null && bounds.w > 0.0 && bounds.h > 0.0) {
@@ -5156,7 +5155,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     private fun isCurrentThumbnail(generation: Long): Boolean =
         generation == thumbnailGeneration && thumbCache.isCurrent(generation)
 
-    private fun publishThumbnail(key: String, bitmap: android.graphics.Bitmap, generation: Long): ImageBitmap? =
+    private fun publishThumbnail(key: String, bitmap: com.xnotes.platform.Bitmap, generation: Long): ImageBitmap? =
         synchronized(noteThumbs) {
             if (!isCurrentThumbnail(generation)) {
                 bitmap.recycle()
@@ -5209,7 +5208,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** A book's cover image, decoded down to about a page thumbnail's height; null when it has none. IO. */
-    private fun bookCover(uri: String, kind: com.xnotes.core.util.ReaderKind?): android.graphics.Bitmap? {
+    private fun bookCover(uri: String, kind: com.xnotes.core.util.ReaderKind?): com.xnotes.platform.Bitmap? {
         val u = parseUri(uri)
         fun bytes() = appContext.contentResolver.openInputStream(u)?.use { it.readBytes() }
         val cover = when (kind) {
@@ -5229,11 +5228,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             com.xnotes.core.util.ReaderKind.MOBI -> bytes()?.let { com.xnotes.platform.BookHtml.mobiCover(it) }
             else -> null
         } ?: return null
-        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeByteArray(cover, 0, cover.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        val sample = com.xnotes.platform.sampleSize(bounds.outWidth, bounds.outHeight, pageThumbPx, pageThumbPx)
-        return android.graphics.BitmapFactory.decodeByteArray(cover, 0, cover.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+        val bounds = com.xnotes.platform.bitmapSize(cover) ?: return null
+        val sample = com.xnotes.platform.sampleSize(bounds.width, bounds.height, pageThumbPx, pageThumbPx)
+        return com.xnotes.platform.decodeBitmap(cover, sample)
     }
 
     /** The square side (px) explorer tiles render at — fixed so rotation/column changes don't re-render. */
@@ -9578,7 +9575,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             val h = page.height.toInt().coerceAtLeast(1)
             val surface = src.renderPage(pi, w, h, markups = markups) ?: return@runCatching null
             val bytes = java.io.ByteArrayOutputStream().use { out ->
-                surface.bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                surface.bitmap.compress(com.xnotes.platform.CompressFormat.PNG, 100, out)
                 out.toByteArray()
             }
             surface.recycle()
@@ -10067,7 +10064,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val page = pageAt(index) ?: return null
         val bmp = renderThumbnail(page, state.outerW(page).toInt().coerceAtLeast(1), forExport = true) ?: return null
         return java.io.ByteArrayOutputStream().use { out ->
-            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            bmp.compress(com.xnotes.platform.CompressFormat.PNG, 100, out)
             out.toByteArray()
         }
     }

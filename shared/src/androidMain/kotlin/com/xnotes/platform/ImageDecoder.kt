@@ -16,7 +16,7 @@ import kotlin.math.max
 
 /**
  * Decodes an encoded image file downsampled to a target box, so a large photo is never fully decoded
- * into memory and its bytes are never slurped into the heap. Shared by [AndroidImageCodec], the
+ * into memory and its bytes are never slurped into the heap. Shared by [FileImageCodec], the
  * on-screen [AndroidRenderer] and PDF export: each asks only for the pixels its destination needs.
  * SVG files take the same route (probed and rasterized on demand via AndroidSVG), so a vector image
  * also lives on disk only and re-renders sharp at whatever resolution each draw asks for. Because a
@@ -28,15 +28,15 @@ import kotlin.math.max
  * On-screen rasters share the rasterized-SVG cache through [cachedSampledFile], for the same reason.
  * Safe to call from any thread; every cache is thread-safe and memory-capped.
  */
-object ImageDecoder {
+actual object ImageDecoder {
 
     /** Native pixel size of the image at [path] (bounds-only decode, or the SVG's intrinsic
      *  size / viewBox), or null if unreadable. */
-    fun probeFile(path: String): ImageSize? =
+    actual fun probeFile(path: String): ImageSize? =
         if (isVector(path)) cachedSvg(path)?.let { svgSize(it) } else probeRaster(path)
 
     /** The clockwise quarter turn (0, 90, 180 or 270) a camera's EXIF data asks for the picture at [path]. */
-    fun exifTurn(path: String): Int {
+    actual fun exifTurn(path: String): Int {
         if (isVector(path)) return 0
         return runCatching {
             when (android.media.ExifInterface(path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 0)) {
@@ -51,7 +51,7 @@ object ImageDecoder {
     /** Decode the image at [path] for a [maxWidth]×[maxHeight] box (aspect kept), or null.
      *  Rasters stay within the box and never upscale past their native pixels; an SVG returns the
      *  cached power-of-two bucket covering the box (possibly larger — callers scale into place). */
-    fun decodeSampledFile(path: String, maxWidth: Int, maxHeight: Int): Bitmap? {
+    actual fun decodeSampledFile(path: String, maxWidth: Int, maxHeight: Int): Bitmap? {
         val mw = maxWidth.coerceAtLeast(1)
         val mh = maxHeight.coerceAtLeast(1)
         if (isVector(path)) return renderSvg(path, mw, mh)
@@ -76,7 +76,7 @@ object ImageDecoder {
     }
 
     /** [decodeSampledFile] from the cache, kept at its sample step (up to twice the box); never recycle it. */
-    fun cachedSampledFile(path: String, maxWidth: Int, maxHeight: Int): Bitmap? {
+    actual fun cachedSampledFile(path: String, maxWidth: Int, maxHeight: Int): Bitmap? {
         val mw = maxWidth.coerceAtLeast(1)
         val mh = maxHeight.coerceAtLeast(1)
         if (isVector(path)) return renderSvg(path, mw, mh)
@@ -105,14 +105,14 @@ object ImageDecoder {
     }
 
     /** Drops the decoded and parsed images; they come back when next drawn. */
-    fun trim() {
+    actual fun trim() {
         bitmapCache.evictAll()
         svgCache.evictAll()
     }
 
     /** True when [path] holds a vector (SVG) source with no native pixel resolution.
      *  Memoized: the sniff opens the file, and a lifted image is re-drawn every frame. */
-    fun isVector(path: String): Boolean =
+    actual fun isVector(path: String): Boolean =
         vectorFlags.get(path) ?: Svg.isSvgFile(File(path)).also { vectorFlags.put(path, it) }
 
     /**
@@ -120,12 +120,12 @@ object ImageDecoder {
      * ([u0], [v0])–([u1], [v1]) of the document's intrinsic box, so the caller maps that
      * fraction of its destination and blits.
      */
-    class VectorSlice(
-        val bitmap: Bitmap,
-        val u0: Double,
-        val v0: Double,
-        val u1: Double,
-        val v1: Double,
+    actual class VectorSlice actual constructor(
+        actual val bitmap: Bitmap,
+        actual val u0: Double,
+        actual val v0: Double,
+        actual val u1: Double,
+        actual val v1: Double,
     )
 
     /**
@@ -141,7 +141,7 @@ object ImageDecoder {
      * the last slice is re-used for as long as it still covers what is asked for, so dragging or
      * pinching a deeply zoomed image re-renders occasionally rather than continuously.
      */
-    fun renderVectorSlice(
+    actual fun renderVectorSlice(
         path: String,
         u0: Double,
         v0: Double,
@@ -425,11 +425,4 @@ object ImageDecoder {
     // Below this the CPU already paints faster than the GPU can hand the pixels back (a megapixel
     // of ARGB is 4 MiB across the bus), so the GPU path is never even measured.
     private const val HW_WORTH_MS_PER_MPX = 6.0
-}
-
-/** Largest power-of-two sample step that keeps the decode at or above the box; top level for JVM tests. */
-internal fun sampleSize(w: Int, h: Int, reqW: Int, reqH: Int): Int {
-    var ss = 1
-    while (w / (ss * 2) >= reqW && h / (ss * 2) >= reqH) ss *= 2
-    return ss
 }

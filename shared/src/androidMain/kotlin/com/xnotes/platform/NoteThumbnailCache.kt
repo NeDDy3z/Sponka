@@ -1,7 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import com.xnotes.core.util.ThumbnailCacheFiles
 import java.io.File
 import java.io.FileOutputStream
@@ -15,13 +13,8 @@ class NoteThumbnailCache(dir: File, maxFiles: Int = 256) {
     fun isCurrent(generation: Long): Boolean = files.isCurrent(generation)
 
     fun load(uri: String, generation: Long): Bitmap? = files.load(uri, generation) { png ->
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(png.path, bounds)
-        val opts = BitmapFactory.Options().apply {
-            inPreferredConfig = Bitmap.Config.RGB_565
-            inSampleSize = sampleSize(bounds.outWidth, DECODE_PX)
-        }
-        BitmapFactory.decodeFile(png.path, opts)
+        val width = bitmapFileSize(png.path)?.width ?: 0
+        decodeBitmapFile(png.path, sampleSize(width, DECODE_PX), BitmapConfig.RGB_565)
     }
 
     private fun sampleSize(srcPx: Int, reqPx: Int): Int {
@@ -32,7 +25,7 @@ class NoteThumbnailCache(dir: File, maxFiles: Int = 256) {
     }
 
     fun store(uri: String, bitmap: Bitmap, generation: Long) = files.store(uri, generation) { png ->
-        FileOutputStream(png).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        FileOutputStream(png).use { bitmap.compress(CompressFormat.PNG, 100, it) }
     }
 
     fun remove(uri: String) = files.remove(uri)

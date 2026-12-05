@@ -744,7 +744,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         // shortcut: one texture per box, its long edge capped at TextureCache.MAX_EDGE, so a big box zoomed far in goes soft; tile it if that shows.
         val texture = textures.textureFor(item, text.version, TextureCache.MAX_EDGE, onScreenEdge, decodeOn) { edge ->
             val scale = edge / maxOf(bounds.w, bounds.h, 1.0)
-            val surface = com.xnotes.platform.AndroidRasterSurface.create(
+            val surface = com.xnotes.platform.BitmapSurface.create(
                 kotlin.math.ceil(bounds.w * scale).toInt(),
                 kotlin.math.ceil(bounds.h * scale).toInt(),
             )

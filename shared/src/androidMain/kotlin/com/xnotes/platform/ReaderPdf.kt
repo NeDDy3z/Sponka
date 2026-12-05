@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
@@ -26,7 +25,7 @@ class ReaderPdf private constructor(
     }
 
     private fun renderInto(page: PdfRenderer.Page, pageWidthPx: Int, left: Int, top: Int, w: Int, h: Int): Bitmap {
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h, BitmapConfig.ARGB_8888)
         bmp.eraseColor(Color.WHITE)
         val s = pageWidthPx.toFloat() / page.width.coerceAtLeast(1)
         val m = Matrix().apply { setScale(s, s); postTranslate(-left.toFloat(), -top.toFloat()) }

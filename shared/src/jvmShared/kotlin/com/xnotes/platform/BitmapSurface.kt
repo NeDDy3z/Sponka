@@ -1,14 +1,12 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.pal.RasterSurface
 import com.xnotes.core.pal.Renderer
 import com.xnotes.core.pal.SurfaceFactory
 
 /** A [RasterSurface] backed by an ARGB_8888 [Bitmap]. */
-class AndroidRasterSurface(
+class BitmapSurface(
     val bitmap: Bitmap,
     override val devicePixelRatio: Double = 1.0,
 ) : RasterSurface {
@@ -20,22 +18,22 @@ class AndroidRasterSurface(
         bitmap.eraseColor(color.toArgb())
     }
 
-    override fun renderer(): Renderer = AndroidRenderer(Canvas(bitmap))
+    override fun renderer(): Renderer = bitmap.renderer()
 
     override fun recycle() {
         if (!bitmap.isRecycled) bitmap.recycle()
     }
 
     companion object {
-        fun create(widthPx: Int, heightPx: Int, devicePixelRatio: Double = 1.0): AndroidRasterSurface {
-            val bmp = Bitmap.createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-            return AndroidRasterSurface(bmp, devicePixelRatio)
+        fun create(widthPx: Int, heightPx: Int, devicePixelRatio: Double = 1.0): BitmapSurface {
+            val bmp = createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1))
+            return BitmapSurface(bmp, devicePixelRatio)
         }
     }
 }
 
-/** Allocates [AndroidRasterSurface]s for the page cache, thumbnails and frames. */
-class AndroidSurfaceFactory : SurfaceFactory {
+/** Allocates [BitmapSurface]s for the page cache, thumbnails and frames. */
+class BitmapSurfaceFactory : SurfaceFactory {
     override fun create(widthPx: Int, heightPx: Int, devicePixelRatio: Double): RasterSurface =
-        AndroidRasterSurface.create(widthPx, heightPx, devicePixelRatio)
+        BitmapSurface.create(widthPx, heightPx, devicePixelRatio)
 }

@@ -1,9 +1,6 @@
 package com.xnotes.platform
 
 import android.content.res.AssetManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.Document
 import com.xnotes.core.model.ImageData
@@ -253,18 +250,9 @@ object TemplateLibrary {
      */
     fun packageFromImage(image: File, kind: TemplateKind, name: String): File {
         val dir = cacheDir ?: throw TemplateFormatException("template storage is unavailable")
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(image.path, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw TemplateFormatException("not a picture")
-        val rotation = runCatching {
-            when (android.media.ExifInterface(image.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 0)) {
-                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90
-                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180
-                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270
-                else -> 0
-            }
-        }.getOrDefault(0)
-        val ext = when (bounds.outMimeType) {
+        val bounds = bitmapFileSize(image.path) ?: throw TemplateFormatException("not a picture")
+        val rotation = ImageDecoder.exifTurn(image.path)
+        val ext = when (imageMime(image)) {
             "image/png" -> "png"
             "image/jpeg" -> "jpg"
             "image/webp" -> "webp"
@@ -272,21 +260,19 @@ object TemplateLibrary {
         }
         val picture: File
         val pictureExt: String
-        if (ext != null && rotation == 0 && maxOf(bounds.outWidth, bounds.outHeight) <= MAX_PICTURE_SIDE) {
+        if (ext != null && rotation == 0 && maxOf(bounds.width, bounds.height) <= MAX_PICTURE_SIDE) {
             picture = image
             pictureExt = ext
         } else {
             var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_PICTURE_SIDE) sample *= 2
-            val decoded = BitmapFactory.decodeFile(image.path, BitmapFactory.Options().apply { inSampleSize = sample })
+            while (maxOf(bounds.width, bounds.height) / sample > MAX_PICTURE_SIDE) sample *= 2
+            val decoded = decodeBitmapFile(image.path, sample)
                 ?: throw TemplateFormatException("not a picture")
-            val upright = if (rotation == 0) decoded else Bitmap.createBitmap(
-                decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { postRotate(rotation.toFloat()) }, true,
-            ).also { if (it !== decoded) decoded.recycle() }
+            val upright = if (rotation == 0) decoded else decoded.transformed(rotation).also { if (it !== decoded) decoded.recycle() }
             val png = upright.hasAlpha()
             pictureExt = if (png) "png" else "jpg"
             picture = File.createTempFile("pic", ".$pictureExt", dir)
-            FileOutputStream(picture).use { upright.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 92, it) }
+            FileOutputStream(picture).use { upright.compress(if (png) CompressFormat.PNG else CompressFormat.JPEG, 92, it) }
             upright.recycle()
         }
         val src = "images/picture.$pictureExt"
@@ -388,13 +374,12 @@ object TemplateLibrary {
                 }
             }
         }
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(out.path, o)
-        if (o.outWidth <= 0 || o.outHeight <= 0) {
+        val o = bitmapFileSize(out.path)
+        if (o == null) {
             missingPictures += miss
             return null
         }
-        return ImageData(out, o.outWidth, o.outHeight).also { pictures[id] = it }
+        return ImageData(out, o.width, o.height).also { pictures[id] = it }
     }
 
     /** The built-ins and the plain bundled examples; packages wait for [loadBundledPackages]. */

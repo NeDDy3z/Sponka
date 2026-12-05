@@ -1,8 +1,5 @@
 package com.xnotes.platform
 
-import android.content.res.AssetManager
-import android.graphics.Paint
-import android.graphics.Typeface
 import com.xnotes.core.pal.FontFace
 import com.xnotes.res.*
 import java.io.File
@@ -62,17 +59,16 @@ object FontCatalog {
     class CustomFont(val face: FontFace, val file: File, val mono: Boolean)
 
     private val byId = BUNDLED.associateBy { it.face.id }
-    private val hand: Typeface = Typeface.create("cursive", Typeface.NORMAL)
 
     @Volatile
-    private var assets: AssetManager? = null
+    private var assets: PlatformContext? = null
     @Volatile
     private var customDir: File? = null
     private val custom = ConcurrentHashMap<String, CustomFont>()
     private val cache = ConcurrentHashMap<String, Resolved>()
 
     fun init(context: PlatformContext) {
-        assets = context.applicationContext.assets
+        assets = context.applicationContext
         customDir = File(context.applicationContext.filesDir, "fonts")
         reloadCustom()
     }
@@ -105,19 +101,19 @@ object FontCatalog {
     }
 
     fun resolve(face: FontFace, bold: Boolean, italic: Boolean): Resolved {
-        generic(face)?.let { return Resolved(Typeface.create(it, style(bold, italic)), false, false) }
+        genericTypeface(face, bold, italic)?.let { return Resolved(it, false, false) }
         return cache.getOrPut("${face.id}/$bold/$italic") {
             val am = assets
             val family = byId[face.id]
-            val fallback = { Resolved(Typeface.create(Typeface.SANS_SERIF, style(bold, italic)), false, false) }
+            val fallback = { Resolved(genericTypeface(FontFace.SANS, bold, italic)!!, false, false) }
             when {
                 family != null && am != null ->
                     runCatching { loadBundled(family, bold, italic, am) }.getOrElse { fallback() }
                 else -> custom[face.id]?.let { c ->
                     // Single-file families: the paint fakes bold/italic, as the framework does not do it everywhere.
                     runCatching {
-                        val tf = Typeface.createFromFile(c.file)
-                        Resolved(tf, fakeBold = bold && !tf.isBold, fakeItalic = italic && !tf.isItalic)
+                        val tf = fileTypeface(c.file)!!
+                        Resolved(tf, fakeBold = bold && !tf.isBold(), fakeItalic = italic && !tf.isItalic())
                     }.getOrElse { fallback() }
                 } ?: fallback()
             }
@@ -153,7 +149,7 @@ object FontCatalog {
         dir.mkdirs()
         val tmp = File(dir, ".import.tmp")
         tmp.writeBytes(bytes)
-        val tf = runCatching { Typeface.Builder(tmp).build() }.getOrNull()
+        val tf = runCatching { fileTypeface(tmp) }.getOrNull()
         if (tf == null) {
             tmp.delete()
             return Result.failure(IllegalArgumentException(str(Res.string.font_err_unreadable)))
@@ -187,11 +183,6 @@ object FontCatalog {
         return cleaned.take(64).trim().ifEmpty { null }
     }
 
-    private fun looksMonospace(tf: Typeface): Boolean {
-        val paint = Paint().apply { typeface = tf; textSize = 100f }
-        val widths = "ilWM. ".map { paint.measureText(it.toString()) }
-        return widths.all { kotlin.math.abs(it - widths[0]) < 0.5f }
-    }
 
     /**
      * The typographic (id 16) or plain (id 1) family name from an sfnt name
@@ -239,35 +230,17 @@ object FontCatalog {
         best
     }.getOrNull()
 
-    private fun generic(face: FontFace): Typeface? = when (face) {
-        FontFace.SANS -> Typeface.SANS_SERIF
-        FontFace.SERIF -> Typeface.SERIF
-        FontFace.MONO -> Typeface.MONOSPACE
-        FontFace.HAND -> hand
-        else -> null
-    }
 
-    private fun style(bold: Boolean, italic: Boolean): Int = when {
-        bold && italic -> Typeface.BOLD_ITALIC
-        bold -> Typeface.BOLD
-        italic -> Typeface.ITALIC
-        else -> Typeface.NORMAL
-    }
-
-    private fun loadBundled(f: Family, bold: Boolean, italic: Boolean, am: AssetManager): Resolved {
+    private fun loadBundled(f: Family, bold: Boolean, italic: Boolean, am: PlatformContext): Resolved {
         val dir = "${ASSETS}fonts/${f.slug}"
         val slantFake = italic && !f.hasItalic
         if (f.variable) {
             val path = "$dir/${if (italic && f.hasItalic) "italic" else "regular"}.ttf"
-            val tf = if (bold) {
-                Typeface.Builder(am, path).setFontVariationSettings("'wght' 700").build()
-            } else {
-                Typeface.Builder(am, path).build()
-            }
+            val tf = assetTypeface(am, path, if (bold) 700 else null)
             return if (tf != null) {
                 Resolved(tf, fakeBold = false, fakeItalic = slantFake)
             } else {
-                Resolved(Typeface.createFromAsset(am, path), fakeBold = bold, fakeItalic = slantFake)
+                Resolved(assetTypeface(am, path)!!, fakeBold = bold, fakeItalic = slantFake)
             }
         }
         val name = when {
@@ -276,6 +249,6 @@ object FontCatalog {
             italic -> "italic"
             else -> "regular"
         }
-        return Resolved(Typeface.createFromAsset(am, "$dir/$name.ttf"), false, fakeItalic = slantFake)
+        return Resolved(assetTypeface(am, "$dir/$name.ttf")!!, false, fakeItalic = slantFake)
     }
 }

@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSInteger
@@ -304,7 +303,7 @@ internal class PdfBoxRenderer(
 
     // --- raster ---
     override fun drawRaster(raster: RasterSurface, dest: Rect, src: Rect?) {
-        val bmp = (raster as? AndroidRasterSurface)?.bitmap ?: return
+        val bmp = (raster as? BitmapSurface)?.bitmap ?: return
         if (bmp.isRecycled) return
         tag()
         placeBitmap(bmp, dest)
@@ -480,7 +479,7 @@ internal class PdfBoxRenderer(
 
     // A bullet is a glyph of its own, so selecting a list copies "•" where the dot is.
     override fun drawBullet(center: Pt, radius: Double, baseline: Double, font: FontSpec, color: Rgba) {
-        val sizePx = font.pointSize * AndroidText.POINTS_TO_PX
+        val sizePx = font.pointSize * com.xnotes.platform.POINTS_TO_PX
         val k = 1000.0 / sizePx
         val r = radius * k
         val cy = (baseline - center.y) * k
@@ -494,7 +493,7 @@ internal class PdfBoxRenderer(
 
     // A checkbox glyph: its outline as an even-odd ring, plus the inner square when checked.
     override fun drawCheckbox(box: Rect, stroke: Double, checked: Boolean, baseline: Double, font: FontSpec, color: Rgba) {
-        val sizePx = font.pointSize * AndroidText.POINTS_TO_PX
+        val sizePx = font.pointSize * com.xnotes.platform.POINTS_TO_PX
         val k = 1000.0 / sizePx
         val outer = box.outset(stroke / 2.0)
         val inner = box.outset(-stroke / 2.0)
@@ -541,7 +540,7 @@ internal class PdfBoxRenderer(
     override fun drawMath(latex: String, x: Double, baseline: Double, sizePt: Double, color: Rgba, display: Boolean): Boolean {
         val glyph = ctx.text.formulaGlyph(latex, sizePt, color, display) ?: return true
         tag(PageTagger.Kind.TEXT, latex)
-        showRun(PdfText.Run(listOf(glyph), doubleArrayOf(0.0)), x, baseline, sizePt * AndroidText.POINTS_TO_PX, color)
+        showRun(PdfText.Run(listOf(glyph), doubleArrayOf(0.0)), x, baseline, sizePt * com.xnotes.platform.POINTS_TO_PX, color)
         return true
     }
 
@@ -590,7 +589,7 @@ internal class PdfBoxRenderer(
         val run = ctx.text.shape(text, font)
         if (run.glyphs.isEmpty()) return
         tag(PageTagger.Kind.TEXT)
-        showRun(run, x, baseline, font.pointSize * AndroidText.POINTS_TO_PX, color)
+        showRun(run, x, baseline, font.pointSize * com.xnotes.platform.POINTS_TO_PX, color)
     }
 
     /**

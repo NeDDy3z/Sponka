@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.CanvasItem
@@ -69,7 +68,7 @@ internal object PdfItemRaster {
         if (cw <= 0.0 || ch <= 0.0) return null
         val w = ceil(cw * ITEM_SCALE).toInt().coerceIn(1, MAX_DIM)
         val h = ceil(ch * ITEM_SCALE).toInt().coerceIn(1, MAX_DIM)
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) // starts fully transparent
+        val bmp = createBitmap(w, h, BitmapConfig.ARGB_8888) // starts fully transparent
         val canvas = Canvas(bmp)
         canvas.scale((w / cw).toFloat(), (h / ch).toFloat()) // content px → bitmap px
         canvas.translate(-left.toFloat(), -top.toFloat())

@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.util.Base64
 import com.xnotes.core.geometry.Rect
@@ -36,7 +35,7 @@ object MathLlm {
     /** Read [strokes] (inside [bounds]) as LaTeX. Blocks on the network; call off the main thread. */
     fun recognize(context: PlatformContext, strokes: List<Stroke>, bounds: Rect): List<String> {
         val bmp = MathOcr.inkBitmap(strokes, bounds, 24)
-        val png = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val png = ByteArrayOutputStream().also { bmp.compress(CompressFormat.PNG, 100, it) }.toByteArray()
         bmp.recycle()
         return listOf(recognizePng(context, png)).filter { it.isNotBlank() }
     }

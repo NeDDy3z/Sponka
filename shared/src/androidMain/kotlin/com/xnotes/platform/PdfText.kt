@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -102,7 +101,7 @@ internal class PdfText(private val doc: PDDocument) {
      */
     fun formulaGlyph(latex: String, sizePt: Double, color: Rgba, display: Boolean): Glyph? {
         val box = MathRendering.measure(latex, sizePt, display) ?: return null
-        val sizePx = sizePt * AndroidText.POINTS_TO_PX
+        val sizePx = sizePt * com.xnotes.platform.POINTS_TO_PX
         val face = faces.getOrPut(MATHS) { Face(MATHS, "Math", MARK_ASCENT, MARK_DESCENT) }
         val key = "$display ${PdfNumbers.format(sizePx, 2)} ${color.toArgb()} $latex"
         return glyph(face, "f", key) {
@@ -340,7 +339,7 @@ internal class PdfText(private val doc: PDDocument) {
         val advance = p.measureText(text)
         val w = ceil(advance).toInt().coerceAtLeast(1)
         val h = ceil(fm.descent - fm.ascent).toInt().coerceAtLeast(1)
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h, BitmapConfig.ARGB_8888)
         Canvas(bmp).drawText(text, 0f, -fm.ascent, p)
         val image = LosslessFactory.createFromImage(doc, bmp)
         bmp.recycle()

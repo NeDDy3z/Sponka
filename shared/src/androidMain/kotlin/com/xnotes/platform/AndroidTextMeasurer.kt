@@ -15,7 +15,7 @@ import com.xnotes.core.vector.VectorContour
 class AndroidTextMeasurer : TextMeasurer, BoxTextHost {
 
     /** Text boxes lay out on the main thread and bake off it, so their formulas are set at once. */
-    override val math: MathTypesetter get() = MathRendering.Blocking
+    override val math: MathTypesetter? get() = MathRendering.Blocking
 
     /** The colour text following the theme takes in a box, installed by the editor. */
     var autoTextColor: () -> Rgba? = { null }

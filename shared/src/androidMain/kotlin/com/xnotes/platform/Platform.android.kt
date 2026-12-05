@@ -39,3 +39,7 @@ actual typealias SharedPreferences = android.content.SharedPreferences
 actual typealias SharedPreferencesEditor = android.content.SharedPreferences.Editor
 
 actual fun PlatformContext.preferences(name: String): SharedPreferences = getSharedPreferences(name, android.content.Context.MODE_PRIVATE)
+
+actual fun PlatformContext.openAsset(path: String): java.io.InputStream = assets.open(path)
+
+actual fun PlatformContext.listAssets(path: String): List<String>? = assets.list(path)?.toList()

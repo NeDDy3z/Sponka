@@ -99,8 +99,8 @@ internal fun readerHtmlBody(context: PlatformContext, editor: Editor, file: Read
 // Painted black and used as a mask, so the formula takes the reader's text colour in either theme.
 private fun readerMath(latex: String, display: Boolean): String? {
     // The box comes back in page px, so ask for the size that makes it come out in CSS px.
-    val (bmp, box) = MathRendering.formulaBitmap(latex, READER_MATH_PX / AndroidText.POINTS_TO_PX, Rgba(0, 0, 0, 255), display) ?: return null
-    val png = java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    val (bmp, box) = MathRendering.formulaBitmap(latex, READER_MATH_PX / com.xnotes.platform.POINTS_TO_PX, Rgba(0, 0, 0, 255), display) ?: return null
+    val png = java.io.ByteArrayOutputStream().also { bmp.compress(com.xnotes.platform.CompressFormat.PNG, 100, it) }.toByteArray()
     bmp.recycle()
     return ReaderHtml.mathHtml(latex, png, box.width, box.ascent, box.descent, display)
 }

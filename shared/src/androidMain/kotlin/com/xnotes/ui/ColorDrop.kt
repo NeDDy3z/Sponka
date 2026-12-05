@@ -1,8 +1,10 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.BitmapConfig
+import com.xnotes.platform.createBitmap
 import com.xnotes.platform.Handler
 import com.xnotes.platform.mainLooper
-import android.graphics.Bitmap
+import com.xnotes.platform.Bitmap
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
@@ -275,7 +277,7 @@ internal class ColorDropper(private val surface: DropSurface) {
         val step = max(1, ceil(sqrt(area.w.toDouble() * area.h / PREVIEW_CELLS)).toInt())
         val bw = (area.w + step - 1) / step
         val bh = (area.h + step - 1) / step
-        val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8)
+        val bmp = createBitmap(bw, bh, BitmapConfig.ALPHA_8)
         val stride = bmp.rowBytes
         val px = ByteArray(stride * bh)
         for (y in 0 until bh) {

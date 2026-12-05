@@ -291,7 +291,7 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
     }
 
     override fun drawRaster(raster: RasterSurface, dest: Rect, src: Rect?) {
-        val bmp = (raster as? AndroidRasterSurface)?.bitmap ?: return
+        val bmp = (raster as? BitmapSurface)?.bitmap ?: return
         if (bmp.isRecycled) return
         val srcRect = src?.let {
             android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt())
@@ -304,7 +304,7 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
     // to plain alpha compositing, matching saveLayerBlended. Composites a pre-rendered highlighter
     // ribbon onto the live page each frame in one blit, no per-frame ribbon tessellation.
     override fun drawRasterBlended(raster: RasterSurface, dest: Rect, alpha: Double, blend: BlendMode, src: Rect?) {
-        val bmp = (raster as? AndroidRasterSurface)?.bitmap ?: return
+        val bmp = (raster as? BitmapSurface)?.bitmap ?: return
         if (bmp.isRecycled) return
         rasterBlendPaint.reset()
         rasterBlendPaint.isFilterBitmap = true

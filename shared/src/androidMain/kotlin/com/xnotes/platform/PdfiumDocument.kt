@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
 import android.graphics.RectF
 import com.xnotes.core.model.PdfKey
 import com.xnotes.core.pdf.PageText

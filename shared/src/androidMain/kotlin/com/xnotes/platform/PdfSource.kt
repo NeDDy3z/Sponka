@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -131,7 +130,7 @@ class PdfSource private constructor(
         heightPx: Int,
         filter: PdfPageFilter = PdfPageFilter.NONE,
         markups: List<TextMarkup> = emptyList(),
-    ): AndroidRasterSurface? {
+    ): BitmapSurface? {
         val w = widthPx.coerceIn(1, MAX_DIM)
         val h = heightPx.coerceIn(1, MAX_DIM)
         return render(index, w, h, 0, 0, w, h, filter, markups)
@@ -153,7 +152,7 @@ class PdfSource private constructor(
         regionHpx: Int,
         filter: PdfPageFilter = PdfPageFilter.NONE,
         markups: List<TextMarkup> = emptyList(),
-    ): AndroidRasterSurface? {
+    ): BitmapSurface? {
         val (wPts, hPts) = pageSizePoints(index) ?: return null
         val fullW = (wPts * pxPerPt).roundToInt()
         val fullH = (hPts * pxPerPt).roundToInt()
@@ -168,26 +167,26 @@ class PdfSource private constructor(
     private fun render(
         index: Int, fullW: Int, fullH: Int, left: Int, top: Int, w: Int, h: Int, filter: PdfPageFilter,
         markups: List<TextMarkup>,
-    ): AndroidRasterSurface? {
+    ): BitmapSurface? {
         if (closed) return null
         // Read before the render, which then finds the page already loaded.
         val images = if (filter.stampImages) imageRectsFor(index) else null
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h, BitmapConfig.ARGB_8888)
         if (!pdf.render(index, bmp, fullW, fullH, left, top, priority())) {
             bmp.recycle()
             return null
         }
         if (markups.isNotEmpty()) paintMarkups(bmp, markups, index, fullW, fullH, left, top)
-        val m = filter.pageMatrix ?: return AndroidRasterSurface(bmp)
+        val m = filter.pageMatrix ?: return BitmapSurface(bmp)
 
-        val filtered = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val filtered = createBitmap(w, h, BitmapConfig.ARGB_8888)
         Canvas(filtered).drawBitmap(bmp, 0f, 0f, matrixPaint(m))
         val size = pageSizePoints(index)
         if (images != null && images.isNotEmpty() && size != null && size.first > 0f && size.second > 0f) {
             stampOriginalImages(filtered, bmp, images, fullW / size.first, fullH / size.second, left, top)
         }
         bmp.recycle()
-        return AndroidRasterSurface(filtered)
+        return BitmapSurface(filtered)
     }
 
     /** Draws [markups] onto [bmp], the ([left], [top]) corner of page [index] rendered [fullW] × [fullH]. */
