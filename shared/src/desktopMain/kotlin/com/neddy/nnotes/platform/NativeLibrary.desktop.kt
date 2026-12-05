@@ -28,6 +28,9 @@ internal fun extractNativeLibrary(name: String): File {
     try {
         tmp.writeBytes(bytes)
         Files.move(tmp.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+    } catch (e: java.io.IOException) {
+        // Windows will not replace a DLL that another instance extracted and loaded meanwhile.
+        if (!out.isFile || sha256(out.readBytes()) != sha) throw e
     } finally {
         tmp.delete()
     }

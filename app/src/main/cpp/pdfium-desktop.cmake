@@ -1,10 +1,5 @@
-# PDFium for the desktop JVM builds (Linux, Windows; macOS still to come).
-#
-# pdfium.cmake is generated for Android only, so this includes its lists for the
-# Android ABI with the same CPU and swaps the platform parts that GN would pick
-# for the desktop OS: the font/system backend in core/fxge, file access in
-# core/fxcrt, zlib's CPU feature probe and the toolchain flags. The extra sources
-# are vendored by tools/pdfium-sync.sh along with the rest.
+# PDFium for desktop (Linux, Windows): pdfium.cmake's Android lists for the same CPU,
+# with the OS parts GN would pick for desktop swapped in (sources from tools/pdfium-sync.sh).
 
 # GN writes clang flags, and upstream builds with nothing else.
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")

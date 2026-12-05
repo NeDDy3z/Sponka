@@ -111,11 +111,16 @@ val configureNatives by tasks.registering(Exec::class) {
 // CMake keeps its own build incremental, so these two always run.
 val buildNatives by tasks.registering(Exec::class) {
     dependsOn(configureNatives)
-    commandLine("cmake", "--build", nativeBuildDir.get().asFile, "--parallel")
+    commandLine("cmake", "--build", nativeBuildDir.get().asFile, "--parallel", "--config", "Release")
 }
 val desktopNatives by tasks.registering(Sync::class) {
     dependsOn(buildNatives)
-    from(nativeBuildDir) { include("*.so", "*.dll", "*.dylib") }
+    // Multi-config generators (Visual Studio) put them in Release/.
+    from(nativeBuildDir) {
+        include("*.so", "*.dll", "*.dylib", "Release/*.dll")
+        eachFile { path = name }
+    }
+    includeEmptyDirs = false
     into(layout.buildDirectory.dir("natives-res/$hostNatives"))
 }
 kotlin.sourceSets.getByName("desktopMain").resources.srcDir(
