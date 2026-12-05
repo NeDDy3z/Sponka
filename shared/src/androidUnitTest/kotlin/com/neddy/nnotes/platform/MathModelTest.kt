@@ -11,7 +11,7 @@ import java.nio.FloatBuffer
 
 class MathModelTest {
 
-    private val bundled = File("src/main/assets/math/pix2text-mfr.json").readText()
+    private val bundled = File("src/androidMain/assets/math/pix2text-mfr.json").readText()
 
     @Test fun parsesBundledManifest() {
         val m = MathModel.parse(JSONObject(bundled))

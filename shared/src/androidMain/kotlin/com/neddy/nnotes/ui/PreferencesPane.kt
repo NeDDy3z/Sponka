@@ -1226,7 +1226,7 @@ internal fun ImportBackupDialog(hasNotes: Boolean, onDismiss: () -> Unit, onImpo
 }
 
 @Composable
-internal fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 34.dp).clickable(role = Role.Switch) { onChange(!checked) },
         verticalAlignment = Alignment.CenterVertically,

@@ -125,9 +125,6 @@ enum class PointerMode {
     ROOM_BUTTON, TABLE_LINE, TABLE_GRIP, TABLE_PICK, TABLE_DRAW, SHOT_RESIZE, SHOT_MOVE,
 }
 
-/** Column/row counts and line width for the next table drawn with the table tool. */
-data class TableToolDefaults(val cols: Int, val rows: Int, val look: com.neddy.nnotes.core.model.TableLook, val color: Rgba? = null)
-
 /**
  * Geometry of the live text editor field: [x]/[y] place its top-left in viewport pixels, while
  * [width]/[height]/[fontPx] are **content-space** (page pixels, pre-zoom) and [zoom] maps them
@@ -6101,9 +6098,6 @@ class InteractionController(
             // With Scale off the width was divided by the zoom, so it is rounded as seen on screen.
             return (round(w * zoom / step) * step).coerceAtLeast(ToolConversions.WIDTH_STEP) / zoom
         }
-
-        /** With the Perfect switch on, a line/arrow keeps its angle to whole steps of this (deg). */
-        const val SHAPE_PERFECT_STEP_DEG = 15.0
 
         /** How far (dp) the dashed snap guide runs past the selection. */
         const val SNAP_GUIDE_OVERHANG_DP = 24.0

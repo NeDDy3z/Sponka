@@ -81,7 +81,7 @@ import com.neddy.nnotes.ui.theme.toComposeColor
 private val SHEET_WIDTH = 320.dp
 
 /** How a dialog's button reads: the one that goes ahead is filled, and one that destroys is red. */
-internal enum class ButtonKind {
+enum class ButtonKind {
     PLAIN,
 
     /** The one way ahead. */
@@ -102,7 +102,7 @@ internal enum class ButtonKind {
  * cards of [content] scroll when the window is short; the buttons of [foot] stay put.
  */
 @Composable
-internal fun SheetDialog(
+fun SheetDialog(
     title: String,
     onDismiss: () -> Unit,
     width: Dp = SHEET_WIDTH,
@@ -181,7 +181,7 @@ private fun DialogSheet(width: Dp, gap: Dp, content: @Composable ColumnScope.() 
 
 /** A button of a dialog's foot. */
 @Composable
-internal fun SheetButton(
+fun SheetButton(
     label: String,
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.PLAIN,
@@ -214,24 +214,26 @@ internal fun SheetButton(
 
 /** A [SheetButton] on the raised fill, for a button standing on its own outside a dialog. */
 @Composable
-internal fun OutlinedSheetButton(label: String, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) =
-    SheetButton(label, modifier, kind, enabled, panelColors().raised, onClick)
+fun OutlinedSheetButton(label: String, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) {
+    val shape = MaterialTheme.shapes.medium
+    SheetButton(label, Modifier.border(1.dp, LocalPalette.current.border.toComposeColor(), shape), kind, enabled, onClick)
+}
 
 /** A row of a dialog's buttons, each as wide as the others. */
 @Composable
-internal fun DialogButtons(content: @Composable RowScope.() -> Unit) {
+fun DialogButtons(content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 /** One button of [DialogButtons]. */
 @Composable
-internal fun RowScope.DialogButton(label: String, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) {
-    SheetButton(label, Modifier.weight(1f), kind, enabled, onClick = onClick)
+fun RowScope.DialogButton(label: String, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) {
+    SheetButton(label, Modifier.weight(1f), kind, enabled, onClick)
 }
 
 /** The usual foot: Cancel beside the button that goes ahead. */
 @Composable
-internal fun ConfirmButtons(
+fun ConfirmButtons(
     confirm: String,
     onCancel: () -> Unit,
     kind: ButtonKind = ButtonKind.CONFIRM,

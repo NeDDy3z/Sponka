@@ -1,6 +1,7 @@
 package com.neddy.nnotes
 
 import android.app.Application
+import com.neddy.nnotes.app.BuildConfig
 
 class NnotesApp : Application() {
     override fun onCreate() {
