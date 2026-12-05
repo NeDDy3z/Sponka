@@ -127,5 +127,5 @@ actual fun androidx.compose.ui.input.key.KeyEvent.platformKeyEvent(): KeyEvent {
     if (e.isCtrlPressed) meta = meta or KeyEvents.META_CTRL_ON
     if (e.isAltPressed) meta = meta or KeyEvents.META_ALT_ON
     if (e.isMetaPressed) meta = meta or KeyEvents.META_META_ON
-    return KeyEvent(if (down) KeyEvents.ACTION_DOWN else KeyEvents.ACTION_UP, androidKeyCode(e.key.nativeKeyCode), meta, e.utf16CodePoint)
+    return KeyEvent(if (down) KeyEvents.ACTION_DOWN else KeyEvents.ACTION_UP, androidKeyCode(e.key.nativeKeyCode), meta, e.utf16CodePoint.takeIf { it != java.awt.event.KeyEvent.CHAR_UNDEFINED.code } ?: 0)
 }

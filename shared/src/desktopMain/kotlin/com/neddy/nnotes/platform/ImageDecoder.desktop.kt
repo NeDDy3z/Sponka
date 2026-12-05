@@ -97,9 +97,12 @@ actual object ImageDecoder {
         val key = "$path#svg@${w}x$h"
         synchronized(bitmaps) { bitmaps[key]?.let { return it } }
         val dom = svg(path) ?: return null
+        val size = svgSize(dom) ?: return null
         val out = createBitmap(w, h)
-        dom.setContainerSize(w.toFloat(), h.toFloat())
-        dom.render(out.canvas())
+        // Laid out at its own size, then stretched to the bitmap, as Android draws it.
+        val canvas = out.canvas().apply { scale(w.toFloat() / size.width, h.toFloat() / size.height) }
+        dom.setContainerSize(size.width.toFloat(), size.height.toFloat())
+        dom.render(canvas)
         synchronized(bitmaps) {
             bitmaps[key] = out
             bitmaps.bytes += out.byteCount
