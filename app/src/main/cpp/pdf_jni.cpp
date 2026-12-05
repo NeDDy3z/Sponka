@@ -128,7 +128,8 @@ jint Open(Doc* doc, JNIEnv* env, jstring jpath) {
     const jsize len = env->GetStringLength(jpath);
     std::wstring path(static_cast<size_t>(len), L'\0');
     env->GetStringRegion(jpath, 0, len, reinterpret_cast<jchar*>(path.data()));
-    doc->fd = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+    doc->fd = CreateFileW(path.c_str(), GENERIC_READ,
+                          FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     LARGE_INTEGER st_size;
     if (doc->fd == INVALID_HANDLE_VALUE || !GetFileSizeEx(doc->fd, &st_size)) return FPDF_ERR_FILE;
@@ -537,7 +538,7 @@ Java_com_xnotes_platform_PdfiumNative_nativeRenderBuffer(JNIEnv* env, jclass, jl
     Doc* doc = FromHandle(handle);
     Cancel cancel(env, lifetime, token);
     void* pixels = env->GetDirectBufferAddress(jbuffer);
-    if (!pixels || w <= 0 || h <= 0 || stride < w * 4 ||
+    if (!pixels || w <= 0 || h <= 0 || stride / 4 < w ||
         env->GetDirectBufferCapacity(jbuffer) < static_cast<jlong>(stride) * h) {
         return false;
     }

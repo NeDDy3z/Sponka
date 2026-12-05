@@ -20,7 +20,7 @@ object DesktopPlatform {
 
     private val home = File(System.getProperty("user.home"))
 
-    private fun env(name: String): File? = System.getenv(name)?.takeIf { it.isNotBlank() }?.let(::File)
+    private fun env(name: String): File? = System.getenv(name)?.let(::File)?.takeIf { it.isAbsolute }
 
     /** Where the app keeps what it can rebuild: XDG_CACHE_HOME, %LOCALAPPDATA% or ~/Library/Caches. */
     val cacheDir: File by lazy {

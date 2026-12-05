@@ -17,6 +17,8 @@ else()
   find_package(JNI REQUIRED COMPONENTS JVM)
   include_directories(${JNI_INCLUDE_DIRS})
   if(MSVC)
+    # Static C runtime: the DLLs then need no VC++ redistributable next to the JVM.
+    set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
     set(XNOTES_LINK_OPTIONS /OPT:REF /OPT:ICF)
     set(XNOTES_SIZE_OPTIONS /O1 /Gy /Gw)
   else()
