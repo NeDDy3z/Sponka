@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
@@ -29,7 +30,7 @@ import com.xnotes.sync.SyncManager
 import com.xnotes.ui.Editor
 import com.xnotes.ui.theme.XnotesTheme
 import java.io.File
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 
 /** The desktop app: one window on the shared editor, [args] being files to open. */
 fun runDesktopApp(args: Array<String>) {
@@ -54,7 +55,8 @@ fun runDesktopApp(args: Array<String>) {
             position = bounds.getInt("x", Int.MIN_VALUE).let { x -> if (x == Int.MIN_VALUE) WindowPosition.PlatformDefault else WindowPosition(x.dp, bounds.getInt("y", 0).dp) },
             placement = if (bounds.getBoolean("maximized", false)) WindowPlacement.Maximized else WindowPlacement.Floating,
         )
-        val close = {
+        val scope = rememberCoroutineScope()
+        val close: () -> Unit = {
             if (state.placement == WindowPlacement.Floating) {
                 bounds.edit()
                     .putInt("w", state.size.width.value.toInt()).putInt("h", state.size.height.value.toInt())
@@ -68,16 +70,24 @@ fun runDesktopApp(args: Array<String>) {
             ed.retire()
             com.xnotes.ui.AudioPlayback.pause()
             SyncManager.syncOnAppClose(context)
-            // The saves the editor began must land before the process goes.
-            runBlocking { com.xnotes.ui.RetiredEditors.inProcess.await() }
-            instance.release()
-            exitApplication()
+            // The saves the editor began run on this thread, so they are awaited without blocking it.
+            scope.launch {
+                com.xnotes.ui.RetiredEditors.inProcess.await()
+                instance.release()
+                exitApplication()
+            }
         }
         desktopExit = close
 
         Window(onCloseRequest = close, state = state, title = "Sponka") {
+            var beforeFullscreen by remember { mutableStateOf(state.placement) }
             LaunchedEffect(ed.fullscreen) {
-                state.placement = if (ed.fullscreen) WindowPlacement.Fullscreen else WindowPlacement.Floating
+                if (ed.fullscreen) {
+                    if (state.placement != WindowPlacement.Fullscreen) beforeFullscreen = state.placement
+                    state.placement = WindowPlacement.Fullscreen
+                } else if (state.placement == WindowPlacement.Fullscreen) {
+                    state.placement = beforeFullscreen
+                }
             }
             KeepScreenOn(ed)
             LaunchedEffect(Unit) { SyncManager.reschedule(context) }
@@ -94,6 +104,8 @@ fun runDesktopApp(args: Array<String>) {
                     com.xnotes.ui.LocalToolbarLook provides ed.toolbarLook,
                     com.xnotes.ui.LocalSliderButtons provides ed.sliderButtons,
                     com.xnotes.ui.glass.LocalGlassLook provides ed.glassLook,
+                    // No overlay samples the screen on desktop, so an armed eyedropper would never end.
+                    com.xnotes.ui.LocalEyedropper provides false,
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         if (ready) {

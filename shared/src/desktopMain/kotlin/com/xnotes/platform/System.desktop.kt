@@ -32,7 +32,8 @@ actual fun isOffline(context: PlatformContext): Boolean = false
 
 actual fun appVersion(context: PlatformContext): String = System.getProperty("sponka.version") ?: ""
 
-actual fun deviceHasDisplayCutout(context: PlatformContext): Boolean = false
+// Reported as true so a desktop window starts windowed: the flag only picks the fullscreen default.
+actual fun deviceHasDisplayCutout(context: PlatformContext): Boolean = true
 
 actual fun deviceShortSideDp(context: PlatformContext): Double =
     displayInfo(context).let { minOf(it.widthPx, it.heightPx) / it.density }

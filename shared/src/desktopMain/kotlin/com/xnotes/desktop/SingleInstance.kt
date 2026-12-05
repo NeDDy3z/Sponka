@@ -22,8 +22,11 @@ class SingleInstance(private val dir: File) {
         dir.mkdirs()
         val held = runCatching { RandomAccessFile(File(dir, "lock"), "rw").channel.tryLock() }.getOrNull()
         if (held == null) {
-            // shortcut: a stale port file (the first process died mid-start) makes this start quit silently; check liveness if reported.
-            runCatching { forward(File(dir, "port").readText().trim().toInt(), files) }
+            // The first process may still be starting and not have written its port yet.
+            repeat(FORWARD_TRIES) {
+                if (runCatching { forward(File(dir, "port").readText().trim().toInt(), files) }.isSuccess) return false
+                Thread.sleep(100)
+            }
             return false
         }
         lock = held
@@ -45,6 +48,10 @@ class SingleInstance(private val dir: File) {
     fun release() {
         runCatching { server?.close() }
         runCatching { lock?.release() }
+    }
+
+    private companion object {
+        const val FORWARD_TRIES = 30
     }
 
     private fun forward(port: Int, files: List<File>) {

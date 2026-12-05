@@ -89,8 +89,12 @@ actual class CanvasView actual constructor(private val context: PlatformContext)
         frame.intValue++
     }
 
+    /** Runs [action] after the next frame, or after [FRAME_COMMIT_TIMEOUT_MS] when no frame comes. */
     actual fun publishThen(action: () -> Unit) {
-        frameActions.add(action)
+        var done = false
+        val once = Runnable { if (!done) { done = true; action() } }
+        frameActions.add { once.run() }
+        mainHandler.postDelayed(once, FRAME_COMMIT_TIMEOUT_MS)
         requestRender()
     }
 
@@ -282,6 +286,7 @@ actual class CanvasView actual constructor(private val context: PlatformContext)
     private companion object {
         const val SHARP_SETTLE_MS = 90L
         const val SHIMMER_FRAME_MS = 33L
+        const val FRAME_COMMIT_TIMEOUT_MS = 120L
         const val WHEEL_STEP_PX = 48.0
         const val WHEEL_ZOOM = 1.1
     }
