@@ -1,9 +1,14 @@
 package com.xnotes.gl
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.xnotes.platform.Log
 import java.nio.ByteBuffer
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Data
@@ -17,14 +22,13 @@ import org.lwjgl.opengl.GL30C
 import org.lwjgl.system.MemoryUtil
 
 /**
- * Runs [renderer] on its own thread in a hidden GLFW context, into a multisampled framebuffer
- * that is read back after each frame and handed to [onFrame] as a Skia image.
- *
- * Offscreen rather than a GL canvas in the window, so Compose can draw menus and toolbars over it.
+ * Runs [renderer] on its own thread in a hidden GLFW context and hands each read-back frame to [onFrame],
+ * offscreen so Compose can draw menus over it.
  * shortcut: one readback per frame (about 8 MB at 1080p); move to a shared Skia GL context if it shows in profiles.
  */
-internal class OffscreenGl(private val renderer: GlRenderer, private val onFrame: (Image) -> Unit) {
-    @Volatile var failure: String? = null
+internal class OffscreenGl(private val renderer: GlRenderer, private val onFrame: () -> Unit) {
+    // Snapshot state, so the host shows the message once the GL thread sets it.
+    var failure: String? by mutableStateOf(null)
         private set
 
     @Volatile var samples = 0
@@ -48,11 +52,17 @@ internal class OffscreenGl(private val renderer: GlRenderer, private val onFrame
     private var readRb = 0
     private var width = 0
     private var height = 0
-    private val buffers = arrayOfNulls<ByteBuffer>(BUFFERS)
-    private var next = 0
+    private class Frame(val image: Image, val buffer: ByteBuffer)
+
+    // Frames go GL thread -> [ready] -> drawn on the UI thread -> [free]; only the UI thread recycles one.
+    private val ready = ConcurrentLinkedQueue<Frame>()
+    private val free = ConcurrentLinkedQueue<ByteBuffer>()
+    private val allocated = AtomicInteger(0)
+    private var drawn: Frame? = null
+    @Volatile private var starved = false
     private var lastFrameNs = 0L
 
-    // The pixels belong to [buffers], which outlive every image; Skia only wants something to hold.
+    // The pixels belong to the frame's buffer, which outlives its image; Skia only wants something to hold.
     private val owner = Data.makeEmpty()
 
     init {
@@ -86,22 +96,90 @@ internal class OffscreenGl(private val renderer: GlRenderer, private val onFrame
         GL30C.glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_NEAREST)
         GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, readFbo)
         val bytes = width * height * 4
-        val buffer = buffers[next]?.takeIf { it.capacity() == bytes } ?: run {
-            buffers[next]?.let { MemoryUtil.memFree(it) }
-            MemoryUtil.memAlloc(bytes).also { buffers[next] = it }
+        val buffer = takeBuffer(bytes) ?: run {
+            starved = true // every buffer is still with the UI; it asks again once it hands one back
+            return
         }
-        next = (next + 1) % BUFFERS
         GL11C.glReadPixels(0, 0, width, height, GL12C.GL_BGRA, GL11C.GL_UNSIGNED_BYTE, buffer)
         // Rows come bottom-up; the host flips the image as it draws it.
         val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
-        onFrame(Image.makeRaster(info, Data.makeWithoutCopy(MemoryUtil.memAddress(buffer), bytes, owner), width * 4))
+        ready.add(Frame(Image.makeRaster(info, Data.makeWithoutCopy(MemoryUtil.memAddress(buffer), bytes, owner), width * 4), buffer))
+        onFrame()
         if (continuous) requestFrame()
+    }
+
+    private fun takeBuffer(bytes: Int): ByteBuffer? {
+        while (true) {
+            val b = free.poll() ?: break
+            if (b.capacity() == bytes) return b
+            MemoryUtil.memFree(b)
+            allocated.decrementAndGet()
+        }
+        if (allocated.get() >= MAX_BUFFERS) return null
+        allocated.incrementAndGet()
+        return MemoryUtil.memAlloc(bytes)
+    }
+
+    /** The newest frame, for the UI thread to draw now; frames it replaces go back to the GL thread. */
+    fun latest(): Image? {
+        var newest: Frame? = null
+        while (true) {
+            val f = ready.poll() ?: break
+            newest?.let(::recycle)
+            newest = f
+        }
+        if (newest != null) {
+            // The frame drawn last time finished drawing before this draw began.
+            drawn?.let(::recycle)
+            drawn = newest
+            if (starved) {
+                starved = false
+                requestFrame()
+            }
+        }
+        return drawn?.image
+    }
+
+    private fun recycle(f: Frame) {
+        f.image.close()
+        free.add(f.buffer)
+    }
+
+    /** Lets go of the context and the frame buffers, as Android does when the view detaches; the next frame makes a new one. Call on the UI thread once the host is gone. */
+    fun dropContext() {
+        while (true) recycle(ready.poll() ?: break)
+        drawn?.let(::recycle)
+        drawn = null
+        post {
+            if (window != 0L) {
+                synchronized(GLFW::class.java) { GLFW.glfwDestroyWindow(window) }
+                window = 0L
+                width = 0
+                height = 0
+                colorRb = 0
+                depthRb = 0
+                readRb = 0
+            }
+            while (true) {
+                MemoryUtil.memFree(free.poll() ?: break)
+                allocated.decrementAndGet()
+            }
+        }
     }
 
     /** Makes the context and a [w] x [h] target, then lets the renderer build on it. */
     private fun ensureContext(w: Int, h: Int): Boolean {
-        if (window != 0L) return true
         if (failure != null) return false
+        if (window != 0L) return true
+        return try {
+            synchronized(GLFW::class.java) { createContext() } && setUp(w, h)
+        } catch (e: Throwable) {
+            fail("OpenGL could not start: $e")
+        }
+    }
+
+    // GLFW's init and window calls are not thread safe, and every canvas has its own GL thread.
+    private fun createContext(): Boolean {
         if (!GLFW.glfwInit()) return fail("GLFW could not start")
         GLFW.glfwDefaultWindowHints()
         GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE)
@@ -112,13 +190,18 @@ internal class OffscreenGl(private val renderer: GlRenderer, private val onFrame
         window = GLFW.glfwCreateWindow(16, 16, "sponka-gl", 0L, 0L)
         if (window == 0L) return fail("No OpenGL 3.3 context on this system")
         GLFW.glfwMakeContextCurrent(window)
+        return true
+    }
+
+    private fun setUp(w: Int, h: Int): Boolean {
         GL.createCapabilities()
         // Core profile draws nothing without a vertex array bound; the renderer never binds its own.
         GL30C.glBindVertexArray(GL30C.glGenVertexArrays())
         samples = minOf(WANTED_SAMPLES, GL11C.glGetInteger(GL30C.GL_MAX_SAMPLES))
+        renderer.msaaSamples = { samples }
         drawFbo = GL30C.glGenFramebuffers()
         readFbo = GL30C.glGenFramebuffers()
-        Gl.screenFramebuffer = drawFbo
+        Gl.screenFramebuffer.set(drawFbo)
         resize(w, h)
         renderer.onSurfaceCreated()
         // The self-check above draws into its own small target and leaves the viewport there.
@@ -160,7 +243,7 @@ internal class OffscreenGl(private val renderer: GlRenderer, private val onFrame
         const val WANTED_SAMPLES = 4
         const val FRAME_NS = 16_000_000L
 
-        // Frames in flight: the one being read back, the one on screen, and one Compose may still hold.
-        const val BUFFERS = 3
+        // The frame on screen, one waiting for the UI, and one being read back.
+        const val MAX_BUFFERS = 3
     }
 }

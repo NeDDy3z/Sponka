@@ -3,7 +3,8 @@ package com.xnotes.gl
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -28,13 +29,12 @@ import com.xnotes.platform.MotionEvents
 import com.xnotes.platform.PlatformContext
 import com.xnotes.platform.mainLooper
 import com.xnotes.platform.motionEvents
-import org.jetbrains.skia.Image
 
 /** The infinite canvas on desktop: [GlRenderer] drawn offscreen by [OffscreenGl], shown by [Host]. */
 actual class InfiniteCanvasView actual constructor(context: PlatformContext) {
     private val renderer = GlRenderer()
-    private val shown = mutableStateOf<Image?>(null)
-    private val gl = OffscreenGl(renderer) { shown.value = it }
+    private val frames = mutableIntStateOf(0)
+    private val gl = OffscreenGl(renderer) { frames.intValue++ }
     private val mainHandler = Handler(mainLooper())
     private var bounds = androidx.compose.ui.geometry.Rect.Zero
 
@@ -173,6 +173,7 @@ actual class InfiniteCanvasView actual constructor(context: PlatformContext) {
     /** The canvas as a composable; [modifier] sizes it. */
     @Composable
     fun Host(modifier: Modifier = Modifier) {
+        DisposableEffect(Unit) { onDispose { gl.dropContext() } }
         Canvas(
             modifier
                 .onSizeChanged {
@@ -189,7 +190,7 @@ actual class InfiniteCanvasView actual constructor(context: PlatformContext) {
                             val e = awaitPointerEvent()
                             if (e.type != PointerEventType.Scroll) continue
                             val c = e.changes.firstOrNull() ?: continue
-                            val sideways = e.keyboardModifiers.isShiftPressed
+                            val sideways = e.keyboardModifiers.isShiftPressed && !e.keyboardModifiers.isCtrlPressed
                             val dx = if (sideways) c.scrollDelta.y + c.scrollDelta.x else c.scrollDelta.x
                             val dy = if (sideways) 0f else c.scrollDelta.y
                             onWheel?.invoke(dx.toDouble(), dy.toDouble(), Pt(c.position.x.toDouble(), c.position.y.toDouble()), e.keyboardModifiers.isCtrlPressed)
@@ -199,7 +200,8 @@ actual class InfiniteCanvasView actual constructor(context: PlatformContext) {
                 }
                 .focusable(),
         ) {
-            val image = shown.value ?: return@Canvas
+            frames.intValue
+            val image = gl.latest() ?: return@Canvas
             drawIntoCanvas { canvas ->
                 val c = canvas.nativeCanvas
                 c.save()

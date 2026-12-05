@@ -2219,6 +2219,7 @@ class InfiniteInteraction(
 
     /** A mouse wheel turned by [dx]/[dy] notches: scrolls the view, or with [zoom] zooms about [at]. */
     fun wheel(dx: Double, dy: Double, at: Pt, zoom: Boolean) {
+        if (zoom && zoomLocked) return
         stopFling()
         onUserMovedView()
         if (zoom) {

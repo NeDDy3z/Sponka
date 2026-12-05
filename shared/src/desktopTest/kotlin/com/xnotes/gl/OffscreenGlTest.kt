@@ -2,30 +2,40 @@ package com.xnotes.gl
 
 import com.xnotes.core.infinite.CanvasBackground
 import com.xnotes.core.model.Rgba
-import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.Image
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class OffscreenGlTest {
+    private val renderer = GlRenderer()
+    private val frames = Semaphore(0)
+    private val gl = OffscreenGl(renderer) { frames.release() }
+
     @Test
-    fun drawsPaperAndPassesSelfCheck() {
-        val renderer = GlRenderer()
-        val frame = CompletableFuture<Image>()
-        val gl = OffscreenGl(renderer) { frame.complete(it) }
+    fun drawsPaperAndRebuildsAfterTheContextIsDropped() {
         renderer.scene = CanvasScene()
         renderer.frame = FrameState(1.0, 0.0, 0.0, 64, 48, CanvasBackground(), Rgba(200, 40, 20, 255))
         gl.requestFrame()
-        val image = runCatching { frame.get(10, TimeUnit.SECONDS) }.getOrNull()
-        assumeTrue("no OpenGL 3.3 context here: ${gl.failure}", image != null)
+        assumeTrue("no OpenGL 3.3 context here: ${gl.failure}", frames.tryAcquire(10, TimeUnit.SECONDS))
         assertNull(renderer.failure)
+        assertEquals(Triple(200, 40, 20), centre())
+
+        gl.dropContext()
+        renderer.frame = renderer.frame.copy(paper = Rgba(20, 90, 200, 255))
+        gl.requestFrame()
+        assertEquals(true, frames.tryAcquire(10, TimeUnit.SECONDS))
+        assertEquals(2, renderer.contextGen)
+        assertEquals(Triple(20, 90, 200), centre())
+    }
+
+    private fun centre(): Triple<Int, Int, Int> {
         val bmp = Bitmap().apply { allocN32Pixels(64, 48) }
-        image!!.readPixels(bmp)
+        gl.latest()!!.readPixels(bmp)
         val c = bmp.getColor(32, 24)
-        assertEquals(Triple(200, 40, 20), Triple((c shr 16) and 0xff, (c shr 8) and 0xff, c and 0xff))
+        return Triple((c shr 16) and 0xff, (c shr 8) and 0xff, c and 0xff)
     }
 }
