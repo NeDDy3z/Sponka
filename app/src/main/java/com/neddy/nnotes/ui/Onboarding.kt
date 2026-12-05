@@ -275,13 +275,11 @@ fun Onboarding(editor: Editor) {
                                 }
                                 OnboardingStep.OCR -> {
                                     SectionTitle(stringResource(R.string.pref_ocr))
-                                    if (com.neddy.nnotes.BuildConfig.OCR) {
-                                        PrefCard(stringResource(R.string.pref_ocr_handwriting_language)) {
-                                            HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
-                                        }
-                                        PrefCard(stringResource(R.string.pref_ocr_math)) {
-                                            MathAddonControls(prefs, ::update, onTrain = { practiceOpen = true })
-                                        }
+                                    if (com.neddy.nnotes.Flavor.ocr) {
+                                        FieldLabel(stringResource(R.string.pref_ocr_handwriting_language))
+                                        HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
+                                        FieldLabel(stringResource(R.string.pref_ocr_math))
+                                        MathAddonControls(prefs, ::update, onTrain = { practiceOpen = true })
                                     } else {
                                         PrefCard { OcrUnavailableNote() }
                                     }

@@ -200,7 +200,7 @@ class EditorActivity : ComponentActivity() {
         com.neddy.nnotes.platform.TemplateLibrary.init(this)
         com.neddy.nnotes.ui.AudioPlayback.init(this)
         com.neddy.nnotes.ui.AudioRecording.init(this)
-        if (BuildConfig.OCR) com.neddy.nnotes.platform.MathOcr.resume(this)
+        if (Flavor.ocr) com.neddy.nnotes.platform.MathOcr.resume(this)
         setTheme(com.neddy.nnotes.R.style.Theme_Nnotes) // leave the launch theme behind
         applyFullscreen(!deviceHasDisplayCutout(this)) // provisional; reconciled once the editor loads prefs
         // The intent that started the task comes back whenever Android rebuilds it, from a saved state
@@ -265,7 +265,7 @@ class EditorActivity : ComponentActivity() {
                         com.neddy.nnotes.ui.EyedropperOverlay()
                         SyncStrip(ed)
                     }
-                    com.neddy.nnotes.ui.UpdatePrompt(ed, ready, rebuilt)
+                    Flavor.updatePrompt(ed, ready, rebuilt)
                 }
             }
         }

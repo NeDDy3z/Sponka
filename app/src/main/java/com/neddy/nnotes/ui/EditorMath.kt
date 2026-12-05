@@ -21,7 +21,7 @@ fun Editor.recognizeInkAsText() {
     say(appContext.getString(R.string.ocr_recognizing_handwriting))
     autosaveScope.launch {
         val text = try {
-            withContext(Dispatchers.IO) { com.neddy.nnotes.platform.HandwritingOcr.recognize(sel.strokes, lang) }
+            withContext(Dispatchers.IO) { com.neddy.nnotes.Flavor.handwriting!!.recognize(sel.strokes, lang) }
         } catch (e: Exception) {
             say(appContext.getString(R.string.ocr_handwriting_failed, e.message))
             return@launch

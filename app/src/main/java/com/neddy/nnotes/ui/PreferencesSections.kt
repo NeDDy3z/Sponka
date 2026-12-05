@@ -83,8 +83,6 @@ import com.neddy.nnotes.settings.ExplorerLayout
 import com.neddy.nnotes.core.shapes.ConnectorPresets
 import com.neddy.nnotes.core.shapes.ShapePresets
 import com.neddy.nnotes.core.tools.InkPalette
-import com.neddy.nnotes.core.tools.Tool
-import com.neddy.nnotes.platform.HandwritingOcr
 import com.neddy.nnotes.platform.MathLlm
 import com.neddy.nnotes.platform.MathModel
 import com.neddy.nnotes.platform.MathOcr
@@ -380,6 +378,7 @@ internal fun OcrUnavailableNote() {
 /** Pick the handwriting language and download or delete its model; downloaded ones get a check. */
 @Composable
 internal fun HandwritingLanguageControls(selected: String, onSelect: (String) -> Unit) {
+    val ocr = com.neddy.nnotes.Flavor.handwriting ?: return
     val palette = LocalPalette.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var downloaded by remember { mutableStateOf(emptySet<String>()) }
@@ -391,20 +390,20 @@ internal fun HandwritingLanguageControls(selected: String, onSelect: (String) ->
         scope.launch {
             withContext(Dispatchers.IO) {
                 runCatching(action).onFailure { error = it.message ?: it.toString() }
-                runCatching { HandwritingOcr.downloadedLanguages() }.onSuccess { downloaded = it }
+                runCatching { ocr.downloadedLanguages() }.onSuccess { downloaded = it }
             }
             busy = false
         }
     }
     LaunchedEffect(Unit) { act {} }
-    val options = HandwritingOcr.LANGUAGES.map {
+    val options = ocr.LANGUAGES.map {
         it to java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.ENGLISH).replaceFirstChar(Char::titlecase)
     }
     val isDownloaded = selected in downloaded
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OptionDropdown(options, selected, downloaded, modifier = Modifier.weight(1f), onSelect = onSelect)
-        OutlinedSheetButton(stringResource(if (busy) R.string.working else R.string.download), enabled = !busy && !isDownloaded) { act { HandwritingOcr.ensureModelDownloaded(selected) } }
-        OutlinedSheetButton(stringResource(R.string.delete), kind = ButtonKind.DISCARD, enabled = !busy && isDownloaded) { act { HandwritingOcr.deleteModel(selected) } }
+        OptionDropdown(options, selected, downloaded, onSelect = onSelect)
+        OutlinedSheetButton(stringResource(if (busy) R.string.working else R.string.download), enabled = !busy && !isDownloaded) { act { ocr.ensureModelDownloaded(selected) } }
+        OutlinedSheetButton(stringResource(R.string.delete), ButtonKind.DISCARD, enabled = !busy && isDownloaded) { act { ocr.deleteModel(selected) } }
     }
     error?.let { Text(stringResource(R.string.failed_reason, it), color = palette.danger.toComposeColor(), fontSize = 12.sp) }
 }

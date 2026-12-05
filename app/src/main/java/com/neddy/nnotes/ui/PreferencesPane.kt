@@ -446,11 +446,10 @@ fun PreferencesPane(
                         OutlinedSheetButton(stringResource(R.string.import_settings), modifier = Modifier.weight(1f)) { onBackup(false, false) }
                     }
                 }
-                if (backupOpen) BackupDialog(onDismiss = { backupOpen = false }) { onBackup(true, it) }
-                if (com.neddy.nnotes.BuildConfig.FLAVOR != "fdroid") {
+                if (com.neddy.nnotes.Flavor.selfUpdate) {
                     Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_update))) {
                         PrefCard(stringResource(R.string.pref_updates)) {
-                            UpdateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
+                            com.neddy.nnotes.Flavor.updateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
                         }
                     }
                 }
@@ -531,7 +530,7 @@ fun PreferencesPane(
             }
             if (shown(PrefCategory.OCR)) {
                 header(PrefCategory.OCR)
-                if (com.neddy.nnotes.BuildConfig.OCR) {
+                if (com.neddy.nnotes.Flavor.ocr) {
                     PrefCard(stringResource(R.string.pref_ocr_handwriting_language)) {
                         HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
                     }

@@ -3,7 +3,6 @@ package com.neddy.nnotes.sync
 import android.content.Context
 import com.neddy.nnotes.sync.dropbox.DropboxService
 import com.neddy.nnotes.sync.filen.FilenService
-import com.neddy.nnotes.sync.gdrive.flavorCloudServices
 import com.neddy.nnotes.sync.nextcloud.NextcloudService
 import com.neddy.nnotes.sync.webdav.WebDavService
 
@@ -81,7 +80,7 @@ private inline fun <T> withTemp(block: (java.io.File) -> T): T {
 object CloudServices {
     const val NONE = "none"
 
-    val all: List<CloudService> = (listOf(FilenService, NextcloudService, WebDavService, DropboxService) + flavorCloudServices).sortedBy { it.displayName.lowercase() }
+    val all: List<CloudService> = (listOf(FilenService, NextcloudService, DropboxService) + com.neddy.nnotes.Flavor.cloudServices).sortedBy { it.displayName.lowercase() }
 
     fun byId(id: String): CloudService? = all.firstOrNull { it.id == id }
 }

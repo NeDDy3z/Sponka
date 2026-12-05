@@ -90,7 +90,6 @@ import com.neddy.nnotes.sync.SyncManager
 import com.neddy.nnotes.sync.dropbox.DropboxApi
 import com.neddy.nnotes.sync.dropbox.DropboxService
 import com.neddy.nnotes.sync.filen.FilenService
-import com.neddy.nnotes.sync.gdrive.FlavorSignIn
 import com.neddy.nnotes.sync.nextcloud.NextcloudService
 import com.neddy.nnotes.sync.webdav.WebDavService
 import com.neddy.nnotes.ui.icons.NnotesIcons
@@ -517,7 +516,7 @@ private fun ServiceSignIn(service: CloudService, onBack: () -> Unit, onSignedIn:
         NextcloudService -> DavSignIn(R.string.sync_app_password, R.string.sync_nextcloud_app_password_hint, NextcloudService::signIn, onBack, onSignedIn)
         WebDavService -> DavSignIn(R.string.sync_password, R.string.sync_webdav_hint, WebDavService::signIn, onBack, onSignedIn)
         DropboxService -> DropboxSignIn(onBack, onSignedIn)
-        else -> FlavorSignIn(service, onBack, onSignedIn)
+        else -> com.neddy.nnotes.Flavor.signIn(service, onBack, onSignedIn)
     }
 }
 

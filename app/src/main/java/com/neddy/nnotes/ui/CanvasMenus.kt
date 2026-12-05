@@ -349,7 +349,7 @@ fun SelectionMenu(
         SelectionAction.MERGE_CELLS, SelectionAction.SPLIT_CELLS, SelectionAction.EVEN_ROWS, SelectionAction.EVEN_COLUMNS -> host.canEditTable(a)
         SelectionAction.EDIT_FUNCTION -> host.selectionFunction != null
         SelectionAction.EDIT_TEXT -> host.selectionIsText
-        SelectionAction.CONVERT_TEXT -> host.selectionHasInk && com.neddy.nnotes.BuildConfig.OCR
+        SelectionAction.CONVERT_TEXT -> host.selectionHasInk && com.neddy.nnotes.Flavor.ocr
         SelectionAction.CONVERT_MATH -> host.selectionHasInk && host.canConvertToMath
         SelectionAction.LINK -> host.selectionCanLink
         SelectionAction.CAPTION -> host.selectionCanCaption
