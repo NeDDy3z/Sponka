@@ -2,6 +2,8 @@ package com.xnotes.platform
 
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.pal.BoxTextHost
+import com.xnotes.core.pal.FontSpec
+import com.xnotes.core.pal.TextFlags
 import com.xnotes.core.pal.TextMeasurer
 
 /** points -> page pixels at 150 DPI (1pt = 1/72 inch). */
@@ -12,3 +14,21 @@ expect class SystemTextMeasurer() : TextMeasurer, BoxTextHost {
     /** The colour text following the theme takes in a box, installed by the editor. */
     var autoTextColor: () -> Rgba?
 }
+
+/** Wrapped text laid out as the platform draws it, so hit tests and PDF text land on the screen's glyphs. */
+interface TextLines {
+    val lineCount: Int
+    val height: Int
+    fun lineStart(line: Int): Int
+    fun lineEnd(line: Int): Int
+    fun lineForOffset(offset: Int): Int
+
+    /** Where the caret before [offset] sits, from the layout's left edge. */
+    fun horizontal(offset: Int): Float
+    fun lineRight(line: Int): Float
+    fun lineTop(line: Int): Int
+    fun lineBottom(line: Int): Int
+    fun lineBaseline(line: Int): Int
+}
+
+expect fun layoutText(text: String, widthPx: Int, font: FontSpec, flags: TextFlags = TextFlags()): TextLines

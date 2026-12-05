@@ -379,25 +379,25 @@ internal class PdfBoxRenderer(
     }
 
     /**
-     * A text box, as real text: laid out by the same [AndroidText.layout] the screen draws it with,
+     * A text box, as real text: laid out by the same [layoutText] the screen draws it with,
      * then written a word and a space at a time where that layout puts them. Asking the layout for
      * each position, rather than summing advances, keeps tab stops and right-to-left lines where
      * the screen has them.
      */
     override fun drawText(text: String, rect: Rect, font: FontSpec, color: Rgba, flags: TextFlags) {
         if (text.isEmpty()) return
-        val layout = AndroidText.layout(text, rect.w.toInt(), AndroidText.textPaint(font), flags)
+        val layout = layoutText(text, rect.w.toInt(), font, flags)
         // A link's clickable area is an upright rect in the page's own space, so turned text goes without.
         val links = if (turning) emptyList() else LinkFinder.find(text)
         // Tagged, a word stops where a link starts or ends, so the link's text is an element of its own.
         fun linkAt(k: Int): Int = if (tagger == null) -1 else links.indexOfFirst { k >= it.start && k < it.end }
         for (line in 0 until layout.lineCount) {
-            val start = layout.getLineStart(line)
-            var end = layout.getLineEnd(line)
+            val start = layout.lineStart(line)
+            var end = layout.lineEnd(line)
             while (end > start && text[end - 1].isWhitespace()) end--
-            val baseline = rect.top + layout.getLineBaseline(line)
+            val baseline = rect.top + layout.lineBaseline(line)
             fun leftOf(a: Int, b: Int): Double =
-                rect.left + minOf(layout.getPrimaryHorizontal(a), layout.getPrimaryHorizontal(b)).toDouble()
+                rect.left + minOf(layout.horizontal(a), layout.horizontal(b)).toDouble()
             var i = start
             while (i < end) {
                 if (text[i] == ' ' || text[i] == '\t') {
@@ -414,20 +414,20 @@ internal class PdfBoxRenderer(
                 i = j
             }
             // A line broken at a space or a newline ends in one, so the words either side stay apart.
-            if (end < layout.getLineEnd(line)) {
+            if (end < layout.lineEnd(line)) {
                 tagger?.boxLink = -1
-                drawTextRun(" ", rect.left + layout.getPrimaryHorizontal(end), baseline, font, color)
+                drawTextRun(" ", rect.left + layout.horizontal(end), baseline, font, color)
             }
         }
         for ((n, link) in links.withIndex()) {
-            for (line in layout.getLineForOffset(link.start)..layout.getLineForOffset(link.end - 1)) {
-                val a = maxOf(link.start, layout.getLineStart(line))
-                val b = minOf(link.end, layout.getLineEnd(line))
+            for (line in layout.lineForOffset(link.start)..layout.lineForOffset(link.end - 1)) {
+                val a = maxOf(link.start, layout.lineStart(line))
+                val b = minOf(link.end, layout.lineEnd(line))
                 if (b <= a) continue
-                val x0 = minOf(layout.getPrimaryHorizontal(a), layout.getPrimaryHorizontal(b))
-                val x1 = maxOf(layout.getPrimaryHorizontal(a), layout.getPrimaryHorizontal(b))
-                val top = layout.getLineTop(line).toDouble()
-                val box = Rect(rect.left + x0, rect.top + top, (x1 - x0).toDouble(), layout.getLineBottom(line) - top)
+                val x0 = minOf(layout.horizontal(a), layout.horizontal(b))
+                val x1 = maxOf(layout.horizontal(a), layout.horizontal(b))
+                val top = layout.lineTop(line).toDouble()
+                val box = Rect(rect.left + x0, rect.top + top, (x1 - x0).toDouble(), layout.lineBottom(line) - top)
                 val annot = linkAnnotation(box, link.uri) ?: continue
                 tagger?.boxLink = n
                 tagger?.annotate(annot.cosObject)

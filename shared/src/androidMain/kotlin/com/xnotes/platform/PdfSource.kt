@@ -1,11 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Canvas
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
-import android.graphics.Rect
-import android.graphics.RectF
 import com.xnotes.canvas.PdfPageFilter
 import com.xnotes.core.model.PdfKey
 import com.xnotes.core.model.TextMarkup
@@ -24,7 +18,7 @@ import kotlin.math.roundToInt
  * displayed (top-left origin, /Rotate applied). Exactly one target is set: an external [url]
  * (web/mailto), or an internal [destPage] (0-based source-PDF page to jump to).
  */
-data class PdfLink(val rect: RectF, val url: String?, val destPage: Int?)
+data class PdfLink(val rect: com.xnotes.core.geometry.Rect, val url: String?, val destPage: Int?)
 
 /**
  * Reads and rasterizes a PDF through [PdfiumDocument] (PAL §14). Pages are
@@ -179,8 +173,7 @@ class PdfSource private constructor(
         if (markups.isNotEmpty()) paintMarkups(bmp, markups, index, fullW, fullH, left, top)
         val m = filter.pageMatrix ?: return BitmapSurface(bmp)
 
-        val filtered = createBitmap(w, h, BitmapConfig.ARGB_8888)
-        Canvas(filtered).drawBitmap(bmp, 0f, 0f, matrixPaint(m))
+        val filtered = bmp.colorFiltered(m)
         val size = pageSizePoints(index)
         if (images != null && images.isNotEmpty() && size != null && size.first > 0f && size.second > 0f) {
             stampOriginalImages(filtered, bmp, images, fullW / size.first, fullH / size.second, left, top)
@@ -193,16 +186,11 @@ class PdfSource private constructor(
     private fun paintMarkups(bmp: Bitmap, markups: List<TextMarkup>, index: Int, fullW: Int, fullH: Int, left: Int, top: Int) {
         val (wPts, hPts) = pageSizePoints(index) ?: return
         if (wPts <= 0f || hPts <= 0f) return
-        val r = AndroidRenderer(Canvas(bmp))
+        val r = bmp.renderer()
         r.translate(-left.toDouble(), -top.toDouble())
         // PDFium's own scale for this render, so the marks sit on its glyphs to the pixel.
         r.scale(fullW / wPts.toDouble(), fullH / hPts.toDouble())
         for (m in markups) MarkupPainter.paint(r, m)
-    }
-
-    /** A bitmap paint applying colour matrix [m]. */
-    private fun matrixPaint(m: FloatArray): Paint = Paint().apply {
-        colorFilter = ColorMatrixColorFilter(ColorMatrix(m))
     }
 
     /**
@@ -222,16 +210,12 @@ class PdfSource private constructor(
     ) {
         val w = filtered.width
         val h = filtered.height
-        val canvas = Canvas(filtered)
         for (i in 0 until rects.size / 4) {
             val left = ((rects[4 * i] * sx).roundToInt() - offsetXpx).coerceIn(0, w)
             val top = ((rects[4 * i + 1] * sy).roundToInt() - offsetYpx).coerceIn(0, h)
             val right = ((rects[4 * i + 2] * sx).roundToInt() - offsetXpx).coerceIn(0, w)
             val bottom = ((rects[4 * i + 3] * sy).roundToInt() - offsetYpx).coerceIn(0, h)
-            if (right > left && bottom > top) {
-                val rect = Rect(left, top, right, bottom) // src == dst: stamp 1:1 over the filtered pixels
-                canvas.drawBitmap(original, rect, rect, null)
-            }
+            if (right > left && bottom > top) filtered.copyRect(original, left, top, right, bottom)
         }
     }
 
@@ -261,7 +245,7 @@ class PdfSource private constructor(
         val c = current ?: return null
         if (c.index != index) return null
         for (i in c.links.indices.reversed()) {
-            if (c.links[i].rect.contains(x, y)) return c.links[i]
+            if (c.links[i].rect.contains(com.xnotes.core.geometry.Pt(x.toDouble(), y.toDouble()))) return c.links[i]
         }
         return null
     }

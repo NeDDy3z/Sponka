@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import com.xnotes.canvas.DebugOverlay
 import com.xnotes.gl.GlStats
-import com.xnotes.platform.AndroidRenderer
+import com.xnotes.platform.renderer
 import kotlinx.coroutines.delay
 
 /**
@@ -59,7 +59,7 @@ fun CanvasDebugOverlay(editor: InfiniteEditor) {
 
     Spacer(
         Modifier.fillMaxSize().drawBehind {
-            drawIntoCanvas { DebugOverlay.drawPanel(AndroidRenderer(it.nativeCanvas), lines, size.width.toDouble()) }
+            drawIntoCanvas { DebugOverlay.drawPanel(it.renderer(), lines, size.width.toDouble()) }
         },
     )
 }

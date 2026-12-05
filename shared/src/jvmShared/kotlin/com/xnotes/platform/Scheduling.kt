@@ -7,9 +7,14 @@ expect class Looper
 
 expect fun mainLooper(): Looper
 
+/** Whether the caller runs on the main (UI) thread. */
+expect fun onMainThread(): Boolean
+
 expect class Handler(looper: Looper) {
     fun post(r: Runnable): Boolean
     fun postDelayed(r: Runnable, delayMillis: Long): Boolean
+    /** Runs [r] at [uptimeMillis] on [SystemClock.uptimeMillis]'s clock. */
+    fun postAtTime(r: Runnable, uptimeMillis: Long): Boolean
     fun removeCallbacks(r: Runnable)
 }
 

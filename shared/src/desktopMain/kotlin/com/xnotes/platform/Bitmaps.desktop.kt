@@ -4,7 +4,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import com.xnotes.core.pal.ImageSize
 import com.xnotes.core.pal.Renderer
+import androidx.compose.ui.graphics.nativeCanvas
 import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.ColorFilter
+import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
@@ -132,3 +135,42 @@ actual fun bitmapSize(bytes: ByteArray): ImageSize? =
 
 actual fun bitmapFileSize(path: String): ImageSize? =
     runCatching { File(path).readBytes() }.getOrNull()?.let(::bitmapSize)
+
+actual fun Bitmap.colorFiltered(m: FloatArray): Bitmap {
+    // Skia takes the offsets in 0..1, Android in 0..255.
+    val sk = m.copyOf().also { for (i in 4 until 20 step 5) it[i] /= 255f }
+    val out = createBitmap(width, height)
+    out.canvas().drawImage(image(), 0f, 0f, Paint().apply { colorFilter = ColorFilter.makeMatrix(ColorMatrix(sk)) })
+    return out
+}
+
+actual fun Bitmap.copyRect(src: Bitmap, left: Int, top: Int, right: Int, bottom: Int) {
+    val r = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
+    canvas().drawImageRect(src.image(), r, r, SamplingMode.DEFAULT, Paint().apply { blendMode = org.jetbrains.skia.BlendMode.SRC }, true)
+}
+
+actual fun androidx.compose.ui.graphics.Canvas.renderer(): Renderer = SkiaRenderer(nativeCanvas)
+
+internal actual fun pdfiumRender(
+    doc: Long, index: Int, turn: Int, bitmap: Bitmap, fullW: Int, fullH: Int, left: Int, top: Int,
+    lifetime: CancelToken, token: CancelToken?,
+): Boolean {
+    val w = bitmap.width
+    val h = bitmap.height
+    val pixels = java.nio.ByteBuffer.allocateDirect(w * h * 4)
+    if (!PdfiumNative.nativeRenderBuffer(doc, index, turn, pixels, w, h, w * 4, fullW, fullH, left, top, lifetime, token)) return false
+    val bytes = ByteArray(w * h * 4).also { pixels.get(it) }
+    val info = ImageInfo(w, h, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
+    bitmap.canvas().writePixels(org.jetbrains.skia.Bitmap().apply { installPixels(info, bytes, w * 4) }, 0, 0)
+    bitmap.skia.notifyPixelsChanged()
+    return true
+}
+
+actual fun alphaBitmap(width: Int, height: Int, alpha: ByteArray): Bitmap {
+    val skia = org.jetbrains.skia.Bitmap()
+    check(skia.installPixels(ImageInfo(width, height, ColorType.ALPHA_8, ColorAlphaType.PREMUL), alpha.copyOf(), width))
+    return Bitmap(skia, BitmapConfig.ALPHA_8)
+}
+
+actual fun Renderer.drawMask(mask: Bitmap, dest: com.xnotes.core.geometry.Rect, argb: Int) =
+    (this as SkiaRenderer).drawMask(mask, dest, argb)

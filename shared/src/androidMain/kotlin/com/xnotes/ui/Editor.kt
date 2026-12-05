@@ -34,7 +34,7 @@ import com.xnotes.platform.x
 import com.xnotes.platform.y
 import com.xnotes.platform.PlatformContext
 import org.jetbrains.compose.resources.StringResource
-import android.util.LruCache
+import com.xnotes.platform.LruCache
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -4344,9 +4344,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val under = PageLayers.underText(items)
         for (i in 0 until under) items[i].paint(r)
         state.paintFlow?.invoke(page, r, cover)
-        (r as? com.xnotes.platform.AndroidRenderer)?.let { ar ->
+        (r as? com.xnotes.platform.MathPacing)?.let { ar ->
             ar.mathPace = com.xnotes.platform.MathRendering.Pace.STILL
-            state.paintMath?.invoke(page, ar, cover)
+            state.paintMath?.invoke(page, r, cover)
             if (ar.standIns > 0) thumbsAwaitMath = true
         }
         for (i in under until items.size) {

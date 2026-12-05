@@ -115,7 +115,7 @@ internal class PdfText(private val doc: PDDocument) {
 
     private fun outlineFormula(latex: String, sizePt: Double, color: Rgba, display: Boolean, box: MathBox, k: Double, text: String): GlyphDef? {
         val cap = OutlineCapture()
-        if (!MathRendering.drawVector(cap, latex, sizePt, color, display) || cap.incomplete || cap.shapes.isEmpty()) return null
+        if (!MathRendering.drawVector(androidx.compose.ui.graphics.Canvas(cap), latex, sizePt, color, display) || cap.incomplete || cap.shapes.isEmpty()) return null
         val own = color.toArgb() and 0xFFFFFF
         val uniform = cap.shapes.all { (it.argb and 0xFFFFFF) == own }
         val body = StringBuilder(1024)

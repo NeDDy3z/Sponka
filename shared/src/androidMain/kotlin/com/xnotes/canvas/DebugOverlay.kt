@@ -4,8 +4,8 @@ import android.os.Debug
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.pal.FontSpec
-import com.xnotes.platform.AndroidRenderer
-import com.xnotes.platform.AndroidText
+import com.xnotes.core.pal.Renderer
+import com.xnotes.platform.SystemTextMeasurer
 import com.xnotes.platform.PdfiumDocument
 
 /**
@@ -95,7 +95,7 @@ class DebugOverlay {
     private fun layerRow(name: String, layer: CanvasState.LayerSnapshot): String =
         "%s  %.0f MB \u2191%.1f \u2193%.1f".format(name, layer.bytes / MB, layer.above, layer.below)
 
-    fun draw(r: AndroidRenderer, state: CanvasState) {
+    fun draw(r: Renderer, state: CanvasState) {
         if (!enabled) return
         sampleMemory(System.nanoTime())
         val snap = state.cacheSnapshot()
@@ -146,13 +146,13 @@ class DebugOverlay {
 
     companion object {
         /** Draw [lines] as the HUD panel at the top right of a view [viewportW] px wide; the canvas's HUD shares it. */
-        fun drawPanel(r: AndroidRenderer, lines: List<String>, viewportW: Double) {
+        fun drawPanel(r: Renderer, lines: List<String>, viewportW: Double) {
             // Measure each row as it will actually be laid out, not as one line: [Renderer.drawText]
             // wraps to the rect's width, so a row too long for the panel used to be drawn over the one
             // below it. Advancing by the wrapped height pushes the rest down instead.
             val textW = PANEL_W - PAD_X * 2
-            val rowH = lines.map { AndroidText.blockHeight(it, textW.toInt(), FONT) }
-            val hintH = AndroidText.lineHeight(HINT_FONT)
+            val rowH = lines.map { measurer.measure(it, FONT, textW).h }
+            val hintH = measurer.lineHeight(HINT_FONT)
             val panelH = PAD_Y * 2 + rowH.sum() + HINT_GAP + hintH
             val x = viewportW - PANEL_W - MARGIN
             val y = MARGIN
@@ -179,6 +179,7 @@ class DebugOverlay {
         private const val HINT_GAP = 7.0
 
         private const val HINT = "repeat the gesture to dismiss"
+        private val measurer = SystemTextMeasurer()
         private val FONT = FontSpec(10.0, bold = true)
         private val HINT_FONT = FontSpec(8.0)
         private val PANEL_BG = Rgba(0, 0, 0, 170)

@@ -1,14 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.LinearGradient
-import android.graphics.Matrix
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Shader
-import android.os.Looper
-import android.util.LruCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -38,7 +29,7 @@ import kotlin.math.pow
 /**
  * Typesets and draws the flow's LaTeX, through a renderer that can only be built
  * inside a composition. One per process like [com.xnotes.settings.LiveSettings],
- * because a [AndroidRenderer] is made fresh around each canvas and there is
+ * because a renderer is made fresh around each canvas and there is
  * nowhere else for the formula cache to live.
  *
  * Setting a formula takes the library milliseconds, so the main thread never does it: [size]
@@ -50,6 +41,12 @@ import kotlin.math.pow
  * alpha masks the text colour tints when drawn, so a new colour or theme costs nothing, except for
  * the few formulas that paint in colours of their own.
  */
+/** A renderer whose formulas [MathRendering] sets at a [mathPace], counting the stand-ins it drew. */
+interface MathPacing {
+    var mathPace: MathRendering.Pace
+    val standIns: Int
+}
+
 object MathRendering : MathTypesetter {
 
     /** The renderer's pieces, all built against one density. */
@@ -130,16 +127,20 @@ object MathRendering : MathTypesetter {
     private const val ENGINE_WAIT_MS = 5000L
 
     // The stand-in: a tint of the formula's ink, with a paler sheen sweeping across it.
-    private const val STAND_IN_ALPHA = 0.14f
-    private const val SHEEN_ALPHA = 0.05f
-    private const val SHEEN_MS = 1300L
-    private const val CORNER = 0.18f
+    const val STAND_IN_ALPHA = 0.14f
+    const val SHEEN_ALPHA = 0.05f
+    const val SHEEN_MS = 1300L
+    const val CORNER = 0.18f
+
+    /** [color] with its alpha scaled by [alpha], as ARGB. */
+    fun tint(color: Rgba, alpha: Float): Int =
+        (color.toArgb() and 0xFFFFFF) or ((color.a * alpha).toInt().coerceIn(0, 255) shl 24)
 
     /** What a mask is painted in: its alpha is all a mask keeps. */
     private val MASK_INK = Rgba(0, 0, 0, 255)
 
     /** Stands in the cache for a raster that could not be made, so it is not asked for again. */
-    private val NONE: Bitmap by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8) }
+    private val NONE: Bitmap by lazy { createBitmap(1, 1, BitmapConfig.ALPHA_8) }
 
     private val settings = LruCache<Formula, Setting>(SETTINGS)
 
@@ -147,30 +148,7 @@ object MathRendering : MathTypesetter {
     private val layouts = LruCache<Formula, Any>(LAYOUTS)
 
     private val rasters = object : LruCache<RasterKey, Bitmap>(RASTER_BYTES) {
-        override fun sizeOf(key: RasterKey, value: Bitmap): Int = value.allocationByteCount
-    }
-
-    /**
-     * What a drawing thread paints formulas with. Each renderer keeps its own, so the colour a mask
-     * is tinted with is never set by two threads at once.
-     */
-    class Ink {
-        internal val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        internal val standIn = Paint(Paint.ANTI_ALIAS_FLAG)
-        internal val rect = RectF()
-        internal val matrix = Matrix()
-        private var sheen: LinearGradient? = null
-        private var sheenOf = 0
-
-        /** A band from [base] to [light] and back, one unit wide, for the stand-in's sweep. */
-        internal fun sheen(base: Int, light: Int): LinearGradient {
-            sheen?.let { if (sheenOf == base) return it }
-            return LinearGradient(0f, 0f, 1f, 0f, intArrayOf(base, light, base), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-                .also {
-                    sheen = it
-                    sheenOf = base
-                }
-        }
+        override fun sizeOf(key: RasterKey, value: Bitmap): Int = value.byteCount
     }
 
     /**
@@ -192,7 +170,7 @@ object MathRendering : MathTypesetter {
     /** The engine, waited for a while by a caller off the main thread that would rather not go without. */
     private fun awaitEngine(): Engine? {
         engine?.let { return it }
-        if (Looper.myLooper() != Looper.getMainLooper()) installed.await(ENGINE_WAIT_MS, TimeUnit.MILLISECONDS)
+        if (!onMainThread()) installed.await(ENGINE_WAIT_MS, TimeUnit.MILLISECONDS)
         return engine
     }
 
@@ -260,16 +238,14 @@ object MathRendering : MathTypesetter {
     }
 
     /**
-     * Draw [latex] with its left edge at [x], sitting on [baseline], in [color], on a canvas that
-     * shows one page px as [scale] of its own. True when it is drawn, or never will be because it
-     * does not set; false when it is still being set at the [pace] given, and the caller stands in.
+     * Hand [blit] the raster of [latex] and the box it fills, for a canvas that shows one page px as
+     * [scale] of its own. A mask raster (ALPHA_8) takes the text colour; a coloured one carries it.
+     * True when it is drawn, or never will be because it does not set; false when it is still being
+     * set at the [pace] given, and the caller stands in.
      */
     fun draw(
-        canvas: Canvas,
-        ink: Ink,
+        blit: (Bitmap, MathBox) -> Unit,
         latex: String,
-        x: Double,
-        baseline: Double,
         sizePt: Double,
         color: Rgba,
         display: Boolean,
@@ -284,7 +260,7 @@ object MathRendering : MathTypesetter {
             val cached = settings.get(f)?.let { s -> rasters.get(RasterKey(f, bucket, argbFor(s, color))) }
             val bmp = cached ?: synchronized(this) { rasterLocked(e, f, bucket, color) }
             val box = settings.get(f)?.box ?: return true
-            blit(canvas, ink, bmp, x, baseline, box, color)
+            if (bmp !== NONE) blit(bmp, box)
             return true
         }
         val setting = settings.get(f)
@@ -299,7 +275,7 @@ object MathRendering : MathTypesetter {
             // Whatever size of it there is stands in meanwhile, so a pinch never flashes a formula.
             nearest(f, bucket, argb)
         } ?: return false
-        blit(canvas, ink, bmp, x, baseline, box, color)
+        if (bmp !== NONE) blit(bmp, box)
         return true
     }
 
@@ -321,34 +297,6 @@ object MathRendering : MathTypesetter {
         val argb = settings.get(f)?.let { argbFor(it, color) } ?: color.toArgb()
         ask(f, bucketFor(scale), color, argb)
     }
-
-    /** A stand-in at [left]..[bottom] for a formula not drawn yet, in a tint of [color]; it sweeps unless [still]. */
-    fun drawStandIn(canvas: Canvas, ink: Ink, left: Double, top: Double, right: Double, bottom: Double, color: Rgba, still: Boolean) {
-        val w = (right - left).toFloat()
-        val h = (bottom - top).toFloat()
-        if (w <= 0f || h <= 0f) return
-        ink.rect.set(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
-        val radius = min(w, h) * CORNER
-        val base = tint(color, STAND_IN_ALPHA)
-        val paint = ink.standIn
-        if (still) {
-            paint.shader = null
-            paint.color = base
-        } else {
-            val band = max(h * 2.5f, w * 0.3f)
-            val phase = (SystemClock.uptimeMillis() % SHEEN_MS) / SHEEN_MS.toFloat()
-            ink.matrix.setScale(band, 1f)
-            ink.matrix.postTranslate(left.toFloat() - band + phase * (w + band), 0f)
-            val sheen = ink.sheen(base, tint(color, SHEEN_ALPHA))
-            sheen.setLocalMatrix(ink.matrix)
-            paint.shader = sheen
-            paint.color = android.graphics.Color.BLACK
-        }
-        canvas.drawRoundRect(ink.rect, radius, radius, paint)
-    }
-
-    private fun tint(color: Rgba, alpha: Float): Int =
-        (color.toArgb() and 0xFFFFFF) or ((color.a * alpha).toInt().coerceIn(0, 255) shl 24)
 
     private fun argbFor(setting: Setting, color: Rgba): Int = if (setting.colored) color.toArgb() else 0
 
@@ -391,28 +339,15 @@ object MathRendering : MathTypesetter {
         val w = ceil(box.width * s).toInt().coerceAtLeast(1)
         val h = ceil(box.height * s).toInt().coerceAtLeast(1)
         val bmp = runCatching {
-            Bitmap.createBitmap(w, h, if (colored) Bitmap.Config.ARGB_8888 else Bitmap.Config.ALPHA_8)
+            createBitmap(w, h, if (colored) BitmapConfig.ARGB_8888 else BitmapConfig.ALPHA_8)
         }.getOrNull() ?: return null
-        val canvas = Canvas(bmp)
+        val canvas = androidx.compose.ui.graphics.Canvas(bmp.asImageBitmap())
         canvas.scale((w / box.width).toFloat(), (h / box.height).toFloat())
         val size = Size(box.width.toFloat(), box.height.toFloat())
-        CanvasDrawScope().draw(e.density, LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), size) {
+        CanvasDrawScope().draw(e.density, LayoutDirection.Ltr, canvas, size) {
             LatexInternals.draw(this, layout)
         }
         return bmp
-    }
-
-    private fun blit(canvas: Canvas, ink: Ink, bmp: Bitmap, x: Double, baseline: Double, box: MathBox, color: Rgba) {
-        if (bmp === NONE) return
-        // A mask takes the text colour from the paint; a coloured raster already carries it.
-        ink.paint.color = if (bmp.config == Bitmap.Config.ALPHA_8) color.toArgb() else android.graphics.Color.BLACK
-        ink.rect.set(
-            x.toFloat(),
-            (baseline - box.ascent).toFloat(),
-            (x + box.width).toFloat(),
-            (baseline + box.descent).toFloat(),
-        )
-        canvas.drawBitmap(bmp, null, ink.rect, ink.paint)
     }
 
     // --- the queue ---
@@ -567,7 +502,7 @@ object MathRendering : MathTypesetter {
      * calls gets the formula as outlines where the bitmap would have gone. False when there is no
      * engine yet or the LaTeX does not set.
      */
-    fun drawVector(canvas: Canvas, latex: String, sizePt: Double, color: Rgba, display: Boolean): Boolean {
+    fun drawVector(canvas: androidx.compose.ui.graphics.Canvas, latex: String, sizePt: Double, color: Rgba, display: Boolean): Boolean {
         if (latex.isBlank()) return false
         val e = awaitEngine() ?: return false
         if (e.spPx <= 0f) return false
@@ -575,7 +510,7 @@ object MathRendering : MathTypesetter {
             runCatching {
                 val layout = layoutIn(e, Formula(latex, sizePt, display), color) ?: return@runCatching false
                 val size = Size(LatexInternals.width(layout), LatexInternals.height(layout))
-                CanvasDrawScope().draw(e.density, LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), size) {
+                CanvasDrawScope().draw(e.density, LayoutDirection.Ltr, canvas, size) {
                     LatexInternals.draw(this, layout)
                 }
                 true
@@ -619,7 +554,7 @@ object MathRendering : MathTypesetter {
      * same size on the page whatever the display or the reader's font scale.
      */
     private fun config(e: Engine, sizePt: Double, color: Rgba): LatexConfig {
-        val px = sizePt * AndroidText.POINTS_TO_PX
+        val px = sizePt * POINTS_TO_PX
         return LatexConfig(
             fontSize = (px / e.spPx).sp,
             theme = LatexTheme.light(color = Color(color.toArgb()), backgroundColor = Color.Transparent),

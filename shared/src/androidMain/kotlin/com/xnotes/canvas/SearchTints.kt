@@ -16,7 +16,7 @@ import com.xnotes.core.search.SearchTarget
 import com.xnotes.core.text.FlowFrame
 import com.xnotes.core.text.FlowPos
 import com.xnotes.core.text.FlowRange
-import com.xnotes.platform.AndroidText
+import com.xnotes.platform.layoutText
 import java.util.WeakHashMap
 import com.xnotes.core.model.displayRects
 
@@ -211,19 +211,19 @@ class SearchTints(
         val label = item.label ?: return null
         val frame = item.labelFrame() ?: return null
         val text = label.text
-        val l = AndroidText.layout(text, frame.w.toInt(), AndroidText.textPaint(label.font), ShapeLabel.FLAGS)
+        val l = layoutText(text, frame.w.toInt(), label.font, ShapeLabel.FLAGS)
         val a = hit.sourceStart.coerceIn(0, text.length)
         val b = hit.sourceEnd.coerceIn(a, text.length)
         val out = ArrayList<Rect>()
         if (b > a) {
-            for (line in l.getLineForOffset(a)..l.getLineForOffset(b - 1)) {
-                val s = maxOf(a, l.getLineStart(line))
-                val e = minOf(b, l.getLineEnd(line))
+            for (line in l.lineForOffset(a)..l.lineForOffset(b - 1)) {
+                val s = maxOf(a, l.lineStart(line))
+                val e = minOf(b, l.lineEnd(line))
                 if (e <= s) continue
-                val x0 = l.getPrimaryHorizontal(s).toDouble()
-                val x1 = if (e == l.getLineEnd(line) && line + 1 < l.lineCount) l.getLineRight(line).toDouble() else l.getPrimaryHorizontal(e).toDouble()
-                val top = l.getLineTop(line).toDouble()
-                out += Rect(minOf(x0, x1), top, kotlin.math.abs(x1 - x0), l.getLineBottom(line) - top)
+                val x0 = l.horizontal(s).toDouble()
+                val x1 = if (e == l.lineEnd(line) && line + 1 < l.lineCount) l.lineRight(line).toDouble() else l.horizontal(e).toDouble()
+                val top = l.lineTop(line).toDouble()
+                out += Rect(minOf(x0, x1), top, kotlin.math.abs(x1 - x0), l.lineBottom(line) - top)
             }
         }
         return Boxes(IntArray(0), out.toTypedArray(), frame.w)

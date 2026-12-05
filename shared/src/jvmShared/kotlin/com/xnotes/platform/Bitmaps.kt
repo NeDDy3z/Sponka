@@ -63,3 +63,24 @@ expect fun decodeBitmapFile(path: String, sample: Int = 1, config: BitmapConfig 
 expect fun bitmapSize(bytes: ByteArray): ImageSize?
 
 expect fun bitmapFileSize(path: String): ImageSize?
+
+/** Draws [src] through the 4x5 colour matrix [m] (Android's ColorMatrix layout, offsets in 0..255) into a new bitmap. */
+expect fun Bitmap.colorFiltered(m: FloatArray): Bitmap
+
+/** Copies the pixels of [src] inside ([left], [top], [right], [bottom]) onto the same place in this bitmap. */
+expect fun Bitmap.copyRect(src: Bitmap, left: Int, top: Int, right: Int, bottom: Int)
+
+/** A [Renderer] over a Compose canvas, as a DrawScope hands it out. */
+expect fun androidx.compose.ui.graphics.Canvas.renderer(): Renderer
+
+/** Renders the part of a PDF page at ([left], [top]) of a [fullW] x [fullH] raster into [bitmap], on white. */
+internal expect fun pdfiumRender(
+    doc: Long, index: Int, turn: Int, bitmap: Bitmap, fullW: Int, fullH: Int, left: Int, top: Int,
+    lifetime: CancelToken, token: CancelToken?,
+): Boolean
+
+/** An ALPHA_8 bitmap from [alpha], rows [width] bytes apart. */
+expect fun alphaBitmap(width: Int, height: Int, alpha: ByteArray): Bitmap
+
+/** Fills [dest] with [argb] through the alpha of [mask]. */
+expect fun Renderer.drawMask(mask: Bitmap, dest: com.xnotes.core.geometry.Rect, argb: Int)

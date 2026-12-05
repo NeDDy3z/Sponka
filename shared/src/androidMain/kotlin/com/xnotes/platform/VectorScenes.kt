@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.util.LruCache
 import com.xnotes.core.vector.VectorScene
 import com.xnotes.format.SvgReader
 import java.io.File

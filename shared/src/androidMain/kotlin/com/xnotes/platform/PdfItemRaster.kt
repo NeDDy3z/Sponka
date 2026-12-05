@@ -69,11 +69,11 @@ internal object PdfItemRaster {
         val w = ceil(cw * ITEM_SCALE).toInt().coerceIn(1, MAX_DIM)
         val h = ceil(ch * ITEM_SCALE).toInt().coerceIn(1, MAX_DIM)
         val bmp = createBitmap(w, h, BitmapConfig.ARGB_8888) // starts fully transparent
-        val canvas = Canvas(bmp)
-        canvas.scale((w / cw).toFloat(), (h / ch).toFloat()) // content px → bitmap px
-        canvas.translate(-left.toFloat(), -top.toFloat())
+        val r = bmp.renderer()
+        r.scale(w / cw, h / ch) // content px → bitmap px
+        r.translate(-left, -top)
         val crop = Rect(left, top, cw, ch)
-        paint(AndroidRenderer(canvas), crop)
+        paint(r, crop)
         return Raster(bmp, crop)
     }
 

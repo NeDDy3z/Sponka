@@ -2,6 +2,10 @@ package com.xnotes.platform
 
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
+import androidx.compose.ui.graphics.nativeCanvas
 import android.graphics.Matrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap as composeImageBitmap
@@ -50,3 +54,31 @@ actual fun bitmapSize(bytes: ByteArray): ImageSize? =
 
 actual fun bitmapFileSize(path: String): ImageSize? =
     BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(path, it) }.size()
+
+actual fun Bitmap.colorFiltered(m: FloatArray): Bitmap {
+    val out = Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+    Canvas(out).drawBitmap(this, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(m)) })
+    return out
+}
+
+actual fun Bitmap.copyRect(src: Bitmap, left: Int, top: Int, right: Int, bottom: Int) {
+    val rect = android.graphics.Rect(left, top, right, bottom)
+    Canvas(this).drawBitmap(src, rect, rect, null)
+}
+
+actual fun androidx.compose.ui.graphics.Canvas.renderer(): Renderer = AndroidRenderer(nativeCanvas)
+
+internal actual fun pdfiumRender(
+    doc: Long, index: Int, turn: Int, bitmap: Bitmap, fullW: Int, fullH: Int, left: Int, top: Int,
+    lifetime: CancelToken, token: CancelToken?,
+): Boolean = PdfiumNative.nativeRender(doc, index, turn, bitmap, fullW, fullH, left, top, lifetime, token)
+
+actual fun alphaBitmap(width: Int, height: Int, alpha: ByteArray): Bitmap {
+    val bmp = Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ALPHA_8)
+    val stride = bmp.rowBytes
+    val px = if (stride == width) alpha else ByteArray(stride * height).also { for (y in 0 until height) System.arraycopy(alpha, y * width, it, y * stride, width) }
+    bmp.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(px))
+    return bmp
+}
+
+actual fun Renderer.drawMask(mask: Bitmap, dest: com.xnotes.core.geometry.Rect, argb: Int) = (this as AndroidRenderer).drawMask(mask, dest, argb)

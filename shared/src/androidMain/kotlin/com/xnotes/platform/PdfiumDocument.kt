@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.RectF
 import com.xnotes.core.model.PdfKey
 import com.xnotes.core.pdf.PageText
 import com.xnotes.core.pdf.PdfPageGeometry
@@ -83,7 +82,7 @@ class PdfiumDocument private constructor(
         val dests = parts[1] as IntArray
         val uris = parts[2] as Array<*>
         List(dests.size) { i ->
-            val rect = RectF(boxes[4 * i], boxes[4 * i + 1], boxes[4 * i + 2], boxes[4 * i + 3])
+            val rect = com.xnotes.core.geometry.Rect.ltrb(boxes[4 * i].toDouble(), boxes[4 * i + 1].toDouble(), boxes[4 * i + 2].toDouble(), boxes[4 * i + 3].toDouble())
             val uri = (uris[i] as ByteArray?)?.toString(Charsets.UTF_8)
             PdfLink(rect, uri, dests[i].takeIf { it >= 0 && uri == null })
         }
@@ -145,7 +144,7 @@ class PdfiumDocument private constructor(
         key: Int, bitmap: Bitmap, fullW: Int, fullH: Int, left: Int, top: Int,
         priority: PdfPriority, token: CancelToken? = null,
     ): Boolean = withHandle(priority, token) {
-        PdfiumNative.nativeRender(it, PdfKey.index(key), PdfKey.turn(key), bitmap, fullW, fullH, left, top, lifetime, token)
+        pdfiumRender(it, PdfKey.index(key), PdfKey.turn(key), bitmap, fullW, fullH, left, top, lifetime, token)
     } ?: false
 
     /** Runs [body] with the native document on the PDFium thread; null when it is not open. */

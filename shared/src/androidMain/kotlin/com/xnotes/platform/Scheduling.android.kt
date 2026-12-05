@@ -4,6 +4,8 @@ actual typealias Looper = android.os.Looper
 
 actual fun mainLooper(): Looper = android.os.Looper.getMainLooper()
 
+actual fun onMainThread(): Boolean = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+
 actual typealias Handler = android.os.Handler
 
 actual typealias FrameCallback = android.view.Choreographer.FrameCallback

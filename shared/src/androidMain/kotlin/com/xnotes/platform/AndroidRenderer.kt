@@ -31,7 +31,7 @@ import kotlin.math.atan2
  * Only translation and uniform scaling are used; the cumulative scale is tracked
  * so a cosmetic pen's width stays constant in device pixels regardless of zoom.
  */
-class AndroidRenderer(private val canvas: Canvas) : Renderer {
+class AndroidRenderer(private val canvas: Canvas) : Renderer, MathPacing {
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -43,7 +43,7 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
     private val rasterBlendPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { isDither = true }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val layerPaint = Paint()
-    private val mathInk by lazy { MathRendering.Ink() }
+    private val mathInk by lazy { MathInk() }
 
     /** The platform blend for [blend], or null when it has none (SRC_OVER, or below API 29). */
     private fun nativeBlend(blend: BlendMode): android.graphics.BlendMode? {
@@ -290,6 +290,14 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
         canvas.drawPath(buildPath(contours, FillRule.NONZERO), strokePaint)
     }
 
+    private val maskPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+
+    /** Fills [dest] with [argb] through the alpha of [mask], an ALPHA_8 bitmap. */
+    fun drawMask(mask: Bitmap, dest: Rect, argb: Int) {
+        maskPaint.color = argb
+        canvas.drawBitmap(mask, null, RectF(dest.left.toFloat(), dest.top.toFloat(), dest.right.toFloat(), dest.bottom.toFloat()), maskPaint)
+    }
+
     override fun drawRaster(raster: RasterSurface, dest: Rect, src: Rect?) {
         val bmp = (raster as? BitmapSurface)?.bitmap ?: return
         if (bmp.isRecycled) return
@@ -437,10 +445,10 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
     }
 
     /** What drawing a formula that is not set yet does; the live canvas queues it rather than waits. */
-    var mathPace = MathRendering.Pace.WAIT
+    override var mathPace = MathRendering.Pace.WAIT
 
     /** How many stand-ins were drawn for formulas still being set. */
-    var standIns = 0
+    override var standIns = 0
         private set
 
     override fun drawMath(
@@ -450,12 +458,12 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
         sizePt: Double,
         color: Rgba,
         display: Boolean,
-    ): Boolean = MathRendering.draw(canvas, mathInk, latex, x, baseline, sizePt, color, display, avgScale, mathPace)
+    ): Boolean = MathRendering.draw({ bmp, box -> mathInk.blit(canvas, bmp, x, baseline, box, color) }, latex, sizePt, color, display, avgScale, mathPace)
 
     override fun drawMathPending(latex: String, sizePt: Double, display: Boolean, box: Rect, color: Rgba) {
         if (mathPace != MathRendering.Pace.WAIT) MathRendering.want(latex, sizePt, display, color, avgScale)
         val still = mathPace != MathRendering.Pace.LIVE
-        MathRendering.drawStandIn(canvas, mathInk, box.left, box.top, box.right, box.bottom, color, still)
+        mathInk.drawStandIn(canvas, box.left, box.top, box.right, box.bottom, color, still)
         standIns++
     }
 
