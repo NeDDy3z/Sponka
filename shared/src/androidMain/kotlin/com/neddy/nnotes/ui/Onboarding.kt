@@ -59,7 +59,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -88,7 +87,6 @@ private enum class OnboardingStep { WELCOME, STORAGE, THEME, INPUT, HOME, SYNC, 
 fun Onboarding(editor: Editor) {
     val palette = LocalPalette.current
     val context = LocalContext.current
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val steps = OnboardingStep.entries
     var stepIndex by rememberSaveable { mutableStateOf(0) }
