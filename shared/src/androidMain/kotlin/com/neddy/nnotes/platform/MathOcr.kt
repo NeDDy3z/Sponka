@@ -65,7 +65,7 @@ object MathOcr {
     private const val RUNTIME = "https://github.com/$REPO/releases/download/onnxruntime-v1.30.0/"
     private const val RUNTIME_LIB = "libonnxruntime.so"
     private const val MANIFEST = "model.json"
-    private const val BUNDLED = "math/pix2text-mfr.json"
+    private const val BUNDLED = ASSETS + "math/pix2text-mfr.json"
 
     /** ONNX Runtime 1.30.0's core library, matching the bridge in the APK, per CPU type. */
     private val RUNTIME_FILES = mapOf(

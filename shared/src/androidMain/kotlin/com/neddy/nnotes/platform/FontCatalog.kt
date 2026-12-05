@@ -256,7 +256,7 @@ object FontCatalog {
     }
 
     private fun loadBundled(f: Family, bold: Boolean, italic: Boolean, am: AssetManager): Resolved {
-        val dir = "fonts/${f.slug}"
+        val dir = "${ASSETS}fonts/${f.slug}"
         val slantFake = italic && !f.hasItalic
         if (f.variable) {
             val path = "$dir/${if (italic && f.hasItalic) "italic" else "regular"}.ttf"
