@@ -1,5 +1,1 @@
-- Pin tabs so they stay open when closing all tabs
-- Canvas text boxes now work like the ones in notes
-- Faster switching to read-only file tabs and converting them to notes
-- Fixed Backspace in the hex colour field in notes (#274)
-- Fixed opening read-only files in split from tabs
+- Signed F-Droid build attached to the release
