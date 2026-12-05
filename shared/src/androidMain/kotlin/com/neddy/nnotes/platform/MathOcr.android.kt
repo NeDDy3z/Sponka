@@ -39,22 +39,22 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Handwritten maths to LaTeX on device, with models downloaded from the Sponka-Math-Models releases. */
-object MathOcr {
+actual object MathOcr {
 
-    sealed interface State {
-        data object Missing : State
-        data class Downloading(val done: Long, val total: Long) : State
-        data object Installed : State
-        data class Failed(val message: String) : State
+    actual sealed interface State {
+        actual data object Missing : State
+        actual data class Downloading actual constructor(actual val done: Long, actual val total: Long) : State
+        actual data object Installed : State
+        actual data class Failed actual constructor(actual val message: String) : State
     }
 
-    const val DEFAULT_MODEL = "pix2text-mfr"
+    actual const val DEFAULT_MODEL = "pix2text-mfr"
 
     /** The one the picker marks as recommended. */
-    const val RECOMMENDED_MODEL = "texteller"
+    actual const val RECOMMENDED_MODEL = "texteller"
 
     /** The picker's last option: an LLM behind an API the user sets up, see [MathLlm]. */
-    const val CUSTOM_LLM = "custom-llm"
+    actual const val CUSTOM_LLM = "custom-llm"
 
     /** Picker order, best pick first; models not listed follow by name. */
     private val ORDER = listOf("texteller", "pix2text-mfr", "pp-formulanet-l")
@@ -80,17 +80,17 @@ object MathOcr {
     }
 
     /** False on a CPU type with no runtime build; Preferences then says so instead of offering it. */
-    val supported: Boolean get() = runtimeFile != null
+    actual val supported: Boolean get() = runtimeFile != null
 
     @Volatile private var runtimeLoaded = false
 
     private val _states = MutableStateFlow<Map<String, State>>(emptyMap())
     /** Per model id; a model missing from the map is [State.Missing]. */
-    val states: StateFlow<Map<String, State>> = _states
+    actual val states: StateFlow<Map<String, State>> = _states
 
     private val _catalog = MutableStateFlow<List<MathModel>>(emptyList())
     /** Every model known here, newest version of each: from the repo, the cached listing, installed copies and the APK. */
-    val catalog: StateFlow<List<MathModel>> = _catalog
+    actual val catalog: StateFlow<List<MathModel>> = _catalog
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var download: Job? = null
@@ -115,7 +115,7 @@ object MathOcr {
     private fun filesChanged() = synchronized(installedCache) { installedCache.clear() }
 
     /** The installed copy of model [id], read from its own model.json, or null when it is not all here. */
-    fun installed(context: PlatformContext, id: String): MathModel? = synchronized(installedCache) {
+    actual fun installed(context: PlatformContext, id: String): MathModel? = synchronized(installedCache) {
         if (id in installedCache) return installedCache[id]
         migrate(context)
         val dir = modelDir(context, id)
@@ -125,11 +125,11 @@ object MathOcr {
         model
     }
 
-    fun isInstalled(context: PlatformContext, id: String): Boolean =
+    actual fun isInstalled(context: PlatformContext, id: String): Boolean =
         if (id == CUSTOM_LLM) MathLlm.ready(context) else supported && installed(context, id) != null
 
     /** Sync [states] and [catalog] with what is on disk; a download in flight is left to report itself. */
-    fun refresh(context: PlatformContext) {
+    actual fun refresh(context: PlatformContext) {
         migrate(context)
         val known = LinkedHashMap<String, MathModel>()
         fun offer(m: MathModel) {
@@ -152,7 +152,7 @@ object MathOcr {
     }
 
     /** Ask the repo for its releases and cache their model.json files; offline, the cache simply stays. */
-    fun refreshCatalog(context: PlatformContext) {
+    actual fun refreshCatalog(context: PlatformContext) {
         val app = context.applicationContext
         scope.launch {
             runCatching {
@@ -200,7 +200,7 @@ object MathOcr {
     }
 
     /** Downloads [model] and the runtime if missing, into .part files, then swaps them in together. A failed update keeps the old version. */
-    fun startDownload(context: PlatformContext, model: MathModel) {
+    actual fun startDownload(context: PlatformContext, model: MathModel) {
         if (download?.isActive == true) return
         val app = context.applicationContext
         val runtime = runtimeFile ?: return
@@ -314,7 +314,7 @@ object MathOcr {
     }
 
     /** Carry on with a download the app was closed during; call at launch. */
-    fun resume(context: PlatformContext) {
+    actual fun resume(context: PlatformContext) {
         val app = context.applicationContext
         scope.launch {
             // A runtime downloaded before it was bundled is dead weight now.
@@ -399,7 +399,7 @@ object MathOcr {
         return b.build()
     }
 
-    fun cancelDownload(context: PlatformContext) {
+    actual fun cancelDownload(context: PlatformContext) {
         download?.cancel()
         cancelled = download
         download = null
@@ -413,7 +413,7 @@ object MathOcr {
     }
 
     /** Remove model [id]; the runtime goes too once no model is left. Training data stays. */
-    fun delete(context: PlatformContext, id: String) {
+    actual fun delete(context: PlatformContext, id: String) {
         if (downloading == id) cancelDownload(context)
         val app = context.applicationContext
         _states.value = _states.value - id
@@ -469,7 +469,7 @@ object MathOcr {
     }
 
     /** Reads [strokes] as LaTeX readings, best first, or none. Blocks, so call off the main thread. */
-    fun recognize(context: PlatformContext, id: String, strokes: List<Stroke>, bounds: Rect): List<String> {
+    actual fun recognize(context: PlatformContext, id: String, strokes: List<Stroke>, bounds: Rect): List<String> {
         if (id == CUSTOM_LLM) return MathLlm.recognize(context, strokes, bounds)
         val start = System.nanoTime()
         val out = synchronized(lock) {
@@ -571,7 +571,7 @@ object MathOcr {
     }
 
     /** Average seconds per formula measured here, or null before the first one. */
-    fun measuredSeconds(context: PlatformContext, id: String): Double? =
+    actual fun measuredSeconds(context: PlatformContext, id: String): Double? =
         runCatching { JSONObject(speedFile(context, id).readText()).getDouble("avg") }.getOrNull()
 
     // --- image ---
@@ -607,7 +607,7 @@ object MathOcr {
     }
 
     /** [strokes] black on white, glyphs about 160 px tall, with [margin] px of white around. */
-    internal fun inkBitmap(strokes: List<Stroke>, bounds: Rect, margin: Int): Bitmap {
+    internal actual fun inkBitmap(strokes: List<Stroke>, bounds: Rect, margin: Int): Bitmap {
         val scale = minOf(160.0 / maxOf(bounds.h, bounds.w / 10.0, 1.0), 2400.0 / maxOf(bounds.w, 1.0))
         val pad = maxOf(margin, 2) // at least half the 4 px line, so edge strokes are not cut
         val w = (bounds.w * scale).toInt() + 2 * pad
