@@ -1,7 +1,7 @@
 package com.xnotes.ui
 
 import android.annotation.SuppressLint
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.content.Intent
 import android.net.Uri
 import android.view.GestureDetector
@@ -11,7 +11,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.compose.BackHandler
+import com.xnotes.platform.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,7 +36,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
+import com.xnotes.platform.LocalPlatformContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -75,7 +75,7 @@ internal fun ReaderScreen(
     onClose: () -> Unit,
     onWikiLink: (String) -> Unit,
 ) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val resources = LocalResources.current
     val appPalette = LocalPalette.current
     val prefs = remember(editor.prefsVersion) { editor.preferences }
@@ -506,7 +506,7 @@ private fun ReaderMessage(message: String, palette: Palette) {
 
 /** A WebView that reports the reader's position: scroll depth, or the page in view when paged.
  * In paged views the page script reports the page through the page title. */
-internal class ReaderWebView(context: Context) : WebView(context) {
+internal class ReaderWebView(context: PlatformContext) : WebView(context) {
     /** "scroll", "slides", or one of the page views. */
     var view = "scroll"
     var onPosition: (Int, Int) -> Unit = { _, _ -> }
@@ -1139,7 +1139,7 @@ private fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int
     )
 }
 
-private fun openLink(context: Context, url: String, onWikiLink: (String) -> Unit) {
+private fun openLink(context: PlatformContext, url: String, onWikiLink: (String) -> Unit) {
     val uri = Uri.parse(url)
     when (uri.scheme?.lowercase()) {
         ReaderHtml.WIKI_SCHEME -> onWikiLink(Uri.decode(uri.schemeSpecificPart.orEmpty()))

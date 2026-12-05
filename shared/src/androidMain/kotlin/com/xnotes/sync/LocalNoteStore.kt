@@ -1,6 +1,6 @@
 package com.xnotes.sync
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.xnotes.core.util.ReaderKind
@@ -64,10 +64,10 @@ object LocalNoteStore {
     /** Notes, canvases and PDFs, plus the read-only kinds (Markdown, Office, CSV, images) the reader opens. */
     fun isSynced(name: String) = ReaderKind.isListed(name)
 
-    fun listNotes(context: Context, treeUri: String): List<LocalEntry> = listTree(context, treeUri).files
+    fun listNotes(context: PlatformContext, treeUri: String): List<LocalEntry> = listTree(context, treeUri).files
 
     /** With [recover], swaps that [writeNote] left half done in a crash are finished first; only sync passes it. */
-    fun listTree(context: Context, treeUri: String, recover: Boolean = false): LocalTree {
+    fun listTree(context: PlatformContext, treeUri: String, recover: Boolean = false): LocalTree {
         val tree = Uri.parse(treeUri)
         val rootId = DocumentsContract.getTreeDocumentId(tree)
         val out = ArrayList<LocalEntry>()
@@ -93,7 +93,7 @@ object LocalNoteStore {
     }
 
     /** Resolves (creating as needed) the folder at [relativePath]; returns its document id, or null. */
-    fun ensureDir(context: Context, treeUri: String, relativePath: String): String? {
+    fun ensureDir(context: PlatformContext, treeUri: String, relativePath: String): String? {
         val tree = Uri.parse(treeUri)
         var parentId = DocumentsContract.getTreeDocumentId(tree)
         for (seg in relativePath.split("/")) {
@@ -104,7 +104,7 @@ object LocalNoteStore {
 
     /** Deletes [relativePath] when only the app's hidden colour sidecar is left in it.
      * Returns true when the folder is gone; it never empties a folder. */
-    fun deleteDirIfEmpty(context: Context, treeUri: String, relativePath: String): Boolean {
+    fun deleteDirIfEmpty(context: PlatformContext, treeUri: String, relativePath: String): Boolean {
         val tree = Uri.parse(treeUri)
         var id = DocumentsContract.getTreeDocumentId(tree)
         for (seg in relativePath.split("/")) id = findChild(context, tree, id, seg, dir = true) ?: return true
@@ -114,18 +114,18 @@ object LocalNoteStore {
     }
 
     /** Copy the document at [documentUri] into [to]. False when it cannot be read. */
-    fun copyTo(context: Context, documentUri: String, to: java.io.File): Boolean = runCatching {
+    fun copyTo(context: PlatformContext, documentUri: String, to: java.io.File): Boolean = runCatching {
         context.contentResolver.openInputStream(Uri.parse(documentUri))?.use { input -> to.outputStream().use { input.copyTo(it) } } != null
     }.getOrDefault(false)
 
-    fun modifiedOf(context: Context, documentUri: String): Long = runCatching {
+    fun modifiedOf(context: PlatformContext, documentUri: String): Long = runCatching {
         context.contentResolver.query(
             Uri.parse(documentUri), arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null,
         )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L } ?: 0L
     }.getOrDefault(0L)
 
     /** Create or overwrite a note at [relativePath] (folders created as needed). Returns the document uri; throws saying which step failed. */
-    fun writeNote(context: Context, treeUri: String, relativePath: String, from: java.io.File): String {
+    fun writeNote(context: PlatformContext, treeUri: String, relativePath: String, from: java.io.File): String {
         val tree = Uri.parse(treeUri)
         val segments = relativePath.split("/")
         var parentId = DocumentsContract.getTreeDocumentId(tree)
@@ -187,10 +187,10 @@ object LocalNoteStore {
     /** Folders found unable to swap, so they are not probed with a throwaway temp on every write. */
     private val noSwap: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    private fun rename(context: Context, uri: Uri, name: String): Uri? =
+    private fun rename(context: PlatformContext, uri: Uri, name: String): Uri? =
         runCatching { DocumentsContract.renameDocument(context.contentResolver, uri, name) }.getOrNull()
 
-    private fun supportsRename(context: Context, uri: Uri): Boolean = runCatching {
+    private fun supportsRename(context: PlatformContext, uri: Uri): Boolean = runCatching {
         context.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_FLAGS), null, null, null)?.use { c ->
             c.moveToFirst() && c.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0
         }
@@ -214,7 +214,7 @@ object LocalNoteStore {
     }
 
     /** Applies [swapFixes] in one folder; true when anything changed. Throws when a leftover cannot be made the file again. */
-    private fun finishSwaps(context: Context, tree: Uri, folderId: String, kids: List<Child>): Boolean {
+    private fun finishSwaps(context: PlatformContext, tree: Uri, folderId: String, kids: List<Child>): Boolean {
         val resolver = context.contentResolver
         val fixes = swapFixes(kids.filter { !it.isDir }.map { it.name })
         for (fix in fixes) {
@@ -248,7 +248,7 @@ object LocalNoteStore {
     }
 
     /** The file at [relativePath] as it is now, or null when it has gone. */
-    fun entryAt(context: Context, treeUri: String, relativePath: String): LocalEntry? = runCatching {
+    fun entryAt(context: PlatformContext, treeUri: String, relativePath: String): LocalEntry? = runCatching {
         val tree = Uri.parse(treeUri)
         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, "${DocumentsContract.getTreeDocumentId(tree)}/$relativePath")
         context.contentResolver.query(
@@ -261,7 +261,7 @@ object LocalNoteStore {
 
     /** Permanently delete the note at [relativePath] (applying a deletion that came from sync). True
      *  when the file is gone afterwards (already-absent counts as success). */
-    fun deleteLocal(context: Context, treeUri: String, relativePath: String): Boolean {
+    fun deleteLocal(context: PlatformContext, treeUri: String, relativePath: String): Boolean {
         val tree = Uri.parse(treeUri)
         var parentId = DocumentsContract.getTreeDocumentId(tree)
         val segments = relativePath.split("/")
@@ -275,7 +275,7 @@ object LocalNoteStore {
 
     private data class Child(val name: String, val docId: String, val uri: String, val isDir: Boolean, val size: Long, val modified: Long)
 
-    private fun children(context: Context, tree: Uri, parentDocId: String): List<Child> {
+    private fun children(context: PlatformContext, tree: Uri, parentDocId: String): List<Child> {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId)
         val out = ArrayList<Child>()
         // Not caught: a failed read must fail the run, not look like an empty folder whose files were deleted.
@@ -304,10 +304,10 @@ object LocalNoteStore {
         return out
     }
 
-    private fun findChild(context: Context, tree: Uri, parentDocId: String, name: String, dir: Boolean): String? =
+    private fun findChild(context: PlatformContext, tree: Uri, parentDocId: String, name: String, dir: Boolean): String? =
         children(context, tree, parentDocId).firstOrNull { it.isDir == dir && nfc(it.name).equals(nfc(name), ignoreCase = true) }?.docId
 
-    private fun createDir(context: Context, tree: Uri, parentDocId: String, name: String): String? {
+    private fun createDir(context: PlatformContext, tree: Uri, parentDocId: String, name: String): String? {
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, parentDocId)
         val uri = runCatching {
             DocumentsContract.createDocument(context.contentResolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, name)

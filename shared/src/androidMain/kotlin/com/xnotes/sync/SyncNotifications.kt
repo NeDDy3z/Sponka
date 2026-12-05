@@ -4,7 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import androidx.core.app.NotificationCompat
 import com.xnotes.res.*
 
@@ -17,7 +17,7 @@ object SyncNotifications {
     private const val ERROR_ID = 4712
 
     /** [total] 0 means the files are still being listed, so the bar has no end yet. */
-    fun progress(context: Context, done: Int, total: Int): Notification {
+    fun progress(context: PlatformContext, done: Int, total: Int): Notification {
         ensureChannels(context)
         return NotificationCompat.Builder(context, PROGRESS_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
@@ -31,10 +31,10 @@ object SyncNotifications {
             .build()
     }
 
-    fun showProgress(context: Context, done: Int, total: Int) = notify(context, PROGRESS_ID, progress(context, done, total))
+    fun showProgress(context: PlatformContext, done: Int, total: Int) = notify(context, PROGRESS_ID, progress(context, done, total))
 
     /** Ends the progress notification and posts [error] in its place, or clears an earlier failure once a sync goes through. */
-    fun finish(context: Context, error: String?) {
+    fun finish(context: PlatformContext, error: String?) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.cancel(PROGRESS_ID)
         if (error == null) {
@@ -56,14 +56,14 @@ object SyncNotifications {
     }
 
     // Without the notification permission Android drops the post, so there is nothing to handle beyond that.
-    private fun notify(context: Context, id: Int, n: Notification) {
+    private fun notify(context: PlatformContext, id: Int, n: Notification) {
         runCatching { context.getSystemService(NotificationManager::class.java)?.notify(id, n) }
     }
 
-    private fun openApp(context: Context) = context.packageManager.getLaunchIntentForPackage(context.packageName)
+    private fun openApp(context: PlatformContext) = context.packageManager.getLaunchIntentForPackage(context.packageName)
         ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
 
-    private fun ensureChannels(context: Context) {
+    private fun ensureChannels(context: PlatformContext) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(PROGRESS_CHANNEL) == null) {
             nm.createNotificationChannel(NotificationChannel(PROGRESS_CHANNEL, str(Res.string.pref_cloud_sync), NotificationManager.IMPORTANCE_LOW))

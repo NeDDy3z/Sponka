@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import org.json.JSONObject
 import java.io.File
 
@@ -33,23 +32,23 @@ class JsonStore(private val file: File) {
 
     companion object {
         /** The app's per-user settings file under the private config directory. */
-        fun settings(context: Context): JsonStore =
+        fun settings(context: PlatformContext): JsonStore =
             JsonStore(File(File(context.filesDir, "config"), "settings.json"))
 
         /** Per-note view state (zoom/scroll) for folder notes, under the private config directory. */
-        fun viewStates(context: Context): JsonStore =
+        fun viewStates(context: PlatformContext): JsonStore =
             JsonStore(File(File(context.filesDir, "config"), "view_states.json"))
 
         /** App-tracked creation times for explorer items, under the private config directory. */
-        fun createdTimes(context: Context): JsonStore =
+        fun createdTimes(context: PlatformContext): JsonStore =
             JsonStore(File(File(context.filesDir, "config"), "created_times.json"))
 
         /** Where playback stood in each recording, under the private config directory. */
-        fun audioPositions(context: Context): JsonStore =
+        fun audioPositions(context: PlatformContext): JsonStore =
             JsonStore(File(File(context.filesDir, "config"), "audio_positions.json"))
 
         /** Page counts and PDF flags the explorer read from notes, under the private config directory. */
-        fun docMeta(context: Context): JsonStore =
+        fun docMeta(context: PlatformContext): JsonStore =
             JsonStore(File(File(context.filesDir, "config"), "doc_meta.json"))
     }
 }

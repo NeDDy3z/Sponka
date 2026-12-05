@@ -1,7 +1,7 @@
 package com.xnotes.ui
 
 import android.Manifest
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,7 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import com.xnotes.platform.LocalPlatformContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -98,7 +98,7 @@ private fun syncDirections(service: String) = listOf(
 @Composable
 fun CloudSyncSection(editor: Editor, onOpenLog: (() -> Unit)?) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     var prefs by remember { mutableStateOf(editor.preferences) }
     fun update(p: Preferences) {
         prefs = p
@@ -200,7 +200,7 @@ private fun resumeStep(service: CloudService?, account: String?, prefs: Preferen
 @Composable
 private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Preferences) -> Unit, onSignedIn: () -> Unit, onDone: () -> Unit) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val driveRoot = stringResource(Res.string.sync_drive_root)
     val service = CloudServices.byId(prefs.cloudService)
     var step by rememberSaveable { mutableStateOf(resumeStep(service, account, prefs)) }
@@ -289,7 +289,7 @@ fun SignInFoot(error: String?, busy: Boolean, enabled: Boolean, onBack: () -> Un
 @Composable
 private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val scope = rememberCoroutineScope()
     // Saved so the code still matches after the app is recreated while the user is in the browser.
     val verifier = rememberSaveable { DropboxApi.newVerifier() }
@@ -316,7 +316,7 @@ private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
 @Composable
 private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val scope = rememberCoroutineScope()
     var server by remember { mutableStateOf("") }
     var user by remember { mutableStateOf("") }
@@ -359,7 +359,7 @@ private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
 
 @Composable
 private fun FilenSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val scope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -391,7 +391,7 @@ private fun SignedIn(
     onOpenLog: (() -> Unit)?,
 ) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val scope = rememberCoroutineScope()
     var showPicker by remember { mutableStateOf(false) }
     val folder = prefs.cloudFolders[service.id]
@@ -473,7 +473,7 @@ private fun SignedIn(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SyncOptions(service: CloudService, prefs: Preferences, onUpdate: (Preferences) -> Unit) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     CheckRow(stringResource(Res.string.sync_wifi_only), prefs.syncWifiOnly) { onUpdate(prefs.copy(syncWifiOnly = it)) }
     CheckRow(stringResource(Res.string.sync_keep_screen_on), prefs.syncKeepScreenOn) { onUpdate(prefs.copy(syncKeepScreenOn = it)) }
 
@@ -496,7 +496,7 @@ private fun SyncOptions(service: CloudService, prefs: Preferences, onUpdate: (Pr
     }
 }
 
-private fun pickFolder(context: Context, service: CloudService, prefs: Preferences, onUpdate: (Preferences) -> Unit, id: String, path: String) {
+private fun pickFolder(context: PlatformContext, service: CloudService, prefs: Preferences, onUpdate: (Preferences) -> Unit, id: String, path: String) {
     onUpdate(prefs.copy(cloudFolders = prefs.cloudFolders + (service.id to CloudFolder(id, path))))
     // Picking the folder finishes the setup, so this is when automatic sync first needs the battery exemption.
     if (prefs.syncIntervalMinutes > 0 && !BatteryRestriction.lifted(context)) BatteryRestriction.requestLift(context)
@@ -529,7 +529,7 @@ private fun syncLineColor(line: String) = when {
 @Composable
 fun SyncLogPage(onBack: () -> Unit) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     var lines by remember { mutableStateOf<List<String>?>(null) }
     // Read off the main thread, and again whenever a running sync adds to it.
     LaunchedEffect(Unit) {
@@ -606,7 +606,7 @@ private fun folderPath(stack: List<Pair<String, String>>, rootLabel: String) =
 
 @Composable
 private fun FolderPicker(service: CloudService, onDismiss: () -> Unit, onSelected: (String, String) -> Unit) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val driveRoot = stringResource(Res.string.sync_drive_root)
     var stack by remember { mutableStateOf(listOf(service.rootFolderId(context) to driveRoot)) }
     SheetDialog(
@@ -620,7 +620,7 @@ private fun FolderPicker(service: CloudService, onDismiss: () -> Unit, onSelecte
 @Composable
 private fun FolderBrowser(service: CloudService, stack: List<Pair<String, String>>, onStack: (List<Pair<String, String>>) -> Unit) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val scope = rememberCoroutineScope()
     val driveRoot = stringResource(Res.string.sync_drive_root)
     var folders by remember { mutableStateOf<List<CloudStorage.RemoteFolder>>(emptyList()) }

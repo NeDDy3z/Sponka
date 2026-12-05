@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.util.Base64
@@ -22,20 +21,20 @@ object MathLlm {
     const val DEFAULT_PROMPT = "Transcribe the handwritten math in this image to LaTeX. " +
         "Reply with only the LaTeX, without \$ or \\[ \\] delimiters and without any explanation."
 
-    private fun blob(context: Context) = SecureBlob(context, "math_llm_secure", "n_notes_math_llm_key", "key")
+    private fun blob(context: PlatformContext) = SecureBlob(context, "math_llm_secure", "n_notes_math_llm_key", "key")
 
-    fun key(context: Context): String = blob(context).load().orEmpty()
+    fun key(context: PlatformContext): String = blob(context).load().orEmpty()
 
-    fun setKey(context: Context, key: String) = blob(context).save(key)
+    fun setKey(context: PlatformContext, key: String) = blob(context).save(key)
 
-    private fun prefs(context: Context) = LiveSettings.get(SettingsRepository(context)).prefs
+    private fun prefs(context: PlatformContext) = LiveSettings.get(SettingsRepository(context)).prefs
 
-    fun offline(context: Context): Boolean = context.getSystemService(ConnectivityManager::class.java)?.activeNetwork == null
+    fun offline(context: PlatformContext): Boolean = context.getSystemService(ConnectivityManager::class.java)?.activeNetwork == null
 
-    fun ready(context: Context): Boolean = prefs(context).let { it.mathLlmUrl.isNotBlank() && it.mathLlmModel.isNotBlank() }
+    fun ready(context: PlatformContext): Boolean = prefs(context).let { it.mathLlmUrl.isNotBlank() && it.mathLlmModel.isNotBlank() }
 
     /** Read [strokes] (inside [bounds]) as LaTeX. Blocks on the network; call off the main thread. */
-    fun recognize(context: Context, strokes: List<Stroke>, bounds: Rect): List<String> {
+    fun recognize(context: PlatformContext, strokes: List<Stroke>, bounds: Rect): List<String> {
         val bmp = MathOcr.inkBitmap(strokes, bounds, 24)
         val png = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         bmp.recycle()
@@ -43,7 +42,7 @@ object MathLlm {
     }
 
     /** Send one PNG and return the reading; throws with the server's message when it fails. */
-    fun recognizePng(context: Context, png: ByteArray): String {
+    fun recognizePng(context: PlatformContext, png: ByteArray): String {
         val p = prefs(context)
         val image = Base64.encodeToString(png, Base64.NO_WRAP)
         val prompt = p.mathLlmPrompt.ifBlank { DEFAULT_PROMPT }
@@ -54,7 +53,7 @@ object MathLlm {
         return reply(text)
     }
 
-    private fun post(context: Context, url: String, body: JSONObject): Pair<Int, String> {
+    private fun post(context: PlatformContext, url: String, body: JSONObject): Pair<Int, String> {
         val conn = URL(endpoint(url)).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"

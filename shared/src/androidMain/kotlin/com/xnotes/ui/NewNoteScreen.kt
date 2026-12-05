@@ -1,6 +1,6 @@
 package com.xnotes.ui
 
-import androidx.activity.compose.BackHandler
+import com.xnotes.platform.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -92,7 +92,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
+import com.xnotes.platform.LocalPlatformContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -143,7 +143,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 private fun MatchActivityWindow() {
     val view = LocalView.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     DisposableEffect(view) {
         val window = (view.parent as? DialogWindowProvider)?.window
         if (window != null) {

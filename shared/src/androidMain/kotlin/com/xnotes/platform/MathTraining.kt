@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.MathOrigin
 import com.xnotes.core.model.Stroke
@@ -23,10 +22,10 @@ object MathTraining {
 
     private var data: MathTrainingData? = null
 
-    fun file(context: Context) = File(context.filesDir, "math-training/training.json")
+    fun file(context: PlatformContext) = File(context.filesDir, "math-training/training.json")
 
     @Synchronized
-    private fun data(context: Context): MathTrainingData = data ?: run {
+    private fun data(context: PlatformContext): MathTrainingData = data ?: run {
         val f = file(context)
         val loaded = runCatching { MathTrainingData.fromJson(JSONObject(f.readText())) }.getOrNull() ?: MathTrainingData()
         data = loaded
@@ -34,7 +33,7 @@ object MathTraining {
     }
 
     @Synchronized
-    private fun save(context: Context) {
+    private fun save(context: PlatformContext) {
         val f = file(context)
         f.parentFile?.mkdirs()
         val tmp = File(f.path + ".tmp")
@@ -43,20 +42,20 @@ object MathTraining {
     }
 
     @Synchronized
-    fun corrections(context: Context, model: String): MathCorrections = data(context).corrections(model)
+    fun corrections(context: PlatformContext, model: String): MathCorrections = data(context).corrections(model)
 
     @Synchronized
-    fun trainedCount(context: Context, model: String): Int = data(context).trainedCount(model)
+    fun trainedCount(context: PlatformContext, model: String): Int = data(context).trainedCount(model)
 
     @Synchronized
-    fun sessions(context: Context): List<MathTrainingData.Session> = data(context).sessions()
+    fun sessions(context: PlatformContext): List<MathTrainingData.Session> = data(context).sessions()
 
     @Synchronized
-    fun unlearnedCount(context: Context, model: String): Int = data(context).unlearned(model).size
+    fun unlearnedCount(context: PlatformContext, model: String): Int = data(context).unlearned(model).size
 
     /** A formula the model made went from [from] to [to] (an edit, or its undo). */
     @Synchronized
-    fun relearn(context: Context, origin: MathOrigin, from: String, to: String) {
+    fun relearn(context: PlatformContext, origin: MathOrigin, from: String, to: String) {
         val d = data(context)
         d.unlearnUsage(origin.model, origin.raw, from)
         d.learnUsage(origin.model, origin.raw, to)
@@ -69,7 +68,7 @@ object MathTraining {
     private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     /** Recognize a training formula and [record] it in the background, even if the training screen closes. */
-    fun trainLater(context: Context, model: String, session: String, latex: String, strokes: List<Stroke>, bounds: Rect) {
+    fun trainLater(context: PlatformContext, model: String, session: String, latex: String, strokes: List<Stroke>, bounds: Rect) {
         val app = context.applicationContext
         worker.launch {
             val raw = runCatching { MathOcr.recognize(app, model, strokes, bounds).firstOrNull() }.getOrNull()
@@ -79,7 +78,7 @@ object MathTraining {
 
     /** In training run [session], the user wrote [latex] as [strokes]; model [model] read it as [raw], or failed (kept for later). */
     @Synchronized
-    fun record(context: Context, model: String, session: String, latex: String, strokes: List<Stroke>, bounds: Rect, raw: String?) {
+    fun record(context: PlatformContext, model: String, session: String, latex: String, strokes: List<Stroke>, bounds: Rect, raw: String?) {
         val id = UUID.randomUUID().toString()
         val xy = strokes.map { s -> DoubleArray(s.sampleCount * 2) { i -> if (i % 2 == 0) s.xAt(i / 2) else s.yAt(i / 2) } }
         val d = data(context)
@@ -89,29 +88,29 @@ object MathTraining {
     }
 
     @Synchronized
-    fun deleteSession(context: Context, session: String) {
+    fun deleteSession(context: PlatformContext, session: String) {
         data(context).deleteSession(session)
         save(context)
     }
 
     @Synchronized
-    fun deleteAll(context: Context) {
+    fun deleteAll(context: PlatformContext) {
         data(context).deleteAll()
         save(context)
     }
 
     /** Take in another copy of the training data (a backup, or another device's), keeping both sides. */
     @Synchronized
-    fun merge(context: Context, json: JSONObject) {
+    fun merge(context: PlatformContext, json: JSONObject) {
         data(context).merge(MathTrainingData.fromJson(json))
         save(context)
     }
 
     @Synchronized
-    fun json(context: Context): JSONObject = data(context).toJson()
+    fun json(context: PlatformContext): JSONObject = data(context).toJson()
 
     /** Teach model [model] from every kept formula it has not learned yet; blocks, call off the main thread. */
-    fun trainFromSamples(context: Context, model: String, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) {
+    fun trainFromSamples(context: PlatformContext, model: String, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) {
         val todo = synchronized(this) { data(context).unlearned(model) }
         try {
             for ((i, s) in todo.withIndex()) {

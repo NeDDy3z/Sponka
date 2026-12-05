@@ -1,7 +1,7 @@
 package com.xnotes.ui
 
 import android.view.MotionEvent
-import androidx.activity.compose.BackHandler
+import com.xnotes.platform.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,9 +50,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.RequestDisallowInterceptTouchEvent
 import androidx.compose.ui.input.pointer.pointerInteropFilter
-import androidx.compose.ui.platform.LocalContext
+import com.xnotes.platform.LocalPlatformContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.vectorResource
+import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,7 +111,7 @@ private enum class Phase { INTRO, WRITING, DONE }
 fun MathPractice(modelId: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     var phase by remember { mutableStateOf(Phase.INTRO) }
     var session by remember { mutableStateOf(MathTraining.newSession()) }
     var index by remember { mutableIntStateOf(0) }
@@ -195,7 +195,7 @@ private fun Bullet(text: String) {
 @Composable
 private fun TrainingHistory(version: Int, onChanged: () -> Unit) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val sessions = remember(version) { MathTraining.sessions(context) }
     var confirmAll by remember { mutableStateOf(false) }
     Text(stringResource(Res.string.math_training_past), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -250,7 +250,7 @@ private fun WritingPad(
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Tapping the pen while it is active switches to the eraser, like the canvas toolbar.
         IconToggleButton(checked = !erasing, onCheckedChange = { onErasing(!erasing) }) {
-            Icon(ImageVector.vectorResource(R.drawable.ic_stroke_regular), stringResource(Res.string.math_tool_pen), tint = if (erasing) palette.textDim.toComposeColor() else palette.accent.toComposeColor())
+            Icon(vectorResource(Res.drawable.ic_stroke_regular), stringResource(Res.string.math_tool_pen), tint = if (erasing) palette.textDim.toComposeColor() else palette.accent.toComposeColor())
         }
         IconToggleButton(checked = erasing, onCheckedChange = { onErasing(it) }) {
             Icon(XnotesIcons.eraser, stringResource(Res.string.math_tool_eraser), tint = if (erasing) palette.accent.toComposeColor() else palette.textDim.toComposeColor())

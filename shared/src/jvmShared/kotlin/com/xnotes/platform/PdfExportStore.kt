@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import org.json.JSONObject
 import java.io.File
 
@@ -88,7 +87,7 @@ class PdfExportStore(private val store: JsonStore) {
     }
 
     companion object {
-        fun of(context: Context): PdfExportStore =
+        fun of(context: PlatformContext): PdfExportStore =
             PdfExportStore(JsonStore(File(File(context.filesDir, "config"), "pdf_exports.json")))
     }
 }

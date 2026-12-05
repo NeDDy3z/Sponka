@@ -1,6 +1,6 @@
 package com.xnotes.sync
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import com.xnotes.core.util.DocumentKind
 import com.xnotes.platform.PdfExports
 import com.xnotes.sync.SyncConflict.Reason
@@ -9,7 +9,7 @@ import java.io.File
 
 /** Two-way sync of the local tree and a [CloudService] folder, against each side's baseline. Conflicts keep both copies; deletes propagate unless the other side changed. */
 class SyncEngine(
-    private val context: Context,
+    private val context: PlatformContext,
     private val treeUri: String,
     private val storage: CloudStorage,
     private val remoteRootId: String,

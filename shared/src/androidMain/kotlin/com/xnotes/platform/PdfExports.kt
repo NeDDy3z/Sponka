@@ -4,10 +4,8 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.app.NotificationCompat
@@ -72,7 +70,7 @@ object PdfExports {
     private const val COPY_BUFFER = 1024 * 1024
     private const val STAGED_MAX_AGE_MS = 14L * 24 * 60 * 60 * 1000
 
-    private lateinit var app: Context
+    private lateinit var app: PlatformContext
     private lateinit var store: PdfExportStore
     @Volatile private var ready = false
 
@@ -109,7 +107,7 @@ object PdfExports {
     /** How far along each running export is, from 0 to 1, by document key: what a tile's ring shows. */
     val progress: StateFlow<Map<String, Float>> = running
 
-    fun init(context: Context) {
+    fun init(context: PlatformContext) {
         if (ready) return
         synchronized(this) {
             if (ready) return
@@ -477,7 +475,7 @@ object PdfExports {
         starting = false
     }
 
-    internal fun notification(context: Context): Notification {
+    internal fun notification(context: PlatformContext): Notification {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(

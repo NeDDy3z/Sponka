@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -72,7 +71,7 @@ object FontCatalog {
     private val custom = ConcurrentHashMap<String, CustomFont>()
     private val cache = ConcurrentHashMap<String, Resolved>()
 
-    fun init(context: Context) {
+    fun init(context: PlatformContext) {
         assets = context.applicationContext.assets
         customDir = File(context.applicationContext.filesDir, "fonts")
         reloadCustom()
@@ -143,7 +142,7 @@ object FontCatalog {
      * table (falling back to [sourceName]); monospace is detected by measuring.
      * Returns the new face, or a human-readable problem.
      */
-    fun importFont(context: Context, bytes: ByteArray, sourceName: String?): Result<FontFace> {
+    fun importFont(context: PlatformContext, bytes: ByteArray, sourceName: String?): Result<FontFace> {
         val dir = customDir ?: return Result.failure(IllegalStateException(str(Res.string.font_err_unavailable)))
         val fallback = sourceName?.substringBeforeLast('.')?.trim().orEmpty()
         val name = sanitizeFamily(parseFamilyName(bytes) ?: fallback)

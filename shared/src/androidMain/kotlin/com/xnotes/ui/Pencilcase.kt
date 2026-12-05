@@ -56,7 +56,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.res.vectorResource
+import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
@@ -642,14 +642,14 @@ private fun pencilcaseIcon(item: PencilcaseItem): ImageVector = when (val tool =
     Tool.SHAPE -> ShapePresets.byKey(item.shape.preset)?.let(ShapeIcons::of)
         ?: ConnectorPresets.byKey(item.shape.preset)?.let(ShapeIcons::connector)
         ?: XnotesIcons.shape
-    else -> ImageVector.vectorResource(
+    else -> vectorResource(
         when (tool) {
-            Tool.DASHED -> R.drawable.ic_stroke_dashed
-            Tool.CALLIGRAPHY -> R.drawable.ic_stroke_calligraphy
-            Tool.SPEED -> R.drawable.ic_stroke_speed
-            Tool.TAPER -> R.drawable.ic_stroke_taper
-            Tool.HIGHLIGHTER -> R.drawable.ic_stroke_highlighter
-            else -> R.drawable.ic_stroke_regular
+            Tool.DASHED -> Res.drawable.ic_stroke_dashed
+            Tool.CALLIGRAPHY -> Res.drawable.ic_stroke_calligraphy
+            Tool.SPEED -> Res.drawable.ic_stroke_speed
+            Tool.TAPER -> Res.drawable.ic_stroke_taper
+            Tool.HIGHLIGHTER -> Res.drawable.ic_stroke_highlighter
+            else -> Res.drawable.ic_stroke_regular
         },
     )
 }

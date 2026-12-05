@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -60,21 +59,21 @@ class RecordingService : Service() {
         private const val ACTION_RESUME = "com.xnotes.recording.RESUME"
         private const val ACTION_STOP = "com.xnotes.recording.STOP"
 
-        fun start(context: Context) {
+        fun start(context: PlatformContext) {
             ensureChannel(context)
             ContextCompat.startForegroundService(context, Intent(context, RecordingService::class.java))
         }
 
-        fun stop(context: Context) {
+        fun stop(context: PlatformContext) {
             context.stopService(Intent(context, RecordingService::class.java))
         }
 
         /** Show [state] in the notification the service already put up. */
-        fun update(context: Context, state: Notice) {
+        fun update(context: PlatformContext, state: Notice) {
             runCatching { context.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, build(context, state)) }
         }
 
-        private fun ensureChannel(context: Context) {
+        private fun ensureChannel(context: PlatformContext) {
             val nm = context.getSystemService(NotificationManager::class.java) ?: return
             if (nm.getNotificationChannel(CHANNEL) != null) return
             val channel = NotificationChannel(CHANNEL, str(Res.string.recording_channel), NotificationManager.IMPORTANCE_LOW)
@@ -82,7 +81,7 @@ class RecordingService : Service() {
             nm.createNotificationChannel(channel)
         }
 
-        private fun build(context: Context, state: Notice): Notification {
+        private fun build(context: PlatformContext, state: Notice): Notification {
             val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
             fun action(name: String) = PendingIntent.getService(

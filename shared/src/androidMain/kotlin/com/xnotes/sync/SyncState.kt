@@ -1,6 +1,6 @@
 package com.xnotes.sync
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -30,7 +30,7 @@ class SyncState(private val map: MutableMap<String, Entry> = HashMap(), private 
     fun putFolder(path: String, uuid: String) { map["$path/"] = Entry(uuid, 0, 0, 0) }
     fun removeFolder(path: String) { map.remove("$path/") }
 
-    fun save(context: Context, serviceId: String) {
+    fun save(context: PlatformContext, serviceId: String) {
         val root = JSONObject()
         scope?.let { root.put(SCOPE_KEY, JSONObject().put("tree", it.tree).put("folder", it.folder)) }
         for ((path, e) in map) {
@@ -52,7 +52,7 @@ class SyncState(private val map: MutableMap<String, Entry> = HashMap(), private 
         private const val SCOPE_KEY = "#scope"
 
         /** A baseline saved for another tree or folder is dropped; an older file without a scope is adopted. */
-        fun load(context: Context, serviceId: String, scope: Scope): SyncState {
+        fun load(context: PlatformContext, serviceId: String, scope: Scope): SyncState {
             val f = file(context, serviceId)
             if (!f.exists()) return SyncState(scope = scope)
             return runCatching {
@@ -73,7 +73,7 @@ class SyncState(private val map: MutableMap<String, Entry> = HashMap(), private 
             }.getOrDefault(SyncState(scope = scope))
         }
 
-        private fun file(context: Context, serviceId: String): File {
+        private fun file(context: PlatformContext, serviceId: String): File {
             val dir = File(context.filesDir, "config").apply { mkdirs() }
             return File(dir, "${serviceId}_sync_state.json")
         }

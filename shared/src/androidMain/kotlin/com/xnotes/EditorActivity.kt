@@ -1,6 +1,7 @@
 package com.xnotes
 
 import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.net.Uri
@@ -14,7 +15,7 @@ import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
+import com.xnotes.platform.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -87,7 +88,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import com.xnotes.platform.LocalPlatformContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -143,7 +144,7 @@ private const val MATH_FONT_WAIT_MS = 1500L
 /** Whether the display has a camera cutout (notch/hole-punch). False below API 29, which has no
  *  cutout API; such devices fall back to fullscreen by default. Also false for a context with no
  *  display of its own, which cannot answer the question. */
-internal fun deviceHasDisplayCutout(context: Context): Boolean {
+internal fun deviceHasDisplayCutout(context: PlatformContext): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
     val display = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) context.display
@@ -154,7 +155,7 @@ internal fun deviceHasDisplayCutout(context: Context): Boolean {
 }
 
 /** The whole screen's shorter side in dp, the same in any orientation, window or split; 0 if unknown. */
-internal fun deviceShortSideDp(context: Context): Double {
+internal fun deviceShortSideDp(context: PlatformContext): Double {
     val metrics = runCatching {
         DisplayMetrics().also {
             @Suppress("DEPRECATION")
@@ -213,7 +214,7 @@ class EditorActivity : ComponentActivity() {
 
     private fun compose(rebuilt: Boolean) {
         setContent {
-            val context = LocalContext.current
+            val context = LocalPlatformContext.current
             val ed = remember { Editor(context).also { editor = it } }
             LaunchedEffect(ed.fullscreen) { applyFullscreen(ed.fullscreen) }
             KeepScreenOn(ed)
@@ -384,7 +385,7 @@ private fun EditorScreen(
     importUris: List<Uri> = emptyList(),
     onImportConsumed: () -> Unit = {},
 ) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val snackbar = remember { SnackbarHostState() }
     // The LaTeX renderer resolves its fonts through the composition, so this is the
     // only place it can be built; the flow reaches it through MathRendering after.

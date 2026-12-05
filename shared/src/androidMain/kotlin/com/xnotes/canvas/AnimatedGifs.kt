@@ -4,7 +4,7 @@ package com.xnotes.canvas
 
 import android.graphics.Canvas
 import android.graphics.Movie
-import android.os.SystemClock
+import com.xnotes.platform.SystemClock
 import com.xnotes.core.model.ImageData
 import com.xnotes.core.model.ImageItem
 import java.util.WeakHashMap

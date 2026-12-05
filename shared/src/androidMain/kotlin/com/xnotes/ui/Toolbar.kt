@@ -51,7 +51,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.vectorResource
+import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,12 +95,12 @@ fun Toolbar(
     // The five stroke tools use the designed vector drawables (res/drawable/ic_stroke_*),
     // tinted at the call site like every other icon; the rest use the built-in line set.
     val toolIcons: Map<Tool, ImageVector> = mapOf(
-        Tool.PEN to ImageVector.vectorResource(R.drawable.ic_stroke_regular),
-        Tool.DASHED to ImageVector.vectorResource(R.drawable.ic_stroke_dashed),
-        Tool.CALLIGRAPHY to ImageVector.vectorResource(R.drawable.ic_stroke_calligraphy),
-        Tool.SPEED to ImageVector.vectorResource(R.drawable.ic_stroke_speed),
-        Tool.TAPER to ImageVector.vectorResource(R.drawable.ic_stroke_taper),
-        Tool.HIGHLIGHTER to ImageVector.vectorResource(R.drawable.ic_stroke_highlighter),
+        Tool.PEN to vectorResource(Res.drawable.ic_stroke_regular),
+        Tool.DASHED to vectorResource(Res.drawable.ic_stroke_dashed),
+        Tool.CALLIGRAPHY to vectorResource(Res.drawable.ic_stroke_calligraphy),
+        Tool.SPEED to vectorResource(Res.drawable.ic_stroke_speed),
+        Tool.TAPER to vectorResource(Res.drawable.ic_stroke_taper),
+        Tool.HIGHLIGHTER to vectorResource(Res.drawable.ic_stroke_highlighter),
         Tool.ERASER to XnotesIcons.eraser,
         Tool.PAN to XnotesIcons.pan,
         Tool.SELECT to XnotesIcons.select,

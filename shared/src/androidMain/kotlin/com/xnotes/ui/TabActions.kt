@@ -1,6 +1,6 @@
 package com.xnotes.ui
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import com.xnotes.res.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -8,7 +8,7 @@ import kotlinx.coroutines.launch
 internal class TabActions(
     private val editor: Editor,
     private val scope: CoroutineScope,
-    private val context: Context,
+    private val context: PlatformContext,
     private val readerStack: MutableList<ReaderFile>,
     private val readerSplit: MutableList<ReaderFile>,
     private val guarded: (Editor, () -> Unit) -> Unit,

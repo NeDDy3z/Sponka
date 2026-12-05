@@ -8,7 +8,7 @@ object DeviceMemory {
     @Volatile private var total = -1L
 
     /** The device's memory in bytes, 0 when the system will not say. */
-    fun total(context: Context): Long {
+    fun total(context: PlatformContext): Long {
         if (total >= 0) return total
         val info = ActivityManager.MemoryInfo()
         val am = context.applicationContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager

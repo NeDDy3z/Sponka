@@ -1,6 +1,6 @@
 package com.xnotes.sync.nextcloud
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import com.xnotes.res.*
 import com.xnotes.sync.CloudService
 import com.xnotes.sync.CloudStorage
@@ -19,18 +19,18 @@ object NextcloudService : CloudService {
         fun dav() = NextcloudDav(server, user, appPassword)
     }
 
-    private fun blob(context: Context) = SecureBlob(context, "nextcloud_secure", "n_notes_nextcloud_key")
+    private fun blob(context: PlatformContext) = SecureBlob(context, "nextcloud_secure", "n_notes_nextcloud_key")
 
-    private fun login(context: Context): Login? = runCatching {
+    private fun login(context: PlatformContext): Login? = runCatching {
         val j = JSONObject(blob(context).load() ?: return null)
         Login(j.getString("server"), j.getString("user"), j.getString("userId"), j.getString("appPassword"))
     }.getOrNull()
 
-    override fun account(context: Context): String? = login(context)?.let { "${it.user} on ${URL(it.server).host}" }
+    override fun account(context: PlatformContext): String? = login(context)?.let { "${it.user} on ${URL(it.server).host}" }
 
     fun schemeAllowed(base: String, httpsOnly: Boolean) = !httpsOnly || base.startsWith("https://", ignoreCase = true)
 
-    suspend fun signIn(context: Context, server: String, user: String, appPassword: String, httpsOnly: Boolean): Result<Unit> =
+    suspend fun signIn(context: PlatformContext, server: String, user: String, appPassword: String, httpsOnly: Boolean): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val base = server.trim().trimEnd('/').let { if ("://" in it) it else "https://$it" }
@@ -41,11 +41,11 @@ object NextcloudService : CloudService {
             }
         }
 
-    override fun signOut(context: Context) = blob(context).clear()
+    override fun signOut(context: PlatformContext) = blob(context).clear()
 
-    override fun rootFolderId(context: Context): String = login(context)?.let { it.dav().rootHref(it.userId) }.orEmpty()
+    override fun rootFolderId(context: PlatformContext): String = login(context)?.let { it.dav().rootHref(it.userId) }.orEmpty()
 
-    override fun storage(context: Context): CloudStorage =
+    override fun storage(context: PlatformContext): CloudStorage =
         NextcloudStorage(login(context)?.dav() ?: throw IllegalStateException("Not signed in to Nextcloud"))
 }
 

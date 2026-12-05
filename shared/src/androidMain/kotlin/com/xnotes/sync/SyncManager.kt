@@ -1,6 +1,6 @@
 package com.xnotes.sync
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -72,10 +72,10 @@ object SyncManager {
     /** The service [status] belongs to, so switching services shows that service's own last sync. */
     @Volatile private var statusFor: String? = null
 
-    fun activeService(context: Context): CloudService? = CloudServices.byId(settings(context).prefs.cloudService)
+    fun activeService(context: PlatformContext): CloudService? = CloudServices.byId(settings(context).prefs.cloudService)
 
     /** Seed the status flow from the active service's last persisted sync (for the sidebar on a fresh launch). */
-    fun primeStatus(context: Context) {
+    fun primeStatus(context: PlatformContext) {
         val id = settings(context).prefs.cloudService
         if (statusFor == id) return
         statusFor = id
@@ -90,15 +90,15 @@ object SyncManager {
     }
 
     /** Dismiss the conflict banner (the notes were reviewed). */
-    fun clearConflicts(context: Context) {
+    fun clearConflicts(context: PlatformContext) {
         _status.value = _status.value.copy(conflicts = emptyList())
         statusFor?.let { persistStatus(context, it, _status.value) }
     }
 
-    private fun statusFile(context: Context, serviceId: String) =
+    private fun statusFile(context: PlatformContext, serviceId: String) =
         java.io.File(java.io.File(context.filesDir, "config").apply { mkdirs() }, "${serviceId}_status.json")
 
-    private fun persistStatus(context: Context, serviceId: String, s: Status) {
+    private fun persistStatus(context: PlatformContext, serviceId: String, s: Status) {
         runCatching {
             statusFile(context, serviceId).writeText(
                 org.json.JSONObject()
@@ -110,12 +110,12 @@ object SyncManager {
         }
     }
 
-    fun isConfigured(context: Context): Boolean {
+    fun isConfigured(context: PlatformContext): Boolean {
         val service = activeService(context) ?: return false
         return service.account(context) != null && folderId(context, service).isNotEmpty()
     }
 
-    fun signOut(context: Context, service: CloudService) {
+    fun signOut(context: PlatformContext, service: CloudService) {
         service.signOut(context)
         if (activeService(context) == service) {
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
@@ -124,22 +124,22 @@ object SyncManager {
     }
 
     /** Signs out and forgets the service and its folder. Notes stay, on the device and in the cloud. */
-    fun removeSetup(context: Context, service: CloudService, prefs: Preferences): Preferences {
+    fun removeSetup(context: PlatformContext, service: CloudService, prefs: Preferences): Preferences {
         signOut(context, service)
         return prefs.copy(cloudService = CloudServices.NONE, cloudFolders = prefs.cloudFolders - service.id)
     }
 
-    suspend fun listFolders(context: Context, service: CloudService, parentId: String): Result<List<CloudStorage.RemoteFolder>> =
+    suspend fun listFolders(context: PlatformContext, service: CloudService, parentId: String): Result<List<CloudStorage.RemoteFolder>> =
         withContext(Dispatchers.IO) {
             runCatching { service.storage(context).list(parentId).folders }
         }
 
-    suspend fun createFolder(context: Context, service: CloudService, parentId: String, name: String): Result<String> =
+    suspend fun createFolder(context: PlatformContext, service: CloudService, parentId: String, name: String): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching { service.storage(context).createFolder(parentId, name) }
         }
 
-    suspend fun syncNow(context: Context, trigger: String = "manual"): Result<SyncEngine.Summary> = withContext(Dispatchers.IO) {
+    suspend fun syncNow(context: PlatformContext, trigger: String = "manual"): Result<SyncEngine.Summary> = withContext(Dispatchers.IO) {
         active.incrementAndGet()
         try {
             var result = syncPass(context, trigger)
@@ -152,7 +152,7 @@ object SyncManager {
         }
     }
 
-    private suspend fun syncPass(context: Context, trigger: String): Result<SyncEngine.Summary> =
+    private suspend fun syncPass(context: PlatformContext, trigger: String): Result<SyncEngine.Summary> =
         syncMutex.withLock {
             rerun.set(false) // this pass covers any trigger that came before it started
             SyncLog.trim(context)
@@ -240,7 +240,7 @@ object SyncManager {
         }
 
     /** Fire-and-forget sync when the note at [uri] is closed, if sync on note close is on; that note goes first. */
-    fun syncOnNoteExit(context: Context, uri: String?) {
+    fun syncOnNoteExit(context: PlatformContext, uri: String?) {
         val appCtx = context.applicationContext
         if (!settings(appCtx).prefs.syncOnNoteExit) return
         val first = uri != null && LocalNoteStore.relativePathOf(effectiveTreeUri(appCtx), uri) != null
@@ -249,12 +249,12 @@ object SyncManager {
     }
 
     /** Fire-and-forget sync when the app comes to the foreground, if sync on app open is on. */
-    fun syncOnAppOpen(context: Context) = syncOnAppSwitch(context, closing = false) { it.syncOnAppOpen }
+    fun syncOnAppOpen(context: PlatformContext) = syncOnAppSwitch(context, closing = false) { it.syncOnAppOpen }
 
     /** Fire-and-forget sync shortly after the app goes to the background, if sync on app close is on. */
-    fun syncOnAppClose(context: Context) = syncOnAppSwitch(context, closing = true) { it.syncOnAppClose }
+    fun syncOnAppClose(context: PlatformContext) = syncOnAppSwitch(context, closing = true) { it.syncOnAppClose }
 
-    private fun syncOnAppSwitch(context: Context, closing: Boolean, enabled: (Preferences) -> Boolean) {
+    private fun syncOnAppSwitch(context: PlatformContext, closing: Boolean, enabled: (Preferences) -> Boolean) {
         val appCtx = context.applicationContext
         // Off the main thread: on a cold start this is the first settings load and session decrypt.
         exitSyncScope.launch {
@@ -270,7 +270,7 @@ object SyncManager {
         }
     }
 
-    private fun cancelPendingClose(context: Context) {
+    private fun cancelPendingClose(context: PlatformContext) {
         val wm = WorkManager.getInstance(context)
         // Only one still waiting: a close sync already running is left to finish.
         if (wm.getWorkInfosForUniqueWork(CLOSE_WORK_NAME).get().any { it.state == WorkInfo.State.ENQUEUED }) {
@@ -280,7 +280,7 @@ object SyncManager {
 
     /** Starts an expedited background job, which keeps running after the app is left.
      * While a sync runs, it only sets the rerun flag, if [rerunIfBusy] is on. */
-    private fun requestSync(context: Context, trigger: String, rerunIfBusy: Boolean = true, delaySeconds: Long = 0) {
+    private fun requestSync(context: PlatformContext, trigger: String, rerunIfBusy: Boolean = true, delaySeconds: Long = 0) {
         val appCtx = context.applicationContext
         val prefs = settings(appCtx).prefs
         if (prefs.syncDirection == "off" || !isConfigured(appCtx)) return
@@ -301,11 +301,11 @@ object SyncManager {
     val isRunning: Boolean get() = active.get() > 0
 
     /** The notification an expedited sync shows on Android 11 and older, where it runs as a foreground service. */
-    fun foregroundInfo(context: Context): androidx.work.ForegroundInfo =
+    fun foregroundInfo(context: PlatformContext): androidx.work.ForegroundInfo =
         androidx.work.ForegroundInfo(SyncNotifications.PROGRESS_ID, SyncNotifications.progress(context, 0, 0))
 
     /** (Re)schedule or cancel the periodic job to match current preferences and the selected service. */
-    fun reschedule(context: Context) {
+    fun reschedule(context: PlatformContext) {
         val prefs = settings(context).prefs
         val wm = WorkManager.getInstance(context)
         wm.cancelUniqueWork(LEGACY_WORK_NAME)
@@ -324,11 +324,11 @@ object SyncManager {
         wm.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    fun folderId(context: Context, service: CloudService): String =
+    fun folderId(context: PlatformContext, service: CloudService): String =
         settings(context).prefs.cloudFolders[service.id]?.id.orEmpty()
 
-    private fun settings(context: Context) = LiveSettings.get(SettingsRepository(context))
+    private fun settings(context: PlatformContext) = LiveSettings.get(SettingsRepository(context))
 
-    private fun effectiveTreeUri(context: Context): String =
+    private fun effectiveTreeUri(context: PlatformContext): String =
         settings(context).browseRoot ?: AppStorageDocumentsProvider.treeUri(context).toString()
 }

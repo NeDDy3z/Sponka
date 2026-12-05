@@ -13,7 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
+import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.unit.dp
 import com.xnotes.R
 import com.xnotes.core.tools.Tool
@@ -60,12 +60,12 @@ fun InfiniteToolbar(
     // The stroke tools use the same designed drawables the paged toolbar does, so a pen looks like
     // a pen on either canvas rather than like a generic glyph.
     val toolIcons: Map<Tool, ImageVector> = mapOf(
-        Tool.PEN to ImageVector.vectorResource(R.drawable.ic_stroke_regular),
-        Tool.DASHED to ImageVector.vectorResource(R.drawable.ic_stroke_dashed),
-        Tool.CALLIGRAPHY to ImageVector.vectorResource(R.drawable.ic_stroke_calligraphy),
-        Tool.SPEED to ImageVector.vectorResource(R.drawable.ic_stroke_speed),
-        Tool.TAPER to ImageVector.vectorResource(R.drawable.ic_stroke_taper),
-        Tool.HIGHLIGHTER to ImageVector.vectorResource(R.drawable.ic_stroke_highlighter),
+        Tool.PEN to vectorResource(Res.drawable.ic_stroke_regular),
+        Tool.DASHED to vectorResource(Res.drawable.ic_stroke_dashed),
+        Tool.CALLIGRAPHY to vectorResource(Res.drawable.ic_stroke_calligraphy),
+        Tool.SPEED to vectorResource(Res.drawable.ic_stroke_speed),
+        Tool.TAPER to vectorResource(Res.drawable.ic_stroke_taper),
+        Tool.HIGHLIGHTER to vectorResource(Res.drawable.ic_stroke_highlighter),
         Tool.PAN to XnotesIcons.pan,
         Tool.ERASER to XnotesIcons.eraser,
         Tool.SHAPE to XnotesIcons.shape,

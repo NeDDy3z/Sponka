@@ -1,6 +1,6 @@
 package com.xnotes.sync
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import org.jetbrains.compose.resources.StringResource
 import com.xnotes.sync.dropbox.DropboxService
 import com.xnotes.sync.filen.FilenService
@@ -16,14 +16,14 @@ interface CloudService {
     val setupNotice: StringResource? get() = null
 
     /** The signed-in account's name, or null when signed out. */
-    fun account(context: Context): String?
-    fun signOut(context: Context)
+    fun account(context: PlatformContext): String?
+    fun signOut(context: PlatformContext)
 
     /** The folder the folder picker starts in. Only called while signed in. */
-    fun rootFolderId(context: Context): String
+    fun rootFolderId(context: PlatformContext): String
 
     /** Storage for the signed-in account. Throws when signed out. */
-    fun storage(context: Context): CloudStorage
+    fun storage(context: PlatformContext): CloudStorage
 }
 
 /** The remote file operations the sync engine needs. Folder and file ids are opaque to the engine. */

@@ -1,6 +1,6 @@
 package com.xnotes.ui
 
-import androidx.activity.compose.BackHandler
+import com.xnotes.platform.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExitTransition
@@ -120,11 +120,11 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import com.xnotes.platform.LocalPlatformContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -556,7 +556,7 @@ private fun BackstageSidebar(modifier: Modifier, editor: Editor, nav: SidebarNav
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 2.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(R.drawable.sponka_logo), contentDescription = null, tint = palette.text.toComposeColor(), modifier = Modifier.size(22.dp))
+            Icon(painterResource(Res.drawable.sponka_logo), contentDescription = null, tint = palette.text.toComposeColor(), modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
             Text("Sponka", color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.clickable { nav.onSelectView(BackstageView.ABOUT) })
             Spacer(Modifier.weight(1f))
@@ -1028,7 +1028,7 @@ private fun HomePane(
     val focusManager = LocalFocusManager.current
     val prefs = remember(editor.prefsVersion) { editor.preferences }
     val folderSwipe = remember { FolderSwipe() }
-    val ctx = LocalContext.current
+    val ctx = LocalPlatformContext.current
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
     // A tap on empty space anywhere in the pane drops focus from the search field, dismissing it
@@ -1155,7 +1155,7 @@ private fun ExplorerSection(
     }
 
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val words = rememberExplorerWords()
     val density = LocalDensity.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
@@ -2854,7 +2854,7 @@ internal fun EmptyPane(text: String, art: EmptyArt? = null, actions: (@Composabl
 /** A "Sync now" sidebar action, shown only when the selected cloud service is set up; tap syncs, long-press opens sync settings. */
 @Composable
 private fun SyncNowCommand(onOpenSettings: () -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = LocalPlatformContext.current
     if (!SyncManager.isConfigured(ctx)) return
     val status by SyncManager.status.collectAsState()
     val scope = rememberCoroutineScope()
@@ -2866,7 +2866,7 @@ private fun SyncNowCommand(onOpenSettings: () -> Unit) {
 /** [SyncNowCommand] for the collapsed rail: tap syncs, hold opens the sync settings. */
 @Composable
 private fun SyncRailItem(onOpenSettings: () -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = LocalPlatformContext.current
     if (!SyncManager.isConfigured(ctx)) return
     val status by SyncManager.status.collectAsState()
     val scope = rememberCoroutineScope()
@@ -2884,7 +2884,7 @@ private fun syncProgress(status: SyncManager.Status): String =
 @Composable
 private fun SyncSidebarStatus() {
     val palette = LocalPalette.current
-    val ctx = LocalContext.current
+    val ctx = LocalPlatformContext.current
     if (!SyncManager.isConfigured(ctx)) return
     LaunchedEffect(Unit) { SyncManager.primeStatus(ctx) }
     val status by SyncManager.status.collectAsState()
@@ -2928,7 +2928,7 @@ private fun SyncSidebarStatus() {
 @Composable
 private fun SyncConflictDialog(onSeeLog: () -> Unit) {
     val palette = LocalPalette.current
-    val ctx = LocalContext.current
+    val ctx = LocalPlatformContext.current
     LaunchedEffect(Unit) { SyncManager.primeStatus(ctx) }
     val status by SyncManager.status.collectAsState()
     val conflicts = status.conflicts

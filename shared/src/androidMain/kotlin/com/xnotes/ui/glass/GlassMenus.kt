@@ -1,6 +1,6 @@
 package com.xnotes.ui.glass
 
-import androidx.activity.compose.BackHandler
+import com.xnotes.platform.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture

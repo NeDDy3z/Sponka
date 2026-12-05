@@ -1,7 +1,7 @@
 package com.xnotes.gl
 
 import android.opengl.GLES30
-import android.util.Log
+import com.xnotes.platform.Log
 
 /** Thrown when a shader will not compile or link, so the caller can fall back rather than crash. */
 class GlShaderException(message: String) : Exception(message)

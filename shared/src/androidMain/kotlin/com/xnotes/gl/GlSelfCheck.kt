@@ -1,7 +1,7 @@
 package com.xnotes.gl
 
 import android.opengl.GLES30
-import android.util.Log
+import com.xnotes.platform.Log
 import com.xnotes.core.infinite.CanvasProjection
 import com.xnotes.core.infinite.MeshData
 import com.xnotes.core.model.Rgba

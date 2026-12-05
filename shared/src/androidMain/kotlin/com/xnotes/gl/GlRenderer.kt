@@ -2,7 +2,7 @@ package com.xnotes.gl
 
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
-import android.util.Log
+import com.xnotes.platform.Log
 import com.xnotes.core.infinite.BackgroundPattern
 import com.xnotes.core.infinite.CanvasBackground
 import com.xnotes.core.model.Rgba

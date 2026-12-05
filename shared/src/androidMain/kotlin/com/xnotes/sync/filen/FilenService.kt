@@ -1,6 +1,6 @@
 package com.xnotes.sync.filen
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import com.xnotes.sync.CloudService
 import com.xnotes.sync.CloudStorage
 import kotlinx.coroutines.Dispatchers
@@ -11,11 +11,11 @@ object FilenService : CloudService {
     override val id = "filen"
     override val displayName = "Filen"
 
-    fun session(context: Context): FilenSession? = FilenSecureStore(context).load()
+    fun session(context: PlatformContext): FilenSession? = FilenSecureStore(context).load()
 
-    override fun account(context: Context): String? = session(context)?.email
+    override fun account(context: PlatformContext): String? = session(context)?.email
 
-    suspend fun signIn(context: Context, email: String, password: String, twoFactorCode: String): Result<FilenSession> =
+    suspend fun signIn(context: PlatformContext, email: String, password: String, twoFactorCode: String): Result<FilenSession> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val session = FilenClient.login(FilenApi(), email.trim(), password, twoFactorCode)
@@ -24,11 +24,11 @@ object FilenService : CloudService {
             }
         }
 
-    override fun signOut(context: Context) = FilenSecureStore(context).clear()
+    override fun signOut(context: PlatformContext) = FilenSecureStore(context).clear()
 
-    override fun rootFolderId(context: Context): String = session(context)?.baseFolderUuid.orEmpty()
+    override fun rootFolderId(context: PlatformContext): String = session(context)?.baseFolderUuid.orEmpty()
 
-    override fun storage(context: Context): CloudStorage {
+    override fun storage(context: PlatformContext): CloudStorage {
         val session = session(context) ?: throw IllegalStateException("Not signed in to Filen")
         return FilenStorage(FilenClient(FilenApi(session.apiKey), session))
     }

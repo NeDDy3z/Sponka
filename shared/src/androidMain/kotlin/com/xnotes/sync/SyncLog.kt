@@ -1,23 +1,23 @@
 package com.xnotes.sync
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import java.io.File
 
 /** A plain text log of recent sync runs, kept in the app's config folder and shown from the sync settings. */
 object SyncLog {
     private const val MAX_LINES = 2000
 
-    private fun file(context: Context) = File(File(context.filesDir, "config").apply { mkdirs() }, "sync_log.txt")
+    private fun file(context: PlatformContext) = File(File(context.filesDir, "config").apply { mkdirs() }, "sync_log.txt")
 
     @Synchronized
-    fun append(context: Context, lines: List<String>) {
+    fun append(context: PlatformContext, lines: List<String>) {
         if (lines.isEmpty()) return
         runCatching { file(context).appendText(lines.joinToString("\n", postfix = "\n")) }
     }
 
     /** Drops the oldest lines past the limit; once per run, so appends stay cheap. */
     @Synchronized
-    fun trim(context: Context) {
+    fun trim(context: PlatformContext) {
         runCatching {
             val f = file(context)
             if (!f.exists()) return
@@ -26,11 +26,11 @@ object SyncLog {
         }
     }
 
-    fun lastModified(context: Context): Long = file(context).lastModified()
+    fun lastModified(context: PlatformContext): Long = file(context).lastModified()
 
     @Synchronized
-    fun read(context: Context): List<String> = runCatching { file(context).readLines() }.getOrDefault(emptyList())
+    fun read(context: PlatformContext): List<String> = runCatching { file(context).readLines() }.getOrDefault(emptyList())
 
     @Synchronized
-    fun clear(context: Context) { file(context).delete() }
+    fun clear(context: PlatformContext) { file(context).delete() }
 }

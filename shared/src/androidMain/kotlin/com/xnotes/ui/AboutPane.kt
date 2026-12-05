@@ -3,6 +3,7 @@ package com.xnotes.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -32,8 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import com.xnotes.platform.LocalPlatformContext
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -67,7 +68,7 @@ private val THANKS = listOf("shardulvs", "Luciana650", "rrcccontreras", "frpacif
 @Composable
 fun AboutPane() {
     val palette = LocalPalette.current
-    val ctx = LocalContext.current
+    val ctx = LocalPlatformContext.current
 
     val version = remember {
         runCatching {
@@ -94,7 +95,7 @@ fun AboutPane() {
             PrefCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Image(
-                        painterResource(R.drawable.sponka_logo), contentDescription = null, modifier = Modifier.size(56.dp),
+                        painterResource(Res.drawable.sponka_logo), contentDescription = null, modifier = Modifier.size(56.dp),
                         colorFilter = ColorFilter.tint(palette.accent.toComposeColor()),
                     )
                     Column(Modifier.weight(1f)) {
@@ -162,7 +163,7 @@ private fun LinkCard(title: String?, vararg links: AboutLink) {
     }
 }
 
-private fun copyVersion(ctx: Context, version: String) {
+private fun copyVersion(ctx: PlatformContext, version: String) {
     runCatching {
         val clip = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clip.setPrimaryClip(ClipData.newPlainText("sponka version", "Sponka $version"))

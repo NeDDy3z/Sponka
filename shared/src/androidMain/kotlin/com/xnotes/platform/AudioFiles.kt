@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
@@ -26,7 +25,7 @@ object AudioFiles {
     }
 
     /** Copy the audio at [uri] into [dir] and check it plays. */
-    fun attach(context: Context, uri: Uri, dir: File): Result {
+    fun attach(context: PlatformContext, uri: Uri, dir: File): Result {
         val resolver = context.contentResolver
         val display = runCatching {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->

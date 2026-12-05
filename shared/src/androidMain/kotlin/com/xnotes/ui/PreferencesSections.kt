@@ -61,7 +61,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalContext
+import com.xnotes.platform.LocalPlatformContext
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -104,7 +104,7 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
     val selected = prefs.mathModel
     val onSelect: (String) -> Unit = { update(prefs.copy(mathModel = it)) }
     val custom = selected == MathOcr.CUSTOM_LLM
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val palette = LocalPalette.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -248,7 +248,7 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
  * that sends a sample formula and shows the reply. */
 @Composable
 private fun MathLlmControls(prefs: Preferences, update: (Preferences) -> Unit, installed: List<MathModel>) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val palette = LocalPalette.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val dim = palette.textDim.toComposeColor()
@@ -311,7 +311,7 @@ private fun MathLlmControls(prefs: Preferences, update: (Preferences) -> Unit, i
 /** What a math model is and needs, as bullet points: description, training data, license, size, website, RAM and speed. */
 @Composable
 private fun MathModelInfo(model: MathModel) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val palette = LocalPalette.current
     val dim = palette.textDim.toComposeColor()
     fun gb(mb: Int) = String.format(java.util.Locale.US, "%.1f", mb / 1024.0)
@@ -476,7 +476,7 @@ private fun nativeName(tag: String): String {
 @Composable
 internal fun LanguageSection() {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     Text(stringResource(Res.string.pref_language_disclaimer), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     if (Build.VERSION.SDK_INT >= 33) {
         val manager = context.getSystemService(android.app.LocaleManager::class.java)
@@ -506,7 +506,7 @@ internal fun LanguageSection() {
 @Composable
 internal fun PermissionsSection(syncOn: Boolean) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     val microphone = rememberOnResume { granted(Manifest.permission.RECORD_AUDIO) }
     // Before Android 13 notifications need no permission, so there is nothing to show.
@@ -617,7 +617,7 @@ internal fun HomeLayoutControls(editor: Editor, prefs: Preferences, updateHome: 
     FieldLabel(stringResource(Res.string.pref_dates))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(words.daysAgo(2), prefs.dateStyle == "relative") { updateHome(prefs.copy(dateStyle = "relative")) }
-        Chip("${words.shortWeekday(java.time.DayOfWeek.WEDNESDAY)} ${clockText(words, java.time.LocalTime.of(17, 30), is24Hour(LocalContext.current, prefs.clock))}", prefs.dateStyle == "day") { updateHome(prefs.copy(dateStyle = "day")) }
+        Chip("${words.shortWeekday(java.time.DayOfWeek.WEDNESDAY)} ${clockText(words, java.time.LocalTime.of(17, 30), is24Hour(LocalPlatformContext.current, prefs.clock))}", prefs.dateStyle == "day") { updateHome(prefs.copy(dateStyle = "day")) }
         Chip(words.dayMonthYear(16, java.time.Month.SEPTEMBER, 2026), prefs.dateStyle == "date") { updateHome(prefs.copy(dateStyle = "date")) }
     }
     FieldLabel(stringResource(Res.string.pref_time))

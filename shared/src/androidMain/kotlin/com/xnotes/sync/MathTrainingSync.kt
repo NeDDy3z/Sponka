@@ -1,6 +1,6 @@
 package com.xnotes.sync
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import com.xnotes.core.text.MathTrainingData
 import com.xnotes.platform.MathTraining
 import org.json.JSONObject
@@ -10,7 +10,7 @@ object MathTrainingSync {
     const val REMOTE_FILE = "math-training.json"
     private const val STATE_PATH = "${SettingsSync.REMOTE_DIR}/$REMOTE_FILE"
 
-    fun sync(context: Context, storage: CloudStorage, rootId: String, state: SyncState) {
+    fun sync(context: PlatformContext, storage: CloudStorage, rootId: String, state: SyncState) {
         val localFile = MathTraining.file(context)
         val folder = storage.list(rootId).folders.firstOrNull { it.name == SettingsSync.REMOTE_DIR }
         val remote = folder?.let { f -> storage.list(f.id).files.firstOrNull { it.name == REMOTE_FILE } }

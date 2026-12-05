@@ -63,8 +63,8 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.vectorResource
+import com.xnotes.platform.LocalPlatformContext
+import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -563,13 +563,13 @@ fun EraserConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
 }
 
 @Composable
-internal fun penIcon(pen: Tool): ImageVector = ImageVector.vectorResource(
+internal fun penIcon(pen: Tool): ImageVector = vectorResource(
     when (pen) {
-        Tool.DASHED -> R.drawable.ic_stroke_dashed
-        Tool.CALLIGRAPHY -> R.drawable.ic_stroke_calligraphy
-        Tool.SPEED -> R.drawable.ic_stroke_speed
-        Tool.TAPER -> R.drawable.ic_stroke_taper
-        else -> R.drawable.ic_stroke_regular
+        Tool.DASHED -> Res.drawable.ic_stroke_dashed
+        Tool.CALLIGRAPHY -> Res.drawable.ic_stroke_calligraphy
+        Tool.SPEED -> Res.drawable.ic_stroke_speed
+        Tool.TAPER -> Res.drawable.ic_stroke_taper
+        else -> Res.drawable.ic_stroke_regular
     },
 )
 
@@ -577,7 +577,7 @@ internal fun penIcon(pen: Tool): ImageVector = ImageVector.vectorResource(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KindChips(kinds: Set<SelectKind>, modifier: Modifier = Modifier, onChange: (Set<SelectKind>) -> Unit) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (k in SelectKind.entries) {
             val on = k in kinds
@@ -591,8 +591,8 @@ private fun KindChips(kinds: Set<SelectKind>, modifier: Modifier = Modifier, onC
 
 @Composable
 private fun selectKindIcon(k: SelectKind): ImageVector = when (k) {
-    SelectKind.INK -> ImageVector.vectorResource(R.drawable.ic_stroke_regular)
-    SelectKind.HIGHLIGHTER -> ImageVector.vectorResource(R.drawable.ic_stroke_highlighter)
+    SelectKind.INK -> vectorResource(Res.drawable.ic_stroke_regular)
+    SelectKind.HIGHLIGHTER -> vectorResource(Res.drawable.ic_stroke_highlighter)
     SelectKind.SHAPES -> XnotesIcons.shape
     SelectKind.TEXT -> XnotesIcons.textBox
     SelectKind.IMAGES -> XnotesIcons.image

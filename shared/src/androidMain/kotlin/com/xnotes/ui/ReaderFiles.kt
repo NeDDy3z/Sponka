@@ -1,6 +1,6 @@
 package com.xnotes.ui
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.xnotes.core.model.Rgba
@@ -30,7 +30,7 @@ internal sealed interface ReaderContent {
     object Failed : ReaderContent
 }
 
-internal fun readerLabels(context: Context) = ReaderHtml.Labels(
+internal fun readerLabels(context: PlatformContext) = ReaderHtml.Labels(
     slide = { n, total -> str(Res.string.reader_slide, n, total) },
     notes = str(Res.string.reader_notes),
     truncatedRows = { str(Res.string.reader_rows_truncated, it) },
@@ -44,7 +44,7 @@ internal fun readerColors(p: Palette, background: String = Rgba.toHex(p.paper)) 
 )
 
 /** Prints a reader file as the light reader shows it, into an A4 PDF in the cache (sideways when wide). Null if it will not open. Without [to], each call replaces the last file. */
-internal suspend fun readerFileToPdf(context: Context, editor: Editor, file: ReaderFile, to: File? = null, preview: Boolean = false): File? {
+internal suspend fun readerFileToPdf(context: PlatformContext, editor: Editor, file: ReaderFile, to: File? = null, preview: Boolean = false): File? {
     val content = withContext(Dispatchers.IO) { runCatching { readerHtmlBody(context, editor, file, readerLabels(context)) }.getOrNull() } ?: return null
     // A preview needs the first page only, so a long book prints just its start.
     val body = if (preview) ReaderHtml.previewCut(content.body, PREVIEW_CHARS) else content.body
@@ -68,7 +68,7 @@ private fun raisedOnPaper(p: Palette): Rgba {
 }
 
 /** The HTML body of a reader file; null for an unknown kind. [serveImages] leaves an EPUB's pictures in its open zip rather than inlined. */
-internal fun readerHtmlBody(context: Context, editor: Editor, file: ReaderFile, labels: ReaderHtml.Labels, serveImages: Boolean = false): ReaderContent.Html? {
+internal fun readerHtmlBody(context: PlatformContext, editor: Editor, file: ReaderFile, labels: ReaderHtml.Labels, serveImages: Boolean = false): ReaderContent.Html? {
     val uri = Uri.parse(file.uri)
     if (serveImages && ReaderKind.ofName(file.name) == ReaderKind.EPUB) return openEpub(context, uri, labels)
     return when (ReaderKind.ofName(file.name)) {
@@ -107,7 +107,7 @@ private fun readerMath(latex: String, display: Boolean): String? {
 // The reader's body font size in CSS px.
 private const val READER_MATH_PX = 17.0
 
-private fun openEpub(context: Context, uri: Uri, labels: ReaderHtml.Labels): ReaderContent.Html {
+private fun openEpub(context: PlatformContext, uri: Uri, labels: ReaderHtml.Labels): ReaderContent.Html {
     val temp = File.createTempFile("reader", ".zip", context.cacheDir)
     try {
         context.contentResolver.openInputStream(uri)?.use { input -> temp.outputStream().use { input.copyTo(it) } }
@@ -123,7 +123,7 @@ private fun openEpub(context: Context, uri: Uri, labels: ReaderHtml.Labels): Rea
     }
 }
 
-private fun <T> withZip(context: Context, uri: Uri, block: (ReaderHtml.ZipRead) -> T): T {
+private fun <T> withZip(context: PlatformContext, uri: Uri, block: (ReaderHtml.ZipRead) -> T): T {
     val temp = File.createTempFile("reader", ".zip", context.cacheDir)
     try {
         context.contentResolver.openInputStream(uri)?.use { input -> temp.outputStream().use { input.copyTo(it) } }
@@ -135,7 +135,7 @@ private fun <T> withZip(context: Context, uri: Uri, block: (ReaderHtml.ZipRead) 
 }
 
 /** An image a Markdown file links to: first beside the file, then any file of that name in the vault, the way Obsidian finds it. */
-private fun readLinkedImage(context: Context, editor: Editor, md: Uri, path: String): ByteArray? {
+private fun readLinkedImage(context: PlatformContext, editor: Editor, md: Uri, path: String): ByteArray? {
     val besideMd = runCatching {
         val dir = DocumentsContract.getDocumentId(md).substringBeforeLast('/', "")
         val id = if (path.startsWith("/") || dir.isEmpty()) null else dir.substringBefore(':') + ":" + ReaderHtml.resolvePath(dir.substringAfter(':'), path)
@@ -146,7 +146,7 @@ private fun readLinkedImage(context: Context, editor: Editor, md: Uri, path: Str
     return runCatching { readBytes(context, Uri.parse(hit.documentUri)) }.getOrNull()
 }
 
-private fun readBytes(context: Context, uri: Uri): ByteArray =
+private fun readBytes(context: PlatformContext, uri: Uri): ByteArray =
     context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IllegalStateException("cannot read file")
 
-private fun readText(context: Context, uri: Uri): String = decodeText(readBytes(context, uri))
+private fun readText(context: PlatformContext, uri: Uri): String = decodeText(readBytes(context, uri))

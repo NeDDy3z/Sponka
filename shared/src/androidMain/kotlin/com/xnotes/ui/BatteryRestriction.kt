@@ -1,6 +1,6 @@
 package com.xnotes.ui
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
@@ -10,16 +10,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
+import com.xnotes.platform.LocalPlatformContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
 /** Whether Android lets the app run in the background without battery limits, which background sync needs. */
 object BatteryRestriction {
-    fun lifted(context: Context): Boolean =
+    fun lifted(context: PlatformContext): Boolean =
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
     /** Asks with the system dialog, or opens the battery settings list where a device has no such dialog. */
-    fun requestLift(context: Context) {
+    fun requestLift(context: PlatformContext) {
         runCatching {
             context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
         }.onFailure {
@@ -30,7 +30,7 @@ object BatteryRestriction {
 
 @Composable
 fun rememberBatteryUnrestricted(): Boolean {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     return rememberOnResume { BatteryRestriction.lifted(context) }
 }
 

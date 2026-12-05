@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -170,7 +169,7 @@ object PdfExporter {
      * bytes are in a file ([exportWithNote]).
      */
     fun export(
-        context: Context,
+        context: PlatformContext,
         doc: Document,
         source: PdfSource?,
         out: OutputStream,
@@ -217,7 +216,7 @@ object PdfExporter {
      * when [isCancelled] stopped it. [to] is deleted unless it holds the whole file.
      */
     fun exportWithNote(
-        context: Context,
+        context: PlatformContext,
         doc: Document,
         source: PdfSource?,
         to: File,
@@ -252,7 +251,7 @@ object PdfExporter {
 
     /** [exportRasterized] with [note] attached: PdfBox reads the framework's PDF back and writes it out with the note. */
     private fun rasterizedWithNote(
-        context: Context,
+        context: PlatformContext,
         doc: Document,
         source: PdfSource?,
         out: OutputStream,
@@ -279,7 +278,7 @@ object PdfExporter {
     }
 
     /** How a tagged export of [title] reads to a screen reader, in the device's language. */
-    internal fun tagSetup(context: Context, title: String): PdfTags.Setup = PdfTags.Setup(
+    internal fun tagSetup(context: PlatformContext, title: String): PdfTags.Setup = PdfTags.Setup(
         title = title,
         lang = Locale.getDefault().toLanguageTag().takeIf { it != "und" }.orEmpty(),
         altDrawing = str(Res.string.pdf_alt_drawing),

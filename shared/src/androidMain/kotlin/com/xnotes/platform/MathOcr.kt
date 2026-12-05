@@ -7,7 +7,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -100,15 +99,15 @@ object MathOcr {
     private var cancelled: Job? = null
     private var downloading: String? = null
 
-    private fun root(context: Context) = File(context.filesDir, "addons/math-ocr")
-    private fun runtimeDir(context: Context) = File(root(context), "runtime")
-    private fun modelDir(context: Context, id: String) = File(root(context), "models/$id")
-    private fun catalogFile(context: Context) = File(root(context), "catalog.json")
+    private fun root(context: PlatformContext) = File(context.filesDir, "addons/math-ocr")
+    private fun runtimeDir(context: PlatformContext) = File(root(context), "runtime")
+    private fun modelDir(context: PlatformContext, id: String) = File(root(context), "models/$id")
+    private fun catalogFile(context: PlatformContext) = File(root(context), "catalog.json")
 
     /** The model being downloaded, left behind if the process dies so the next launch carries on. */
-    private fun pendingFile(context: Context) = File(root(context), "downloading.json")
+    private fun pendingFile(context: PlatformContext) = File(root(context), "downloading.json")
 
-    private fun runtimeInstalled(context: Context) = Flavor.mathRuntimeBundled || runtimeFile?.let { File(runtimeDir(context), it.name).length() == it.installedSize } == true
+    private fun runtimeInstalled(context: PlatformContext) = Flavor.mathRuntimeBundled || runtimeFile?.let { File(runtimeDir(context), it.name).length() == it.installedSize } == true
 
     /** [installed] results by model id, cleared whenever this object changes the files. */
     private val installedCache = HashMap<String, MathModel?>()
@@ -116,7 +115,7 @@ object MathOcr {
     private fun filesChanged() = synchronized(installedCache) { installedCache.clear() }
 
     /** The installed copy of model [id], read from its own model.json, or null when it is not all here. */
-    fun installed(context: Context, id: String): MathModel? = synchronized(installedCache) {
+    fun installed(context: PlatformContext, id: String): MathModel? = synchronized(installedCache) {
         if (id in installedCache) return installedCache[id]
         migrate(context)
         val dir = modelDir(context, id)
@@ -126,11 +125,11 @@ object MathOcr {
         model
     }
 
-    fun isInstalled(context: Context, id: String): Boolean =
+    fun isInstalled(context: PlatformContext, id: String): Boolean =
         if (id == CUSTOM_LLM) MathLlm.ready(context) else supported && installed(context, id) != null
 
     /** Sync [states] and [catalog] with what is on disk; a download in flight is left to report itself. */
-    fun refresh(context: Context) {
+    fun refresh(context: PlatformContext) {
         migrate(context)
         val known = LinkedHashMap<String, MathModel>()
         fun offer(m: MathModel) {
@@ -153,7 +152,7 @@ object MathOcr {
     }
 
     /** Ask the repo for its releases and cache their model.json files; offline, the cache simply stays. */
-    fun refreshCatalog(context: Context) {
+    fun refreshCatalog(context: PlatformContext) {
         val app = context.applicationContext
         scope.launch {
             runCatching {
@@ -185,11 +184,11 @@ object MathOcr {
         }
     }
 
-    private fun bundled(context: Context): MathModel? =
+    private fun bundled(context: PlatformContext): MathModel? =
         runCatching { MathModel.parse(JSONObject(context.assets.open(BUNDLED).bufferedReader().use { it.readText() })) }.getOrNull()
 
     /** Moves pix2text-mfr files from the old add-on folder into the model's own folder, so they are not downloaded again. */
-    private fun migrate(context: Context) {
+    private fun migrate(context: PlatformContext) {
         val root = root(context)
         val old = File(root, "encoder_model.onnx")
         if (!old.exists()) return
@@ -201,7 +200,7 @@ object MathOcr {
     }
 
     /** Downloads [model] and the runtime if missing, into .part files, then swaps them in together. A failed update keeps the old version. */
-    fun startDownload(context: Context, model: MathModel) {
+    fun startDownload(context: PlatformContext, model: MathModel) {
         if (download?.isActive == true) return
         val app = context.applicationContext
         val runtime = runtimeFile ?: return
@@ -315,7 +314,7 @@ object MathOcr {
     }
 
     /** Carry on with a download the app was closed during; call at launch. */
-    fun resume(context: Context) {
+    fun resume(context: PlatformContext) {
         val app = context.applicationContext
         scope.launch {
             // A runtime downloaded before it was bundled is dead weight now.
@@ -354,7 +353,7 @@ object MathOcr {
     @Volatile private var shownPercent = -1
     @Volatile private var lastProgress: State.Downloading? = null
 
-    private fun startService(app: Context) {
+    private fun startService(app: PlatformContext) {
         if (service != null) return
         // Refused when the app is already in the background; the download then goes on while the process lives.
         runCatching { ContextCompat.startForegroundService(app, Intent(app, MathDownloadService::class.java)) }
@@ -369,7 +368,7 @@ object MathOcr {
         if (service === s) service = null
     }
 
-    private fun notifyProgress(app: Context, s: State.Downloading) {
+    private fun notifyProgress(app: PlatformContext, s: State.Downloading) {
         lastProgress = s
         val percent = if (s.total > 0) (s.done * 100 / s.total).toInt() else 0
         if (percent == shownPercent) return
@@ -378,7 +377,7 @@ object MathOcr {
         runCatching { app.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification(svc)) }
     }
 
-    internal fun notification(context: Context): Notification {
+    internal fun notification(context: PlatformContext): Notification {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
@@ -400,7 +399,7 @@ object MathOcr {
         return b.build()
     }
 
-    fun cancelDownload(context: Context) {
+    fun cancelDownload(context: PlatformContext) {
         download?.cancel()
         cancelled = download
         download = null
@@ -414,7 +413,7 @@ object MathOcr {
     }
 
     /** Remove model [id]; the runtime goes too once no model is left. Training data stays. */
-    fun delete(context: Context, id: String) {
+    fun delete(context: PlatformContext, id: String) {
         if (downloading == id) cancelDownload(context)
         val app = context.applicationContext
         _states.value = _states.value - id
@@ -447,7 +446,7 @@ object MathOcr {
         loaded = null
     }
 
-    private fun load(context: Context, id: String): Loaded {
+    private fun load(context: PlatformContext, id: String): Loaded {
         loaded?.let { if (it.model.id == id) return it }
         release()
         val model = installed(context, id) ?: error("$id is not downloaded")
@@ -470,7 +469,7 @@ object MathOcr {
     }
 
     /** Reads [strokes] as LaTeX readings, best first, or none. Blocks, so call off the main thread. */
-    fun recognize(context: Context, id: String, strokes: List<Stroke>, bounds: Rect): List<String> {
+    fun recognize(context: PlatformContext, id: String, strokes: List<Stroke>, bounds: Rect): List<String> {
         if (id == CUSTOM_LLM) return MathLlm.recognize(context, strokes, bounds)
         val start = System.nanoTime()
         val out = synchronized(lock) {
@@ -559,9 +558,9 @@ object MathOcr {
 
     // --- speed on this device ---
 
-    private fun speedFile(context: Context, id: String) = File(modelDir(context, id), "speed.json")
+    private fun speedFile(context: PlatformContext, id: String) = File(modelDir(context, id), "speed.json")
 
-    private fun recordSpeed(context: Context, id: String, seconds: Double) {
+    private fun recordSpeed(context: PlatformContext, id: String, seconds: Double) {
         runCatching {
             val f = speedFile(context, id)
             val o = runCatching { JSONObject(f.readText()) }.getOrDefault(JSONObject())
@@ -572,7 +571,7 @@ object MathOcr {
     }
 
     /** Average seconds per formula measured here, or null before the first one. */
-    fun measuredSeconds(context: Context, id: String): Double? =
+    fun measuredSeconds(context: PlatformContext, id: String): Double? =
         runCatching { JSONObject(speedFile(context, id).readText()).getDouble("avg") }.getOrNull()
 
     // --- image ---

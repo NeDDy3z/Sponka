@@ -2,7 +2,7 @@ package com.xnotes.ui
 
 import android.os.Build
 import org.jetbrains.compose.resources.StringResource
-import androidx.activity.compose.BackHandler
+import com.xnotes.platform.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

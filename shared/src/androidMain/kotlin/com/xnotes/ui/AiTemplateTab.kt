@@ -35,7 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import com.xnotes.platform.LocalPlatformContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,7 +64,7 @@ private val COVER_PROMPTS = listOf(Res.string.ai_prompt_cover_photo, Res.string.
 @Composable
 internal fun AiTemplateTab(coversOnly: Boolean, wide: Boolean, onImport: () -> Unit, modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val text = palette.text.toComposeColor()
     val dim = palette.textDim.toComposeColor()
     val accent = palette.accent.toComposeColor()

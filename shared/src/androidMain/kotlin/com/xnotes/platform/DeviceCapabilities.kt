@@ -25,7 +25,7 @@ object DeviceCapabilities {
      * or tilt — absent on plain capacitive panels) corroborates a real digitizer.
      * Any probe failure falls back to "no stylus" so finger-draw still gets enabled.
      */
-    fun hasStylus(context: Context): Boolean = try {
+    fun hasStylus(context: PlatformContext): Boolean = try {
         val im = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
         im != null && im.inputDeviceIds.any { id ->
             im.getInputDevice(id)?.let { isStylusDevice(it) } == true

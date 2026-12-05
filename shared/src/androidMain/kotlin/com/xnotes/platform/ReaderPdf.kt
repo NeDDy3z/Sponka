@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
@@ -47,7 +46,7 @@ class ReaderPdf private constructor(
         private const val MAX_PX = 4096
 
         /** Opens [uri]; a provider that hands out an unseekable stream is copied to a temp file first. */
-        fun open(context: Context, uri: Uri): ReaderPdf? {
+        fun open(context: PlatformContext, uri: Uri): ReaderPdf? {
             runCatching {
                 val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@runCatching null
                 try {
@@ -66,7 +65,7 @@ class ReaderPdf private constructor(
         }
 
         /** The first page [heightPx] tall, for an explorer tile; null when the file will not open. */
-        fun renderFirstPage(context: Context, uri: Uri, heightPx: Int): Bitmap? = open(context, uri)?.use { pdf ->
+        fun renderFirstPage(context: PlatformContext, uri: Uri, heightPx: Int): Bitmap? = open(context, uri)?.use { pdf ->
             if (pdf.pageCount == 0) return null
             runCatching { pdf.render(0, (heightPx * pdf.ratio(0)).toInt()) }.getOrNull()
         }

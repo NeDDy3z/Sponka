@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import android.print.PrintAttributes
 import android.print.SilentPdfPrinter
 import android.webkit.WebView
@@ -13,7 +12,7 @@ import kotlin.coroutines.resume
 
 /** Prints reader HTML to a PDF of [PrintAttributes.MediaSize] pages through the WebView's own print engine, so it keeps the reader's look with real text. */
 object ReaderPrint {
-    suspend fun toPdf(context: Context, html: String, media: PrintAttributes.MediaSize, out: File): Boolean = withContext(Dispatchers.Main) {
+    suspend fun toPdf(context: PlatformContext, html: String, media: PrintAttributes.MediaSize, out: File): Boolean = withContext(Dispatchers.Main) {
         suspendCancellableCoroutine { cont ->
             val web = WebView(context)
             web.settings.javaScriptEnabled = false

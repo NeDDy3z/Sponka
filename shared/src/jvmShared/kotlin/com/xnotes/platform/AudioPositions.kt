@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import org.json.JSONObject
 
 /**
@@ -16,7 +15,7 @@ object AudioPositions {
     private var store: JsonStore? = null
     private val positions = LinkedHashMap<String, Int>(16, 0.75f, true)
 
-    fun init(context: Context) {
+    fun init(context: PlatformContext) {
         if (store != null) return
         val s = JsonStore.audioPositions(context.applicationContext)
         store = s

@@ -1,7 +1,7 @@
 package com.xnotes.gl
 
 import android.opengl.GLES30
-import android.util.Log
+import com.xnotes.platform.Log
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.infinite.InkPass
 import com.xnotes.core.infinite.ItemMesher

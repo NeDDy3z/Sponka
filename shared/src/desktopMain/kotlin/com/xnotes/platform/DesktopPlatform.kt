@@ -22,6 +22,15 @@ object DesktopPlatform {
 
     private fun env(name: String): File? = System.getenv(name)?.let(::File)?.takeIf { it.isAbsolute }
 
+    /** Where the app keeps its own data: XDG_DATA_HOME, %APPDATA% or ~/Library/Application Support. */
+    val dataDir: File by lazy {
+        when (os) {
+            "windows" -> File(env("APPDATA") ?: File(home, "AppData/Roaming"), "Sponka")
+            "macos" -> File(home, "Library/Application Support/Sponka")
+            else -> File(env("XDG_DATA_HOME") ?: File(home, ".local/share"), "Sponka")
+        }
+    }
+
     /** Where the app keeps what it can rebuild: XDG_CACHE_HOME, %LOCALAPPDATA% or ~/Library/Caches. */
     val cacheDir: File by lazy {
         when (os) {

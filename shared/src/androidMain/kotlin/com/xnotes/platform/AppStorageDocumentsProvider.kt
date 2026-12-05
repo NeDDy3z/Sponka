@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -160,16 +159,16 @@ class AppStorageDocumentsProvider : DocumentsProvider() {
             Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_FLAGS,
         )
 
-        private fun authority(context: Context): String = context.packageName + ".documents"
+        private fun authority(context: PlatformContext): String = context.packageName + ".documents"
 
         /** The app's private notes directory (app-external, removed on uninstall); created on demand. */
-        fun rootDir(context: Context): File {
+        fun rootDir(context: PlatformContext): File {
             val base = context.getExternalFilesDir(null) ?: context.filesDir
             return File(base, DIR_NAME).apply { if (!exists()) mkdirs() }
         }
 
         /** The SAF tree uri for that directory, usable as an explorer browse root. */
-        fun treeUri(context: Context): Uri {
+        fun treeUri(context: PlatformContext): Uri {
             rootDir(context)
             return DocumentsContract.buildTreeDocumentUri(authority(context), ROOT_DOC_ID)
         }

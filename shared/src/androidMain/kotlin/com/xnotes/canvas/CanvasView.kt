@@ -1,6 +1,6 @@
 package com.xnotes.canvas
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -32,7 +32,7 @@ import kotlin.math.floor
  * the eraser cursor are layered on top by later interaction code.
  */
 class CanvasView @JvmOverloads constructor(
-    context: Context,
+    context: PlatformContext,
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
 

@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import android.net.Uri
 import com.xnotes.core.infinite.InfiniteDocument
 import com.xnotes.core.model.CanvasItem
@@ -20,7 +19,7 @@ import kotlin.math.max
 /** Rewrites notes with old-version shapes ([com.xnotes.format.ForkShapes]). A file is replaced only
  * if its copy reads back as the same note; otherwise the old bytes in [backupRoot] are put back. */
 class NotePorter(
-    private val context: Context,
+    private val context: PlatformContext,
     private val imageCodec: ImageCodec,
     private val measurer: TextMeasurer,
     private val workDir: File,

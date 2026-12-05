@@ -1,6 +1,6 @@
 package com.xnotes.sync
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import com.xnotes.platform.JsonStore
 import com.xnotes.settings.LiveSettings
 import com.xnotes.settings.Settings
@@ -29,7 +29,7 @@ object SettingsSync {
     private const val RECENT_MAX = 40
 
     /** Reconciles the settings blob. [localUris] maps note paths to document uris so recents can travel. Returns true if local settings were replaced. */
-    fun sync(context: Context, storage: CloudStorage, rootId: String, state: SyncState, localUris: Map<String, String>): Boolean {
+    fun sync(context: PlatformContext, storage: CloudStorage, rootId: String, state: SyncState, localUris: Map<String, String>): Boolean {
         val store = JsonStore.settings(context)
         val localPaths = localUris.entries.associate { (path, uri) -> docId(uri) to path }
         fun portableOf(full: JSONObject) = portableOf(full, localPaths)

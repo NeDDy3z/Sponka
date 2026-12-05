@@ -2,7 +2,6 @@ package com.xnotes.platform
 
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.forExport
-import android.content.Context
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
@@ -51,7 +50,7 @@ object CanvasPdfExporter {
      * file is tagged and titled [title].
      */
     fun export(
-        context: Context,
+        context: PlatformContext,
         doc: InfiniteDocument,
         out: OutputStream,
         paperColor: Rgba,

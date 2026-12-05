@@ -1,10 +1,10 @@
 package com.xnotes.ui
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
-import android.os.SystemClock
+import com.xnotes.platform.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -95,7 +95,7 @@ object AudioRecording {
     /** A recording left behind whose note never opened again is let go after this long. */
     private const val KEEP_LEFT_MS = 30L * 24 * 60 * 60 * 1000
 
-    private var app: Context? = null
+    private var app: PlatformContext? = null
     private var recorder: AudioRecorder? = null
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "audio-remux") }
@@ -121,14 +121,14 @@ object AudioRecording {
         }
     }
 
-    fun init(context: Context) {
+    fun init(context: PlatformContext) {
         app = context.applicationContext
         val cutoff = System.currentTimeMillis() - KEEP_LEFT_MS
         for (f in dir(context).listFiles().orEmpty()) if (f.lastModified() < cutoff) f.delete()
     }
 
     /** Where recordings in progress are written; nothing else lives there. */
-    fun dir(context: Context): File = File(context.filesDir, "recordings").apply { mkdirs() }
+    fun dir(context: PlatformContext): File = File(context.filesDir, "recordings").apply { mkdirs() }
 
     /** Start recording for [owner]. False, with a message, when the microphone cannot be had. */
     fun start(owner: RecordOwner): Boolean {
@@ -388,7 +388,7 @@ object AudioRecording {
         StatFs((app ?: return false).filesDir.path).availableBytes < MIN_FREE_BYTES
     }.getOrDefault(false)
 
-    private fun defaultName(context: Context, at: Long): String {
+    private fun defaultName(context: PlatformContext, at: Long): String {
         val pattern = android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "dMMMjjmm")
         return android.text.format.DateFormat.format(pattern, at).toString()
             .ifBlank { str(Res.string.recording) }

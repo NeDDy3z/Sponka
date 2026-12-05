@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
 import java.io.File
@@ -12,7 +11,7 @@ import java.io.FileOutputStream
  * carry on. Voice quality, 64 kbps mono. Pausing uses the recorder's own pause where it has one,
  * else ends the run and the next [resume] appends a new one.
  */
-class AudioRecorder(private val context: Context, val file: File) {
+class AudioRecorder(private val context: PlatformContext, val file: File) {
 
     private var recorder: MediaRecorder? = null
     private var out: FileOutputStream? = null

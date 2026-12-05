@@ -1,7 +1,7 @@
 package com.xnotes.ui
 
 import android.content.BroadcastReceiver
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioAttributes
@@ -72,7 +72,7 @@ object AudioPlayback {
 
     private const val TICK_MS = 100L
 
-    private var app: Context? = null
+    private var app: PlatformContext? = null
     private var player: MediaPlayer? = null
     private var prepared = false
     private var wantPlay = false
@@ -89,7 +89,7 @@ object AudioPlayback {
 
     /** Headphones pulled out: stop talking out loud. */
     private val noisy = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) = pause()
+        override fun onReceive(context: PlatformContext?, intent: Intent?) = pause()
     }
 
     private val tick = object : Runnable {
@@ -99,7 +99,7 @@ object AudioPlayback {
         }
     }
 
-    fun init(context: Context) {
+    fun init(context: PlatformContext) {
         app = context.applicationContext
         AudioPositions.init(context)
     }

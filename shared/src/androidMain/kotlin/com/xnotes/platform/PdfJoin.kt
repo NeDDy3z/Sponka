@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.content.Context
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSName
@@ -36,7 +35,7 @@ object PdfJoin {
      * in points), so no page of [base] moved. [isCancelled] fails the write part way. IO.
      */
     fun append(
-        context: Context,
+        context: PlatformContext,
         base: File,
         extra: File,
         out: File,
@@ -64,7 +63,7 @@ object PdfJoin {
      * Writes the pages of [source] at [indices], in that order, to [out], with the outline entries
      * that open one of them. True when PDFium reads [out] back with that many pages. IO.
      */
-    fun subset(context: Context, source: File, indices: List<Int>, out: File): Boolean {
+    fun subset(context: PlatformContext, source: File, indices: List<Int>, out: File): Boolean {
         PDFBoxResourceLoader.init(context.applicationContext)
         val mem = MemoryUsageSetting.setupMixed(SCRATCH_MAIN_MEM_BYTES).setTempDir(context.cacheDir)
         val written = runCatching {

@@ -1,6 +1,6 @@
 package com.xnotes.ui
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import org.jetbrains.compose.resources.StringResource
 import android.util.LruCache
 import androidx.compose.runtime.Stable
@@ -386,7 +386,7 @@ enum class Pane { PRIMARY, SECONDARY }
 internal const val IMAGE_BATCH_STEP = 0.04
 
 @Stable
-class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, SelectionMenuHost, LongPressMenuHost, TextEditHost, ToastHost, SwatchStore, ColorDropHost, AudioHost, CropHost, ZoomPillHost {
+class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, SelectionMenuHost, LongPressMenuHost, TextEditHost, ToastHost, SwatchStore, ColorDropHost, AudioHost, CropHost, ZoomPillHost {
 
     internal val appContext = context.applicationContext
 

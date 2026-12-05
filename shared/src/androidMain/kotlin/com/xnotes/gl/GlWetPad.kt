@@ -1,6 +1,6 @@
 package com.xnotes.gl
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.opengl.EGL14
@@ -12,7 +12,7 @@ import android.opengl.GLES30
 import android.opengl.GLUtils
 import android.os.Handler
 import android.os.HandlerThread
-import android.util.Log
+import com.xnotes.platform.Log
 import android.view.Choreographer
 import android.view.Surface
 import android.view.SurfaceControl
@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * Everything EGL and GL belongs to [thread]. The main thread posts messages and reads nothing.
  */
-class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context), SurfaceHolder.Callback {
+class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(context), SurfaceHolder.Callback {
 
     private val ink = GlWetPadInk()
 

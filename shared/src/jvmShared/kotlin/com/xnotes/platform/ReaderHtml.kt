@@ -34,7 +34,7 @@ object ReaderHtml {
 
     /** Office XML is read with prefixed names (w:p, r:id), which the converters match on. */
     fun newParser(): XmlPullParser =
-        android.util.Xml.newPullParser().apply { setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) }
+        newXmlPullParser().apply { setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false) }
 
     /** Where a book's pictures are asked for by the page, the path in the book following; the reader serves them. */
     const val BOOK_IMAGES = "https://book.local/"

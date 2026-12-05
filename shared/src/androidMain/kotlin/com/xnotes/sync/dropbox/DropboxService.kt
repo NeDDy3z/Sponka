@@ -1,6 +1,6 @@
 package com.xnotes.sync.dropbox
 
-import android.content.Context
+import com.xnotes.platform.PlatformContext
 import com.xnotes.sync.CloudService
 import com.xnotes.sync.CloudStorage
 import com.xnotes.sync.SecureBlob
@@ -17,16 +17,16 @@ object DropboxService : CloudService {
 
     private class Login(val refreshToken: String, val account: String)
 
-    private fun blob(context: Context) = SecureBlob(context, "dropbox_secure", "n_notes_dropbox_key")
+    private fun blob(context: PlatformContext) = SecureBlob(context, "dropbox_secure", "n_notes_dropbox_key")
 
-    private fun login(context: Context): Login? = runCatching {
+    private fun login(context: PlatformContext): Login? = runCatching {
         val j = JSONObject(blob(context).load() ?: return null)
         Login(j.getString("refreshToken"), j.getString("account"))
     }.getOrNull()
 
-    override fun account(context: Context): String? = login(context)?.account
+    override fun account(context: PlatformContext): String? = login(context)?.account
 
-    suspend fun signIn(context: Context, code: String, verifier: String): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun signIn(context: PlatformContext, code: String, verifier: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val tokens = DropboxApi.exchange(code.trim(), verifier)
             val refresh = tokens.getString("refresh_token")
@@ -35,11 +35,11 @@ object DropboxService : CloudService {
         }
     }
 
-    override fun signOut(context: Context) = blob(context).clear()
+    override fun signOut(context: PlatformContext) = blob(context).clear()
 
-    override fun rootFolderId(context: Context): String = "/"
+    override fun rootFolderId(context: PlatformContext): String = "/"
 
-    override fun storage(context: Context): CloudStorage =
+    override fun storage(context: PlatformContext): CloudStorage =
         DropboxStorage(DropboxApi(login(context)?.refreshToken ?: throw IllegalStateException("Not signed in to Dropbox")))
 }
 

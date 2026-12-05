@@ -2,7 +2,7 @@ package com.xnotes.ui.glass
 
 import android.graphics.RuntimeShader
 import android.os.Build
-import android.util.Log
+import com.xnotes.platform.Log
 import androidx.annotation.RequiresApi
 import com.xnotes.core.glass.GlassOptics
 

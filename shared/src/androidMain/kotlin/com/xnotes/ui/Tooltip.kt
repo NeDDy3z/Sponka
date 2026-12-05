@@ -1,7 +1,7 @@
 package com.xnotes.ui
 
 import android.content.res.Configuration
-import android.os.SystemClock
+import com.xnotes.platform.SystemClock
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing

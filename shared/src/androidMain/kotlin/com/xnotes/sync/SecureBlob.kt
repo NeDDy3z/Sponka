@@ -1,6 +1,7 @@
 package com.xnotes.sync
 
 import android.content.Context
+import com.xnotes.platform.PlatformContext
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -12,7 +13,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** One string kept encrypted with an AndroidKeyStore AES key, so credentials are never plain in settings.
  * The blob lives in private SharedPreferences; the key never leaves the keystore. */
-class SecureBlob(context: Context, prefsName: String, private val keyAlias: String, private val entry: String = "session") {
+class SecureBlob(context: PlatformContext, prefsName: String, private val keyAlias: String, private val entry: String = "session") {
     private val prefs = context.applicationContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
     fun save(plaintext: String) = prefs.edit().putString(entry, encrypt(plaintext)).apply()
