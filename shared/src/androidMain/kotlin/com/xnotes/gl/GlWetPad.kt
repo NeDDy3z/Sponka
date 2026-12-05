@@ -40,7 +40,32 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * Everything EGL and GL belongs to [thread]. The main thread posts messages and reads nothing.
  */
-class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(context), SurfaceHolder.Callback {
+actual class GlWetPad(context: PlatformContext, onTop: Boolean) : SurfaceView(context), SurfaceHolder.Callback {
+
+    actual constructor(context: PlatformContext) : this(context, false)
+
+    actual fun strokeArea(): Long? = strokeBox()?.let { it.width().toLong() * it.height() }
+
+    actual fun coverBehind(view: InfiniteCanvasView, handler: com.xnotes.platform.Handler, timeoutMs: Long, current: () -> Boolean, handOff: () -> Unit) {
+        val box = strokeBox()
+        if (box == null || box.width() <= 0 || box.height() <= 0) return handOff()
+        val capture = try {
+            com.xnotes.platform.createBitmap(box.width(), box.height())
+        } catch (e: OutOfMemoryError) {
+            return handOff()
+        }
+        // However the capture goes, the stroke reaches the canvas: late is a blink, never is a
+        // lost stroke. One Runnable, held, because a fresh method reference cannot be cancelled.
+        val timeout = Runnable { if (current()) handOff() }
+        handler.postDelayed(timeout, timeoutMs)
+        android.view.PixelCopy.request(view, box, capture, { result ->
+            handler.removeCallbacks(timeout)
+            if (!current()) return@request
+            if (result != android.view.PixelCopy.SUCCESS) return@request handOff()
+            coverWith(capture, box) { if (current()) handOff() }
+        }, handler)
+    }
+
 
     private val ink = GlWetPadInk()
 
@@ -89,7 +114,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * out of its cache until the handover. Both are invisible the moment the surface goes, so both
      * have to be handed back rather than waited on.
      */
-    var onSurfaceLost: (() -> Unit)? = null
+    actual var onSurfaceLost: (() -> Unit)? = null
 
     // --- render thread only ---
 
@@ -144,8 +169,8 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * so a visible pad may not be cleared for a new stroke: see [standDown].
      */
     @Volatile
-    var showing = true
-        private set
+    private var shown = true
+    actual val showing: Boolean get() = shown
 
     /**
      * Whether this device uses the pad at all, from the preference of the same name.
@@ -158,7 +183,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      *
      * Main thread only, like the visibility it sets; the pad's own thread never reads it.
      */
-    var frontBuffering = true
+    actual var frontBuffering = true
         set(on) {
             if (field == on) return
             field = on
@@ -270,12 +295,12 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * The switch is posted rather than awaited. The handler is in order, so it has happened before
      * the first draw runs, and nothing here has to block the hand.
      */
-    fun beginStroke(
+    actual fun beginStroke(
         scrollX: Double,
         scrollY: Double,
         zoom: Double,
         samples: Int,
-        clip: com.xnotes.core.infinite.PixelRect? = null,
+        clip: com.xnotes.core.infinite.PixelRect?,
     ): Boolean {
         if (!frontBuffering || !ready) return false
         // The buffer is the size it was made at, and a single buffered surface has no swap to pick
@@ -314,11 +339,11 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * needed when the new stroke is painted through the same view: the pad simply keeps drawing,
      * and one handover at the end covers every stroke that joined.
      */
-    fun extendStroke(
+    actual fun extendStroke(
         scrollX: Double,
         scrollY: Double,
         zoom: Double,
-        clip: com.xnotes.core.infinite.PixelRect? = null,
+        clip: com.xnotes.core.infinite.PixelRect?,
     ): Boolean {
         if (!frontBuffering || !ready || covered) return false
         if (!ink.extend(scrollX, scrollY, zoom, width, height, clip)) return false
@@ -328,13 +353,13 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
     }
 
     /** Ribbon that has stopped moving. */
-    fun appendRun(parts: List<MeshPart>) {
+    actual fun appendRun(parts: List<MeshPart>) {
         ink.appendRun(parts)
         offer()
     }
 
     /** The points still under the nib, replacing whatever was there. */
-    fun setTail(parts: List<MeshPart>) {
+    actual fun setTail(parts: List<MeshPart>) {
         ink.setTail(parts)
         offer()
     }
@@ -343,7 +368,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * Stop drawing but keep the pixels, because they are the only copy of the stroke until the
      * canvas has drawn the committed item.
      */
-    fun freeze() {
+    actual fun freeze() {
         ink.end()
     }
 
@@ -386,7 +411,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * Measured on this panel over a delay sweep: 0 ms leaves two frames at 15% of the ink,
      * 22 ms and up leave a growing run of frames 13.8% too heavy, and one period leaves neither.
      */
-    fun release() {
+    actual fun release() {
         // Nothing on the pad survives this, so no later stroke may lay itself over what is on it.
         ink.forgetFrozen()
         post { wipe() }
@@ -445,7 +470,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
             t.setVisibility(control, visible)
             t.apply()
         }
-        showing = visible
+        shown = visible
     }
 
     /**
@@ -466,7 +491,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * A pad already down has nothing to time, and hands the surface over on the spot, which is what
      * a stroke that starts after any sort of pause gets.
      */
-    fun standDown(then: () -> Unit) {
+    actual fun standDown(then: () -> Unit) {
         ink.forgetFrozen()
         if (!showing) return then()
         post {
@@ -479,7 +504,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
     }
 
     /** Both at once, for a stroke that was abandoned rather than committed. */
-    fun endStroke() {
+    actual fun endStroke() {
         freeze()
         release()
     }
@@ -757,7 +782,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * buffered at all, whether the compositor is currently reading it, the last damage, and how
      * many presents a second the pen is getting.
      */
-    val hud: String
+    actual val hud: String
         get() = buildString {
             append(if (single) "single" else "back")
             append(if (frontBuffered) " live" else " idle")

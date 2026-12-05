@@ -1,0 +1,101 @@
+package com.xnotes.gl
+
+import com.xnotes.core.audio.InkFade
+import com.xnotes.core.geometry.Pt
+import com.xnotes.core.geometry.Rect
+import com.xnotes.core.infinite.CanvasBackground
+import com.xnotes.core.infinite.CanvasViewport
+import com.xnotes.core.infinite.InkPass
+import com.xnotes.core.infinite.LiftTransform
+import com.xnotes.core.infinite.MeshData
+import com.xnotes.core.infinite.MeshPart
+import com.xnotes.core.infinite.PixelRect
+import com.xnotes.core.model.CanvasItem
+import com.xnotes.core.model.ImageItem
+import com.xnotes.core.model.Rgba
+import com.xnotes.core.model.TextItem
+import com.xnotes.platform.Handler
+import com.xnotes.platform.MotionEvent
+import com.xnotes.platform.PlatformContext
+
+/** The infinite canvas's GPU surface: draws [CanvasScene] under the viewport, and hands pointer input on. */
+expect class InfiniteCanvasView(context: PlatformContext) {
+    val viewport: CanvasViewport
+    var paperColor: Rgba
+    var background: CanvasBackground
+    var input: ((MotionEvent) -> Boolean)?
+    var hover: ((MotionEvent) -> Boolean)?
+    var genericMotion: ((MotionEvent) -> Unit)?
+    var afterLayout: (() -> Unit)?
+    var onContextReady: ((Int) -> Unit)?
+    val msaaSamples: Int
+    val stats: GlStats
+    val failure: String?
+    var minimapVisible: Boolean
+    var minimapAt: Pt
+    var contentBounds: Rect?
+    var accent: Rgba
+    var onTwoFingerTap: (() -> Unit)?
+    var onThreeFingerTap: (() -> Unit)?
+    var onFourFingerTap: (() -> Unit)?
+
+    fun show(scene: CanvasScene)
+    fun setEraserCursor(at: Pt?, radiusPx: Double)
+    fun publish()
+    fun publishThen(action: () -> Unit)
+    fun requestFrame()
+    fun setInteractive(active: Boolean, linger: Boolean = true)
+    fun setUnbufferedStylus(on: Boolean)
+    fun longPressHaptic()
+    fun inWindow(): androidx.compose.ui.geometry.Rect
+}
+
+/** The canvas's retained GPU content: item meshes, images, text, and the wet stroke. */
+expect class CanvasScene() {
+    var decodeOn: (Runnable) -> Unit
+    var fade: InkFade?
+    var onOutOfMemory: ((Boolean) -> Unit)?
+
+    fun upsert(item: CanvasItem, parts: List<MeshPart>, bounds: Rect, clearsWet: Boolean = false)
+    fun upsertImage(item: ImageItem, bounds: Rect)
+    fun upsertText(item: TextItem)
+    fun remove(item: CanvasItem)
+    fun setOrder(items: List<CanvasItem>)
+    fun setWet(mesh: MeshData?, color: Rgba, pass: InkPass, bounds: Rect)
+    fun setWetParts(parts: List<MeshPart>, bounds: Rect)
+    fun appendWetRun(parts: List<MeshPart>, bounds: Rect)
+    fun setWetTail(parts: List<MeshPart>, bounds: Rect)
+    fun setLift(items: List<CanvasItem>, at: LiftTransform)
+    fun reset()
+    fun batch(block: () -> Unit)
+}
+
+/** A front buffer wet ink is drawn into straight away, above the canvas, while a pen is down. */
+expect class GlWetPad(context: PlatformContext) {
+    var onSurfaceLost: (() -> Unit)?
+    val showing: Boolean
+    var frontBuffering: Boolean
+    val hud: String
+
+    fun beginStroke(scrollX: Double, scrollY: Double, zoom: Double, samples: Int, clip: PixelRect? = null): Boolean
+    fun extendStroke(scrollX: Double, scrollY: Double, zoom: Double, clip: PixelRect? = null): Boolean
+    fun appendRun(parts: List<MeshPart>)
+    fun setTail(parts: List<MeshPart>)
+    fun freeze()
+
+    /** Pixel area the held strokes cover on screen, or null with none held. */
+    fun strokeArea(): Long?
+
+    /**
+     * Copies what [view] shows behind the held strokes onto the pad, so it can be hidden unseen,
+     * then calls [handOff]; on failure or after [timeoutMs] calls it anyway. Nothing runs once
+     * [current] turns false.
+     */
+    fun coverBehind(view: InfiniteCanvasView, handler: Handler, timeoutMs: Long, current: () -> Boolean, handOff: () -> Unit)
+    fun release()
+    fun standDown(then: () -> Unit)
+    fun endStroke()
+}
+
+/** The canvas and the pad stacked as one platform view, the pad on top. */
+expect class InfiniteSurfaces(context: PlatformContext, view: InfiniteCanvasView, pad: GlWetPad)

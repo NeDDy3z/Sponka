@@ -84,3 +84,6 @@ expect fun alphaBitmap(width: Int, height: Int, alpha: ByteArray): Bitmap
 
 /** Fills [dest] with [argb] through the alpha of [mask]. */
 expect fun Renderer.drawMask(mask: Bitmap, dest: com.xnotes.core.geometry.Rect, argb: Int)
+
+/** [bmp] as a lossless (Flate) PDF image of [doc]. */
+expect fun losslessImage(doc: com.tom_roush.pdfbox.pdmodel.PDDocument, bmp: Bitmap): com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject

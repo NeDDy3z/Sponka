@@ -82,3 +82,6 @@ actual fun alphaBitmap(width: Int, height: Int, alpha: ByteArray): Bitmap {
 }
 
 actual fun Renderer.drawMask(mask: Bitmap, dest: com.xnotes.core.geometry.Rect, argb: Int) = (this as AndroidRenderer).drawMask(mask, dest, argb)
+
+actual fun losslessImage(doc: com.tom_roush.pdfbox.pdmodel.PDDocument, bmp: Bitmap): com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject =
+    com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(doc, bmp)

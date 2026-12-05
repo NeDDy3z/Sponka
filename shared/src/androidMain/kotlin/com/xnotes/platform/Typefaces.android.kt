@@ -39,3 +39,9 @@ internal actual fun looksMonospace(tf: Typeface): Boolean {
     val widths = "ilWM. ".map { paint.measureText(it.toString()) }
     return widths.all { kotlin.math.abs(it - widths[0]) < 0.5f }
 }
+
+actual fun composeFontFamily(file: java.io.File): androidx.compose.ui.text.font.FontFamily =
+    androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(file))
+
+actual fun composeFontFamily(typeface: Typeface): androidx.compose.ui.text.font.FontFamily =
+    androidx.compose.ui.text.font.FontFamily(typeface)

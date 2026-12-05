@@ -24,25 +24,42 @@ import com.xnotes.core.model.Rgba
  * The input hooks deliberately mirror `canvas.CanvasView`'s, so the same interaction layer and the
  * same hard-won device-specific stylus handling drive either canvas.
  */
-class InfiniteCanvasView @JvmOverloads constructor(
+actual class InfiniteCanvasView(
     context: PlatformContext,
-    attrs: AttributeSet? = null,
+    attrs: AttributeSet?,
 ) : GLSurfaceView(context, attrs) {
+
+    actual constructor(context: PlatformContext) : this(context, null)
+
+    actual fun show(scene: CanvasScene) {
+        this.scene = scene
+    }
+
+    actual fun requestFrame() = requestRender()
+
+    actual fun longPressHaptic() {
+        runCatching { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
+    }
+
+    actual fun inWindow(): androidx.compose.ui.geometry.Rect {
+        val at = IntArray(2).also { getLocationInWindow(it) }
+        return androidx.compose.ui.geometry.Rect(at[0].toFloat(), at[1].toFloat(), (at[0] + width).toFloat(), (at[1] + height).toFloat())
+    }
 
     private val configChooser = MsaaConfigChooser()
     private val glRenderer = GlRenderer()
 
     /** The view onto the canvas. Main-thread owned; snapshotted for the GL thread by [publish]. */
-    val viewport = CanvasViewport()
+    actual val viewport = CanvasViewport()
 
-    var background: CanvasBackground = CanvasBackground()
+    actual var background: CanvasBackground = CanvasBackground()
         set(value) {
             field = value
             publish()
         }
 
     /** Paper colour behind the ruling, resolved from the canvas or the theme by the host. */
-    var paperColor: Rgba = Rgba(255, 255, 255, 255)
+    actual var paperColor: Rgba = Rgba(255, 255, 255, 255)
         set(value) {
             field = value
             publish()
@@ -56,44 +73,44 @@ class InfiniteCanvasView @JvmOverloads constructor(
         }
 
     /** Pointer handler installed by the interaction layer. */
-    var input: ((MotionEvent) -> Boolean)? = null
+    actual var input: ((MotionEvent) -> Boolean)? = null
 
     /** Hover handler (stylus/mouse hover), for the eraser cursor. */
-    var hover: ((MotionEvent) -> Boolean)? = null
+    actual var hover: ((MotionEvent) -> Boolean)? = null
 
     /** Stylus side-button presses on the generic-motion stream, for pens that omit them from touch. */
-    var genericMotion: ((MotionEvent) -> Unit)? = null
+    actual var genericMotion: ((MotionEvent) -> Unit)? = null
 
     /** Hardware keys arriving while this view holds focus. */
     var onKey: ((KeyEvent) -> Boolean)? = null
 
     /** Invoked after the viewport is laid out, so the host can apply an initial fit. */
-    var afterLayout: (() -> Unit)? = null
+    actual var afterLayout: (() -> Unit)? = null
 
     /** Invoked on the GL thread once a context exists or has been rebuilt after being lost. */
-    var onContextReady: ((Int) -> Unit)?
+    actual var onContextReady: ((Int) -> Unit)?
         get() = glRenderer.onContextReady
         set(value) {
             glRenderer.onContextReady = value
         }
 
     /** Multisample count actually granted, for the debug readout. 0 or 1 means no MSAA. */
-    val msaaSamples: Int get() = configChooser.chosenSamples
+    actual val msaaSamples: Int get() = configChooser.chosenSamples
 
     /** What the last frame did. Read on the main thread; written whole on the GL thread. */
-    val stats: GlStats get() = glRenderer.stats
+    actual val stats: GlStats get() = glRenderer.stats
 
     /** Fired on a clean four-finger tap, the same gesture that toggles the paged canvas's HUD. */
-    var onFourFingerTap: (() -> Unit)? = null
+    actual var onFourFingerTap: (() -> Unit)? = null
 
     /** Clean two-finger tap, for the configurable gesture, as on the paged canvas. */
-    var onTwoFingerTap: (() -> Unit)? = null
+    actual var onTwoFingerTap: (() -> Unit)? = null
 
     /** Clean three-finger tap, for the configurable gesture, as on the paged canvas. */
-    var onThreeFingerTap: (() -> Unit)? = null
+    actual var onThreeFingerTap: (() -> Unit)? = null
 
     /** Non-null when a shader would not build; the host shows a message instead of a black view. */
-    val failure: String? get() = glRenderer.failure
+    actual val failure: String? get() = glRenderer.failure
 
     init {
         setEGLContextClientVersion(3)
@@ -110,34 +127,34 @@ class InfiniteCanvasView @JvmOverloads constructor(
     private var cursorRadius = 0.0
 
     /** Whether the minimap is shown, and the extent of what has been drawn. */
-    var minimapVisible: Boolean = false
+    actual var minimapVisible: Boolean = false
         set(value) {
             field = value
             publish()
         }
 
     /** Where the minimap sits, as [com.xnotes.core.infinite.Minimap.panel] takes it. */
-    var minimapAt: com.xnotes.core.geometry.Pt = com.xnotes.core.infinite.Minimap.CORNER
+    actual var minimapAt: com.xnotes.core.geometry.Pt = com.xnotes.core.infinite.Minimap.CORNER
         set(value) {
             field = value
             publish()
         }
 
-    var contentBounds: com.xnotes.core.geometry.Rect? = null
+    actual var contentBounds: com.xnotes.core.geometry.Rect? = null
         set(value) {
             field = value
             publish()
         }
 
     /** Accent colour for the minimap's markers. */
-    var accent: Rgba = Rgba(0, 230, 118, 255)
+    actual var accent: Rgba = Rgba(0, 230, 118, 255)
         set(value) {
             field = value
             publish()
         }
 
     /** Show the eraser cursor at [at] in viewport pixels with [radiusPx], or hide it when null. */
-    fun setEraserCursor(at: com.xnotes.core.geometry.Pt?, radiusPx: Double) {
+    actual fun setEraserCursor(at: com.xnotes.core.geometry.Pt?, radiusPx: Double) {
         cursorAt = at
         cursorRadius = radiusPx
         publish()
@@ -155,7 +172,7 @@ class InfiniteCanvasView @JvmOverloads constructor(
      * the render thread is already running, and it should draw the freshest pointer position that
      * has landed rather than one sampled a frame earlier.
      */
-    fun publish() {
+    actual fun publish() {
         glRenderer.frame = FrameState(
             zoom = viewport.zoom,
             scrollX = viewport.scrollX,
@@ -196,7 +213,7 @@ class InfiniteCanvasView @JvmOverloads constructor(
      * inking, where the gap between the nib and the line is. So this is turned on for pan, pinch
      * and the glide after them, and left off while a stroke is being drawn.
      */
-    fun setInteractive(active: Boolean, linger: Boolean = true) {
+    actual fun setInteractive(active: Boolean, linger: Boolean) {
         removeCallbacks(idleRunnable)
         if (active) {
             if (!interactive) {
@@ -241,7 +258,7 @@ class InfiniteCanvasView @JvmOverloads constructor(
      * queues the action instead of running it. The GL thread drains that queue at the top of its
      * next turn, by which time this frame has been handed to the compositor.
      */
-    fun publishThen(action: () -> Unit) {
+    actual fun publishThen(action: () -> Unit) {
         glRenderer.runAfterFrame { queueEvent(action) }
         publish()
     }
@@ -259,7 +276,7 @@ class InfiniteCanvasView @JvmOverloads constructor(
      * Needs the source form rather than the event form, because whether the stroke is going to the
      * front buffer is not known until it has been meshed once, which is well past its first event.
      */
-    fun setUnbufferedStylus(on: Boolean) {
+    actual fun setUnbufferedStylus(on: Boolean) {
         if (sdkInt < 30) return
         requestUnbufferedDispatch(
             if (on) android.view.InputDevice.SOURCE_STYLUS else android.view.InputDevice.SOURCE_CLASS_NONE,

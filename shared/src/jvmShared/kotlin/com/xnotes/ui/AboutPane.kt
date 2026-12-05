@@ -1,0 +1,193 @@
+package com.xnotes.ui
+
+import com.xnotes.platform.sdkInt
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import com.xnotes.platform.PlatformContext
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.xnotes.platform.LocalPlatformContext
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.pm.PackageInfoCompat
+import com.xnotes.res.*
+import com.xnotes.platform.showToast
+import com.xnotes.ui.icons.XnotesIcons
+import com.xnotes.ui.theme.LocalPalette
+import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
+
+// n-notes: this fork. xnotes: the original project it's built on.
+private const val N_REPO_URL = "https://github.com/NeDDy3z/Sponka"
+private const val N_ISSUES_URL = "https://github.com/NeDDy3z/Sponka/issues/new"
+private const val N_WIKI_URL = "https://github.com/NeDDy3z/Sponka/wiki"
+private const val N_ROADMAP_URL = "https://github.com/users/NeDDy3z/projects/6"
+private const val XNOTES_REPO_URL = "https://github.com/shardulvs/xnotes-android"
+
+// GitHub logins shown on the About pane.
+private val TEAM = listOf("NeDDy3z", "failure-404")
+private val THANKS = listOf("shardulvs", "Luciana650", "rrcccontreras", "frpacificus")
+
+/**
+ * The About backstage pane: app identity + the one place that points users back at the
+ * project. Since the app ships with no accounts or telemetry, these links are the only
+ * feedback channel. The bug/feature links open GitHub's new-issue form with the body
+ * pre-filled (app version + device + OS for bug reports). Back from here returns to Home.
+ * Laid out in the same cards and rows as Preferences.
+ */
+@Composable
+fun AboutPane() {
+    val palette = LocalPalette.current
+    val ctx = LocalPlatformContext.current
+
+    val version = remember { com.xnotes.platform.appVersion(ctx) }
+
+    fun open(url: String) {
+        com.xnotes.platform.openUrl(ctx, url)
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            PrefCard {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Image(
+                        painterResource(Res.drawable.sponka_logo), contentDescription = null, modifier = Modifier.size(56.dp),
+                        colorFilter = ColorFilter.tint(palette.accent.toComposeColor()),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("Sponka", color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Spacer(Modifier.height(2.dp))
+                        PrefHelp(stringResource(Res.string.about_fork_tagline))
+                        if (version.isNotEmpty()) {
+                            // Tap to copy, so a version string is easy to paste into a report.
+                            Tooltip(stringResource(Res.string.copy_version)) {
+                                Row(
+                                    Modifier.clip(MaterialTheme.shapes.small).clickable { copyVersion(ctx, version) }.padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(stringResource(Res.string.version_n, version), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                                    Spacer(Modifier.width(6.dp))
+                                    Icon(XnotesIcons.copy, stringResource(Res.string.copy_version), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(12.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            LinkCard(
+                stringResource(Res.string.about_help_docs),
+                AboutLink(XnotesIcons.bookOpen, stringResource(Res.string.about_wiki)) { open(N_WIKI_URL) },
+                AboutLink(XnotesIcons.info, stringResource(Res.string.about_faq)) { open("$N_WIKI_URL/FAQ") },
+                AboutLink(XnotesIcons.magicWand, stringResource(Res.string.about_tips)) { open("$N_WIKI_URL/Tips-and-hidden-features") },
+                AboutLink(XnotesIcons.map, stringResource(Res.string.about_roadmap)) { open(N_ROADMAP_URL) },
+            )
+            // The fork's own feedback channel: issues land on the n-notes repo.
+            LinkCard(
+                stringResource(Res.string.help_make_n_notes_better),
+                AboutLink(XnotesIcons.github, stringResource(Res.string.star_on_github)) { open(N_REPO_URL) },
+                AboutLink(XnotesIcons.bug, stringResource(Res.string.report_bug)) { open(bugReportUrl(N_ISSUES_URL, version)) },
+                AboutLink(XnotesIcons.idea, stringResource(Res.string.request_feature)) { open(featureRequestUrl(N_ISSUES_URL)) },
+            )
+            for ((title, people) in listOf(Res.string.about_team to TEAM, Res.string.about_special_thanks to THANKS)) {
+                LinkCard(stringResource(title), *people.map { login -> AboutLink(XnotesIcons.github, "@$login") { open("https://github.com/$login") } }.toTypedArray())
+            }
+            LinkCard(null, AboutLink(XnotesIcons.github, stringResource(Res.string.about_based_on) + "xnotes") { open(XNOTES_REPO_URL) })
+        }
+    }
+}
+
+private class AboutLink(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
+/** A Preferences card of link rows: accent glyph, label, and a chevron, split by dividers. */
+@Composable
+private fun LinkCard(title: String?, vararg links: AboutLink) {
+    val palette = LocalPalette.current
+    PrefCard(title, spacing = 0.dp) {
+        links.forEachIndexed { i, link ->
+            if (i > 0) CardDivider(start = 36.dp)
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = link.onClick).padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Icon(link.icon, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(22.dp))
+                Text(link.label, color = palette.text.toComposeColor(), fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Icon(XnotesIcons.chevronRight, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+private fun copyVersion(ctx: PlatformContext, version: String) {
+    runCatching {
+        com.xnotes.platform.SystemClipboard.putText(ctx, "Sponka $version", "sponka version")
+        showToast(ctx, str(Res.string.version_copied))
+    }
+}
+
+/** GitHub new-issue link with a bug template and the reporter's version/device/OS pre-filled. */
+private fun bugReportUrl(issuesUrl: String, version: String): String {
+    val body = """
+        **What happened?**
+
+
+        **Steps to reproduce**
+        1.
+        2.
+
+        **What did you expect instead?**
+
+
+        ---
+        Sponka ${version.ifEmpty { "(unknown)" }}
+        ${Build.MANUFACTURER} ${Build.MODEL}
+        Android ${Build.VERSION.RELEASE} (API ${sdkInt})
+    """.trimIndent()
+    return "$issuesUrl?title=${Uri.encode("[Bug] ")}&body=${Uri.encode(body)}"
+}
+
+/** GitHub new-issue link with a lightweight feature template. */
+private fun featureRequestUrl(issuesUrl: String): String {
+    val body = """
+        **What would you like to see added?**
+
+    """.trimIndent()
+    return "$issuesUrl?title=${Uri.encode("[Feature] ")}&body=${Uri.encode(body)}"
+}

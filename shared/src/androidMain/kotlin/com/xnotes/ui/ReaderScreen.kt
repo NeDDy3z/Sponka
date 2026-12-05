@@ -433,20 +433,6 @@ private val SLIDE_TAG = Regex("<section class=\"slide\"")
 /** The newest few hundred entries, so per-file maps in the synced settings stay small. */
 private fun <V> Map<String, V>.trimmed(): Map<String, V> = if (size <= 300) this else entries.toList().takeLast(300).associate { it.key to it.value }
 
-/** Slide decks: their slides are pages already, so they scroll with each slide counted as a page. */
-internal val READER_SLIDE_KINDS = setOf(ReaderKind.PPTX, ReaderKind.PPT, ReaderKind.ODP)
-
-/** Files that bring their own page size and margins. */
-internal val READER_DOC_KINDS = setOf(ReaderKind.DOCX, ReaderKind.ODT)
-
-/** How [file] is shown: a deck as slides and a book a page at a time; else its own choice, else documents their pages, else the default for all files. */
-internal fun readerViewOf(p: Preferences, file: ReaderFile): String {
-    val kind = ReaderKind.ofName(file.name)
-    if (kind in READER_SLIDE_KINDS) return "slides"
-    if (ReaderKind.isBook(file.name)) return "single"
-    return p.readerFileViews[file.name] ?: if (kind in READER_DOC_KINDS) "vertical" else p.readerView
-}
-
 /** The paper a flowing file is paged on, in cm as "width height top right bottom left", or "screen". */
 private fun readerPaper(p: Preferences): String {
     val (w, h, m) = when (p.readerPageFormat) {

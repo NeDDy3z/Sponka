@@ -174,3 +174,8 @@ actual fun alphaBitmap(width: Int, height: Int, alpha: ByteArray): Bitmap {
 
 actual fun Renderer.drawMask(mask: Bitmap, dest: com.xnotes.core.geometry.Rect, argb: Int) =
     (this as SkiaRenderer).drawMask(mask, dest, argb)
+
+actual fun losslessImage(doc: com.tom_roush.pdfbox.pdmodel.PDDocument, bmp: Bitmap): com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject {
+    val png = java.io.ByteArrayOutputStream().also { bmp.compress(CompressFormat.PNG, 100, it) }.toByteArray()
+    return com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(doc, javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(png)))
+}

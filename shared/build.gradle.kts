@@ -37,6 +37,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.okhttp)
                 implementation(project(":materialcolor"))
+            implementation(libs.androidx.lifecycle.runtime.compose)
                 // On Android these resolve to the androidx artifacts the BOM pins.
                 implementation(compose.runtime)
                 implementation(compose.foundation)

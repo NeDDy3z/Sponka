@@ -36,7 +36,10 @@ enum class WetKind {
  * Edits arrive as messages, already tessellated on the thread that made them, so a frame never
  * races an edit and tessellation never blocks the render thread.
  */
-class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene {
+actual class CanvasScene(private val store: GeometryStore) : GlScene {
+
+    actual constructor() : this(GeometryStore())
+
 
     /** One run of triangles in one colour. An item is one or more, drawn in order. */
     private class Part(
@@ -166,7 +169,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
     val textures = TextureCache()
 
     /** Runs a decode off the render thread; installed by the host. */
-    var decodeOn: (Runnable) -> Unit = { it.run() }
+    actual var decodeOn: (Runnable) -> Unit = { it.run() }
 
     /**
      * The ink a playback fades, set from the main thread and read each frame. A faded item draws
@@ -174,10 +177,10 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
      * triangles and never darkens where it crosses itself; its neon halo is left out.
      */
     @Volatile
-    var fade: com.xnotes.core.audio.InkFade? = null
+    actual var fade: com.xnotes.core.audio.InkFade? = null
 
     /** Told on the render thread when committed items start or stop being left out for memory. */
-    var onOutOfMemory: ((Boolean) -> Unit)? = null
+    actual var onOutOfMemory: ((Boolean) -> Unit)? = null
     private var reportedOutOfMemory = false
 
     private var contextGen = -1
@@ -207,32 +210,32 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
 
     // --- main-thread API ---
 
-    fun upsert(item: CanvasItem, parts: List<MeshPart>, bounds: Rect, clearsWet: Boolean = false) {
+    actual fun upsert(item: CanvasItem, parts: List<MeshPart>, bounds: Rect, clearsWet: Boolean) {
         post(Edit.Upsert(item, parts, bounds, null, null, clearsWet))
     }
 
     /** File a placed image. It carries no geometry: the renderer draws it as a textured quad. */
-    fun upsertImage(item: ImageItem, bounds: Rect) {
+    actual fun upsertImage(item: ImageItem, bounds: Rect) {
         post(Edit.Upsert(item, emptyList(), bounds, item))
     }
 
     /** File a text box, drawn as a texture so colour emoji show; the copy keeps the painting off the main thread. */
-    fun upsertText(item: TextItem) {
+    actual fun upsertText(item: TextItem) {
         val look = item.copy().also { it.link = item.link }
         post(Edit.Upsert(item, emptyList(), look.paintBounds(), text = TextQuad(look, item.content)))
     }
 
-    fun remove(item: CanvasItem) {
+    actual fun remove(item: CanvasItem) {
         post(Edit.Remove(item))
     }
 
     /** Publish the document's z order; the scene draws back to front by it. */
-    fun setOrder(items: List<CanvasItem>) {
+    actual fun setOrder(items: List<CanvasItem>) {
         post(Edit.Order(ArrayList(items)))
     }
 
     /** Publish the in-progress stroke's triangles, or clear it when [mesh] is null. */
-    fun setWet(mesh: MeshData?, color: Rgba, pass: InkPass, bounds: Rect) {
+    actual fun setWet(mesh: MeshData?, color: Rgba, pass: InkPass, bounds: Rect) {
         post(
             Edit.Wet(
                 if (mesh == null) emptyList() else listOf(MeshPart(mesh, color, pass)),
@@ -244,31 +247,31 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
 
     /** Publish an in-progress item made of several runs, which is what a filled shape is. An empty
      *  list clears the whole wet buffer, settled runs included. */
-    fun setWetParts(parts: List<MeshPart>, bounds: Rect) {
+    actual fun setWetParts(parts: List<MeshPart>, bounds: Rect) {
         post(Edit.Wet(parts, bounds, WetKind.WHOLE))
     }
 
     /** Add a run of the stroke under the pen that has stopped moving; it is never rewritten. */
-    fun appendWetRun(parts: List<MeshPart>, bounds: Rect) {
+    actual fun appendWetRun(parts: List<MeshPart>, bounds: Rect) {
         post(Edit.Wet(parts, bounds, WetKind.SETTLED))
     }
 
     /** Replace the run still moving under the nib, leaving the settled ones where they are. */
-    fun setWetTail(parts: List<MeshPart>, bounds: Rect) {
+    actual fun setWetTail(parts: List<MeshPart>, bounds: Rect) {
         post(Edit.Wet(parts, bounds, WetKind.TAIL))
     }
 
     /** Draw [items] displaced by [at] until this is called again with an empty list. */
-    fun setLift(items: List<CanvasItem>, at: LiftTransform) {
+    actual fun setLift(items: List<CanvasItem>, at: LiftTransform) {
         post(Edit.Lift(ArrayList(items), at))
     }
 
-    fun reset() {
+    actual fun reset() {
         post(Edit.Reset)
     }
 
     /** Queue what [block] publishes behind one reservation, so a whole load grows the buffers once. */
-    fun batch(block: () -> Unit) {
+    actual fun batch(block: () -> Unit) {
         if (staged != null) return block()
         val edits = ArrayList<Edit>()
         staged = edits

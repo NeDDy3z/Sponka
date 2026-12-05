@@ -49,7 +49,6 @@ class RecordingService : Service() {
     }
 
     /** What the notification shows. [elapsedMs] is recorded time; [paused] freezes it. */
-    class Notice(val title: String, val elapsedMs: Long, val paused: Boolean)
 
     companion object {
         private const val CHANNEL = "recording"
@@ -68,7 +67,7 @@ class RecordingService : Service() {
         }
 
         /** Show [state] in the notification the service already put up. */
-        fun update(context: PlatformContext, state: Notice) {
+        fun update(context: PlatformContext, state: RecordingNotice) {
             runCatching { context.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, build(context, state)) }
         }
 
@@ -80,7 +79,7 @@ class RecordingService : Service() {
             nm.createNotificationChannel(channel)
         }
 
-        private fun build(context: PlatformContext, state: Notice): Notification {
+        private fun build(context: PlatformContext, state: RecordingNotice): Notification {
             val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
             fun action(name: String) = PendingIntent.getService(
@@ -112,4 +111,10 @@ class RecordingService : Service() {
             return b.build()
         }
     }
+}
+
+actual object RecordingKeepAlive {
+    actual fun start(context: PlatformContext) = RecordingService.start(context)
+    actual fun stop(context: PlatformContext) = RecordingService.stop(context)
+    actual fun update(context: PlatformContext, state: RecordingNotice) = RecordingService.update(context, state)
 }
