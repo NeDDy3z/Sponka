@@ -1,5 +1,6 @@
 package com.xnotes.gl
 
+import com.xnotes.platform.sdkInt
 import com.xnotes.platform.PlatformContext
 import android.opengl.GLSurfaceView
 import android.util.AttributeSet
@@ -259,7 +260,7 @@ class InfiniteCanvasView @JvmOverloads constructor(
      * front buffer is not known until it has been meshed once, which is well past its first event.
      */
     fun setUnbufferedStylus(on: Boolean) {
-        if (android.os.Build.VERSION.SDK_INT < 30) return
+        if (sdkInt < 30) return
         requestUnbufferedDispatch(
             if (on) android.view.InputDevice.SOURCE_STYLUS else android.view.InputDevice.SOURCE_CLASS_NONE,
         )

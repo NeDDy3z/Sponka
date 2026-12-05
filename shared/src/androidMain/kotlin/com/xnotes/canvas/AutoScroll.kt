@@ -1,6 +1,7 @@
 package com.xnotes.canvas
 
-import android.view.Choreographer
+import com.xnotes.platform.FrameCallback
+import com.xnotes.platform.choreographer
 import kotlin.math.floor
 
 /**
@@ -14,8 +15,8 @@ class AutoScroll(
     private val onMoved: () -> Unit,
     private val onEnded: () -> Unit,
 ) {
-    private val choreographer by lazy { Choreographer.getInstance() }
-    private val frame = Choreographer.FrameCallback { step(it) }
+    private val choreographer by lazy { choreographer() }
+    private val frame = FrameCallback { step(it) }
     private var lastNanos = 0L
     private var carry = 0.0
 

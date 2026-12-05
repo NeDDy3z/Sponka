@@ -1,10 +1,9 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.sdkInt
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
-import android.widget.Toast
 import com.xnotes.platform.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,6 +67,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.xnotes.platform.AppStorageDocumentsProvider
 import com.xnotes.platform.MathOcr
 import com.xnotes.res.*
+import com.xnotes.platform.showToast
 import com.xnotes.settings.Preferences
 import com.xnotes.sync.CloudServices
 import com.xnotes.ui.icons.XnotesIcons
@@ -95,7 +95,7 @@ fun Onboarding(editor: Editor) {
     val step = steps[stepIndex]
     fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     val appPermissions = rememberOnResume {
-        granted(Manifest.permission.RECORD_AUDIO) && (Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS))
+        granted(Manifest.permission.RECORD_AUDIO) && (sdkInt < 33 || granted(Manifest.permission.POST_NOTIFICATIONS))
     }
     val battery = rememberBatteryUnrestricted()
     // Moving between pages hops over Permissions when there is nothing left to grant.
@@ -371,7 +371,7 @@ fun Onboarding(editor: Editor) {
                             editor.relistTree()
                             val message = if (failed == 0) str(Res.string.onboarding_copy_done, copied)
                             else str(Res.string.onboarding_copy_partial, copied, failed)
-                            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                            showToast(context, message, long = true)
                         }
                     }
                 }

@@ -1,7 +1,8 @@
 package com.xnotes.gl
 
+import com.xnotes.platform.VersionCodes
+import com.xnotes.platform.sdkInt
 import android.opengl.GLES30
-import android.os.Build
 import android.os.SharedMemory
 import android.system.ErrnoException
 import com.xnotes.core.infinite.CanvasProjection
@@ -330,7 +331,7 @@ class GeometryStore {
 
     /** Mirror memory, mapped outside the Java heap where it can be: a direct buffer is heap on Android. */
     private fun allocate(bytes: Int): ByteBuffer {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+        if (sdkInt >= VersionCodes.O_MR1) {
             try {
                 val buffer = SharedMemory.create(SHARED_NAME, bytes).use { it.mapReadWrite() }
                 mapped.add(buffer)
@@ -344,7 +345,7 @@ class GeometryStore {
 
     private fun free(buffer: ByteBuffer) {
         if (!mapped.remove(buffer)) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) SharedMemory.unmap(buffer)
+        if (sdkInt >= VersionCodes.O_MR1) SharedMemory.unmap(buffer)
     }
 
     companion object {

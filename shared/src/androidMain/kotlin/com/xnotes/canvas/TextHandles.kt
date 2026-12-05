@@ -1,7 +1,7 @@
 package com.xnotes.canvas
 
-import android.os.Handler
-import android.os.Looper
+import com.xnotes.platform.Handler
+import com.xnotes.platform.mainLooper
 import com.xnotes.core.geometry.Pt
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.Rgba
@@ -16,7 +16,7 @@ class TextHandles(private val state: CanvasState) {
     enum class Handle { START, END }
 
     /** Made on the first autoscroll, so a drag that never nears an edge touches no looper. */
-    private val handler by lazy { Handler(Looper.getMainLooper()) }
+    private val handler by lazy { Handler(mainLooper()) }
     private var velocity = 0.0
     private var dragAt: Pt? = null
     private var onStep: (Pt) -> Unit = {}

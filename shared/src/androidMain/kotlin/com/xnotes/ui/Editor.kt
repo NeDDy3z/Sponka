@@ -1,5 +1,24 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.Handler
+import com.xnotes.platform.mainLooper
+import com.xnotes.platform.sdkInt
+import com.xnotes.platform.KeyEvent
+import com.xnotes.platform.KeyEvents
+import com.xnotes.platform.MotionEvents
+import com.xnotes.platform.action
+import com.xnotes.platform.actionMasked
+import com.xnotes.platform.downTime
+import com.xnotes.platform.eventTime
+import com.xnotes.platform.isAltPressed
+import com.xnotes.platform.isCanceled
+import com.xnotes.platform.isCtrlPressed
+import com.xnotes.platform.isShiftPressed
+import com.xnotes.platform.keyCode
+import com.xnotes.platform.repeatCount
+import com.xnotes.platform.unicodeChar
+import com.xnotes.platform.x
+import com.xnotes.platform.y
 import com.xnotes.platform.PlatformContext
 import org.jetbrains.compose.resources.StringResource
 import android.util.LruCache
@@ -305,25 +324,25 @@ private const val PROCESS_TEXT_MAX = 100_000
 
 /** Ctrl shortcuts a focused text field keeps for itself (select, clipboard, undo, word moves). */
 private val FIELD_CTRL_KEYS = setOf(
-    android.view.KeyEvent.KEYCODE_A, android.view.KeyEvent.KEYCODE_C, android.view.KeyEvent.KEYCODE_V,
-    android.view.KeyEvent.KEYCODE_X, android.view.KeyEvent.KEYCODE_Z, android.view.KeyEvent.KEYCODE_Y,
-    android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
-    android.view.KeyEvent.KEYCODE_DEL, android.view.KeyEvent.KEYCODE_FORWARD_DEL,
+    KeyEvents.KEYCODE_A, KeyEvents.KEYCODE_C, KeyEvents.KEYCODE_V,
+    KeyEvents.KEYCODE_X, KeyEvents.KEYCODE_Z, KeyEvents.KEYCODE_Y,
+    KeyEvents.KEYCODE_DPAD_LEFT, KeyEvents.KEYCODE_DPAD_RIGHT,
+    KeyEvents.KEYCODE_DEL, KeyEvents.KEYCODE_FORWARD_DEL,
 )
 
 /** Ctrl shortcuts that change a note, which a read-only note leaves alone. */
 private val CTRL_EDIT_KEYS = setOf(
-    android.view.KeyEvent.KEYCODE_Z, android.view.KeyEvent.KEYCODE_X, android.view.KeyEvent.KEYCODE_V,
-    android.view.KeyEvent.KEYCODE_D, android.view.KeyEvent.KEYCODE_G, android.view.KeyEvent.KEYCODE_A,
-    android.view.KeyEvent.KEYCODE_LEFT_BRACKET, android.view.KeyEvent.KEYCODE_RIGHT_BRACKET,
+    KeyEvents.KEYCODE_Z, KeyEvents.KEYCODE_X, KeyEvents.KEYCODE_V,
+    KeyEvents.KEYCODE_D, KeyEvents.KEYCODE_G, KeyEvents.KEYCODE_A,
+    KeyEvents.KEYCODE_LEFT_BRACKET, KeyEvents.KEYCODE_RIGHT_BRACKET,
 )
 
 /** Plain keys that change a note or arm a tool, left alone while it is read-only. */
 private val EDIT_KEYS = setOf(
-    android.view.KeyEvent.KEYCODE_DEL, android.view.KeyEvent.KEYCODE_FORWARD_DEL,
-    android.view.KeyEvent.KEYCODE_P, android.view.KeyEvent.KEYCODE_C, android.view.KeyEvent.KEYCODE_H,
-    android.view.KeyEvent.KEYCODE_E, android.view.KeyEvent.KEYCODE_V, android.view.KeyEvent.KEYCODE_L,
-    android.view.KeyEvent.KEYCODE_S, android.view.KeyEvent.KEYCODE_T,
+    KeyEvents.KEYCODE_DEL, KeyEvents.KEYCODE_FORWARD_DEL,
+    KeyEvents.KEYCODE_P, KeyEvents.KEYCODE_C, KeyEvents.KEYCODE_H,
+    KeyEvents.KEYCODE_E, KeyEvents.KEYCODE_V, KeyEvents.KEYCODE_L,
+    KeyEvents.KEYCODE_S, KeyEvents.KEYCODE_T,
 )
 
 /** How far off an address written in a PDF's text a tap may land and still open it. */
@@ -1745,7 +1764,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     fun pdfTextActions(): List<Pair<String, android.content.ComponentName>> {
         val pm = appContext.packageManager
         val query = android.content.Intent(android.content.Intent.ACTION_PROCESS_TEXT).setType("text/plain")
-        val found = if (android.os.Build.VERSION.SDK_INT >= 33) {
+        val found = if (sdkInt >= 33) {
             pm.queryIntentActivities(query, android.content.pm.PackageManager.ResolveInfoFlags.of(0))
         } else {
             @Suppress("DEPRECATION")
@@ -2013,7 +2032,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         view.input = { ev ->
             // Any fresh canvas touch quietly retires the flow action bar and still does its job.
             when (ev.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> {
+                MotionEvents.ACTION_DOWN -> {
                     flowContextMenu = null
                     tableMenu = null
                     pdfTextMenu = null
@@ -2021,7 +2040,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                     canvasTouched = true
                     onCanvasPress?.invoke()
                 }
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                MotionEvents.ACTION_UP, MotionEvents.ACTION_CANCEL -> {
                     canvasTouched = false
                     settlePdfTextMenu()
                 }
@@ -2044,7 +2063,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         // The canvas starts at built-in defaults; push any non-default global View settings
         // (mode/rotation/scroll direction/scrollbar) into it before the first document lands.
         onViewSettingsChanged(com.xnotes.canvas.ViewSettings(), viewSettings)
-        view.onKey = { e -> e.action == android.view.KeyEvent.ACTION_DOWN && handleKeyDown(e) }
+        view.onKey = { e -> e.action == KeyEvents.ACTION_DOWN && handleKeyDown(e) }
         controller.clipboardHasImage = { com.xnotes.platform.SystemClipboard.hasImage(appContext) }
         controller.onMathRelearn = { origin, from, to ->
             autosaveScope.launch(Dispatchers.IO) { com.xnotes.platform.MathTraining.relearn(appContext, origin, from, to) }
@@ -4145,7 +4164,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     private var searchReveal = false
 
     private val searchUi = object : com.xnotes.core.search.UiThread {
-        private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        private val handler = Handler(mainLooper())
 
         override fun post(r: Runnable) {
             handler.post(r)
@@ -10142,7 +10161,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** A text field in the side panel has the keyboard: typing and its editing keys are its own. */
     var panelFieldFocused = false
 
-    fun handleKeyDown(e: android.view.KeyEvent): Boolean {
+    fun handleKeyDown(e: KeyEvent): Boolean {
         // A canvas is on top: it owns the keyboard, and understands only its own shortcuts.
         if (canvasOpen) return infinite.handleKeyDown(e)
         if (panelFieldFocused && (!e.isCtrlPressed || e.keyCode in FIELD_CTRL_KEYS)) return false
@@ -10150,56 +10169,56 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         if (flowText.active && handleFlowKey(e)) return true
         // While editing a text box, let the field consume keys (only Escape commits).
         if (editingField != null) {
-            if (e.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE) { escape(); return true }
+            if (e.keyCode == KeyEvents.KEYCODE_ESCAPE) { escape(); return true }
             return false
         }
         val ctrl = e.isCtrlPressed
         val shift = e.isShiftPressed
         if (readOnly && e.keyCode in (if (ctrl) CTRL_EDIT_KEYS else EDIT_KEYS)) return false
         when {
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_Z && shift -> redo()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_Z -> undo()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_N -> keyActions.newNote()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_O -> keyActions.open()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_S && shift -> keyActions.saveAs()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_S -> keyActions.save()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_E -> keyActions.exportPdf()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_C && pdfText.selection != null -> copyPdfText()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_C -> controller.copySelection()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_X -> controller.cutSelection()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_V -> controller.pasteAtViewCentre()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_D -> controller.duplicateSelection()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_G -> if (shift) ungroupSelection() else groupSelection()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_A -> selectAll()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_B -> toggleSidebar()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_F -> openSearch()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_COMMA -> keyActions.preferences()
-            ctrl && (e.keyCode == android.view.KeyEvent.KEYCODE_PLUS || e.keyCode == android.view.KeyEvent.KEYCODE_EQUALS) -> zoomIn()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_MINUS -> zoomOut()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_0 -> fitWidth()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_9 -> fitPage()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_8 -> fitHeight()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_RIGHT_BRACKET ->
+            ctrl && e.keyCode == KeyEvents.KEYCODE_Z && shift -> redo()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_Z -> undo()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_N -> keyActions.newNote()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_O -> keyActions.open()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_S && shift -> keyActions.saveAs()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_S -> keyActions.save()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_E -> keyActions.exportPdf()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_C && pdfText.selection != null -> copyPdfText()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_C -> controller.copySelection()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_X -> controller.cutSelection()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_V -> controller.pasteAtViewCentre()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_D -> controller.duplicateSelection()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_G -> if (shift) ungroupSelection() else groupSelection()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_A -> selectAll()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_B -> toggleSidebar()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_F -> openSearch()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_COMMA -> keyActions.preferences()
+            ctrl && (e.keyCode == KeyEvents.KEYCODE_PLUS || e.keyCode == KeyEvents.KEYCODE_EQUALS) -> zoomIn()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_MINUS -> zoomOut()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_0 -> fitWidth()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_9 -> fitPage()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_8 -> fitHeight()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_RIGHT_BRACKET ->
                 arrange(if (shift) com.xnotes.core.model.Arrange.FRONT else com.xnotes.core.model.Arrange.FORWARD)
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_LEFT_BRACKET ->
+            ctrl && e.keyCode == KeyEvents.KEYCODE_LEFT_BRACKET ->
                 arrange(if (shift) com.xnotes.core.model.Arrange.BACK else com.xnotes.core.model.Arrange.BACKWARD)
             ctrl -> return false
-            e.keyCode == android.view.KeyEvent.KEYCODE_DEL || e.keyCode == android.view.KeyEvent.KEYCODE_FORWARD_DEL -> deleteSelection()
-            e.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE -> escape()
-            e.keyCode == android.view.KeyEvent.KEYCODE_PAGE_UP || e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT ||
-                e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP -> prevPage()
-            e.keyCode == android.view.KeyEvent.KEYCODE_PAGE_DOWN || e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ||
-                e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN -> nextPage()
-            e.keyCode == android.view.KeyEvent.KEYCODE_SPACE -> if (shift) prevPage() else nextPage()
-            e.keyCode == android.view.KeyEvent.KEYCODE_F11 -> keyActions.fullscreen()
-            e.keyCode == android.view.KeyEvent.KEYCODE_P -> selectTool(Tool.PEN)
-            e.keyCode == android.view.KeyEvent.KEYCODE_C -> selectTool(Tool.CALLIGRAPHY)
-            e.keyCode == android.view.KeyEvent.KEYCODE_H -> selectTool(Tool.HIGHLIGHTER)
-            e.keyCode == android.view.KeyEvent.KEYCODE_E -> selectTool(Tool.ERASER)
-            e.keyCode == android.view.KeyEvent.KEYCODE_V -> selectTool(Tool.SELECT)
-            e.keyCode == android.view.KeyEvent.KEYCODE_L -> selectTool(Tool.LASSO)
-            e.keyCode == android.view.KeyEvent.KEYCODE_S -> selectTool(Tool.SHAPE)
-            e.keyCode == android.view.KeyEvent.KEYCODE_T -> selectTool(Tool.TEXT)
+            e.keyCode == KeyEvents.KEYCODE_DEL || e.keyCode == KeyEvents.KEYCODE_FORWARD_DEL -> deleteSelection()
+            e.keyCode == KeyEvents.KEYCODE_ESCAPE -> escape()
+            e.keyCode == KeyEvents.KEYCODE_PAGE_UP || e.keyCode == KeyEvents.KEYCODE_DPAD_LEFT ||
+                e.keyCode == KeyEvents.KEYCODE_DPAD_UP -> prevPage()
+            e.keyCode == KeyEvents.KEYCODE_PAGE_DOWN || e.keyCode == KeyEvents.KEYCODE_DPAD_RIGHT ||
+                e.keyCode == KeyEvents.KEYCODE_DPAD_DOWN -> nextPage()
+            e.keyCode == KeyEvents.KEYCODE_SPACE -> if (shift) prevPage() else nextPage()
+            e.keyCode == KeyEvents.KEYCODE_F11 -> keyActions.fullscreen()
+            e.keyCode == KeyEvents.KEYCODE_P -> selectTool(Tool.PEN)
+            e.keyCode == KeyEvents.KEYCODE_C -> selectTool(Tool.CALLIGRAPHY)
+            e.keyCode == KeyEvents.KEYCODE_H -> selectTool(Tool.HIGHLIGHTER)
+            e.keyCode == KeyEvents.KEYCODE_E -> selectTool(Tool.ERASER)
+            e.keyCode == KeyEvents.KEYCODE_V -> selectTool(Tool.SELECT)
+            e.keyCode == KeyEvents.KEYCODE_L -> selectTool(Tool.LASSO)
+            e.keyCode == KeyEvents.KEYCODE_S -> selectTool(Tool.SHAPE)
+            e.keyCode == KeyEvents.KEYCODE_T -> selectTool(Tool.TEXT)
             else -> return false
         }
         return true
@@ -10209,19 +10228,19 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * The volume keys, when Preferences make them turn pages: up for the previous page, down for
      * the next, one page a press. They keep the volume while a recording plays or no note is up.
      */
-    fun onVolumeKey(e: android.view.KeyEvent): Boolean {
-        val up = e.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
-        if (!up && e.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false
+    fun onVolumeKey(e: KeyEvent): Boolean {
+        val up = e.keyCode == KeyEvents.KEYCODE_VOLUME_UP
+        if (!up && e.keyCode != KeyEvents.KEYCODE_VOLUME_DOWN) return false
         if (!settings.prefs.volumeKeysTurnPages || !noteOpen || canvasOpen) return false
         if (AudioPlayback.session?.playing == true) return false
-        if (e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
+        if (e.action == KeyEvents.ACTION_DOWN && e.repeatCount == 0) {
             if (up) prevPage() else nextPage()
         }
         return true
     }
 
     /** Keys while the flow caret is live: editing, navigation and formatting shortcuts. */
-    private fun handleFlowKey(e: android.view.KeyEvent): Boolean {
+    private fun handleFlowKey(e: KeyEvent): Boolean {
         val ctrl = e.isCtrlPressed
         val shift = e.isShiftPressed
         // A physical keyboard AltGr carries no flag of its own: it arrives as Alt (and often as
@@ -10236,51 +10255,51 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
         when {
             // Escape backs out of the slash menu first; a second one ends the session.
-            e.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE ->
+            e.keyCode == KeyEvents.KEYCODE_ESCAPE ->
                 when {
                     slashQuery() != null -> dismissSlashMenu()
                     emojiQuery() != null -> dismissEmojiMenu()
                     else -> flowText.endSession()
                 }
-            ctrl && shift && e.keyCode == android.view.KeyEvent.KEYCODE_Z -> redo()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_Z -> undo()
-            ctrl && shift && e.keyCode == android.view.KeyEvent.KEYCODE_X ->
+            ctrl && shift && e.keyCode == KeyEvents.KEYCODE_Z -> redo()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_Z -> undo()
+            ctrl && shift && e.keyCode == KeyEvents.KEYCODE_X ->
                 flowToggleStyle({ it.strike }) { s, v -> s.copy(strike = v) }
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_B ->
+            ctrl && e.keyCode == KeyEvents.KEYCODE_B ->
                 flowToggleStyle({ it.bold }) { s, v -> s.copy(bold = v) }
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_I ->
+            ctrl && e.keyCode == KeyEvents.KEYCODE_I ->
                 flowToggleStyle({ it.italic }) { s, v -> s.copy(italic = v) }
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_U ->
+            ctrl && e.keyCode == KeyEvents.KEYCODE_U ->
                 flowToggleStyle({ it.underline }) { s, v -> s.copy(underline = v) }
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_A -> flowText.selectAll()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_C -> flowCopySelection(cut = false)
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_X -> flowCopySelection(cut = true)
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_V -> pasteAtCaret()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT -> flowMoveWord(forward = false, extend = shift)
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> flowMoveWord(forward = true, extend = shift)
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_DEL -> flowDeleteWord(forward = false)
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_FORWARD_DEL -> flowDeleteWord(forward = true)
-            ctrl && (e.keyCode == android.view.KeyEvent.KEYCODE_ENTER || e.keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) ->
+            ctrl && e.keyCode == KeyEvents.KEYCODE_A -> flowText.selectAll()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_C -> flowCopySelection(cut = false)
+            ctrl && e.keyCode == KeyEvents.KEYCODE_X -> flowCopySelection(cut = true)
+            ctrl && e.keyCode == KeyEvents.KEYCODE_V -> pasteAtCaret()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_DPAD_LEFT -> flowMoveWord(forward = false, extend = shift)
+            ctrl && e.keyCode == KeyEvents.KEYCODE_DPAD_RIGHT -> flowMoveWord(forward = true, extend = shift)
+            ctrl && e.keyCode == KeyEvents.KEYCODE_DEL -> flowDeleteWord(forward = false)
+            ctrl && e.keyCode == KeyEvents.KEYCODE_FORWARD_DEL -> flowDeleteWord(forward = true)
+            ctrl && (e.keyCode == KeyEvents.KEYCODE_ENTER || e.keyCode == KeyEvents.KEYCODE_NUMPAD_ENTER) ->
                 flowInsertPageBreak()
             ctrl -> return false // other Ctrl combos (save, zoom...) stay global
-            e.keyCode == android.view.KeyEvent.KEYCODE_ENTER ||
-                e.keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER ->
+            e.keyCode == KeyEvents.KEYCODE_ENTER ||
+                e.keyCode == KeyEvents.KEYCODE_NUMPAD_ENTER ->
                 flowText.applyReplace(flowText.selection, "\n")
-            e.keyCode == android.view.KeyEvent.KEYCODE_DEL -> flowDeleteKey(forward = false)
-            e.keyCode == android.view.KeyEvent.KEYCODE_FORWARD_DEL -> flowDeleteKey(forward = true)
-            e.keyCode == android.view.KeyEvent.KEYCODE_TAB ->
+            e.keyCode == KeyEvents.KEYCODE_DEL -> flowDeleteKey(forward = false)
+            e.keyCode == KeyEvents.KEYCODE_FORWARD_DEL -> flowDeleteKey(forward = true)
+            e.keyCode == KeyEvents.KEYCODE_TAB ->
                 if (!flowTabCell(back = shift) && !flowTabIndent(back = shift)) {
                     flowText.applyReplace(flowText.selection, "\t")
                 }
-            e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT -> flowMoveHorizontal(-1, shift)
-            e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> flowMoveHorizontal(1, shift)
+            e.keyCode == KeyEvents.KEYCODE_DPAD_LEFT -> flowMoveHorizontal(-1, shift)
+            e.keyCode == KeyEvents.KEYCODE_DPAD_RIGHT -> flowMoveHorizontal(1, shift)
             // With the menu open the arrows walk it; Shift still means select text.
-            e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP ->
+            e.keyCode == KeyEvents.KEYCODE_DPAD_UP ->
                 if (shift || (!moveSlashSelection(-1) && !moveEmojiSelection(-1))) flowMoveVertical(-1, shift)
-            e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN ->
+            e.keyCode == KeyEvents.KEYCODE_DPAD_DOWN ->
                 if (shift || (!moveSlashSelection(1) && !moveEmojiSelection(1))) flowMoveVertical(1, shift)
-            e.keyCode == android.view.KeyEvent.KEYCODE_MOVE_HOME -> flowLineEdge(start = true, extend = shift)
-            e.keyCode == android.view.KeyEvent.KEYCODE_MOVE_END -> flowLineEdge(start = false, extend = shift)
+            e.keyCode == KeyEvents.KEYCODE_MOVE_HOME -> flowLineEdge(start = true, extend = shift)
+            e.keyCode == KeyEvents.KEYCODE_MOVE_END -> flowLineEdge(start = false, extend = shift)
             else -> {
                 val ch = e.unicodeChar
                 if (ch == 0) return false
@@ -11969,12 +11988,12 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      *  controller's held latch, and the vendor double-tap/click keycodes to their gesture handlers;
      *  a held key that can also be clicked goes to both. Returns true when consumed, so the host
      *  swallows the key. */
-    fun onStylusButtonKey(e: android.view.KeyEvent): Boolean {
+    fun onStylusButtonKey(e: KeyEvent): Boolean {
         if (e.keyCode == penDoubleTapKeycode) return onPenDoubleTapKey(e)
         if (e.keyCode in penButtonTapKeycodes) return onPenButtonTapKey(e)
         val down = when (e.action) {
-            android.view.KeyEvent.ACTION_DOWN -> true
-            android.view.KeyEvent.ACTION_UP -> false
+            KeyEvents.ACTION_DOWN -> true
+            KeyEvents.ACTION_UP -> false
             else -> return false
         }
         // A canvas is on top: the same key stream drives its pen, so a Bluetooth or USI side
@@ -11990,9 +12009,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     private val penDoubleTapKeycode = 718
     private val penDoubleTapMs = 600L
     private var lastPenTapMs = 0L
-    private fun onPenDoubleTapKey(e: android.view.KeyEvent): Boolean {
+    private fun onPenDoubleTapKey(e: KeyEvent): Boolean {
         if (preferences.stylusDoubleTap == "none") return false
-        if (e.action == android.view.KeyEvent.ACTION_DOWN) {
+        if (e.action == KeyEvents.ACTION_DOWN) {
             val t = e.eventTime
             if (lastPenTapMs != 0L && t - lastPenTapMs <= penDoubleTapMs) {
                 lastPenTapMs = 0L
@@ -12013,16 +12032,16 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     // is the second button; every other code is the first.
     private val penButtonTapKeycodes = setOf(333, 600, 601, 602, 603, 604, 92, 93)
     private var penTapDownCode = 0
-    private fun onPenButtonTapKey(e: android.view.KeyEvent): Boolean {
+    private fun onPenButtonTapKey(e: KeyEvent): Boolean {
         val action =
-            if (e.keyCode == android.view.KeyEvent.KEYCODE_PAGE_DOWN) preferences.stylusButton2Tap else preferences.stylusButtonTap
+            if (e.keyCode == KeyEvents.KEYCODE_PAGE_DOWN) preferences.stylusButton2Tap else preferences.stylusButtonTap
         if (action == "none") return false
         when (e.action) {
-            android.view.KeyEvent.ACTION_DOWN -> {
+            KeyEvents.ACTION_DOWN -> {
                 penTapDownCode = e.keyCode
                 dispatchTapGesture(action)
             }
-            android.view.KeyEvent.ACTION_UP ->
+            KeyEvents.ACTION_UP ->
                 if (penTapDownCode == e.keyCode) penTapDownCode = 0 else dispatchTapGesture(action)
         }
         return true
@@ -12032,12 +12051,12 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     // ButtonClick): a click runs the side button's tap action. OnePlus Pad Go 2 Stylo -> F21;
     // Xiaomi Focus Pen Pro, which has no button, sends its pinch -> BUTTON_7.
     private val penButtonClickKeycodes = setOf(
-        android.view.KeyEvent.KEYCODE_F21,
+        KeyEvents.KEYCODE_F21,
         com.xnotes.canvas.InteractionController.FOCUS_PEN_PRO_PINCH_KEYCODE,
     )
-    private fun onPenButtonClick(e: android.view.KeyEvent) {
+    private fun onPenButtonClick(e: KeyEvent) {
         val clicks = StylusButtonLatch.clicks
-        if (e.action == android.view.KeyEvent.ACTION_DOWN) {
+        if (e.action == KeyEvents.ACTION_DOWN) {
             if (e.repeatCount == 0 && preferences.stylusButtonTap != "none") clicks.onPress(e.downTime)
         } else if (clicks.onRelease(e.eventTime) && !e.isCanceled) {
             dispatchTapGesture(preferences.stylusButtonTap)

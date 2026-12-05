@@ -1,9 +1,9 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.sdkInt
 import android.Manifest
 import com.xnotes.platform.PlatformContext
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.xnotes.res.*
+import com.xnotes.platform.showToast
 import com.xnotes.settings.CloudFolder
 import com.xnotes.settings.Preferences
 import com.xnotes.sync.CloudService
@@ -141,7 +142,7 @@ fun CloudSyncSection(editor: Editor, onOpenLog: (() -> Unit)?) {
                 onUpdate = ::update,
                 onSignedIn = {
                     accountVersion++
-                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    if (sdkInt >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                         askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 },
@@ -598,7 +599,7 @@ private fun copySyncRun(context: android.content.Context, run: SyncRun) {
     val text = (listOfNotNull(run.header, run.result) + run.details).joinToString("\n")
     val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("sync log", text))
-    android.widget.Toast.makeText(context, str(Res.string.copied), android.widget.Toast.LENGTH_SHORT).show()
+    showToast(context, str(Res.string.copied))
 }
 
 private fun folderPath(stack: List<Pair<String, String>>, rootLabel: String) =

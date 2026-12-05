@@ -1,6 +1,6 @@
 package com.xnotes.ui.glass
 
-import android.os.Build
+import com.xnotes.platform.sdkInt
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import com.xnotes.settings.Preferences
@@ -9,7 +9,7 @@ import com.xnotes.settings.Preferences
 @Immutable
 data class GlassLook(val on: Boolean = false, val intensity: Int = Preferences.GLASS_DEFAULT) {
     /** Glass is drawn only where Android can blur behind the chrome. */
-    val shown: Boolean get() = on && Build.VERSION.SDK_INT >= 31
+    val shown: Boolean get() = on && sdkInt >= 31
 
     /** Where the slider sits, 0..1. */
     val level: Float get() = intensity.coerceIn(0, 100) / 100f

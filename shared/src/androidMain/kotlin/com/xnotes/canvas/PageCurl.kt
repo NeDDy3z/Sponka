@@ -1,5 +1,7 @@
 package com.xnotes.canvas
 
+import com.xnotes.platform.VersionCodes
+import com.xnotes.platform.sdkInt
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,7 +11,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
-import android.os.Build
 import android.view.View
 import kotlin.math.PI
 import kotlin.math.abs
@@ -23,7 +24,7 @@ import kotlin.math.sqrt
 /** A page turning over like paper: the sheet rolls round a cylinder, lit and shadowed, drawn with bitmap meshes. */
 /** While pages curl, the side edges are kept from the system back swipe, so a curl can start at the screen's edge. */
 fun View.keepEdgesForCurl(on: Boolean) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    if (sdkInt < VersionCodes.Q) return
     val d = resources.displayMetrics.density
     val w = (48 * d).toInt()
     // Android honours at most 200dp of exclusion per edge.

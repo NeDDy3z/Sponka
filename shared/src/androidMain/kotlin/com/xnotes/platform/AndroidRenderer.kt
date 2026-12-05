@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.RectF
-import android.os.Build
 import com.xnotes.core.geometry.Flip
 import com.xnotes.core.geometry.Geometry
 import com.xnotes.core.geometry.Pt
@@ -48,7 +47,7 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
 
     /** The platform blend for [blend], or null when it has none (SRC_OVER, or below API 29). */
     private fun nativeBlend(blend: BlendMode): android.graphics.BlendMode? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        if (sdkInt < VersionCodes.Q) return null
         return when (blend) {
             BlendMode.MULTIPLY -> android.graphics.BlendMode.MULTIPLY
             BlendMode.SCREEN -> android.graphics.BlendMode.SCREEN

@@ -1,12 +1,13 @@
 package com.xnotes.canvas
 
+import com.xnotes.platform.Handler
+import com.xnotes.platform.mainLooper
+import com.xnotes.platform.sdkInt
 import com.xnotes.platform.PlatformContext
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.os.Handler
-import android.os.Looper
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -58,7 +59,7 @@ class CanvasView @JvmOverloads constructor(
             invalidate()
         }
 
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainHandler = Handler(mainLooper())
 
     // The page curl: both rows of a turn held as bitmaps of the viewport, drawn again when a cache lands.
     private val pageCurl = PageCurl()
@@ -1000,7 +1001,7 @@ class CanvasView @JvmOverloads constructor(
             action()
         }
         // A detached view has no live observer to register with, and the timer covers it.
-        if (android.os.Build.VERSION.SDK_INT >= 29 && isAttachedToWindow) {
+        if (sdkInt >= 29 && isAttachedToWindow) {
             runCatching { viewTreeObserver.registerFrameCommitCallback(once) }
         }
         mainHandler.postDelayed(once, FRAME_COMMIT_TIMEOUT_MS)
@@ -1016,7 +1017,7 @@ class CanvasView @JvmOverloads constructor(
      * collapse into one repaint and a stroke re-filled per sample gets slower as it grows.
      */
     fun setUnbufferedStylus(on: Boolean) {
-        if (android.os.Build.VERSION.SDK_INT < 30) return
+        if (sdkInt < 30) return
         requestUnbufferedDispatch(
             if (on) android.view.InputDevice.SOURCE_STYLUS else android.view.InputDevice.SOURCE_CLASS_NONE,
         )

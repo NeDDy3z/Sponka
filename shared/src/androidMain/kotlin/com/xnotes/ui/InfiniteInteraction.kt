@@ -1,10 +1,18 @@
 package com.xnotes.ui
 
-import android.os.Handler
-import android.os.Looper
-import android.view.Choreographer
-import android.view.KeyEvent
-import android.view.MotionEvent
+import com.xnotes.platform.FrameCallback
+import com.xnotes.platform.Handler
+import com.xnotes.platform.choreographer
+import com.xnotes.platform.mainLooper
+import com.xnotes.platform.MotionEvent
+import com.xnotes.platform.MotionEvents
+import com.xnotes.platform.actionIndex
+import com.xnotes.platform.actionMasked
+import com.xnotes.platform.eventTime
+import com.xnotes.platform.historySize
+import com.xnotes.platform.pointerCount
+import com.xnotes.platform.x
+import com.xnotes.platform.y
 import com.xnotes.canvas.HandleId
 import com.xnotes.canvas.InteractionController
 import com.xnotes.canvas.MultiFingerTap
@@ -148,7 +156,7 @@ class InfiniteInteraction(
     private val onAngleReadout: (AngleReadout?) -> Unit = {},
 ) {
 
-    private val choreographer = Choreographer.getInstance()
+    private val choreographer = choreographer()
 
     companion object {
         /** How near a handle a press has to land to grab it, in device pixels. */
@@ -316,7 +324,7 @@ class InfiniteInteraction(
     val grabbing: Boolean get() = longPressPrevTool != null
 
     // Hold-still-to-snap: a freehand stroke that stops moving becomes the shape it looks like.
-    private val handler = Handler(Looper.getMainLooper())
+    private val handler = Handler(mainLooper())
     private var dwellRunnable: Runnable? = null
     private var dwellEligible = false
     private var dwellAnchor = Pt.ZERO
@@ -342,7 +350,7 @@ class InfiniteInteraction(
     private var flinging = false
     private var flingVel = Pt.ZERO
     private var lastFlingMs = 0L
-    private val flingFrame = Choreographer.FrameCallback { stepFling(it) }
+    private val flingFrame = FrameCallback { stepFling(it) }
 
     // Pinch.
     private var pinchInitDist = 1.0
@@ -358,9 +366,9 @@ class InfiniteInteraction(
     private var touchTakenBack = false
 
     fun onTouch(e: MotionEvent): Boolean {
-        if (touchTakenBack && e.actionMasked != MotionEvent.ACTION_DOWN) return true
+        if (touchTakenBack && e.actionMasked != MotionEvents.ACTION_DOWN) return true
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
+            MotionEvents.ACTION_DOWN -> {
                 touchTakenBack = false
                 twoFingerPendingAt = null
                 twoFingerActive = false
@@ -372,26 +380,26 @@ class InfiniteInteraction(
                 downScroll = Pt(viewport.scrollX, viewport.scrollY)
                 downZoom = viewport.zoom
             }
-            MotionEvent.ACTION_POINTER_DOWN -> {
+            MotionEvents.ACTION_POINTER_DOWN -> {
                 tapCandidate = false
                 handlePointerDown(e)
             }
-            MotionEvent.ACTION_MOVE -> {
+            MotionEvents.ACTION_MOVE -> {
                 if (tapCandidate && Pt(e.x.toDouble(), e.y.toDouble()).distanceTo(tapDownAt) > TAP_SLOP_PX) tapCandidate = false
                 handleMove(e)
             }
-            MotionEvent.ACTION_POINTER_UP ->
+            MotionEvents.ACTION_POINTER_UP ->
                 if (movingView() && InteractionController.isCancelledLift(e)) {
                     touchTakenBack = true
                     takeBackTouch()
                 } else {
                     handlePointerUp(e)
                 }
-            MotionEvent.ACTION_UP -> {
+            MotionEvents.ACTION_UP -> {
                 handleUp(e)
                 tapUp(e)
             }
-            MotionEvent.ACTION_CANCEL -> takeBackTouch()
+            MotionEvents.ACTION_CANCEL -> takeBackTouch()
         }
         return true
     }
@@ -453,7 +461,7 @@ class InfiniteInteraction(
      * selected shape a double tap is a vertex's, whatever its kind.
      */
     fun labelTargetAt(vp: Pt, toolType: Int, selectedBefore: Set<CanvasItem>): CanvasItem? {
-        val fingerPans = toolType == MotionEvent.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff
+        val fingerPans = toolType == MotionEvents.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff
         if (tool != Tool.SHAPE && tool != Tool.SELECT && !fingerPans) return null
         if (tool == Tool.SHAPE && shapeConfig().placesCorners) return null
         val at = viewport.viewportToContent(vp)
@@ -540,7 +548,7 @@ class InfiniteInteraction(
         // A press off an open label: a finger's tap ends the edit and its drag scrolls with it kept
         // open, as on a note; anything else ends it and goes on as usual.
         if (isEditingText()) {
-            if (e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
+            if (e.getToolType(0) == MotionEvents.TOOL_TYPE_FINGER) {
                 drawingPointerId = e.getPointerId(0)
                 drawingIsStylus = false
                 panMayCommit = true
@@ -550,7 +558,7 @@ class InfiniteInteraction(
             onCommitText()
         }
         drawingPointerId = e.getPointerId(0)
-        drawingIsStylus = e.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS
+        drawingIsStylus = e.getToolType(0) == MotionEvents.TOOL_TYPE_STYLUS
         val vx = e.getX(0).toDouble()
         val vy = e.getY(0).toDouble()
 
@@ -566,12 +574,12 @@ class InfiniteInteraction(
             else -> null
         }
         val at = viewport.viewportToContent(Pt(vx, vy))
-        val drawing = (tool.isStroke || tool == Tool.SHAPE || tool == Tool.TAPE) && toolType != MotionEvent.TOOL_TYPE_FINGER
+        val drawing = (tool.isStroke || tool == Tool.SHAPE || tool == Tool.TAPE) && toolType != MotionEvents.TOOL_TYPE_FINGER
         // Taken before a draft is finished below, since that selects its polygon.
         val selected = hasSelection()
         // With a connector armed, a press on a point it can glue to starts one, or only dismisses what is selected.
-        val inks = toolType != MotionEvent.TOOL_TYPE_FINGER || fingerDraws
-        if (connecting && inks && !buttonHeld && toolType != MotionEvent.TOOL_TYPE_ERASER && glueHitAt(at) != null) {
+        val inks = toolType != MotionEvents.TOOL_TYPE_FINGER || fingerDraws
+        if (connecting && inks && !buttonHeld && toolType != MotionEvents.TOOL_TYPE_ERASER && glueHitAt(at) != null) {
             cancelLongPress()
             clearSelection()
             if (polygonDraft != null) finishPolygonDraft()
@@ -581,15 +589,15 @@ class InfiniteInteraction(
         // A drawing tool grabs a lone shape only by the shape itself; a finger grabs the whole box.
         val onSelection = if (drawing) drawingGrabsSelection(at) else hitsSelection(at)
         val effective: Tool = when {
-            toolType == MotionEvent.TOOL_TYPE_ERASER -> Tool.ERASER
+            toolType == MotionEvents.TOOL_TYPE_ERASER -> Tool.ERASER
             buttonTool != null -> buttonTool
             // While something is selected, a press on it grabs it rather than inking through it,
             // and a finger may grab it even with finger-draw off. Both are the paged canvas's
             // rules; without them a selection could only be handled by a stylus.
             onSelection && drawing -> Tool.SELECT
-            toolType == MotionEvent.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff &&
+            toolType == MotionEvents.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff &&
                 onSelection -> Tool.SELECT
-            toolType == MotionEvent.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff -> fingerTool
+            toolType == MotionEvents.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff -> fingerTool
             else -> tool
         }
         // A press that lands off the selection with anything but the selection tools dismisses it,
@@ -605,7 +613,7 @@ class InfiniteInteraction(
             }
         }
 
-        armLongPress(Pt(vx, vy), onSelection, toolType == MotionEvent.TOOL_TYPE_FINGER)
+        armLongPress(Pt(vx, vy), onSelection, toolType == MotionEvents.TOOL_TYPE_FINGER)
 
         // A draft only lives through Free polygon presses; anything else that draws or edits ends it.
         val placing = effective == Tool.SHAPE && shapeConfig().placesCorners
@@ -1892,7 +1900,7 @@ class InfiniteInteraction(
 
     /** A hovering pen lights the connection point under it while a connector is armed. */
     fun onHover(e: MotionEvent): Boolean {
-        val hovering = connecting && mode == CanvasPointerMode.IDLE && e.actionMasked != MotionEvent.ACTION_HOVER_EXIT
+        val hovering = connecting && mode == CanvasPointerMode.IDLE && e.actionMasked != MotionEvents.ACTION_HOVER_EXIT
         val hot = if (hovering) listOfNotNull(glueHitAt(viewport.viewportToContent(Pt(e.x.toDouble(), e.y.toDouble())))?.point?.at) else emptyList()
         if (hot != connectHot) {
             connectHot = hot

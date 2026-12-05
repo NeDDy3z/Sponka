@@ -7,7 +7,6 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
-import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import androidx.compose.ui.geometry.Size
@@ -443,7 +442,7 @@ object MathRendering : MathTypesetter {
     /** Held weakly, since this outlives any editor that listens; each editor holds its own. */
     private val listeners = CopyOnWriteArrayList<WeakReference<Listener>>()
 
-    private val main by lazy { Handler(Looper.getMainLooper()) }
+    private val main by lazy { Handler(mainLooper()) }
 
     private val worker: Thread by lazy {
         Thread({ work() }, "xnotes-math").apply {

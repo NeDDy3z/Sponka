@@ -1,5 +1,8 @@
 package com.xnotes.gl
 
+import com.xnotes.platform.Handler
+import com.xnotes.platform.choreographer
+import com.xnotes.platform.sdkInt
 import com.xnotes.platform.PlatformContext
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -10,10 +13,8 @@ import android.opengl.EGLDisplay
 import android.opengl.EGLSurface
 import android.opengl.GLES30
 import android.opengl.GLUtils
-import android.os.Handler
 import android.os.HandlerThread
 import com.xnotes.platform.Log
-import android.view.Choreographer
 import android.view.Surface
 import android.view.SurfaceControl
 import android.view.SurfaceHolder
@@ -215,7 +216,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * this layer's queue, so nothing syncs it. Before Android 12 there is no such sync.
      */
     private fun openLayer(parent: SurfaceControl?, w: Int, h: Int): Surface? {
-        if (android.os.Build.VERSION.SDK_INT < 31 || parent == null) return null
+        if (sdkInt < 31 || parent == null) return null
         val child = SurfaceControl.Builder()
             .setName("xnotes-wet-pad")
             .setParent(parent)
@@ -230,7 +231,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
 
     /** The SurfaceView's layer, which [layer] hangs under. The view's, so read on the main thread. */
     private fun parentLayer(): SurfaceControl? =
-        if (android.os.Build.VERSION.SDK_INT >= 31) surfaceControl?.takeIf { it.isValid } else null
+        if (sdkInt >= 31) surfaceControl?.takeIf { it.isValid } else null
 
     /**
      * Whether the display has turned since [layer] was opened, in which case it is opened again.
@@ -254,7 +255,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
     private fun closeLayer() {
         val surface = target
         target = null
-        if (android.os.Build.VERSION.SDK_INT < 31) return
+        if (sdkInt < 31) return
         val child = layer ?: return
         layer = null
         // Ours to release only because the layer is: the holder's surface belongs to SurfaceView.
@@ -413,7 +414,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
             // lesser artefact by a distance. Hiding earlier drops the stroke for a refresh;
             // hiding later leaves both layers drawing it, and two antialiased edges at half
             // coverage composite to three quarters rather than to a half.
-            Choreographer.getInstance().postFrameCallback {
+            choreographer().postFrameCallback {
                 if (gen == releaseGen) setLayerVisible(false)
             }
         }
@@ -438,7 +439,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
      * Below API 29 there is no handle to do it with, and the timed wipe is what is left.
      */
     private fun setLayerVisible(visible: Boolean) {
-        if (android.os.Build.VERSION.SDK_INT < 29) return
+        if (sdkInt < 29) return
         val control = (layer ?: surfaceControl)?.takeIf { it.isValid } ?: return
         SurfaceControl.Transaction().use { t ->
             t.setVisibility(control, visible)
@@ -470,7 +471,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
         if (!showing) return then()
         post {
             val gen = ++releaseGen
-            Choreographer.getInstance().postFrameCallback {
+            choreographer().postFrameCallback {
                 if (gen == releaseGen) setLayerVisible(false)
                 handler?.postDelayed({ mainHandler.post(then) }, refreshMs * 2)
             }
@@ -642,7 +643,7 @@ class GlWetPad(context: PlatformContext, onTop: Boolean = false) : SurfaceView(c
 
     /** SurfaceView sizes its own queue, so the pad's layer is the pad's to size. */
     private fun sizeLayer(w: Int, h: Int) {
-        if (android.os.Build.VERSION.SDK_INT < 31) return
+        if (sdkInt < 31) return
         val child = layer?.takeIf { it.isValid } ?: return
         SurfaceControl.Transaction().use { it.setBufferSize(child, w, h).apply() }
     }

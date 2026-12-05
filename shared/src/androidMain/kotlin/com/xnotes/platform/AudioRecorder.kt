@@ -1,7 +1,6 @@
 package com.xnotes.platform
 
 import android.media.MediaRecorder
-import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
 
@@ -19,7 +18,7 @@ class AudioRecorder(private val context: PlatformContext, val file: File) {
     /** Start, or start again after a stop, appending to [file]. False when the microphone cannot be had. */
     fun start(): Boolean {
         release()
-        val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+        val r = if (sdkInt >= 31) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
         return try {
             val stream = FileOutputStream(file, true)
             out = stream

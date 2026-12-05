@@ -1,10 +1,10 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.sdkInt
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -478,7 +478,7 @@ internal fun LanguageSection() {
     val palette = LocalPalette.current
     val context = LocalPlatformContext.current
     Text(stringResource(Res.string.pref_language_disclaimer), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-    if (Build.VERSION.SDK_INT >= 33) {
+    if (sdkInt >= 33) {
         val manager = context.getSystemService(android.app.LocaleManager::class.java)
         val current = remember { manager.applicationLocales.get(0)?.language }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -510,7 +510,7 @@ internal fun PermissionsSection(syncOn: Boolean) {
     fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     val microphone = rememberOnResume { granted(Manifest.permission.RECORD_AUDIO) }
     // Before Android 13 notifications need no permission, so there is nothing to show.
-    val notifications = rememberOnResume { if (Build.VERSION.SDK_INT >= 33) granted(Manifest.permission.POST_NOTIFICATIONS) else null }
+    val notifications = rememberOnResume { if (sdkInt >= 33) granted(Manifest.permission.POST_NOTIFICATIONS) else null }
     val battery = rememberBatteryUnrestricted()
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -785,7 +785,7 @@ internal fun ThemeControls(prefs: Preferences, update: (Preferences) -> Unit, up
     if (!systemColours) {
         MaterialColourPicker(prefs, update)
         CustomMaterialControls(prefs, update)
-    } else if (Build.VERSION.SDK_INT < 31) {
+    } else if (sdkInt < 31) {
         Text(stringResource(Res.string.material_system_fallback), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     }
     FieldLabel(stringResource(Res.string.pref_corners))
@@ -795,7 +795,7 @@ internal fun ThemeControls(prefs: Preferences, update: (Preferences) -> Unit, up
         }
     }
     // Below Android 12 nothing can blur behind the chrome, so glass is not offered there.
-    if (Build.VERSION.SDK_INT >= 31) {
+    if (sdkInt >= 31) {
         CheckRow(stringResource(Res.string.pref_liquid_glass), prefs.liquidGlass) { updateHome(prefs.copy(liquidGlass = it)) }
         if (prefs.liquidGlass) GlassIntensity(prefs.glassIntensity) { updateHome(prefs.copy(glassIntensity = it)) }
     }

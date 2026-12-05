@@ -1,7 +1,12 @@
 package com.xnotes.canvas
 
-import android.view.KeyEvent
-import android.view.MotionEvent
+import com.xnotes.platform.KeyEvent
+import com.xnotes.platform.KeyEvents
+import com.xnotes.platform.MotionEvent
+import com.xnotes.platform.MotionEvents
+import com.xnotes.platform.actionIndex
+import com.xnotes.platform.actionMasked
+import com.xnotes.platform.buttonState
 import android.view.ViewConfiguration
 
 /**
@@ -46,7 +51,7 @@ class StylusButtonLatch {
      * leaves the button up, so a caller can end a hovering gesture.
      */
     fun onGenericMotion(e: MotionEvent): Boolean =
-        e.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS && onStylusMotion(e.buttonState)
+        e.getToolType(0) == MotionEvents.TOOL_TYPE_STYLUS && onStylusMotion(e.buttonState)
 
     internal fun onStylusMotion(buttonState: Int): Boolean {
         motionHeld = buttonsIn(buttonState)
@@ -71,7 +76,7 @@ class StylusButtonLatch {
 
     /** The button [e] has down if it is a stylus event, [BUTTON_1], [BUTTON_2] or 0, on either route. */
     fun buttonFor(e: MotionEvent): Int =
-        if (e.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS) buttonWith(e.buttonState) else 0
+        if (e.getToolType(0) == MotionEvents.TOOL_TYPE_STYLUS) buttonWith(e.buttonState) else 0
 
     /** The first button wins when both are down. */
     internal fun buttonWith(buttonState: Int): Int {
@@ -84,10 +89,10 @@ class StylusButtonLatch {
         const val BUTTON_2 = 2
 
         /** First-button bits; BUTTON_SECONDARY is where Android before 6.0 put the stylus primary. */
-        private const val BUTTON_1_MASK = MotionEvent.BUTTON_STYLUS_PRIMARY or MotionEvent.BUTTON_SECONDARY
+        private const val BUTTON_1_MASK = MotionEvents.BUTTON_STYLUS_PRIMARY or MotionEvents.BUTTON_SECONDARY
 
         /** Second-button bits; BUTTON_TERTIARY is where Android before 6.0 put the stylus secondary. */
-        private const val BUTTON_2_MASK = MotionEvent.BUTTON_STYLUS_SECONDARY or MotionEvent.BUTTON_TERTIARY
+        private const val BUTTON_2_MASK = MotionEvents.BUTTON_STYLUS_SECONDARY or MotionEvents.BUTTON_TERTIARY
 
         /** One pen, so one key state for every latch: its key-up can reach another pane than its key-down. */
         private var keyHeld = 0
@@ -107,10 +112,10 @@ class StylusButtonLatch {
 
         /** The button a key holds down, or 0 when [keyCode] is not a held stylus button. */
         internal fun keyButton(keyCode: Int): Int = when (keyCode) {
-            KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY -> BUTTON_2
-            KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY,
-            KeyEvent.KEYCODE_STYLUS_BUTTON_TERTIARY,
-            KeyEvent.KEYCODE_STYLUS_BUTTON_TAIL,
+            KeyEvents.KEYCODE_STYLUS_BUTTON_SECONDARY -> BUTTON_2
+            KeyEvents.KEYCODE_STYLUS_BUTTON_PRIMARY,
+            KeyEvents.KEYCODE_STYLUS_BUTTON_TERTIARY,
+            KeyEvents.KEYCODE_STYLUS_BUTTON_TAIL,
             InteractionController.VENDOR_HELD_BUTTON_KEYCODE,
             InteractionController.FOCUS_PEN_PRO_PINCH_KEYCODE -> BUTTON_1
             else -> 0
@@ -165,12 +170,12 @@ class ButtonClick(private val timeoutMs: () -> Long) {
 
     internal fun onTouch(action: Int, toolType: Int) {
         when (action) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> if (toolType == MotionEvent.TOOL_TYPE_STYLUS) {
+            MotionEvents.ACTION_DOWN, MotionEvents.ACTION_POINTER_DOWN -> if (toolType == MotionEvents.TOOL_TYPE_STYLUS) {
                 touching = true
                 touched = true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> if (toolType == MotionEvent.TOOL_TYPE_STYLUS) touching = false
-            MotionEvent.ACTION_CANCEL -> touching = false
+            MotionEvents.ACTION_UP, MotionEvents.ACTION_POINTER_UP -> if (toolType == MotionEvents.TOOL_TYPE_STYLUS) touching = false
+            MotionEvents.ACTION_CANCEL -> touching = false
         }
     }
 

@@ -1,8 +1,8 @@
 package com.xnotes.ui
 
-import android.content.res.Configuration
 import com.xnotes.platform.SystemClock
-import android.view.WindowManager
+import com.xnotes.platform.hardwareKeyboardAttached
+import com.xnotes.platform.passThroughPopup
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -36,7 +36,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -47,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.CoroutineScope
@@ -86,12 +84,8 @@ internal fun Tooltip(
     }
 }
 
-/** Whether a hardware keyboard is there to press the shortcuts chrome names. */
 @Composable
-internal fun keyboardAttached(): Boolean {
-    val c = LocalConfiguration.current
-    return c.keyboard != Configuration.KEYBOARD_NOKEYS && c.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
-}
+internal fun keyboardAttached(): Boolean = hardwareKeyboardAttached()
 
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.trackHover(tip: TipState) = awaitPointerEventScope {
     while (true) {
@@ -199,13 +193,7 @@ private class TipState(private val scope: CoroutineScope) {
     }
 }
 
-/** Never focusable or touchable, so the pen hovers and taps straight through it. */
-private val TIP_WINDOW = PopupProperties(
-    flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-    dismissOnBackPress = false,
-    dismissOnClickOutside = false,
-    excludeFromSystemGesture = false,
-)
+private val TIP_WINDOW = passThroughPopup
 
 @Composable
 private fun TipPopup(tip: TipState, text: String, hint: String?, shortcut: String?, side: TipSide) {

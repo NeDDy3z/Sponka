@@ -1,11 +1,12 @@
 package com.xnotes
 
+import com.xnotes.platform.VersionCodes
+import com.xnotes.platform.sdkInt
 import android.content.Context
 import com.xnotes.platform.PlatformContext
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.util.DisplayMetrics
 import android.view.Display
@@ -145,9 +146,9 @@ private const val MATH_FONT_WAIT_MS = 1500L
  *  cutout API; such devices fall back to fullscreen by default. Also false for a context with no
  *  display of its own, which cannot answer the question. */
 internal fun deviceHasDisplayCutout(context: PlatformContext): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+    if (sdkInt < VersionCodes.Q) return false
     val display = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) context.display
+        if (sdkInt >= VersionCodes.R) context.display
         else @Suppress("DEPRECATION")
             (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay
     }.getOrNull()
@@ -614,7 +615,7 @@ private fun EditorScreen(
     val pdfNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { editor.pdfNotificationsAsked() }
     LaunchedEffect(editor.askPdfNotifications, editor.noteOpen) {
         if (!editor.askPdfNotifications || editor.noteOpen) return@LaunchedEffect
-        val missing = android.os.Build.VERSION.SDK_INT >= 33 &&
+        val missing = sdkInt >= 33 &&
             androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
         if (missing) pdfNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) else editor.pdfNotificationsAsked()
@@ -1412,7 +1413,7 @@ private fun EditorScreen(
                         android.content.pm.PackageManager.PERMISSION_GRANTED
                     val wanted = buildList {
                         if (!mic) add(android.Manifest.permission.RECORD_AUDIO)
-                        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                        if (sdkInt >= 33 &&
                             androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
                             android.content.pm.PackageManager.PERMISSION_GRANTED
                         ) add(android.Manifest.permission.POST_NOTIFICATIONS)

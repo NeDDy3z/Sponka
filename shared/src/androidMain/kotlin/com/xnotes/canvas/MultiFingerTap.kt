@@ -1,6 +1,11 @@
 package com.xnotes.canvas
 
-import android.view.MotionEvent
+import com.xnotes.platform.MotionEvent
+import com.xnotes.platform.MotionEvents
+import com.xnotes.platform.actionIndex
+import com.xnotes.platform.actionMasked
+import com.xnotes.platform.eventTime
+import com.xnotes.platform.pointerCount
 import com.xnotes.core.geometry.Pt
 
 /**
@@ -24,24 +29,24 @@ class MultiFingerTap {
     /** Feed every touch event; returns 2 or 3 when [e] ends a clean tap of that many fingers, else 0. */
     fun tapEndedBy(e: MotionEvent): Int {
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
+            MotionEvents.ACTION_DOWN -> {
                 downMs = e.eventTime
                 maxPointers = 1
                 downX.clear(); downY.clear()
                 moved = false
                 lifting = false
-                allFingers = e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
+                allFingers = e.getToolType(0) == MotionEvents.TOOL_TYPE_FINGER
                 recordDown(e, 0)
             }
-            MotionEvent.ACTION_POINTER_DOWN -> {
+            MotionEvents.ACTION_POINTER_DOWN -> {
                 maxPointers = maxOf(maxPointers, e.pointerCount)
-                if (e.getToolType(e.actionIndex) != MotionEvent.TOOL_TYPE_FINGER) allFingers = false
+                if (e.getToolType(e.actionIndex) != MotionEvents.TOOL_TYPE_FINGER) allFingers = false
                 recordDown(e, e.actionIndex)
                 // Measured from the same two fingers, at the same moment, as the pinch is.
                 gate.start(at(e, 0), at(e, 1))
             }
-            MotionEvent.ACTION_POINTER_UP -> lifting = true
-            MotionEvent.ACTION_MOVE -> if (!moved) {
+            MotionEvents.ACTION_POINTER_UP -> lifting = true
+            MotionEvents.ACTION_MOVE -> if (!moved) {
                 for (i in 0 until e.pointerCount) {
                     val dx = e.getX(i) - (downX[e.getPointerId(i)] ?: e.getX(i))
                     val dy = e.getY(i) - (downY[e.getPointerId(i)] ?: e.getY(i))
@@ -49,11 +54,11 @@ class MultiFingerTap {
                 }
                 if (!moved && !lifting && e.pointerCount >= 2 && gate.passes(at(e, 0), at(e, 1))) moved = true
             }
-            MotionEvent.ACTION_UP -> {
+            MotionEvents.ACTION_UP -> {
                 val quick = e.eventTime - downMs <= TAP_TIMEOUT_MS
                 if (maxPointers in 2..3 && quick && !moved && allFingers) return maxPointers
             }
-            MotionEvent.ACTION_CANCEL -> moved = true
+            MotionEvents.ACTION_CANCEL -> moved = true
         }
         return 0
     }

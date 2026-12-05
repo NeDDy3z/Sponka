@@ -1,11 +1,25 @@
 package com.xnotes.canvas
 
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.view.Choreographer
-import android.view.KeyEvent
-import android.view.MotionEvent
+import com.xnotes.platform.FrameCallback
+import com.xnotes.platform.Handler
+import com.xnotes.platform.VersionCodes
+import com.xnotes.platform.choreographer
+import com.xnotes.platform.mainLooper
+import com.xnotes.platform.sdkInt
+import com.xnotes.platform.KeyEvent
+import com.xnotes.platform.KeyEvents
+import com.xnotes.platform.MotionEvent
+import com.xnotes.platform.MotionEvents
+import com.xnotes.platform.actionIndex
+import com.xnotes.platform.actionMasked
+import com.xnotes.platform.downTime
+import com.xnotes.platform.eventTime
+import com.xnotes.platform.flags
+import com.xnotes.platform.historySize
+import com.xnotes.platform.pointerCount
+import com.xnotes.platform.pressure
+import com.xnotes.platform.x
+import com.xnotes.platform.y
 import com.xnotes.core.geometry.Affine
 import com.xnotes.core.geometry.Geometry
 import com.xnotes.core.geometry.Obb
@@ -392,12 +406,12 @@ class InteractionController(
     private var touchTakenBack = false // Android took back a finger of this touch, so the rest of it is ignored
     // Framework singletons, created lazily on first use (always a gesture on the main thread) so
     // the controller's selection/edit logic stays constructible — and unit-testable — off-device.
-    private val choreographer by lazy { Choreographer.getInstance() }
+    private val choreographer by lazy { choreographer() }
     private var flinging = false
     val isFlinging: Boolean get() = flinging
     private var flingVel = Pt.ZERO // scroll-space velocity, viewport px/s
     private var lastFlingMs = 0L
-    private val flingFrame = Choreographer.FrameCallback { frameTimeNanos -> stepFling(frameTimeNanos) }
+    private val flingFrame = FrameCallback { frameTimeNanos -> stepFling(frameTimeNanos) }
 
     // Animate the incoming spread from the side after a paginated swipe.
     private var pageFlipAnimating = false
@@ -406,14 +420,14 @@ class InteractionController(
     private var pageFlipTargetOffset = 0.0
     private var pageFlipDestinationRow: Int? = null
     private var pageFlipDurationMs = 0.0
-    private val pageFlipFrame = Choreographer.FrameCallback { frameTimeNanos -> stepPageFlip(frameTimeNanos) }
+    private val pageFlipFrame = FrameCallback { frameTimeNanos -> stepPageFlip(frameTimeNanos) }
 
     // ELASTIC OVERSCROLL (pull past the bottom end to add a page)
     /** True once the live stretch has crossed the add-page threshold, so the haptic fires once. */
     private var overscrollArmed = false
     private var overscrollSettling = false
     private var lastOverscrollMs = 0L
-    private val overscrollFrame = Choreographer.FrameCallback { frameTimeNanos -> stepOverscrollSettle(frameTimeNanos) }
+    private val overscrollFrame = FrameCallback { frameTimeNanos -> stepOverscrollSettle(frameTimeNanos) }
 
     // PINCH
     private var pinchInitDist = 1.0
@@ -443,7 +457,7 @@ class InteractionController(
     private var fadeAlpha = 1.0                       // shared multiplier, 1 = solid, 0 = gone
     private var fading = false                        // true while the fade loop runs
     private var fadeStartMs = 0L
-    private val fadeFrame = Choreographer.FrameCallback { t -> stepFade(t) }
+    private val fadeFrame = FrameCallback { t -> stepFade(t) }
     private var fadeTimerRunnable: Runnable? = null
 
     private class FadingStroke(val stroke: Stroke, val pageIndex: Int)
@@ -600,7 +614,7 @@ class InteractionController(
     private val angleSnap = AngleSnap()
 
     // LONG-PRESS GRAB
-    private val handler by lazy { Handler(Looper.getMainLooper()) } // lazy: see [choreographer]
+    private val handler by lazy { Handler(mainLooper()) } // lazy: see [choreographer]
     private var longPressRunnable: Runnable? = null
     private var longPressStart = Pt.ZERO
     private var longPressContent = Pt.ZERO
@@ -779,9 +793,9 @@ class InteractionController(
     // --- touch entry point ---
 
     fun onTouch(e: MotionEvent): Boolean {
-        if (touchTakenBack && e.actionMasked != MotionEvent.ACTION_DOWN) return true
+        if (touchTakenBack && e.actionMasked != MotionEvents.ACTION_DOWN) return true
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
+            MotionEvents.ACTION_DOWN -> {
                 touchTakenBack = false
                 twoFingerPendingAt = null
                 twoFingerActive = false
@@ -789,26 +803,26 @@ class InteractionController(
                 handleDown(e)
                 downView = state.snapshotView()
             }
-            MotionEvent.ACTION_POINTER_DOWN -> {
+            MotionEvents.ACTION_POINTER_DOWN -> {
                 tapCandidate = false
                 handlePointerDown(e)
             }
-            MotionEvent.ACTION_MOVE -> {
+            MotionEvents.ACTION_MOVE -> {
                 if (tapCandidate && Pt(e.x.toDouble(), e.y.toDouble()).distanceTo(tapDownViewport) > TAP_SLOP) tapCandidate = false
                 handleMove(e)
             }
-            MotionEvent.ACTION_POINTER_UP ->
+            MotionEvents.ACTION_POINTER_UP ->
                 if (movingView() && isCancelledLift(e)) {
                     touchTakenBack = true
                     takeBackTouch()
                 } else {
                     handlePointerUp(e)
                 }
-            MotionEvent.ACTION_UP -> {
+            MotionEvents.ACTION_UP -> {
                 handleUp(e)
                 tapUp(e)
             }
-            MotionEvent.ACTION_CANCEL -> takeBackTouch()
+            MotionEvents.ACTION_CANCEL -> takeBackTouch()
         }
         return true
     }
@@ -830,14 +844,14 @@ class InteractionController(
         if (handleHoverAction(e)) return true
         if (hoverConnect(e)) return true
         if (tool == Tool.INSERT_SPACE && mode == PointerMode.IDLE) {
-            val gone = e.actionMasked == MotionEvent.ACTION_HOVER_EXIT
+            val gone = e.actionMasked == MotionEvents.ACTION_HOVER_EXIT
             val v = Pt(e.x.toDouble(), e.y.toDouble())
             insertSpace.hoverAt(if (gone) null else state.viewportToContent(v), v)
             return true
         }
-        val isEraserPointer = e.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER
+        val isEraserPointer = e.getToolType(0) == MotionEvents.TOOL_TYPE_ERASER
         if (tool != Tool.ERASER && !isEraserPointer) return false
-        eraserCursor = if (e.actionMasked == MotionEvent.ACTION_HOVER_EXIT) {
+        eraserCursor = if (e.actionMasked == MotionEvents.ACTION_HOVER_EXIT) {
             null
         } else {
             Pt(e.x.toDouble(), e.y.toDouble())
@@ -849,7 +863,7 @@ class InteractionController(
     /** Drive the side-button tool (eraser/pan) off the hover stream while the button is held and
      *  "activate during hover" is on, so the pen erases or pans without touching the screen. */
     private fun handleHoverAction(e: MotionEvent): Boolean {
-        val button = if (e.actionMasked == MotionEvent.ACTION_HOVER_EXIT) 0 else stylusButtons.buttonFor(e)
+        val button = if (e.actionMasked == MotionEvents.ACTION_HOVER_EXIT) 0 else stylusButtons.buttonFor(e)
         // A press that may still be a click waits, so a click never erases under the hovering pen.
         val want = penButtonToolFor(button).takeIf {
             penButtonHover && (it == Tool.ERASER && !readOnly || it == Tool.PAN) && !StylusButtonLatch.clicks.mayStillClick(e.eventTime)
@@ -930,7 +944,7 @@ class InteractionController(
         val vy = e.getY(0).toDouble()
         val content = state.viewportToContent(Pt(vx, vy))
         drawingPointerId = e.getPointerId(0)
-        drawingIsStylus = toolType == MotionEvent.TOOL_TYPE_STYLUS
+        drawingIsStylus = toolType == MotionEvents.TOOL_TYPE_STYLUS
 
 
         // Resolve which tool this pointer drives:
@@ -942,7 +956,7 @@ class InteractionController(
         val buttonTool = penButtonToolFor(button)
         val effectiveTool: Tool = when {
             readOnly -> Tool.PAN
-            toolType == MotionEvent.TOOL_TYPE_ERASER -> Tool.ERASER
+            toolType == MotionEvents.TOOL_TYPE_ERASER -> Tool.ERASER
             buttonTool != null -> buttonTool
             // While something is selected, the stylus grabs that selection (resize on a handle,
             // move on the body) instead of inking through it, matching the finger. Off the
@@ -952,16 +966,16 @@ class InteractionController(
             hasSelection && tool == Tool.TABLE && fingerHitsSelection(content) -> Tool.SELECT
             // A finger may grab/resize the ACTIVE selection even when finger-draw is off;
             // off the selection it still pans.
-            toolType == MotionEvent.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff &&
+            toolType == MotionEvents.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff &&
                 fingerHitsSelection(content) -> Tool.SELECT
             // Likewise a frozen capture: a finger on a handle or inside it adjusts it.
-            toolType == MotionEvent.TOOL_TYPE_FINGER && !fingerDraws && tool == Tool.SCREENSHOT &&
+            toolType == MotionEvents.TOOL_TYPE_FINGER && !fingerDraws && tool == Tool.SCREENSHOT &&
                 fingerHitsCapture(content) -> Tool.SCREENSHOT
             // A finger otherwise pans instead of drawing/selecting/shaping/erasing (text stays usable by finger).
-            toolType == MotionEvent.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff -> fingerTool
+            toolType == MotionEvents.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff -> fingerTool
             else -> tool
         }
-        val isFinger = toolType == MotionEvent.TOOL_TYPE_FINGER
+        val isFinger = toolType == MotionEvents.TOOL_TYPE_FINGER
         val free = readOnly || FreePointer.isFree(tool, effectiveTool, isFinger)
 
         // A press off the box while editing. With a finger we defer: a tap commits (re-arming the
@@ -975,7 +989,7 @@ class InteractionController(
                 flowText?.pressAt(content, Pt(vx, vy))
                 return
             }
-            if (toolType == MotionEvent.TOOL_TYPE_FINGER && (effectiveTool == Tool.TEXT_BOX || editingLabel != null)) {
+            if (toolType == MotionEvents.TOOL_TYPE_FINGER && (effectiveTool == Tool.TEXT_BOX || editingLabel != null)) {
                 panMayCommitText = true
                 beginPan(vx, vy)
                 return
@@ -989,7 +1003,7 @@ class InteractionController(
         }
 
         // A room's close button takes a press from a pen or a finger alike, and acts once it lifts there.
-        if (tool == Tool.INSERT_SPACE && toolType != MotionEvent.TOOL_TYPE_ERASER && !readOnly) {
+        if (tool == Tool.INSERT_SPACE && toolType != MotionEvents.TOOL_TYPE_ERASER && !readOnly) {
             insertSpace.buttonAt(Pt(vx, vy))?.let { button ->
                 roomButton = button
                 roomButtonAt = Pt(vx, vy)
@@ -1026,7 +1040,7 @@ class InteractionController(
             // for the STYLUS — so a pen drawing right along the edge never accidentally grabs the ruler.
             val band = RULER_SNAP_DP * state.devicePxPerDp
             val moveHalf =
-                if (toolType == MotionEvent.TOOL_TYPE_STYLUS) (ruler.thicknessPx / 2.0 - band).coerceAtLeast(0.0)
+                if (toolType == MotionEvents.TOOL_TYPE_STYLUS) (ruler.thicknessPx / 2.0 - band).coerceAtLeast(0.0)
                 else ruler.thicknessPx / 2.0
             if (abs(ruler.signedAcross(v)) <= moveHalf) {
                 if (ruler.lockPosition) {
@@ -1044,8 +1058,8 @@ class InteractionController(
         val selected = hasSelection
 
         // With a connector armed, a press on a point it can glue to starts one, or only dismisses what is selected.
-        val inks = (toolType != MotionEvent.TOOL_TYPE_FINGER || fingerDraws) && !readOnly
-        if (connecting && inks && !buttonHeld && toolType != MotionEvent.TOOL_TYPE_ERASER && glueHitAt(content) != null) {
+        val inks = (toolType != MotionEvents.TOOL_TYPE_FINGER || fingerDraws) && !readOnly
+        if (connecting && inks && !buttonHeld && toolType != MotionEvents.TOOL_TYPE_ERASER && glueHitAt(content) != null) {
             cancelLongPress()
             if (polygonDraft != null) finishPolygonDraft()
             if (selected) dismissFirst(content) else beginConnector(content)
@@ -1081,7 +1095,7 @@ class InteractionController(
             effectiveTool.isStroke -> beginDraw(content, resolvePressure(e, 0, toolType), effectiveTool, e.eventTime, Pt(vx, vy))
             effectiveTool == Tool.ERASER -> {
                 clearSelection()
-                erasingWithFinger = toolType == MotionEvent.TOOL_TYPE_FINGER
+                erasingWithFinger = toolType == MotionEvents.TOOL_TYPE_FINGER
                 beginErase(vx, vy)
             }
             effectiveTool == Tool.SELECT -> beginSelect(content)
@@ -1315,7 +1329,7 @@ class InteractionController(
                     if (textCleared) pdfText?.clear()
                     // A finger tap (no drag) that didn't just halt a glide, landing off the current
                     // selection, dismisses it — the finger's counterpart to the stylus's empty-tap clear.
-                    val finger = e.getToolType(idx) == MotionEvent.TOOL_TYPE_FINGER
+                    val finger = e.getToolType(idx) == MotionEvents.TOOL_TYPE_FINGER
                     val cornerHandled = !textCleared && tap && !putAway && finger && state.overscrollY <= 0.0 && tryBookmarkCorner(upViewport)
                     val linkHandled = !textCleared && !cornerHandled && tap && state.overscrollY <= 0.0 && tryLinkTap(content)
                     if (tap && !putAway && !textCleared && !cornerHandled && !linkHandled && !hasSelection && e.eventTime - e.downTime < LONG_PRESS_MS) onBareTap?.invoke(upViewport)
@@ -3160,7 +3174,7 @@ class InteractionController(
 
     /** A hovering pen lights the connection point under it while a connector is armed. */
     private fun hoverConnect(e: MotionEvent): Boolean {
-        val on = connecting && mode == PointerMode.IDLE && e.actionMasked != MotionEvent.ACTION_HOVER_EXIT
+        val on = connecting && mode == PointerMode.IDLE && e.actionMasked != MotionEvents.ACTION_HOVER_EXIT
         val hit = if (on) glueHitAt(state.viewportToContent(Pt(e.x.toDouble(), e.y.toDouble()))) else null
         val hot = hit?.let { listOf(it.first to it.second.point.at) } ?: emptyList()
         if (hot != connectHot) {
@@ -4105,7 +4119,7 @@ class InteractionController(
 
     private fun onDoubleTap(viewport: Pt, toolType: Int, selectedBefore: Set<CanvasItem>) {
         if (readOnly) return
-        val fingerPans = toolType == MotionEvent.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff
+        val fingerPans = toolType == MotionEvents.TOOL_TYPE_FINGER && !fingerDraws && tool.fingerPansWhenOff
         if (tool != Tool.SHAPE && tool != Tool.SELECT && !fingerPans) return
         // The free polygon's own double tap closes its outline.
         if (tool == Tool.SHAPE && shapeConfig.placesCorners) return
@@ -5384,7 +5398,7 @@ class InteractionController(
     }
 
     private fun resolvePressure(e: MotionEvent, pointerIndex: Int, toolType: Int): Double =
-        if (toolType == MotionEvent.TOOL_TYPE_STYLUS) e.getPressure(pointerIndex).toDouble().coerceIn(0.0, 1.0) else 1.0
+        if (toolType == MotionEvents.TOOL_TYPE_STYLUS) e.getPressure(pointerIndex).toDouble().coerceIn(0.0, 1.0) else 1.0
 
     // --- overlay ---
 
@@ -5896,16 +5910,16 @@ class InteractionController(
 
         /** Vendor key some pens send for a genuinely held side button (OnePlus Pad Go 2 Stylo,
          *  which reports a real down/up pair with auto-repeat rather than a momentary click). */
-        const val VENDOR_HELD_BUTTON_KEYCODE = KeyEvent.KEYCODE_F21
+        const val VENDOR_HELD_BUTTON_KEYCODE = KeyEvents.KEYCODE_F21
 
         /** The Xiaomi Focus Pen Pro has no button and sends its pinch as a held key with auto-repeat. */
-        const val FOCUS_PEN_PRO_PINCH_KEYCODE = KeyEvent.KEYCODE_BUTTON_7
+        const val FOCUS_PEN_PRO_PINCH_KEYCODE = KeyEvents.KEYCODE_BUTTON_7
 
         /** A finger lifting that Android judged accidental, a resting palm say (FLAG_CANCELED, Android 13 on). */
-        fun isCancelledLift(e: MotionEvent): Boolean = isCancelledLift(e.flags, Build.VERSION.SDK_INT)
+        fun isCancelledLift(e: MotionEvent): Boolean = isCancelledLift(e.flags, sdkInt)
 
         internal fun isCancelledLift(flags: Int, sdk: Int): Boolean =
-            sdk >= Build.VERSION_CODES.TIRAMISU && (flags and MotionEvent.FLAG_CANCELED) != 0
+            sdk >= VersionCodes.TIRAMISU && (flags and MotionEvents.FLAG_CANCELED) != 0
 
         /** Magic wand: idle time (ms) after the last stroke before the held batch fades. */
         const val WAND_HOLD_MS = 1000L

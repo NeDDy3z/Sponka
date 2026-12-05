@@ -1,8 +1,8 @@
 package com.xnotes.ui.glass
 
+import com.xnotes.platform.sdkInt
 import android.graphics.BlurMaskFilter
 import android.graphics.Shader
-import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -110,7 +110,7 @@ internal fun Modifier.glass(
             val seen = backdrop != null && src != null && me != null && size.width >= 1f && size.height >= 1f
             if (seen) {
                 val at = src!!.localPositionOf(me!!, Offset.Zero)
-                layer.renderEffect = if (Build.VERSION.SDK_INT >= 31) place.effect(size, outline, sides, sheet, tuning, dark, this) else null
+                layer.renderEffect = if (sdkInt >= 31) place.effect(size, outline, sides, sheet, tuning, dark, this) else null
                 layer.record(IntSize(ceil(size.width).toInt(), ceil(size.height).toInt())) {
                     translate(-at.x, -at.y) { drawLayer(backdrop!!.layer) }
                 }
@@ -200,7 +200,7 @@ private class GlassPlace {
         made?.let { if (k == key) return it }
         val blurPx = (if (sheet) t.sheetBlurDp else t.blurDp) * d.density
         val blur = android.graphics.RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
-        val effect = if (glassShaded && Build.VERSION.SDK_INT >= 33) {
+        val effect = if (glassShaded && sdkInt >= 33) {
             // A sheet's rim is wider, so it still reads as a curved edge on a shape ten times a bar's size.
             val bezel = min((if (sheet) 24f else 16f) * d.density, min(size.width, size.height) / 2f - 1f).coerceAtLeast(1f)
             val tint = if (dark) floatArrayOf(DARK_TINT.red, DARK_TINT.green, DARK_TINT.blue) else floatArrayOf(1f, 1f, 1f)

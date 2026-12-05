@@ -1,7 +1,7 @@
 package com.xnotes.canvas
 
-import android.os.Handler
-import android.os.Looper
+import com.xnotes.platform.Handler
+import com.xnotes.platform.mainLooper
 import com.xnotes.core.geometry.Pt
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.history.AddPageAuto
@@ -179,7 +179,7 @@ class FlowTextController(
     /** Metrics of the font [pendingStyle] resolves to, so the caret previews it before typing. */
     var caretMetricsFor: ((CharStyle) -> com.xnotes.core.pal.LineMetrics)? = null
 
-    private val handler = Handler(Looper.getMainLooper())
+    private val handler = Handler(mainLooper())
     private val idleFlush = Runnable { flushBurst() }
 
     // one coalesced typing burst: a single paragraph edited since the last flush

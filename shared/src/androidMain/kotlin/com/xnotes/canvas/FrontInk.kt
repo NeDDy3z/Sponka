@@ -1,9 +1,9 @@
 package com.xnotes.canvas
 
+import com.xnotes.platform.Handler
+import com.xnotes.platform.mainLooper
 import android.graphics.Bitmap
 import android.graphics.Rect as AndroidRect
-import android.os.Handler
-import android.os.Looper
 import android.view.PixelCopy
 import android.view.Window
 import com.xnotes.core.geometry.Pt
@@ -61,7 +61,7 @@ class FrontInk(
     private val canvasBusy: () -> Boolean = { false },
 ) {
 
-    private val handler = Handler(Looper.getMainLooper())
+    private val handler = Handler(mainLooper())
 
     /** The stroke whose runs are already on the pad, by identity. */
     private var owner: Stroke? = null

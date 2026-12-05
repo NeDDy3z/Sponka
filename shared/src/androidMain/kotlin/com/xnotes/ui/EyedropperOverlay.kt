@@ -1,9 +1,9 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.Handler
+import com.xnotes.platform.mainLooper
 import android.graphics.Bitmap
 import android.opengl.GLSurfaceView
-import android.os.Handler
-import android.os.Looper
 import android.view.MotionEvent
 import android.view.PixelCopy
 import android.view.View
@@ -189,7 +189,7 @@ class EyedropperTouch(window: Window) {
 
 /** Reads single screen pixels: the window's, and the GL canvas surface's wherever the window shows through to it. */
 private class PixelSampler(private val window: Window) {
-    private val handler = Handler(Looper.getMainLooper())
+    private val handler = Handler(mainLooper())
     private var busy = false
 
     fun sample(wx: Float, wy: Float, force: Boolean = false, done: (Rgba?) -> Unit) {

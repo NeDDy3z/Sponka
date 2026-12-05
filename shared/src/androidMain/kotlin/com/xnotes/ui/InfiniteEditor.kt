@@ -1,5 +1,14 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.FrameCallback
+import com.xnotes.platform.Handler
+import com.xnotes.platform.choreographer
+import com.xnotes.platform.mainLooper
+import com.xnotes.platform.KeyEvent
+import com.xnotes.platform.KeyEvents
+import com.xnotes.platform.isCtrlPressed
+import com.xnotes.platform.isShiftPressed
+import com.xnotes.platform.keyCode
 import android.content.Context
 import com.xnotes.platform.PlatformContext
 import androidx.compose.runtime.Stable
@@ -2329,9 +2338,9 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
 
     /** The stroke the wand last saw under the pen, so the next one can re-solidify the batch. */
     private var wandLive: Stroke? = null
-    private val fadeHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
-    private val choreographer by lazy { android.view.Choreographer.getInstance() }
-    private val fadeFrame = android.view.Choreographer.FrameCallback { t -> stepFade(t) }
+    private val fadeHandler by lazy { Handler(mainLooper()) }
+    private val choreographer by lazy { choreographer() }
+    private val fadeFrame = FrameCallback { t -> stepFade(t) }
 
     /**
      * Pen up under the wand: hold the stroke rather than file it.
@@ -2491,38 +2500,38 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
     }
 
     /** Keyboard shortcuts. Only the ones that mean something without pages. */
-    fun handleKeyDown(e: android.view.KeyEvent): Boolean {
+    fun handleKeyDown(e: KeyEvent): Boolean {
         // An open label's field takes the keys; only Escape ends it.
         if (editingText) {
-            if (e.keyCode != android.view.KeyEvent.KEYCODE_ESCAPE) return false
+            if (e.keyCode != KeyEvents.KEYCODE_ESCAPE) return false
             commitText()
             return true
         }
         val ctrl = e.isCtrlPressed
         val shift = e.isShiftPressed
         when {
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_Z && shift -> redo()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_Z -> undo()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_Y -> redo()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_A -> selectAll()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_C -> copySelection()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_X -> cutSelection()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_V -> pasteClipboard()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_D -> duplicateSelection()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_G -> if (shift) ungroupSelection() else groupSelection()
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_0 -> zoomToFit()
-            ctrl && (e.keyCode == android.view.KeyEvent.KEYCODE_PLUS || e.keyCode == android.view.KeyEvent.KEYCODE_EQUALS) -> zoomBy(ZOOM_STEP)
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_MINUS -> zoomBy(1.0 / ZOOM_STEP)
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_RIGHT_BRACKET ->
+            ctrl && e.keyCode == KeyEvents.KEYCODE_Z && shift -> redo()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_Z -> undo()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_Y -> redo()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_A -> selectAll()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_C -> copySelection()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_X -> cutSelection()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_V -> pasteClipboard()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_D -> duplicateSelection()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_G -> if (shift) ungroupSelection() else groupSelection()
+            ctrl && e.keyCode == KeyEvents.KEYCODE_0 -> zoomToFit()
+            ctrl && (e.keyCode == KeyEvents.KEYCODE_PLUS || e.keyCode == KeyEvents.KEYCODE_EQUALS) -> zoomBy(ZOOM_STEP)
+            ctrl && e.keyCode == KeyEvents.KEYCODE_MINUS -> zoomBy(1.0 / ZOOM_STEP)
+            ctrl && e.keyCode == KeyEvents.KEYCODE_RIGHT_BRACKET ->
                 arrange(if (shift) com.xnotes.core.model.Arrange.FRONT else com.xnotes.core.model.Arrange.FORWARD)
-            ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_LEFT_BRACKET ->
+            ctrl && e.keyCode == KeyEvents.KEYCODE_LEFT_BRACKET ->
                 arrange(if (shift) com.xnotes.core.model.Arrange.BACK else com.xnotes.core.model.Arrange.BACKWARD)
-            e.keyCode == android.view.KeyEvent.KEYCODE_DEL || e.keyCode == android.view.KeyEvent.KEYCODE_FORWARD_DEL -> deleteSelection()
-            e.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE -> interaction.clearSelection()
-            e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT -> panStep(-1, 0)
-            e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> panStep(1, 0)
-            e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP -> panStep(0, -1)
-            e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN -> panStep(0, 1)
+            e.keyCode == KeyEvents.KEYCODE_DEL || e.keyCode == KeyEvents.KEYCODE_FORWARD_DEL -> deleteSelection()
+            e.keyCode == KeyEvents.KEYCODE_ESCAPE -> interaction.clearSelection()
+            e.keyCode == KeyEvents.KEYCODE_DPAD_LEFT -> panStep(-1, 0)
+            e.keyCode == KeyEvents.KEYCODE_DPAD_RIGHT -> panStep(1, 0)
+            e.keyCode == KeyEvents.KEYCODE_DPAD_UP -> panStep(0, -1)
+            e.keyCode == KeyEvents.KEYCODE_DPAD_DOWN -> panStep(0, 1)
             else -> return false
         }
         return true

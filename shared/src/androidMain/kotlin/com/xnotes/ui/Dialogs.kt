@@ -29,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +46,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalView
+import com.xnotes.platform.KeepScreenOn
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -398,11 +397,7 @@ internal fun ProgressDialog(
         properties = DialogProperties(dismissOnBackPress = onCancel != null, dismissOnClickOutside = onCancel != null && dismissOnClickOutside),
     ) {
         if (keepScreenOn) {
-            val view = LocalView.current
-            DisposableEffect(view) {
-                view.keepScreenOn = true
-                onDispose { view.keepScreenOn = false }
-            }
+            KeepScreenOn()
         }
         DialogSheet(280.dp, 12.dp) {
             Column(

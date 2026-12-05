@@ -1,5 +1,7 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.Handler
+import com.xnotes.platform.mainLooper
 import android.content.BroadcastReceiver
 import com.xnotes.platform.PlatformContext
 import android.content.Intent
@@ -8,8 +10,6 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,7 +78,7 @@ object AudioPlayback {
     private var wantPlay = false
     private var lastSecond = -1
     private var lastStep = -1
-    private val main = Handler(Looper.getMainLooper())
+    private val main = Handler(mainLooper())
     private var focus: AudioFocusRequest? = null
     private var noisyOn = false
 
