@@ -62,7 +62,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -106,7 +105,6 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
     val onSelect: (String) -> Unit = { update(prefs.copy(mathModel = it)) }
     val custom = selected == MathOcr.CUSTOM_LLM
     val context = LocalContext.current
-    val resources = LocalResources.current
     val palette = LocalPalette.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -413,7 +411,6 @@ internal fun HandwritingLanguageControls(selected: String, onSelect: (String) ->
 internal fun PortSection(editor: Editor) {
     val palette = LocalPalette.current
     val context = androidx.compose.ui.platform.LocalContext.current
-    val resources = LocalResources.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<com.xnotes.platform.NotePorter.Found>?>(null) }

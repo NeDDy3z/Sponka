@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -291,7 +290,6 @@ fun SignInFoot(error: String?, busy: Boolean, enabled: Boolean, onBack: () -> Un
 private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     val palette = LocalPalette.current
     val context = LocalContext.current
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     // Saved so the code still matches after the app is recreated while the user is in the browser.
     val verifier = rememberSaveable { DropboxApi.newVerifier() }
@@ -319,7 +317,6 @@ private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
 private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     val palette = LocalPalette.current
     val context = LocalContext.current
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var server by remember { mutableStateOf("") }
     var user by remember { mutableStateOf("") }
@@ -363,7 +360,6 @@ private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
 @Composable
 private fun FilenSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
