@@ -1,5 +1,8 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.DocumentsContract
+import com.neddy.nnotes.platform.parseUri
+import com.neddy.nnotes.platform.uriFromFile
 import com.neddy.nnotes.platform.screenWidthDp
 import com.neddy.nnotes.platform.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -1281,7 +1284,7 @@ private fun ExplorerSection(
         settled = true
     }
     LaunchedEffect(currentDocId, settled) {
-        if (settled) editor.setLastFolder(if (stack.isEmpty()) null else android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(root), currentDocId).toString())
+        if (settled) editor.setLastFolder(if (stack.isEmpty()) null else DocumentsContract.buildDocumentUriUsingTree(parseUri(root), currentDocId).toString())
     }
     // Changing folders drops a stale query so it can't carry into a folder the user just opened.
     LaunchedEffect(currentDocId) { query = "" }
@@ -1556,7 +1559,7 @@ private fun ExplorerSection(
             val pdf = readerFileToPdf(context, editor, file)
             converting = null
             if (pdf == null) opError = str(Res.string.err_convert_to_note)
-            else editor.requestImport(ImportKind.PDF, name, android.net.Uri.fromFile(pdf).toString(), pdf.name, "application/pdf", e.parentDocId, title)
+            else editor.requestImport(ImportKind.PDF, name, uriFromFile(pdf).toString(), pdf.name, "application/pdf", e.parentDocId, title)
         }
     }
     // The reader's gear hands its file down here, where the name prompt and the spinner live.

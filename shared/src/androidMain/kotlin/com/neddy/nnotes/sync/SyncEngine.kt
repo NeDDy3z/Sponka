@@ -1,5 +1,8 @@
 package com.neddy.nnotes.sync
 
+import com.neddy.nnotes.platform.contentResolver
+import com.neddy.nnotes.platform.fileDescriptor
+import com.neddy.nnotes.platform.parseUri
 import com.neddy.nnotes.platform.cacheDir
 import com.neddy.nnotes.platform.PlatformContext
 import com.neddy.nnotes.core.util.DocumentKind
@@ -420,7 +423,7 @@ class SyncEngine(
         // Only the zip directory and the manifest are read, straight from the folder, however big the note.
         // The stream is not closed: that would close the descriptor the provider owns, which use() closes once.
         val f = runCatching {
-            context.contentResolver.openFileDescriptor(android.net.Uri.parse(loc.documentUri), "r")?.use { pfd ->
+            context.contentResolver.openFileDescriptor(parseUri(loc.documentUri), "r")?.use { pfd ->
                 SpknBundle.fingerprintsOf(java.io.FileInputStream(pfd.fileDescriptor).channel)
             }
         }.getOrNull() ?: return

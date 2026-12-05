@@ -1,5 +1,7 @@
 package com.neddy.nnotes.sync
 
+import com.neddy.nnotes.platform.DocumentsContract
+import com.neddy.nnotes.platform.parseUri
 import com.neddy.nnotes.platform.filesDir
 import com.neddy.nnotes.platform.PlatformContext
 import com.neddy.nnotes.platform.JsonStore
@@ -198,7 +200,7 @@ object SettingsSync {
     }
 
     private fun docId(uri: String): String =
-        runCatching { android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(uri)) }.getOrDefault(uri)
+        runCatching { DocumentsContract.getDocumentId(parseUri(uri)) }.getOrDefault(uri)
 
     /** The incoming cloud settings, with this device's local-only fields kept as-is. */
     private fun merge(local: JSONObject, incoming: JSONObject, kept: Set<String>): JSONObject {

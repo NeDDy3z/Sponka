@@ -1,10 +1,12 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.Uri
+import com.neddy.nnotes.platform.parseUri
+import com.neddy.nnotes.platform.path
 import com.neddy.nnotes.platform.sdkInt
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -500,7 +502,7 @@ internal fun LanguageSection() {
         RequestLanguageButton()
     }
     OutlinedSheetButton(stringResource(Res.string.pref_language_request)) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LANGUAGE_REQUEST_URL))) }
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, parseUri(LANGUAGE_REQUEST_URL))) }
     }
 }
 
