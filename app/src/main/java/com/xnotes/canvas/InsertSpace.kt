@@ -10,6 +10,7 @@ import com.xnotes.core.model.Page
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.model.Room
 import com.xnotes.core.model.Rooms
+import com.xnotes.core.model.Stroke
 import com.xnotes.core.pal.FontSpec
 import com.xnotes.core.pal.Pen
 import com.xnotes.core.pal.Renderer
@@ -31,6 +32,8 @@ internal class InsertSpaceGesture(
     private val requestRender: () -> Unit,
     /** The colour new room takes, or null for the page's own. */
     private val roomColor: () -> Rgba?,
+    /** Whether ink the cut crosses moves or stays whole instead of being cut. */
+    private val wholeStrokes: () -> Boolean,
     /** Repaint [Page]'s cache over a rect: an item went in or out of [lifted]. */
     private val repair: (Page, Rect) -> Unit,
 ) {
@@ -46,6 +49,10 @@ internal class InsertSpaceGesture(
     private var room: Room? = null
     private var follow = GlueFollow.NONE
     private var moving: Set<CanvasItem> = emptySet()
+    private var whole = false
+    /** Whole ink across the cut that moves: drawn live, shifted by [crossShift] while the pen drags. */
+    private var crossers: List<CanvasItem> = emptyList()
+    private var crossShift = 0.0
     private var hover: Pair<Int, Pt>? = null
     private val autoscroll = TextHandles(state)
     private var penViewport: Pt? = null
@@ -167,6 +174,7 @@ internal class InsertSpaceGesture(
         val view = state.roomView
         autoscroll.stopAutoscroll()
         follow.restore()
+        unshift()
         val keep = lifted.toList()
         kind = null
         if (page == null || (k != Kind.OPEN && k != Kind.CLOSE) || view == null) {
@@ -174,7 +182,7 @@ internal class InsertSpaceGesture(
             return false
         }
         val command = when (k) {
-            Kind.OPEN -> if (openSize() >= minRoom()) RoomCut.open(page, press.y, openSize(), view.color) else null
+            Kind.OPEN -> if (openSize() >= minRoom()) RoomCut.open(page, press.y, openSize(), view.color, whole) else null
             else -> room?.let { r -> closeStrip(r)?.let { (a, b) -> if (b - a >= MIN_CLOSE_MM * mm()) RoomCut.close(page, r, a, b) else null } }
         }
         if (command == null) {
@@ -196,8 +204,14 @@ internal class InsertSpaceGesture(
         if (kind == null) return
         autoscroll.stopAutoscroll()
         follow.restore()
+        unshift()
         kind = null
         drop(state.document.pages.getOrNull(pageIndex))
+    }
+
+    private fun unshift() {
+        for (s in crossers) s.translate(0.0, -crossShift)
+        crossShift = 0.0
     }
 
     private fun drop(page: Page?) {
@@ -233,11 +247,14 @@ internal class InsertSpaceGesture(
             else -> return
         }
         val sideways = kind == Kind.CLOSE && room!!.sideways
-        val fates = RoomCut.fates(page, sideways, a, b)
+        whole = kind == Kind.OPEN && wholeStrokes()
+        val fates = RoomCut.fates(page, sideways, a, b, whole)
         moving = Collections.newSetFromMap<CanvasItem>(IdentityHashMap()).also { set -> page.items.filterTo(set) { fates[it] == RoomCut.Fate.MOVES } }
+        crossers = if (whole) moving.filter { it is Stroke && it.bounds().top < a } else emptyList()
+        crossShift = 0.0
         follow = GlueFollow.of(moving, page.items, { it in page.items }, rigid = false)
-        // The connectors it places move from the first frame, so they leave the cache from where they are now.
-        for (c in follow.items) if (lifted.add(c)) repair(page, c.paintBounds())
+        // The connectors it places, and whole ink across the cut, move from the first frame, so they leave the cache from where they are now.
+        for (c in follow.items + crossers) if (lifted.add(c)) repair(page, c.paintBounds())
     }
 
     /** The room the pen has opened so far, down the page. */
@@ -267,10 +284,13 @@ internal class InsertSpaceGesture(
         val dx = if (sideways) shift else 0.0
         val dy = if (sideways) 0.0 else shift
         follow.follow(Affine.translateBy(dx, dy)) { if (it in moving) Affine.translateBy(dx, dy) else null }
-        val anchored = RoomCut.anchored(page, sideways, split, resume)
+        for (s in crossers) s.translate(0.0, dy - crossShift)
+        crossShift = dy
+        val anchored = RoomCut.anchored(page, sideways, split, resume, whole)
         val now = Collections.newSetFromMap<CanvasItem>(IdentityHashMap()).also {
             it.addAll(anchored)
             it.addAll(follow.items)
+            it.addAll(crossers)
         }
         val gone = lifted.filter { it !in now }
         val came = now.filter { it !in lifted }

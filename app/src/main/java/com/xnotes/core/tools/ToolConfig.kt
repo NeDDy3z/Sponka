@@ -150,6 +150,8 @@ data class ToolConfig(
     val panGlide: Boolean = true,
     /** Eraser: a pen scribbled over ink erases what it touches. Only used by [Tool.ERASER]. */
     val scribbleErase: Boolean = false,
+    /** Insert space: ink the cut crosses moves or stays whole instead of being cut. Only used by [Tool.INSERT_SPACE]. */
+    val insertWholeStrokes: Boolean = false,
     /** Eraser: grows with how fast it moves, back to its size when slowed. Only used by [Tool.ERASER]. */
     val dynamicErase: Boolean = false,
     /** Eraser: the kinds of item it may take off the page. Only used by [Tool.ERASER]. */

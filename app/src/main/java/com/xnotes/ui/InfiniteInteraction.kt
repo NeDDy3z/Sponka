@@ -55,7 +55,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /** What the current gesture is doing. */
-enum class CanvasPointerMode { IDLE, MINIMAP, PAN, PINCH, DRAW, ERASE, SHAPE, BAND, LASSO, MOVE, RESIZE, ROTATE, VERTEX, POLYGON, CONNECT, JOINT, SLIDE, TAPE, TEXT_DRAG }
+enum class CanvasPointerMode { IDLE, MINIMAP, PAN, PINCH, DRAW, ERASE, SHAPE, BAND, LASSO, MOVE, RESIZE, ROTATE, VERTEX, POLYGON, CONNECT, JOINT, SLIDE, TAPE, TEXT_DRAG, INSERT_SPACE }
 
 /**
  * Gestures on the infinite canvas.
@@ -140,6 +140,8 @@ class InfiniteInteraction(
     private val onTextBoxTap: (Pt) -> Unit = {},
     /** A drag of the Text box tool across empty canvas, from and to these content points. */
     private val onTextBoxDrag: (Pt, Pt) -> Unit = { _, _ -> },
+    /** An Insert space drag, from and to these content points. */
+    private val onInsertSpace: (Pt, Pt) -> Unit = { _, _ -> },
     /** A tap of the Text box tool on the box already selected, which opens it. */
     private val onTextBoxEdit: () -> Unit = {},
     /** A pan that ended as a tap, at this content point, which an audio pill there may take. */
@@ -635,16 +637,17 @@ class InfiniteInteraction(
             effective == Tool.SELECT -> beginSelect(vx, vy)
             effective == Tool.LASSO -> beginLasso(vx, vy)
             effective == Tool.TAPE -> beginTape(vx, vy)
+            effective == Tool.INSERT_SPACE -> beginTextDrag(at, CanvasPointerMode.INSERT_SPACE)
             // A pen (or a finger that draws) drags out a box; a finger that pans keeps panning, and taps one in.
             effective == Tool.TEXT_BOX && (toolType != MotionEvent.TOOL_TYPE_FINGER || fingerDraws) -> if (!selected) beginTextDrag(at)
             else -> beginPan(vx, vy, fromPenButton = buttonTool == Tool.PAN)
         }
     }
 
-    private fun beginTextDrag(at: Pt) {
+    private fun beginTextDrag(at: Pt, dragMode: CanvasPointerMode = CanvasPointerMode.TEXT_DRAG) {
         textDragStart = at
         bandRect = Rect(at.x, at.y, 0.0, 0.0)
-        mode = CanvasPointerMode.TEXT_DRAG
+        mode = dragMode
         requestRender()
     }
 
@@ -742,7 +745,7 @@ class InfiniteInteraction(
             if (mode == CanvasPointerMode.TAPE) abandonTape()
             // A finger erase yields to a pinch: commit what it already removed rather than lose it.
             if (mode == CanvasPointerMode.ERASE) endErase()
-            if (mode == CanvasPointerMode.TEXT_DRAG) bandRect = null
+            if (mode == CanvasPointerMode.TEXT_DRAG || mode == CanvasPointerMode.INSERT_SPACE) bandRect = null
             beginPinch(e)
             // The tool waits for the drag to leave tap range, so a two-finger tap leaves no mark.
             twoFingerPendingAt = if (twoFingerTool != null && e.pointerCount == 2) Pt(e.getX(0).toDouble(), e.getY(0).toDouble()) else null
@@ -787,7 +790,7 @@ class InfiniteInteraction(
             CanvasPointerMode.JOINT -> extendJoint(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.SLIDE -> extendSlide(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.BAND -> extendBand(e.getX(0).toDouble(), e.getY(0).toDouble())
-            CanvasPointerMode.TEXT_DRAG -> {
+            CanvasPointerMode.TEXT_DRAG, CanvasPointerMode.INSERT_SPACE -> {
                 bandRect = Rect.fromPoints(textDragStart, viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
                 requestRender()
             }
@@ -862,6 +865,10 @@ class InfiniteInteraction(
                 bandRect = null
                 onTextBoxDrag(textDragStart, viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
             }
+            CanvasPointerMode.INSERT_SPACE -> {
+                bandRect = null
+                onInsertSpace(textDragStart, viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
+            }
             CanvasPointerMode.RESIZE, CanvasPointerMode.ROTATE -> endTransform()
             CanvasPointerMode.VERTEX -> endVertex(e.eventTime)
             CanvasPointerMode.JOINT -> endJoint(e.eventTime)
@@ -894,7 +901,7 @@ class InfiniteInteraction(
         if (mode == CanvasPointerMode.SHAPE) abandonShape()
         if (mode == CanvasPointerMode.TAPE) abandonTape()
         if (mode == CanvasPointerMode.CONNECT) abandonConnector()
-        if (mode == CanvasPointerMode.TEXT_DRAG) bandRect = null
+        if (mode == CanvasPointerMode.TEXT_DRAG || mode == CanvasPointerMode.INSERT_SPACE) bandRect = null
         // A cancelled drag never happened: the model was never touched, so putting the box back and
         // dropping the lift is the whole undo.
         if (mode == CanvasPointerMode.MOVE) {

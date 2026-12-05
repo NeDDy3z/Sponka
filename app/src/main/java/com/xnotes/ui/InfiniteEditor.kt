@@ -153,6 +153,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
         isEditingText = { editingText },
         onTextBoxTap = { tapTextBox(it) },
         onTextBoxDrag = { from, to -> dragTextBox(from, to) },
+        onInsertSpace = { from, to -> insertSpace(from, to) },
         onTextBoxEdit = { editSelectedTextBox() },
         onCommitText = { commitText() },
         onAudioTap = { tapAudio(it) },
@@ -1048,6 +1049,29 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
     }
 
     /** A drag of the Text box tool across empty canvas draws the box, its text wrapping at that width; a short one is a tap. */
+    /** Open the room an Insert space drag from [from] to [to] marked, as one undo step; connectors glued to what moves follow. */
+    private fun insertSpace(from: Pt, to: Pt) {
+        val slop = com.xnotes.canvas.InteractionController.TAP_SLOP / viewport.zoom
+        if (maxOf(kotlin.math.abs(to.x - from.x), kotlin.math.abs(to.y - from.y)) < slop) return
+        val shifts = java.util.IdentityHashMap<CanvasItem, Pt>()
+        for (item in document.items) {
+            if (item is com.xnotes.core.model.ConnectorItem && (item.start.target != null || item.end.target != null)) continue
+            val d = com.xnotes.core.infinite.CanvasInsertSpace.shift(item.bounds(), from, to)
+            if (d != Pt.ZERO) shifts[item] = d
+        }
+        if (shifts.isEmpty()) return
+        val moving = shifts.keys.toList()
+        val follow = selection.followOf(moving, rigid = false, pin = true)
+        val before = moving.map { it.snapshotGeometry() }
+        for (item in moving) shifts[item]!!.let { item.translate(it.x, it.y) }
+        follow.follow(com.xnotes.core.geometry.Affine.IDENTITY)
+        val changed = moving + follow.items
+        document.itemsChanged(changed)
+        history.push(selection.commandFor(changed, before + follow.startSnapshots))
+        markDirty()
+        refresh()
+    }
+
     private fun dragTextBox(from: Pt, to: Pt) {
         val rect = Rect.fromPoints(from, to)
         if (rect.w * viewport.zoom < com.xnotes.canvas.InteractionController.TEXT_DRAG_SLOP) return tapTextBox(from)

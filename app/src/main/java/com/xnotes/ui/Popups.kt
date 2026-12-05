@@ -748,10 +748,13 @@ fun TapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
 fun InsertSpaceConfigPopup(editor: Editor, onDismiss: () -> Unit) {
     val base = remember { editor.toolConfig(Tool.INSERT_SPACE) }
     var color by remember { mutableStateOf(base.colorOverride) }
+    var whole by remember { mutableStateOf(base.insertWholeStrokes) }
+
+    fun emit() = editor.updateToolConfig(Tool.INSERT_SPACE, base.copy(colorOverride = color, insertWholeStrokes = whole))
 
     fun pick(next: Rgba?) {
         color = next
-        editor.updateToolConfig(Tool.INSERT_SPACE, base.copy(colorOverride = next))
+        emit()
     }
 
     ToolMenu(stringResource(R.string.tool_insert_space), onDismiss) {
@@ -766,6 +769,7 @@ fun InsertSpaceConfigPopup(editor: Editor, onDismiss: () -> Unit) {
                 SwatchCircles(editor, SwatchRole.PAPER, color) { pick(it) }
             }
         }
+        MenuCard(listOf<MenuGroup>({ MenuSwitch(stringResource(R.string.caption_whole_strokes), whole) { whole = it; emit() } }))
     }
 }
 

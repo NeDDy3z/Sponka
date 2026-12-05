@@ -32,6 +32,7 @@ private val CANVAS_TOOL_OF: Map<ToolbarItem, Tool> = mapOf(
     ToolbarItem.SHAPE to Tool.SHAPE,
     ToolbarItem.TAPE to Tool.TAPE,
     ToolbarItem.TEXT_BOX to Tool.TEXT_BOX,
+    ToolbarItem.INSERT_SPACE to Tool.INSERT_SPACE,
 )
 
 /**
@@ -72,6 +73,7 @@ fun InfiniteToolbar(
         Tool.LASSO to XnotesIcons.lasso,
         Tool.TAPE to XnotesIcons.tape,
         Tool.TEXT_BOX to XnotesIcons.textBox,
+        Tool.INSERT_SPACE to XnotesIcons.insertSpace,
     )
     var eraserOpen by remember { mutableStateOf(false) }
     var shapeOpen by remember { mutableStateOf(false) }
