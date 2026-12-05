@@ -6,6 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -125,6 +129,20 @@ actual class CanvasView actual constructor(private val context: PlatformContext)
         return input?.invoke(e) == true
     }
 
+    /** A wheel notch scrolls [WHEEL_STEP_PX]; with Ctrl it zooms about the pointer, with Shift it scrolls sideways. */
+    private fun wheel(dx: Double, dy: Double, at: Pt, zoom: Boolean, sideways: Boolean) {
+        val st = state ?: return
+        if (zoom) {
+            st.setZoomAnchored(at, st.zoom * Math.pow(WHEEL_ZOOM, -dy))
+        } else if (sideways) {
+            st.scrollBy((dy + dx) * WHEEL_STEP_PX, 0.0)
+        } else {
+            st.scrollBy(dx * WHEEL_STEP_PX, dy * WHEEL_STEP_PX)
+        }
+        onScrollbarScrolled?.invoke()
+        requestRender()
+    }
+
     /** The canvas as a composable; [modifier] sizes it. */
     @Composable
     fun Host(modifier: Modifier = Modifier) {
@@ -133,6 +151,17 @@ actual class CanvasView actual constructor(private val context: PlatformContext)
                 .onSizeChanged { resize(it.width, it.height) }
                 .onGloballyPositioned { bounds = it.boundsInWindow() }
                 .motionEvents { dispatch(it) }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val e = awaitPointerEvent()
+                            if (e.type != PointerEventType.Scroll) continue
+                            val c = e.changes.firstOrNull() ?: continue
+                            wheel(c.scrollDelta.x.toDouble(), c.scrollDelta.y.toDouble(), Pt(c.position.x.toDouble(), c.position.y.toDouble()), e.keyboardModifiers.isCtrlPressed, e.keyboardModifiers.isShiftPressed)
+                            c.consume()
+                        }
+                    }
+                }
                 .focusable(),
         ) {
             frame.intValue
@@ -253,5 +282,7 @@ actual class CanvasView actual constructor(private val context: PlatformContext)
     private companion object {
         const val SHARP_SETTLE_MS = 90L
         const val SHIMMER_FRAME_MS = 33L
+        const val WHEEL_STEP_PX = 48.0
+        const val WHEEL_ZOOM = 1.1
     }
 }

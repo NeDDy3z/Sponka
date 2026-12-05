@@ -67,7 +67,7 @@ import org.json.JSONObject
 /** Read-only reader for Markdown, Office files, books and images, shown as offline HTML.
  * Colours, position and bookmarks are app preferences and never touch the file. */
 @Composable
-internal fun ReaderScreen(
+internal actual fun ReaderScreen(
     editor: Editor,
     file: ReaderFile,
     fullscreen: Boolean,

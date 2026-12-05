@@ -42,3 +42,7 @@ expect fun imeVisible(): Boolean
 /** Identifies the window this composition draws in: a popup or dialog is a window of its own. */
 @Composable
 expect fun currentWindowKey(): Any
+
+/** Whether the window is wider than tall. */
+@Composable
+expect fun isLandscape(): Boolean

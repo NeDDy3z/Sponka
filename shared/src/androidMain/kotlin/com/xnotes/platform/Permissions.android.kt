@@ -60,3 +60,8 @@ actual object AppLanguage {
 
 actual fun appIcon(context: PlatformContext): ImageBitmap? =
     context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap()
+
+actual val AppPermission.systemName: String get() = manifest(this)
+
+actual fun shouldExplainPermission(context: PlatformContext, p: AppPermission): Boolean =
+    (context as? android.app.Activity)?.let { androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(it, manifest(p)) } == true

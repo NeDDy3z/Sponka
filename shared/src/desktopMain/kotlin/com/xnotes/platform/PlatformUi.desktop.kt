@@ -39,3 +39,6 @@ actual fun imeVisible(): Boolean = false
 // shortcut: popups share their window's info here, so glass may try to read through a popup; key by layer if that shows.
 @Composable
 actual fun currentWindowKey(): Any = androidx.compose.ui.platform.LocalWindowInfo.current
+
+@Composable
+actual fun isLandscape(): Boolean = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.let { it.width >= it.height }

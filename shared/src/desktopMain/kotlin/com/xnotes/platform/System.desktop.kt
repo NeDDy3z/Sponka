@@ -152,3 +152,14 @@ actual fun argon2id(password: ByteArray, salt: ByteArray, iterations: Int, memor
 }
 
 actual fun releaseTreeAccess(context: PlatformContext, uri: String) = Unit
+
+// shortcut: no share sheet on desktop; the files' folder opens so they can be dragged elsewhere.
+actual fun shareOut(context: PlatformContext, files: List<java.io.File>, mime: String, title: String) {
+    val dir = files.firstOrNull()?.parentFile ?: return
+    Desktop.getDesktop().open(dir)
+}
+
+/** Set by the app to its window close, which saves first; exiting the process directly would not. */
+var desktopExit: () -> Unit = { kotlin.system.exitProcess(0) }
+
+actual fun exitApp(context: PlatformContext) = desktopExit()
