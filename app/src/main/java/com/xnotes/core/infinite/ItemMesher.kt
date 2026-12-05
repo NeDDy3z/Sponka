@@ -14,6 +14,7 @@ import com.xnotes.core.model.TapeItem
 import com.xnotes.core.model.TapePattern
 import com.xnotes.core.pal.FontSpec
 import com.xnotes.core.stroke.RibbonPoints
+import com.xnotes.core.stroke.SquareTip
 import com.xnotes.core.tape.TapeGeometry
 import com.xnotes.core.tools.Tool
 
@@ -172,7 +173,9 @@ object ItemMesher {
     private fun meshStroke(stroke: Stroke, tolerance: Double): MeshedItem? {
         if (stroke.isEmpty) return null
         if (stroke.tool == Tool.DASHED) return meshDashed(stroke, tolerance)
-        val mesh = MeshClip.clip(StrokeTessellator.tessellate(stroke.geometry(), tolerance), stroke.cuts)
+        val ribbon = if (stroke.squareTip) MeshBuilder().also { b -> SquareTip.hulls(stroke.geometry()).forEach { b.polygon(it) } }.build()
+            else StrokeTessellator.tessellate(stroke.geometry(), tolerance)
+        val mesh = MeshClip.clip(ribbon, stroke.cuts)
         if (mesh.isEmpty) return null
         if (stroke.config.neon && stroke.tool != Tool.HIGHLIGHTER) {
             return neonStroke(stroke, mesh, tolerance)

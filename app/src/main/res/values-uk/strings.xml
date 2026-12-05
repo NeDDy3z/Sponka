@@ -132,6 +132,7 @@
     <string name="caption_intensity">Інтенсивність</string>
     <string name="caption_straight_line">Пряма лінія</string>
     <string name="caption_inverse">Інверсія</string>
+    <string name="caption_square_tip">Квадратний наконечник</string>
     <string name="caption_stabilization">Стабілізація</string>
     <string name="caption_strength">Сила</string>
     <string name="caption_crossover">Перетин</string>

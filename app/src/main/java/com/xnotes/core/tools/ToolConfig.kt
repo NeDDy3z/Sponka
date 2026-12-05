@@ -132,6 +132,8 @@ data class ToolConfig(
      *  is under it. A multiply has nothing to darken on a dark page, where it ends up tinting the
      *  light ink instead of the paper. Only used by [Tool.HIGHLIGHTER]. */
     val highlighterInverse: Boolean = false,
+    /** Highlighter: a square tip with flat ends instead of the round one. Only used by [Tool.HIGHLIGHTER]. */
+    val highlighterSquareTip: Boolean = false,
     /** Text markup tool: what a drag over PDF text does. Only used by [Tool.MARKUP]. */
     val markupMode: MarkupMode = MarkupMode.HIGHLIGHT,
     /** Text markup tool: how deep a new highlight's colour goes, in [MARKUP_INTENSITY_MIN, 1]. Only [Tool.MARKUP]. */

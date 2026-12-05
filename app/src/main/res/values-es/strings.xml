@@ -118,6 +118,7 @@
     <string name="caption_intensity">Intensidad</string>
     <string name="caption_straight_line">Línea recta</string>
     <string name="caption_inverse">Inverso</string>
+    <string name="caption_square_tip">Punta cuadrada</string>
     <string name="caption_neon">Neón</string>
     <string name="stroke_preview">Vista previa del trazo</string>
     <string name="tape_straight">Recta</string>

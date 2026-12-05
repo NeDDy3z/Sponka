@@ -996,6 +996,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                             ) { v -> restyleHighlighters(true) { it.copy(highlighterAlpha = ToolConversions.intensityToHighlighterAlpha(v.toDouble())) } }
                         }
                         add { MenuSwitch(stringResource(R.string.caption_inverse), h.highlighterInverse) { on -> restyleHighlighters { it.copy(highlighterInverse = on) } } }
+                        add { MenuSwitch(stringResource(R.string.caption_square_tip), h.highlighterSquareTip) { on -> restyleHighlighters { it.copy(highlighterSquareTip = on) } } }
                     }
                 },
                 Tool.SHAPE to buildList<MenuGroup> {

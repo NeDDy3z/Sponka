@@ -162,6 +162,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     var scale by remember(tool) { mutableStateOf(base.scale) }
     var intensity by remember(tool) { mutableStateOf(ToolConversions.highlighterAlphaToIntensity(base.highlighterAlpha).toFloat()) }
     var inverse by remember(tool) { mutableStateOf(base.highlighterInverse) }
+    var squareTip by remember(tool) { mutableStateOf(base.highlighterSquareTip) }
     var faded by remember(tool) { mutableStateOf(base.opacityEnabled) }
     var opacity by remember(tool) { mutableStateOf(ToolConversions.opacityToPercent(base.opacity).toFloat()) }
     var colorOverride by remember(tool) { mutableStateOf(base.colorOverride) }
@@ -197,6 +198,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             scale = scale,
             highlighterAlpha = ha,
             highlighterInverse = inverse,
+            highlighterSquareTip = squareTip,
             colorOverride = colorOverride,
             stabilize = steady,
             stabilizeTrail = ToolConversions.strengthToTrail(steadyStrength.toDouble()),
@@ -293,6 +295,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             // INVERSE swaps the multiply blend for a screen one, so the marker lightens the
             // page instead of darkening it. A multiply has nothing to darken on a dark page.
             if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(R.string.caption_inverse), inverse) { inverse = it; emit() } }
+            if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(R.string.caption_square_tip), squareTip) { squareTip = it; emit() } }
             // SCALE off: ink keeps a constant on-screen thickness whatever zoom you draw at.
             add { MenuSwitch(stringResource(R.string.caption_scale), scale) { scale = it; emit() } }
             // Global dwell shape detection (holding the pen still). Off for the highlighter, which never dwells.
