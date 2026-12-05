@@ -117,6 +117,8 @@
     <string name="caption_straight_line">Ligne droite</string>
     <string name="caption_inverse">Inverse</string>
     <string name="caption_square_tip">Pointe carrée</string>
+    <string name="tip_round">Ronde</string>
+    <string name="tip_square">Carrée</string>
     <string name="caption_stabilization">Stabilisation</string>
     <string name="caption_strength">Force</string>
     <string name="caption_crossover">Croisement</string>

@@ -3200,6 +3200,8 @@ class InteractionController(
         } ?: return
         connectorDraft = draft
         connectorPage = pi
+        angleSnap.reset()
+        connectorAngle = null
         connectHot = listOfNotNull(draft.connector.start.takeIf { it.glued }?.let { pi to it.at })
         mode = PointerMode.CONNECT
         onSelectionMenu(null)
@@ -3212,7 +3214,15 @@ class InteractionController(
         val pi = connectorPage
         val page = state.document.pages.getOrNull(pi) ?: return
         if (state.pageRects.getOrNull(pi) == null) return
-        draft.drag(state.toPageSpace(pi, content), page.items, dotReach(), routeMargin())
+        val at = state.toPageSpace(pi, content)
+        val pivot = ConnectorEdit.pivot(draft.connector, ConnectorEdit.Grab.END, 0)
+        draft.drag(at, page.items, dotReach(), routeMargin())
+        // A straight run snaps to angle steps about where it set off, unless its end is gluing.
+        if (pivot != null && draft.hot == null) {
+            val snapped = ResizeMath.snapAbout(pivot, at, angleSnap)
+            if (snapped != at) draft.drag(snapped, page.items, dotReach(), routeMargin())
+        }
+        connectorAngle = pivot?.let { Triple(pi, it, draft.connector.end.at) }
         val c = draft.connector
         connectHot = listOfNotNull(c.start.takeIf { it.glued }?.let { pi to it.at }, draft.hot?.let { pi to it.point.at })
         requestRender()
@@ -3820,6 +3830,8 @@ class InteractionController(
     // --- a lone connector's own handles ---
 
     private fun beginJoint(sel: Selected, edit: ConnectorEdit, content: Pt) {
+        angleSnap.reset()
+        connectorAngle = null
         jointEdit = edit
         jointPage = sel.pageIndex
         jointDownAt = content
@@ -3837,7 +3849,20 @@ class InteractionController(
         // A handle is small: a press that wobbles a pixel or two is still a tap.
         if (!jointMoved && content.distanceTo(jointDownAt) * state.zoom < LONG_PRESS_SLOP) return
         jointMoved = true
-        edit.drag(state.toPageSpace(jointPage, content), page.items, dotReach(), routeMargin())
+        val at = state.toPageSpace(jointPage, content)
+        val pivot = ConnectorEdit.pivot(edit.connector, edit.grab, edit.index)
+        edit.drag(at, page.items, dotReach(), routeMargin())
+        if (pivot != null && edit.hot == null) {
+            val snapped = ResizeMath.snapAbout(pivot, at, angleSnap)
+            if (snapped != at) edit.drag(snapped, page.items, dotReach(), routeMargin())
+        }
+        val c = edit.connector
+        val pen = when (edit.grab) {
+            ConnectorEdit.Grab.START -> c.start.at
+            ConnectorEdit.Grab.WAYPOINT, ConnectorEdit.Grab.MIDPOINT -> c.waypoints.getOrNull(edit.index) ?: c.end.at
+            else -> c.end.at
+        }
+        connectorAngle = pivot?.let { Triple(jointPage, it, pen) }
         for ((_, f) in follows) f.follow(Affine.IDENTITY)
         connectHot = listOfNotNull(edit.hot?.let { jointPage to it.point.at })
         selObb = selectionBox()
@@ -5594,6 +5619,13 @@ class InteractionController(
             if (ResizeMath.onSnapStep(atan2(line.end.y - line.start.y, line.end.x - line.start.x))) drawSnapGuide(r, held, pen)
             drawReadout(r, "${ResizeMath.angleDeg(held, pen)}°", pen + Pt(30.0, -30.0) * density, density, state.palette)
         }
+        val run = connectorAngle
+        if ((mode == PointerMode.CONNECT || mode == PointerMode.JOINT) && run != null && run.second.distanceTo(run.third) > 1e-9) {
+            val held = state.contentToViewport(state.fromPageSpace(run.first, run.second))
+            val pen = state.contentToViewport(state.fromPageSpace(run.first, run.third))
+            if (ResizeMath.onSnapStep(atan2(run.third.y - run.second.y, run.third.x - run.second.x))) drawSnapGuide(r, held, pen)
+            drawReadout(r, "${ResizeMath.angleDeg(held, pen)}°", pen + Pt(30.0, -30.0) * density, density, state.palette)
+        }
         val obb = selObb
         val pointer = txPointer
         if (mode == PointerMode.TRANSFORM && txHandle == null && obb != null && pointer != null) {
@@ -5604,6 +5636,9 @@ class InteractionController(
             drawReadout(r, "$deg°", state.contentToViewport(pointer) + Pt(30.0, -30.0) * density, density, state.palette)
         }
     }
+
+    /** A straight connector run being dragged: its page, the point it turns about and the dragged handle, in page space. */
+    private var connectorAngle: Triple<Int, Pt, Pt>? = null
 
     /** A dashed run through viewport points [a] and [b], carried a little past both. */
     private fun drawSnapGuide(r: Renderer, a: Pt, b: Pt) {

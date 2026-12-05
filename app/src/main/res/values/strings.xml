@@ -133,6 +133,8 @@
     <string name="caption_straight_line">Straight line</string>
     <string name="caption_inverse">Inverse</string>
     <string name="caption_square_tip">Square tip</string>
+    <string name="tip_round">Round</string>
+    <string name="tip_square">Square</string>
     <string name="caption_stabilization">Stabilization</string>
     <string name="caption_strength">Strength</string>
     <string name="caption_crossover">Crossover</string>

@@ -5,6 +5,7 @@ import android.os.Looper
 import android.view.Choreographer
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.xnotes.canvas.AngleSnap
 import com.xnotes.canvas.HandleId
 import com.xnotes.canvas.InteractionController
 import com.xnotes.canvas.MultiFingerTap
@@ -1626,6 +1627,7 @@ class InfiniteInteraction(
     // --- a lone connector's own handles ---
 
     private fun beginJoint(edit: ConnectorEdit, at: Pt) {
+        connectorSnap.reset()
         jointEdit = edit
         jointFollow = selection()?.followOf(listOf(edit.connector), rigid = false, pin = false) ?: GlueFollow.NONE
         jointDownAt = at
@@ -1646,7 +1648,14 @@ class InfiniteInteraction(
         val margin = routeMargin()
         val c = edit.connector
         val area = Glue.routeArea(c.start.at, c.end.at, margin).union(Glue.routeArea(at, at, margin))
+        val pivot = ConnectorEdit.pivot(c, edit.grab, edit.index)
         edit.drag(at, itemsIn(area), reach, margin)
+        // A straight run snaps to angle steps about its neighbour, unless an end is gluing.
+        if (pivot != null && edit.hot == null) {
+            val snapped = ResizeMath.snapAbout(pivot, at, connectorSnap)
+            if (snapped != at) edit.drag(snapped, itemsIn(area), reach, margin)
+        }
+        showConnectorAngle(pivot, handleAt(edit))
         jointFollow.follow(Affine.IDENTITY)
         connectHot = listOfNotNull(edit.hot?.point?.at)
         selection()?.itemChanged(c)
@@ -1655,8 +1664,30 @@ class InfiniteInteraction(
         requestRender()
     }
 
+    /** Where [edit]'s handle now is. */
+    private fun handleAt(edit: ConnectorEdit): Pt {
+        val c = edit.connector
+        return when (edit.grab) {
+            ConnectorEdit.Grab.START -> c.start.at
+            ConnectorEdit.Grab.WAYPOINT, ConnectorEdit.Grab.MIDPOINT -> c.waypoints.getOrNull(edit.index) ?: c.end.at
+            else -> c.end.at
+        }
+    }
+
+    private val connectorSnap = AngleSnap()
+
+    /** The angle of the straight run from [pivot] to the dragged [pen], beside the pen, with a guide when it sits on a step. */
+    private fun showConnectorAngle(pivot: Pt?, pen: Pt) {
+        if (pivot == null || pivot.distanceTo(pen) < 1e-9) return onAngleReadout(null)
+        val a = viewport.contentToViewport(pivot)
+        val b = viewport.contentToViewport(pen)
+        val snapped = ResizeMath.onSnapStep(atan2(pen.y - pivot.y, pen.x - pivot.x))
+        onAngleReadout(AngleReadout(b, ResizeMath.angleDeg(a, b), if (snapped) snapGuide(a, b) else null))
+    }
+
     /** Finger up: a drag is one undo step; a tap changes nothing, and a second on a waypoint removes it. */
     private fun endJoint(eventTime: Long) {
+        onAngleReadout(null)
         val edit = jointEdit ?: return
         val c = edit.connector
         val removing = !jointMoved && edit.grab == ConnectorEdit.Grab.WAYPOINT && edit.index == lastWaypointTap &&
@@ -1687,6 +1718,7 @@ class InfiniteInteraction(
     }
 
     private fun abandonJoint() {
+        onAngleReadout(null)
         val edit = jointEdit ?: return
         edit.restore()
         jointFollow.restore()
@@ -1972,6 +2004,7 @@ class InfiniteInteraction(
         val width = cfg.strokeWidth
         val draft = ConnectorDraft.startAt(at, glueTargetsNear(at, reach), reach) { cfg.startConnector(it, inkColor(), width) } ?: return
         connectorDraft = draft
+        connectorSnap.reset()
         mode = CanvasPointerMode.CONNECT
         setInteractive(false, false)
         connectHot = listOfNotNull(draft.connector.start.takeIf { it.glued }?.at)
@@ -1986,7 +2019,13 @@ class InfiniteInteraction(
         val reach = OverlayTessellator.DOT_TOUCH_PX / viewport.zoom
         val margin = routeMargin()
         val area = Glue.routeArea(draft.connector.start.at, at, margin).union(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+        val pivot = ConnectorEdit.pivot(draft.connector, ConnectorEdit.Grab.END, 0)
         draft.drag(at, itemsIn(area), reach, margin)
+        if (pivot != null && draft.hot == null) {
+            val snapped = ResizeMath.snapAbout(pivot, at, connectorSnap)
+            if (snapped != at) draft.drag(snapped, itemsIn(area), reach, margin)
+        }
+        showConnectorAngle(pivot, draft.connector.end.at)
         connectHot = listOfNotNull(draft.connector.start.takeIf { it.glued }?.at, draft.hot?.point?.at)
         onPendingShape(draft.connector)
         requestRender()
@@ -1994,6 +2033,7 @@ class InfiniteInteraction(
 
     /** Pen up: a connector worth keeping goes in and stays selected; a tap picks up what is under it. */
     private fun endConnector() {
+        onAngleReadout(null)
         val draft = connectorDraft ?: return
         connectorDraft = null
         connectHot = emptyList()
@@ -2009,6 +2049,7 @@ class InfiniteInteraction(
     }
 
     private fun abandonConnector() {
+        onAngleReadout(null)
         connectorDraft = null
         connectHot = emptyList()
         onPendingShape(null)

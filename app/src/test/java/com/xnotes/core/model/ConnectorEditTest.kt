@@ -19,6 +19,16 @@ class ConnectorEditTest {
     private fun elbow() = ConnectorItem(Routing.ELBOW, ConnectorEnd(Pt(0.0, 0.0)), ConnectorEnd(Pt(200.0, 100.0)), ink)
         .apply { elbow = Elbow(Axis.H, doubleArrayOf(100.0)) }
 
+    @Test fun aStraightHandleTurnsAboutItsNeighbourAndASquareRouteHasNone() {
+        val c = ConnectorItem(Routing.STRAIGHT, ConnectorEnd(Pt(0.0, 0.0)), ConnectorEnd(Pt(200.0, 0.0)), ink)
+        c.waypoints = listOf(Pt(50.0, 50.0), Pt(150.0, 50.0))
+        assertEquals(Pt(50.0, 50.0), ConnectorEdit.pivot(c, ConnectorEdit.Grab.START, 0))
+        assertEquals(Pt(150.0, 50.0), ConnectorEdit.pivot(c, ConnectorEdit.Grab.END, 0))
+        assertEquals(Pt(50.0, 50.0), ConnectorEdit.pivot(c, ConnectorEdit.Grab.WAYPOINT, 1))
+        assertEquals(Pt(0.0, 0.0), ConnectorEdit.pivot(c, ConnectorEdit.Grab.MIDPOINT, 0))
+        assertNull(ConnectorEdit.pivot(elbow(), ConnectorEdit.Grab.END, 0))
+    }
+
     @Test fun theEndsAreGrabbedFirstThenTheMiddleSegment() {
         val c = elbow()
         assertEquals(ConnectorEdit.Grab.START, ConnectorEdit.grab(c, Pt(3.0, 2.0), 10.0)!!.grab)

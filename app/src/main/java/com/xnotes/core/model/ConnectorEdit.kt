@@ -53,6 +53,21 @@ class ConnectorEdit private constructor(val connector: ConnectorItem, val grab: 
             return null
         }
 
+        /**
+         * The point a straight connector's [grab] handle turns about while dragged, its neighbour
+         * along the line, so the drag can snap to angles from it; null for a square route or a segment.
+         */
+        fun pivot(c: ConnectorItem, grab: Grab, index: Int): Pt? {
+            if (c.routing.orthogonal) return null
+            val pts = listOf(c.start.at) + c.waypoints + c.end.at
+            return when (grab) {
+                Grab.START -> pts[1]
+                Grab.END -> pts[pts.size - 2]
+                Grab.WAYPOINT, Grab.MIDPOINT -> pts.getOrNull(index)
+                Grab.SEGMENT -> null
+            }
+        }
+
         private fun nearestIndex(points: List<Pt>, p: Pt, reach: Double): Int? =
             points.withIndex().minByOrNull { it.value.distanceTo(p) }?.takeIf { it.value.distanceTo(p) <= reach }?.index
     }

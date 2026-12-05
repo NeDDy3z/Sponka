@@ -134,6 +134,8 @@
     <string name="caption_straight_line">Прямая линия</string>
     <string name="caption_inverse">Инверсия</string>
     <string name="caption_square_tip">Квадратный наконечник</string>
+    <string name="tip_round">Круглый</string>
+    <string name="tip_square">Квадратный</string>
     <string name="caption_stabilization">Стабилизация</string>
     <string name="caption_strength">Сила</string>
     <string name="caption_crossover">Пересечение</string>
