@@ -22,9 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,7 +49,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,13 +63,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.search.SearchHit
 import com.xnotes.core.search.SearchResults
 import com.xnotes.core.search.SearchSnippet
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The side panel's Search tab: the query and its toggles, where the current match stands with
@@ -92,7 +92,7 @@ internal fun SearchTab(editor: Editor) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when {
                 editor.searchQuery.isBlank() || results == null -> Unit
-                results.count == 0 -> if (results.done) EmptyHint(stringResource(R.string.no_matches))
+                results.count == 0 -> if (results.done) EmptyHint(stringResource(Res.string.no_matches))
                 else -> MatchList(editor, results) { focusManager.clearFocus() }
             }
         }
@@ -125,7 +125,7 @@ private fun QueryField(editor: Editor) {
         Spacer(Modifier.width(6.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (field.text.isEmpty()) {
-                Text(stringResource(R.string.find_in_note), color = palette.textDim.toComposeColor(), fontSize = 13.sp, maxLines = 1)
+                Text(stringResource(Res.string.find_in_note), color = palette.textDim.toComposeColor(), fontSize = 13.sp, maxLines = 1)
             }
             BasicTextField(
                 value = field,
@@ -154,9 +154,9 @@ private fun QueryField(editor: Editor) {
             )
         }
         if (field.text.isNotEmpty()) {
-            Tooltip(stringResource(R.string.clear_search)) {
+            Tooltip(stringResource(Res.string.clear_search)) {
                 Icon(
-                    XnotesIcons.close, stringResource(R.string.clear_search),
+                    XnotesIcons.close, stringResource(Res.string.clear_search),
                     tint = palette.textDim.toComposeColor(),
                     modifier = Modifier.size(16.dp).clip(CircleShape).clickable {
                         field = TextFieldValue("")
@@ -173,8 +173,8 @@ private fun QueryBar(editor: Editor, results: SearchResults?) {
     val palette = LocalPalette.current
     val any = results != null && results.count > 0
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Toggle("Aa", stringResource(R.string.match_case), editor.searchMatchCase) { editor.toggleSearchMatchCase() }
-        Toggle("W", stringResource(R.string.whole_words), editor.searchWholeWords) { editor.toggleSearchWholeWords() }
+        Toggle("Aa", stringResource(Res.string.match_case), editor.searchMatchCase) { editor.toggleSearchMatchCase() }
+        Toggle("W", stringResource(Res.string.whole_words), editor.searchWholeWords) { editor.toggleSearchWholeWords() }
         Text(
             position(editor, results),
             color = palette.textDim.toComposeColor(),
@@ -183,8 +183,8 @@ private fun QueryBar(editor: Editor, results: SearchResults?) {
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
-        StepButton(XnotesIcons.chevronUp, stringResource(R.string.previous_match), any, Keys.PREV_MATCH) { editor.searchStep(forward = false) }
-        StepButton(XnotesIcons.chevronDown, stringResource(R.string.next_match), any, Keys.NEXT_MATCH) { editor.searchStep(forward = true) }
+        StepButton(XnotesIcons.chevronUp, stringResource(Res.string.previous_match), any, Keys.PREV_MATCH) { editor.searchStep(forward = false) }
+        StepButton(XnotesIcons.chevronDown, stringResource(Res.string.next_match), any, Keys.NEXT_MATCH) { editor.searchStep(forward = true) }
     }
 }
 
@@ -192,10 +192,10 @@ private fun QueryBar(editor: Editor, results: SearchResults?) {
 @Composable
 private fun position(editor: Editor, results: SearchResults?): String {
     if (results == null || editor.searchQuery.isBlank()) return ""
-    if (results.count == 0) return if (results.done) "" else stringResource(R.string.searching)
+    if (results.count == 0) return if (results.done) "" else stringResource(Res.string.searching)
     val i = editor.searchCurrent?.let(results::indexOf)?.takeIf { it >= 0 }
     val total = if (results.capped) "${results.count}+" else "${results.count}"
-    return stringResource(R.string.search_position, if (i == null) "–" else "${i + 1}", total)
+    return stringResource(Res.string.search_position, if (i == null) "–" else "${i + 1}", total)
 }
 
 @Composable
@@ -276,7 +276,7 @@ private fun MatchList(editor: Editor, results: SearchResults, onPick: () -> Unit
                     editor.showSearchHit(row)
                 }
                 else -> Text(
-                    stringResource(R.string.page_n, (row as Int) + 1),
+                    stringResource(Res.string.page_n, (row as Int) + 1),
                     color = palette.textDim.toComposeColor(),
                     fontSize = 11.sp,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 2.dp),

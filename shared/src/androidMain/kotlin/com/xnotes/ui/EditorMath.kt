@@ -1,6 +1,5 @@
 package com.xnotes.ui
 
-import com.xnotes.R
 import com.xnotes.canvas.inkSelection
 import com.xnotes.canvas.mathInkSelection
 import com.xnotes.canvas.replaceInkWithMath
@@ -10,6 +9,7 @@ import com.xnotes.canvas.singleSelectedText
 import com.xnotes.core.text.FlowEditor
 import com.xnotes.core.text.FlowPos
 import com.xnotes.core.text.FlowRange
+import com.xnotes.res.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -18,16 +18,16 @@ import kotlinx.coroutines.withContext
 fun Editor.recognizeInkAsText() {
     val sel = controller.inkSelection() ?: return
     val lang = settings.prefs.ocrLanguage
-    android.widget.Toast.makeText(appContext, appContext.getString(R.string.ocr_recognizing_handwriting), android.widget.Toast.LENGTH_SHORT).show()
+    android.widget.Toast.makeText(appContext, str(Res.string.ocr_recognizing_handwriting), android.widget.Toast.LENGTH_SHORT).show()
     autosaveScope.launch {
         val text = try {
             withContext(Dispatchers.IO) { com.xnotes.Flavor.handwriting!!.recognize(sel.strokes, lang) }
         } catch (e: Exception) {
-            android.widget.Toast.makeText(appContext, appContext.getString(R.string.ocr_handwriting_failed, e.message), android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(appContext, str(Res.string.ocr_handwriting_failed, e.message.toString()), android.widget.Toast.LENGTH_LONG).show()
             return@launch
         }
         if (text.isBlank()) {
-            android.widget.Toast.makeText(appContext, appContext.getString(R.string.ocr_no_text), android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(appContext, str(Res.string.ocr_no_text), android.widget.Toast.LENGTH_SHORT).show()
             return@launch
         }
         controller.replaceInkWithText(sel, text)
@@ -71,12 +71,12 @@ fun Editor.recognizeInkAsMath() {
                 // The runtime's own message runs to paragraphs; its first line says enough.
                 val reason = (e.message ?: e.javaClass.simpleName).lineSequence().first().take(160)
                 val name = com.xnotes.platform.MathOcr.catalog.value.firstOrNull { it.id == model }?.name
-                    ?: if (model == com.xnotes.platform.MathOcr.CUSTOM_LLM) appContext.getString(R.string.math_llm_option) else model
-                showMathError(appContext.getString(R.string.math_convert_failed, name, reason))
+                    ?: if (model == com.xnotes.platform.MathOcr.CUSTOM_LLM) str(Res.string.math_llm_option) else model
+                showMathError(str(Res.string.math_convert_failed, name, reason))
                 return@launch
             }
             if (suggestion == null) {
-                showMathError(appContext.getString(R.string.ocr_no_math))
+                showMathError(str(Res.string.ocr_no_math))
                 return@launch
             }
             val box = controller.replaceInkWithMath(sel, suggestion.best, com.xnotes.core.model.MathOrigin(model, suggestion.raw)) ?: return@launch

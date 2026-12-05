@@ -36,14 +36,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.xnotes.R
 import com.xnotes.core.model.Rgba
+import com.xnotes.res.*
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /** The armed eyedropper; [finger] (window px) and [sampled] feed the overlay's loupe. */
 object Eyedropper {
@@ -90,7 +90,7 @@ fun EyedropperOverlay() {
         val at = Eyedropper.finger?.minus(origin)
         if (at == null) {
             Text(
-                stringResource(R.string.eyedropper_hint),
+                stringResource(Res.string.eyedropper_hint),
                 color = palette.text.toComposeColor(),
                 modifier = Modifier
                     .align(Alignment.TopCenter)

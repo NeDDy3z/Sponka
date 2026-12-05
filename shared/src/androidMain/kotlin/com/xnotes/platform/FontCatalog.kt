@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Paint
 import android.graphics.Typeface
-import com.xnotes.R
 import com.xnotes.core.pal.FontFace
+import com.xnotes.res.*
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -144,12 +144,12 @@ object FontCatalog {
      * Returns the new face, or a human-readable problem.
      */
     fun importFont(context: Context, bytes: ByteArray, sourceName: String?): Result<FontFace> {
-        val dir = customDir ?: return Result.failure(IllegalStateException(context.getString(R.string.font_err_unavailable)))
+        val dir = customDir ?: return Result.failure(IllegalStateException(str(Res.string.font_err_unavailable)))
         val fallback = sourceName?.substringBeforeLast('.')?.trim().orEmpty()
         val name = sanitizeFamily(parseFamilyName(bytes) ?: fallback)
-            ?: return Result.failure(IllegalArgumentException(context.getString(R.string.font_err_unnamed)))
+            ?: return Result.failure(IllegalArgumentException(str(Res.string.font_err_unnamed)))
         if (name.lowercase() in listOf("sans", "serif", "mono", "hand", "default") || byId.containsKey(name)) {
-            return Result.failure(IllegalArgumentException(context.getString(R.string.font_err_built_in, name)))
+            return Result.failure(IllegalArgumentException(str(Res.string.font_err_built_in, name)))
         }
         dir.mkdirs()
         val tmp = File(dir, ".import.tmp")
@@ -157,7 +157,7 @@ object FontCatalog {
         val tf = runCatching { Typeface.Builder(tmp).build() }.getOrNull()
         if (tf == null) {
             tmp.delete()
-            return Result.failure(IllegalArgumentException(context.getString(R.string.font_err_unreadable)))
+            return Result.failure(IllegalArgumentException(str(Res.string.font_err_unreadable)))
         }
         val mono = looksMonospace(tf)
         custom[name]?.file?.delete() // re-import replaces (the mono marker may differ)

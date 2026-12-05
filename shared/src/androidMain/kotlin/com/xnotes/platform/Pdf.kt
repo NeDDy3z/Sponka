@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import com.xnotes.core.model.forExport
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -15,7 +14,6 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
-import com.xnotes.R
 import com.xnotes.core.geometry.Affine
 import com.xnotes.core.geometry.Pt
 import com.xnotes.core.geometry.Rect
@@ -29,6 +27,7 @@ import com.xnotes.core.model.Rgba
 import com.xnotes.core.model.Rooms
 import com.xnotes.core.model.ShapeItem
 import com.xnotes.core.model.displayMarkup
+import com.xnotes.core.model.forExport
 import com.xnotes.core.model.insets
 import com.xnotes.core.model.sourceHeight
 import com.xnotes.core.model.sourceWidth
@@ -49,6 +48,7 @@ import com.xnotes.core.text.FlowPainter
 import com.xnotes.core.text.TextFlow
 import com.xnotes.core.vector.VectorContour
 import com.xnotes.core.vector.VectorSeg
+import com.xnotes.res.*
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -282,8 +282,8 @@ object PdfExporter {
     internal fun tagSetup(context: Context, title: String): PdfTags.Setup = PdfTags.Setup(
         title = title,
         lang = Locale.getDefault().toLanguageTag().takeIf { it != "und" }.orEmpty(),
-        altDrawing = context.getString(R.string.pdf_alt_drawing),
-        altImage = context.getString(R.string.pdf_alt_image),
+        altDrawing = str(Res.string.pdf_alt_drawing),
+        altImage = str(Res.string.pdf_alt_image),
     )
 
     internal fun loadSource(file: File, mem: MemoryUsageSetting): PDDocument? = try {

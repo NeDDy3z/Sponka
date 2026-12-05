@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The languages in shared/src/commonMain/composeResources, for Android 13+'s per-app language list. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android" android:defaultLocale="en-US">
+    <locale android:name="en-US"/>
+    <locale android:name="zh-Hans"/>
+    <locale android:name="cs"/>
+    <locale android:name="es"/>
+    <locale android:name="fr"/>
+    <locale android:name="ru"/>
+    <locale android:name="uk"/>
+</locale-config>

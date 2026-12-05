@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.xnotes.R
+import com.xnotes.res.*
 
 /**
  * Keeps the microphone live while xnotes is off screen. Android silences any app that is not in
@@ -76,7 +77,7 @@ class RecordingService : Service() {
         private fun ensureChannel(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java) ?: return
             if (nm.getNotificationChannel(CHANNEL) != null) return
-            val channel = NotificationChannel(CHANNEL, context.getString(R.string.recording_channel), NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(CHANNEL, str(Res.string.recording_channel), NotificationManager.IMPORTANCE_LOW)
             channel.setShowBadge(false)
             nm.createNotificationChannel(channel)
         }
@@ -90,7 +91,7 @@ class RecordingService : Service() {
             )
             val b = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification_mic)
-                .setContentTitle(context.getString(if (state.paused) R.string.recording_paused else R.string.recording))
+                .setContentTitle(str(if (state.paused) Res.string.recording_paused else Res.string.recording))
                 .setContentText(state.title)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -101,15 +102,15 @@ class RecordingService : Service() {
             if (state.paused) {
                 b.setShowWhen(false)
                 b.setSubText(com.xnotes.core.audio.AudioTime.format(state.elapsedMs.toInt()))
-                b.addAction(0, context.getString(R.string.recording_resume), action(ACTION_RESUME))
+                b.addAction(0, str(Res.string.recording_resume), action(ACTION_RESUME))
             } else {
                 // A chronometer counts on by itself, so the notification need not be posted every second.
                 b.setUsesChronometer(true)
                 b.setShowWhen(true)
                 b.setWhen(System.currentTimeMillis() - state.elapsedMs)
-                b.addAction(0, context.getString(R.string.recording_pause), action(ACTION_PAUSE))
+                b.addAction(0, str(Res.string.recording_pause), action(ACTION_PAUSE))
             }
-            b.addAction(0, context.getString(R.string.recording_stop), action(ACTION_STOP))
+            b.addAction(0, str(Res.string.recording_stop), action(ACTION_STOP))
             return b.build()
         }
     }

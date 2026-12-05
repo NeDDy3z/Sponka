@@ -37,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -48,8 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.platform.ReaderHtml
+import com.xnotes.res.*
 import com.xnotes.settings.ReaderMark
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
@@ -57,6 +56,7 @@ import com.xnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 /** The side panel's width in dp, which the page under it leaves free. */
 internal const val READER_SIDE_PANEL_WIDTH = 224
@@ -84,9 +84,9 @@ internal fun ReaderSidePanel(
     val palette = LocalPalette.current
     Column(modifier.width(READER_SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(palette.panel.toComposeColor())) {
         SideTabStrip(FileSideTab.entries.size, tab.ordinal) {
-            SideTab(tab == FileSideTab.CONTENTS, XnotesIcons.contents, stringResource(R.string.contents)) { onTab(FileSideTab.CONTENTS) }
-            SideTab(tab == FileSideTab.BOOKMARKS, XnotesIcons.bookmark, stringResource(R.string.bookmarks)) { onTab(FileSideTab.BOOKMARKS) }
-            SideTab(tab == FileSideTab.SEARCH, XnotesIcons.search, stringResource(R.string.search)) { onTab(FileSideTab.SEARCH) }
+            SideTab(tab == FileSideTab.CONTENTS, XnotesIcons.contents, stringResource(Res.string.contents)) { onTab(FileSideTab.CONTENTS) }
+            SideTab(tab == FileSideTab.BOOKMARKS, XnotesIcons.bookmark, stringResource(Res.string.bookmarks)) { onTab(FileSideTab.BOOKMARKS) }
+            SideTab(tab == FileSideTab.SEARCH, XnotesIcons.search, stringResource(Res.string.search)) { onTab(FileSideTab.SEARCH) }
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (tab) {
@@ -103,7 +103,7 @@ private fun ContentsList(parts: List<String>, onHeading: (ReaderHtml.PartHeading
     val palette = LocalPalette.current
     val headings by produceHeadings(parts)
     val list = headings ?: return
-    if (list.isEmpty()) { EmptyHint(stringResource(R.string.no_contents)); return }
+    if (list.isEmpty()) { EmptyHint(stringResource(Res.string.no_contents)); return }
     val top = list.minOf { it.level }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)) {
         itemsIndexed(list) { i, h ->
@@ -161,9 +161,9 @@ private fun MarksList(
         ) {
             Icon(XnotesIcons.plus, null, tint = palette.selectionForeground.toComposeColor(), modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.add_bookmark), color = palette.selectionForeground.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(Res.string.add_bookmark), color = palette.selectionForeground.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
-        if (marks.isEmpty()) EmptyHint(stringResource(R.string.no_bookmarks))
+        if (marks.isEmpty()) EmptyHint(stringResource(Res.string.no_bookmarks))
         else LazyColumn(Modifier.fillMaxWidth()) {
             itemsIndexed(marks.sortedBy { it.at }) { i, m ->
                 if (i > 0) Box(Modifier.padding(start = 44.dp, end = 8.dp).fillMaxWidth().height(1.dp).background(palette.border.toComposeColor()))
@@ -177,9 +177,9 @@ private fun MarksList(
         // A mark left with its place for a name shows its place in whatever layout the file is read in.
         val add = { onAdd(if (label.isBlank() || label == place) "" else label); adding = false }
         SheetDialog(
-            title = stringResource(R.string.add_bookmark),
+            title = stringResource(Res.string.add_bookmark),
             onDismiss = { adding = false },
-            foot = { ConfirmButtons(stringResource(R.string.add), { adding = false }, onConfirm = add) },
+            foot = { ConfirmButtons(stringResource(Res.string.add), { adding = false }, onConfirm = add) },
         ) { DialogField(label, { label = it }, onDone = add) }
     }
     renaming?.let { m ->
@@ -187,9 +187,9 @@ private fun MarksList(
         var label by remember(m) { mutableStateOf(if (autoNamed(m)) place else m.label) }
         val rename = { if (label.isNotBlank()) { onRename(m, if (label == place) "" else label); renaming = null } }
         SheetDialog(
-            title = stringResource(R.string.rename_bookmark),
+            title = stringResource(Res.string.rename_bookmark),
             onDismiss = { renaming = null },
-            foot = { ConfirmButtons(stringResource(R.string.rename), { renaming = null }, enabled = label.isNotBlank(), onConfirm = rename) },
+            foot = { ConfirmButtons(stringResource(Res.string.rename), { renaming = null }, enabled = label.isNotBlank(), onConfirm = rename) },
         ) { DialogField(label, { label = it }, onDone = rename) }
     }
 }
@@ -216,11 +216,11 @@ private fun MarkRow(mark: ReaderMark, place: String, here: Boolean, onClick: () 
         )
         if (!autoNamed(mark)) Text(place, color = palette.textDim.toComposeColor(), fontSize = 12.sp, style = tabular(), modifier = Modifier.padding(horizontal = 6.dp))
         Icon(
-            XnotesIcons.edit, stringResource(R.string.rename), tint = palette.textDim.toComposeColor(),
+            XnotesIcons.edit, stringResource(Res.string.rename), tint = palette.textDim.toComposeColor(),
             modifier = Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRename).padding(9.dp),
         )
         Icon(
-            XnotesIcons.close, stringResource(R.string.remove), tint = palette.textDim.toComposeColor(),
+            XnotesIcons.close, stringResource(Res.string.remove), tint = palette.textDim.toComposeColor(),
             modifier = Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove).padding(9.dp),
         )
     }
@@ -254,7 +254,7 @@ private fun SearchList(parts: List<String>, onHit: (ReaderHtml.PartHit, String) 
             Icon(XnotesIcons.search, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) Text(stringResource(R.string.find_in_page), color = palette.textDim.toComposeColor(), fontSize = 13.sp, maxLines = 1)
+                if (query.isEmpty()) Text(stringResource(Res.string.find_in_page), color = palette.textDim.toComposeColor(), fontSize = 13.sp, maxLines = 1)
                 BasicTextField(
                     query, { query = it }, singleLine = true,
                     textStyle = TextStyle(color = palette.text.toComposeColor(), fontSize = 13.sp),
@@ -265,7 +265,7 @@ private fun SearchList(parts: List<String>, onHit: (ReaderHtml.PartHit, String) 
             }
             if (query.isNotEmpty()) {
                 Icon(
-                    XnotesIcons.close, stringResource(R.string.clear_search), tint = palette.textDim.toComposeColor(),
+                    XnotesIcons.close, stringResource(Res.string.clear_search), tint = palette.textDim.toComposeColor(),
                     modifier = Modifier.size(16.dp).clip(CircleShape).clickable { query = "" },
                 )
             }
@@ -273,8 +273,8 @@ private fun SearchList(parts: List<String>, onHit: (ReaderHtml.PartHit, String) 
         val list = hits
         when {
             query.isBlank() -> Unit
-            list == null -> EmptyHint(stringResource(R.string.searching))
-            list.isEmpty() -> EmptyHint(stringResource(R.string.no_matches))
+            list == null -> EmptyHint(stringResource(Res.string.searching))
+            list.isEmpty() -> EmptyHint(stringResource(Res.string.no_matches))
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
                 itemsIndexed(list) { _, h ->
                     Text(

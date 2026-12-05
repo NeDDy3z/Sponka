@@ -3,7 +3,6 @@ package com.xnotes.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,24 +36,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
+import com.xnotes.res.*
+import org.jetbrains.compose.resources.StringResource
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 /** The xtemplate repo's AI.md, bundled byte for byte: the brief, the spec and examples in one text. */
 private const val GUIDE = "templates/AI.md"
 
-private val PAGE_PROMPTS = listOf(R.string.ai_prompt_page_dots, R.string.ai_prompt_page_habits, R.string.ai_prompt_page_lab, R.string.ai_prompt_page_reading)
-private val COVER_PROMPTS = listOf(R.string.ai_prompt_cover_photo, R.string.ai_prompt_cover_painting, R.string.ai_prompt_cover_pattern, R.string.ai_prompt_cover_leather)
+private val PAGE_PROMPTS = listOf(Res.string.ai_prompt_page_dots, Res.string.ai_prompt_page_habits, Res.string.ai_prompt_page_lab, Res.string.ai_prompt_page_reading)
+private val COVER_PROMPTS = listOf(Res.string.ai_prompt_cover_photo, Res.string.ai_prompt_cover_painting, Res.string.ai_prompt_cover_pattern, Res.string.ai_prompt_cover_leather)
 
 /**
  * New note's Generate using AI tab, in three steps: copy the guide for an AI assistant, ask it for
@@ -101,7 +101,7 @@ internal fun AiTemplateTab(coversOnly: Boolean, wide: Boolean, onImport: () -> U
     }
 
     @Composable
-    fun Prompts(ids: List<Int>) {
+    fun Prompts(ids: List<StringResource>) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (row in ids.chunked(if (wide) 2 else 1)) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,9 +113,9 @@ internal fun AiTemplateTab(coversOnly: Boolean, wide: Boolean, onImport: () -> U
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(28.dp)) {
-        Text(stringResource(R.string.ai_intro), color = dim, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(stringResource(Res.string.ai_intro), color = dim, fontSize = 14.sp, lineHeight = 20.sp)
 
-        Step(1, stringResource(R.string.ai_step_copy)) {
+        Step(1, stringResource(Res.string.ai_step_copy)) {
             Row(
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(card).padding(start = 16.dp, top = 14.dp, end = 10.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -124,12 +124,12 @@ internal fun AiTemplateTab(coversOnly: Boolean, wide: Boolean, onImport: () -> U
                 Icon(XnotesIcons.file, null, tint = accent, modifier = Modifier.size(28.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.ai_guide_name), color = text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        guide?.let { Text(stringResource(R.string.ai_guide_size, (it.size + 512) / 1024), color = dim, fontSize = 12.sp) }
+                        Text(stringResource(Res.string.ai_guide_name), color = text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        guide?.let { Text(stringResource(Res.string.ai_guide_size, (it.size + 512) / 1024), color = dim, fontSize = 12.sp) }
                     }
-                    Text(stringResource(R.string.ai_guide_about), color = dim, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text(stringResource(Res.string.ai_guide_about), color = dim, fontSize = 12.sp, lineHeight = 17.sp)
                 }
-                val shareLabel = stringResource(R.string.share)
+                val shareLabel = stringResource(Res.string.share)
                 IconButton(
                     onClick = {
                         val g = guide ?: return@IconButton
@@ -150,42 +150,42 @@ internal fun AiTemplateTab(coversOnly: Boolean, wide: Boolean, onImport: () -> U
                 ) {
                     Icon(if (done) XnotesIcons.check else XnotesIcons.copy, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
-                    Text(stringResource(if (done) R.string.copied else R.string.copy), fontWeight = FontWeight.Medium)
+                    Text(stringResource(if (done) Res.string.copied else Res.string.copy), fontWeight = FontWeight.Medium)
                 }
             }
         }
 
-        Step(2, stringResource(R.string.ai_step_ask)) {
-            Text(stringResource(R.string.ai_step_ask_about), color = dim, fontSize = 13.sp, lineHeight = 19.sp)
+        Step(2, stringResource(Res.string.ai_step_ask)) {
+            Text(stringResource(Res.string.ai_step_ask_about), color = dim, fontSize = 13.sp, lineHeight = 19.sp)
             // A heading of their own, so the prompts read as requests to borrow, not text every request needs.
             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.ai_examples), color = text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text(stringResource(R.string.ai_examples_about), color = dim, fontSize = 12.sp, lineHeight = 17.sp)
+                Text(stringResource(Res.string.ai_examples), color = text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(Res.string.ai_examples_about), color = dim, fontSize = 12.sp, lineHeight = 17.sp)
             }
             if (!coversOnly) {
-                Text(stringResource(R.string.ai_page_templates), color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(Res.string.ai_page_templates), color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                 Prompts(PAGE_PROMPTS)
             }
-            Text(stringResource(R.string.ai_cover_templates), color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(Res.string.ai_cover_templates), color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
             Prompts(COVER_PROMPTS)
         }
 
-        Step(3, stringResource(R.string.ai_step_import)) {
-            Action(XnotesIcons.importDoc, stringResource(R.string.import_template_file), stringResource(R.string.import_template_about), onImport)
+        Step(3, stringResource(Res.string.ai_step_import)) {
+            Action(XnotesIcons.importDoc, stringResource(Res.string.import_template_file), stringResource(Res.string.import_template_about), onImport)
         }
     }
 }
 
 /** An example request: its text, and a copy mark that turns into a tick once it is on the clipboard. */
 @Composable
-private fun Prompt(@StringRes id: Int, copied: Boolean, modifier: Modifier, onCopy: (String) -> Unit) {
+private fun Prompt(id: StringResource, copied: Boolean, modifier: Modifier, onCopy: (String) -> Unit) {
     val palette = LocalPalette.current
     val prompt = stringResource(id)
     Row(
         modifier
             .clip(MaterialTheme.shapes.medium)
             .background(palette.menuBg.toComposeColor())
-            .clickable(onClickLabel = stringResource(R.string.copy), role = Role.Button) { onCopy(prompt) }
+            .clickable(onClickLabel = stringResource(Res.string.copy), role = Role.Button) { onCopy(prompt) }
             .padding(start = 14.dp, top = 12.dp, end = 10.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

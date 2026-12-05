@@ -26,18 +26,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.pal.FontFace
 import com.xnotes.platform.FontCatalog
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Floating font/size bar for the active text box (the one being edited, or a lone
@@ -99,14 +99,14 @@ fun TextStyleBar(editor: TextEditHost) {
                     Modifier.width(1.dp).fillMaxHeight().padding(vertical = 8.dp)
                         .background(palette.border.toComposeColor()),
                 )
-                Tooltip(stringResource(R.string.done)) {
+                Tooltip(stringResource(Res.string.done)) {
                     Box(
                         modifier = Modifier.size(44.dp).clickable { editor.commitText() },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             XnotesIcons.check,
-                            contentDescription = stringResource(R.string.done),
+                            contentDescription = stringResource(Res.string.done),
                             tint = palette.text.toComposeColor(),
                             modifier = Modifier.size(22.dp),
                         )
@@ -122,7 +122,7 @@ private fun FacePicker(current: FontFace, onPick: (FontFace) -> Unit) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
     Box {
-        Tooltip(stringResource(R.string.font)) {
+        Tooltip(stringResource(Res.string.font)) {
             Row(
                 modifier = Modifier
                     .fillMaxHeight()
@@ -154,14 +154,14 @@ private fun FacePicker(current: FontFace, onPick: (FontFace) -> Unit) {
 private fun SizeStepper(size: Double, onDelta: (Double) -> Unit) {
     val palette = LocalPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        StepButton("−", stringResource(R.string.smaller)) { onDelta(-1.0) } // minus
+        StepButton("−", stringResource(Res.string.smaller)) { onDelta(-1.0) } // minus
         Text(
             size.roundToInt().toString(),
             color = palette.text.toComposeColor(),
             fontSize = 15.sp,
             modifier = Modifier.width(26.dp),
         )
-        StepButton("+", stringResource(R.string.larger)) { onDelta(1.0) }
+        StepButton("+", stringResource(Res.string.larger)) { onDelta(1.0) }
     }
 }
 

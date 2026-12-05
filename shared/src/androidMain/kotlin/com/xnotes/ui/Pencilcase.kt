@@ -18,18 +18,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DesignServices
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DesignServices
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -57,11 +56,11 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.sp
 import com.xnotes.R
 import com.xnotes.core.shapes.ConnectorPresets
 import com.xnotes.core.shapes.ShapePresets
@@ -69,9 +68,11 @@ import com.xnotes.core.tools.PencilcaseItem
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConfig
 import com.xnotes.core.tools.ToolConversions
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /** Floating bar of saved tools: tap arms, the arrow slides out save, reorder and remove.
  *  The handle drags it at once, the rest after a long press; near a side edge it docks upright. */
@@ -262,7 +263,7 @@ fun BoxScope.Pencilcase(
             val handle: @Composable () -> Unit = {
                 Icon(
                     XnotesIcons.grip,
-                    contentDescription = stringResource(R.string.pencilcase_move),
+                    contentDescription = stringResource(Res.string.pencilcase_move),
                     tint = palette.textDim.toComposeColor(),
                     modifier = Modifier
                         .onGloballyPositioned { handleBounds = it.boundsInRoot() }
@@ -306,7 +307,7 @@ fun BoxScope.Pencilcase(
                             ItemButton(
                                 item,
                                 widthMark,
-                                if (current == Mode.REMOVE) stringResource(R.string.pencilcase_remove, label) else label,
+                                if (current == Mode.REMOVE) stringResource(Res.string.pencilcase_remove, label) else label,
                                 tint = when {
                                     dimmed || current == Mode.EDIT && item.tool !in EDITABLE -> palette.border
                                     item.tool == Tool.ERASER -> palette.text
@@ -348,7 +349,7 @@ fun BoxScope.Pencilcase(
                 if (items.isEmpty()) {
                     CaseButton(
                         XnotesIcons.plus,
-                        stringResource(R.string.pencilcase_save),
+                        stringResource(Res.string.pencilcase_save),
                         tint = (if (canSave) palette.textDim else palette.border).toComposeColor(),
                         enabled = canSave,
                         onClick = onSave,
@@ -359,27 +360,27 @@ fun BoxScope.Pencilcase(
                 if (current == Mode.USE) {
                     CaseButton(
                         XnotesIcons.chevronDown,
-                        stringResource(R.string.more),
+                        stringResource(Res.string.more),
                         palette.textDim.toComposeColor(),
                         rotation = if (vertical) (if (trayOpen) 180f else 0f) else (if (trayOpen) 90f else -90f),
                     ) { trayOpen = !trayOpen }
                 } else {
-                    CaseButton(XnotesIcons.check, stringResource(R.string.done), palette.accent.toComposeColor()) { mode = Mode.USE }
+                    CaseButton(XnotesIcons.check, stringResource(Res.string.done), palette.accent.toComposeColor()) { mode = Mode.USE }
                 }
             }
             val tray: @Composable () -> Unit = {
                 fun tint(on: Boolean) = (if (on) palette.textDim else palette.border).toComposeColor()
-                CaseButton(XnotesIcons.plus, stringResource(R.string.pencilcase_save), tint(canSave), enabled = canSave) { trayOpen = false; onSave() }
-                CaseButton(XnotesIcons.sort, stringResource(R.string.pencilcase_reorder), tint(items.size > 1), enabled = items.size > 1, rotation = 90f) {
+                CaseButton(XnotesIcons.plus, stringResource(Res.string.pencilcase_save), tint(canSave), enabled = canSave) { trayOpen = false; onSave() }
+                CaseButton(XnotesIcons.sort, stringResource(Res.string.pencilcase_reorder), tint(items.size > 1), enabled = items.size > 1, rotation = 90f) {
                     trayOpen = false; mode = Mode.REORDER
                 }
-                CaseButton(XnotesIcons.sliders, stringResource(R.string.pencilcase_edit_items), tint(items.any { it.tool in EDITABLE }), enabled = items.any { it.tool in EDITABLE }) {
+                CaseButton(XnotesIcons.sliders, stringResource(Res.string.pencilcase_edit_items), tint(items.any { it.tool in EDITABLE }), enabled = items.any { it.tool in EDITABLE }) {
                     trayOpen = false; mode = Mode.EDIT
                 }
-                CaseButton(XnotesIcons.rename, stringResource(R.string.pencilcase_rename_items), tint(items.isNotEmpty()), enabled = items.isNotEmpty()) {
+                CaseButton(XnotesIcons.rename, stringResource(Res.string.pencilcase_rename_items), tint(items.isNotEmpty()), enabled = items.isNotEmpty()) {
                     trayOpen = false; mode = Mode.RENAME
                 }
-                CaseButton(XnotesIcons.trash, stringResource(R.string.pencilcase_remove_items), tint(items.isNotEmpty()), enabled = items.isNotEmpty()) {
+                CaseButton(XnotesIcons.trash, stringResource(Res.string.pencilcase_remove_items), tint(items.isNotEmpty()), enabled = items.isNotEmpty()) {
                     trayOpen = false; mode = Mode.REMOVE
                 }
             }
@@ -417,15 +418,15 @@ fun BoxScope.Pencilcase(
             val item = items.getOrNull(r) ?: return@let
             // A blank name, or Reset, goes back to the tool's own name.
             NameDialog(
-                title = stringResource(R.string.pencilcase_rename),
+                title = stringResource(Res.string.pencilcase_rename),
                 initial = item.name.orEmpty(),
-                confirmLabel = stringResource(R.string.rename),
+                confirmLabel = stringResource(Res.string.rename),
                 placeholder = stringResource(item.tool.labelRes),
                 allowEmpty = true,
                 onConfirm = { onRename(r, it.ifEmpty { null }); renaming = null },
                 onDismiss = { renaming = null },
                 onRemove = { onRename(r, null); renaming = null },
-                removeLabel = stringResource(R.string.reset),
+                removeLabel = stringResource(Res.string.reset),
             )
         }
         editing?.let { e ->
@@ -562,33 +563,33 @@ fun PencilcaseButton(editor: Editor) {
     var open by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     Box {
-        ToolbarIcon(Icons.Outlined.DesignServices, stringResource(R.string.toolbar_pencilcase), active = editor.showPencilcase) { open = true }
+        ToolbarIcon(Icons.Outlined.DesignServices, stringResource(Res.string.toolbar_pencilcase), active = editor.showPencilcase) { open = true }
         if (open) {
-            ToolMenu(stringResource(R.string.toolbar_pencilcase), { open = false }) {
+            ToolMenu(stringResource(Res.string.toolbar_pencilcase), { open = false }) {
                 MenuCard(buildList<MenuGroup> {
-                    add { MenuSwitch(stringResource(R.string.pencilcase_show), editor.showPencilcase) { editor.setShowPencilcase(it) } }
+                    add { MenuSwitch(stringResource(Res.string.pencilcase_show), editor.showPencilcase) { editor.setShowPencilcase(it) } }
                     add {
-                        MenuRow(stringResource(R.string.pencilcase_width_mark)) {
+                        MenuRow(stringResource(Res.string.pencilcase_width_mark)) {
                             val marks = listOf("none", "dot", "number")
                             ChoiceDropdown(
-                                listOf(stringResource(R.string.none), stringResource(R.string.pencilcase_width_dot), stringResource(R.string.pencilcase_width_number)),
+                                listOf(stringResource(Res.string.none), stringResource(Res.string.pencilcase_width_dot), stringResource(Res.string.pencilcase_width_number)),
                                 marks.indexOf(editor.pencilcaseWidthMark).coerceAtLeast(0),
                             ) { editor.setPencilcaseWidthMark(marks[it]) }
                         }
                     }
                 })
                 if (editor.pencilcase.isNotEmpty()) {
-                    MenuAction(stringResource(R.string.pencilcase_clear), XnotesIcons.trash, Modifier.fillMaxWidth()) { open = false; clearing = true }
+                    MenuAction(stringResource(Res.string.pencilcase_clear), XnotesIcons.trash, Modifier.fillMaxWidth()) { open = false; clearing = true }
                 }
             }
         }
         if (clearing) {
             SheetDialog(
-                title = stringResource(R.string.pencilcase_clear_title),
+                title = stringResource(Res.string.pencilcase_clear_title),
                 onDismiss = { clearing = false },
-                text = stringResource(R.string.pencilcase_clear_text),
+                text = stringResource(Res.string.pencilcase_clear_text),
                 foot = {
-                    ConfirmButtons(stringResource(R.string.pencilcase_clear), { clearing = false }, kind = ButtonKind.DESTROY) {
+                    ConfirmButtons(stringResource(Res.string.pencilcase_clear), { clearing = false }, kind = ButtonKind.DESTROY) {
                         clearing = false
                         editor.clearPencilcase()
                     }

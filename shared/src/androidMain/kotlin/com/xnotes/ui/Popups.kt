@@ -1,22 +1,14 @@
 package com.xnotes.ui
 
 import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.hrm.latex.renderer.Latex
-import com.hrm.latex.renderer.model.LatexConfig
-import com.hrm.latex.renderer.model.LatexTheme
-import com.xnotes.core.shapes.ShapePreset
-import com.xnotes.core.shapes.ShapePresets
-import com.xnotes.ui.glass.glass
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,24 +16,20 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -74,9 +62,12 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -84,11 +75,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupProperties
+import com.hrm.latex.renderer.Latex
+import com.hrm.latex.renderer.model.LatexConfig
+import com.hrm.latex.renderer.model.LatexTheme
 import com.xnotes.R
 import com.xnotes.canvas.PdfColorFilter
 import com.xnotes.canvas.ReaderPageMode
@@ -100,37 +94,42 @@ import com.xnotes.core.model.FunctionSpec
 import com.xnotes.core.model.Orientation
 import com.xnotes.core.model.PageEdge
 import com.xnotes.core.model.PageMargins
+import com.xnotes.core.model.PagePattern
 import com.xnotes.core.model.PageSize
 import com.xnotes.core.model.PageSizeChoice
-import com.xnotes.core.text.FlowMargins
-import com.xnotes.core.model.PagePattern
-import com.xnotes.core.model.PageTemplates
 import com.xnotes.core.model.PageStyle
+import com.xnotes.core.model.PageTemplates
+import com.xnotes.core.model.Rgba
 import com.xnotes.core.model.TapeMode
 import com.xnotes.core.model.TapePattern
-import com.xnotes.core.model.Rgba
 import com.xnotes.core.model.TemplateMemory
 import com.xnotes.core.model.TemplateSettings
 import com.xnotes.core.pal.FontFace
+import com.xnotes.core.shapes.ShapeKind
+import com.xnotes.core.shapes.ShapePreset
+import com.xnotes.core.shapes.ShapePresets
+import com.xnotes.core.text.FlowMargins
 import com.xnotes.core.tools.EraseMode
 import com.xnotes.core.tools.MarkupMode
 import com.xnotes.core.tools.SelectKind
 import com.xnotes.core.tools.ShapeConfig
-import com.xnotes.core.shapes.ShapeKind
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConfig
 import com.xnotes.core.tools.ToolConversions
 import com.xnotes.core.tools.ToolDefaults
 import com.xnotes.platform.FontCatalog
 import com.xnotes.platform.TemplateLibrary
+import com.xnotes.res.*
 import com.xnotes.settings.Preferences
 import com.xnotes.settings.SwatchRole
 import com.xnotes.settings.ZOOM_MATCH_TOLERANCE
+import com.xnotes.ui.glass.glass
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A stroke tool's menu (spec 10 §3), in three cards. The stroke: a preview, its colour and WIDTH.
@@ -231,9 +230,9 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             add {
                 StrokePreview(tool, current().copy(rgba = ink), editor, Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp))
                 // "Default" follows the toolbar's active ink colour; a colour picked here pins the tool to it.
-                MenuRow(stringResource(R.string.caption_colour)) {
+                MenuRow(stringResource(Res.string.caption_colour)) {
                     ColorOrNone(
-                        stringResource(R.string.default_choice),
+                        stringResource(Res.string.default_choice),
                         colorOverride,
                         suggested = active ?: LocalPalette.current.text,
                         onChange = { colorOverride = it; emit() },
@@ -244,38 +243,38 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             }
             add {
                 MenuSlider(
-                    stringResource(R.string.caption_thickness), width,
+                    stringResource(Res.string.caption_thickness), width,
                     range.start.toFloat()..range.endInclusive.toFloat(), step = widthStep.toFloat(),
                 ) { width = it; emit() }
-                if (expandable) MenuSwitch(stringResource(R.string.expand_range), wide) { wide = it }
+                if (expandable) MenuSwitch(stringResource(Res.string.expand_range), wide) { wide = it }
             }
-            if (tool == Tool.HIGHLIGHTER) add { MenuSlider(stringResource(R.string.caption_intensity), intensity, 10f..100f) { intensity = it; emit() } }
+            if (tool == Tool.HIGHLIGHTER) add { MenuSlider(stringResource(Res.string.caption_intensity), intensity, 10f..100f) { intensity = it; emit() } }
             if (tool == Tool.DASHED) {
-                add { MenuSlider(stringResource(R.string.caption_dash), dashLen, 2f..40f) { dashLen = it; emit() } }
-                add { MenuSlider(stringResource(R.string.caption_gap), gapLen, 2f..40f) { gapLen = it; emit() } }
+                add { MenuSlider(stringResource(Res.string.caption_dash), dashLen, 2f..40f) { dashLen = it; emit() } }
+                add { MenuSlider(stringResource(Res.string.caption_gap), gapLen, 2f..40f) { gapLen = it; emit() } }
             }
         })
         // How it answers the hand.
         MenuCard(buildList<MenuGroup> {
             if (hasPressure) add {
-                MenuSwitch(stringResource(R.string.caption_pressure), pressure) { pressure = it; emit() }
-                if (pressure) MenuSlider(stringResource(R.string.caption_sensitivity), sensitivity, 0f..100f, child = true) { sensitivity = it; emit() }
+                MenuSwitch(stringResource(Res.string.caption_pressure), pressure) { pressure = it; emit() }
+                if (pressure) MenuSlider(stringResource(Res.string.caption_sensitivity), sensitivity, 0f..100f, child = true) { sensitivity = it; emit() }
             }
-            if (tool == Tool.CALLIGRAPHY) add { MenuSlider(stringResource(R.string.caption_multiplier), multiplier, 1f..5f) { multiplier = it; emit() } }
+            if (tool == Tool.CALLIGRAPHY) add { MenuSlider(stringResource(Res.string.caption_multiplier), multiplier, 1f..5f) { multiplier = it; emit() } }
             if (tool == Tool.SPEED) {
-                add { MenuSlider(stringResource(R.string.caption_thinning), speed, 0f..100f) { speed = it; emit() } }
-                add { MenuSlider(stringResource(R.string.caption_smoothing), smoothing, 0f..100f) { smoothing = it; emit() } }
-                add { MenuSlider(stringResource(R.string.caption_top_speed), topSpeed, 0f..100f) { topSpeed = it; emit() } }
+                add { MenuSlider(stringResource(Res.string.caption_thinning), speed, 0f..100f) { speed = it; emit() } }
+                add { MenuSlider(stringResource(Res.string.caption_smoothing), smoothing, 0f..100f) { smoothing = it; emit() } }
+                add { MenuSlider(stringResource(Res.string.caption_top_speed), topSpeed, 0f..100f) { topSpeed = it; emit() } }
             }
-            if (tool == Tool.TAPER) add { MenuSlider(stringResource(R.string.caption_tip_width), taperTip, 0f..100f) { taperTip = it; emit() } }
+            if (tool == Tool.TAPER) add { MenuSlider(stringResource(Res.string.caption_tip_width), taperTip, 0f..100f) { taperTip = it; emit() } }
             // A straight-segment lock, for ruling and underlining.
-            if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(R.string.caption_straight_line), straight) { straight = it; emit() } }
+            if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(Res.string.caption_straight_line), straight) { straight = it; emit() } }
             // STABILIZATION steadies the path while drawing; a straight line has nothing to steady.
             if (tool.isStroke && !(tool == Tool.HIGHLIGHTER && straight)) add {
-                MenuSwitch(stringResource(R.string.caption_stabilization), steady) { steady = it; emit() }
+                MenuSwitch(stringResource(Res.string.caption_stabilization), steady) { steady = it; emit() }
                 if (steady) {
-                    MenuSlider(stringResource(R.string.caption_strength), steadyStrength, 0f..100f, child = true) { steadyStrength = it; emit() }
-                    MenuSlider(stringResource(R.string.caption_crossover), crossover, 0f..100f, child = true) { crossover = it; emit() }
+                    MenuSlider(stringResource(Res.string.caption_strength), steadyStrength, 0f..100f, child = true) { steadyStrength = it; emit() }
+                    MenuSlider(stringResource(Res.string.caption_crossover), crossover, 0f..100f, child = true) { crossover = it; emit() }
                 }
             }
         })
@@ -283,25 +282,25 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
         MenuCard(buildList<MenuGroup> {
             // Neon paints at full strength whatever the opacity, so opacity hides under it.
             if (tool.isStroke && tool != Tool.HIGHLIGHTER && !(hasGlow && glow)) add {
-                MenuSwitch(stringResource(R.string.caption_opacity), faded) { faded = it; emit() }
-                if (faded) MenuSlider(stringResource(R.string.caption_intensity), opacity, 10f..100f, step = 1f, child = true) { opacity = it; emit() }
+                MenuSwitch(stringResource(Res.string.caption_opacity), faded) { faded = it; emit() }
+                if (faded) MenuSlider(stringResource(Res.string.caption_intensity), opacity, 10f..100f, step = 1f, child = true) { opacity = it; emit() }
             }
             if (hasGlow) add {
-                MenuSwitch(stringResource(R.string.caption_neon), glow) { glow = it; emit() }
-                if (glow) MenuSlider(stringResource(R.string.caption_glow_intensity), glowIntensity, 0f..100f, child = true) { glowIntensity = it; emit() }
+                MenuSwitch(stringResource(Res.string.caption_neon), glow) { glow = it; emit() }
+                if (glow) MenuSlider(stringResource(Res.string.caption_glow_intensity), glowIntensity, 0f..100f, child = true) { glowIntensity = it; emit() }
             }
             // INVERSE swaps the multiply blend for a screen one, so the marker lightens the
             // page instead of darkening it. A multiply has nothing to darken on a dark page.
-            if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(R.string.caption_inverse), inverse) { inverse = it; emit() } }
+            if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(Res.string.caption_inverse), inverse) { inverse = it; emit() } }
             // SCALE off: ink keeps a constant on-screen thickness whatever zoom you draw at.
-            add { MenuSwitch(stringResource(R.string.caption_scale), scale) { scale = it; emit() } }
+            add { MenuSwitch(stringResource(Res.string.caption_scale), scale) { scale = it; emit() } }
             // Global dwell shape detection (holding the pen still). Off for the highlighter, which never dwells.
             if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
-                MenuSwitch(stringResource(R.string.caption_snap_to_shapes), snapShapes) { snapShapes = it; editor.snapHeldToShapes = it }
+                MenuSwitch(stringResource(Res.string.caption_snap_to_shapes), snapShapes) { snapShapes = it; editor.snapHeldToShapes = it }
             }
             // Stored on the eraser, whose erase rules a scribble follows.
             if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
-                MenuSwitch(stringResource(R.string.caption_scribble_erase), scribble) {
+                MenuSwitch(stringResource(Res.string.caption_scribble_erase), scribble) {
                     scribble = it
                     editor.updateToolConfig(Tool.ERASER, editor.toolConfig(Tool.ERASER).copy(scribbleErase = it))
                 }
@@ -348,20 +347,20 @@ internal fun TemplateCards(
 ) {
     MenuCard(buildList<MenuGroup> {
         if (withPaper) add {
-            ColourRow(stringResource(R.string.caption_paper), style.pageColor, look.paper, store, SwatchRole.PAPER) { apply(style.copy(pageColor = it)) }
+            ColourRow(stringResource(Res.string.caption_paper), style.pageColor, look.paper, store, SwatchRole.PAPER) { apply(style.copy(pageColor = it)) }
         }
         if (t != null && withInk && t.usesInk) add {
             // The colour holds the hue at full strength; Opacity sets the alpha, so a pick keeps it.
-            ColourRow(stringResource(R.string.caption_pattern_colour), style.patternColor?.copy(a = 255), look.ink.copy(a = 255), store, SwatchRole.LINES) {
+            ColourRow(stringResource(Res.string.caption_pattern_colour), style.patternColor?.copy(a = 255), look.ink.copy(a = 255), store, SwatchRole.LINES) {
                 apply(style.copy(patternColor = it?.copy(a = look.ink.a)))
             }
             val pct = look.ink.a * 100f / 255f
-            ParamSlider(stringResource(R.string.caption_opacity), "${pct.roundToInt()}%", pct, 0f..100f, own = style.patternColor != null, child = true) { v ->
+            ParamSlider(stringResource(Res.string.caption_opacity), "${pct.roundToInt()}%", pct, 0f..100f, own = style.patternColor != null, child = true) { v ->
                 apply(style.copy(patternColor = look.ink.copy(a = (v / 100f * 255f).roundToInt().coerceIn(0, 255))))
             }
         }
         if (t != null && withInk && t.usesAccent) add {
-            ColourRow(stringResource(R.string.caption_accent_colour), style.accentColor?.copy(a = 255), look.accent.copy(a = 255), store, SwatchRole.ACCENT) {
+            ColourRow(stringResource(Res.string.caption_accent_colour), style.accentColor?.copy(a = 255), look.accent.copy(a = 255), store, SwatchRole.ACCENT) {
                 apply(style.copy(accentColor = it?.copy(a = look.accent.a)))
             }
         }
@@ -394,7 +393,7 @@ private fun templateValueGroups(
             val hi = ((sp.max ?: (sp.default * 4)) * k).toFloat().coerceAtLeast(lo + 1f)
             val spacing = style.spacing ?: lower?.spacing ?: (sp.default * k)
             ParamSlider(
-                sp.label ?: stringResource(R.string.caption_spacing), "%.1f mm".format(spacing / k), spacing.toFloat(), lo..hi,
+                sp.label ?: stringResource(Res.string.caption_spacing), "%.1f mm".format(spacing / k), spacing.toFloat(), lo..hi,
                 own = style.spacing != null, onReset = { apply(style.copy(spacing = null)) },
             ) { apply(style.copy(spacing = it.toDouble())) }
         }
@@ -441,11 +440,11 @@ internal fun SavedZooms(owner: Editor, zoomPercent: Int, locked: Boolean, zoomBa
     val favorites = owner.favoriteZooms
     val starred = favorites.any { isSameZoom(it, current) }
     Spacer(Modifier.height(8.dp))
-    PanelCaption(stringResource(R.string.caption_saved_zooms)) {
-        PanelChip(stringResource(R.string.zoom_save, zoomPercent), starred, XnotesIcons.bookmark) { owner.toggleFavoriteZoom(current) }
+    PanelCaption(stringResource(Res.string.caption_saved_zooms)) {
+        PanelChip(stringResource(Res.string.zoom_save, zoomPercent), starred, XnotesIcons.bookmark) { owner.toggleFavoriteZoom(current) }
     }
     if (favorites.isNotEmpty()) SavedZoomChips(favorites, current, locked, onPick, owner::toggleFavoriteZoom)
-    if (zoomBar) PanelToggle(stringResource(R.string.zoom_show_bar), owner.showZoomBar, owner::setShowZoomBar)
+    if (zoomBar) PanelToggle(stringResource(Res.string.zoom_show_bar), owner.showZoomBar, owner::setShowZoomBar)
 }
 
 internal fun isSameZoom(a: Float, b: Float) = abs(a - b) <= ZOOM_MATCH_TOLERANCE
@@ -475,7 +474,7 @@ internal fun SavedZoomChips(favorites: List<Float>, current: Float, locked: Bool
                 )
                 Icon(
                     XnotesIcons.close,
-                    contentDescription = stringResource(R.string.zoom_remove_saved, pct),
+                    contentDescription = stringResource(Res.string.zoom_remove_saved, pct),
                     tint = fg,
                     modifier = Modifier.clickable { onRemove(zoom) }.padding(6.dp).size(14.dp),
                 )
@@ -496,18 +495,18 @@ fun PanConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
         emit(cfg.copy(lockPanX = d.lockPanX, lockPanY = d.lockPanY, panSensitivity = d.panSensitivity, panGlide = d.panGlide))
     }
 
-    ToolMenu(stringResource(R.string.tool_pan), onDismiss, action = { PanelChip(stringResource(R.string.reset), onClick = ::reset) }) {
+    ToolMenu(stringResource(Res.string.tool_pan), onDismiss, action = { PanelChip(stringResource(Res.string.reset), onClick = ::reset) }) {
         PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 12.dp)) {
-            PanelCaption(stringResource(R.string.caption_pan_axes))
+            PanelCaption(stringResource(Res.string.caption_pan_axes))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ModeChip(stringResource(R.string.pan_axis_x), selected = !cfg.lockPanX) { emit(cfg.copy(lockPanX = !cfg.lockPanX)) }
-                ModeChip(stringResource(R.string.pan_axis_y), selected = !cfg.lockPanY) { emit(cfg.copy(lockPanY = !cfg.lockPanY)) }
-                ModeChip(stringResource(R.string.pan_axis_zoom), selected = !editor.hostZoomLocked) { editor.toggleHostZoomLock() }
+                ModeChip(stringResource(Res.string.pan_axis_x), selected = !cfg.lockPanX) { emit(cfg.copy(lockPanX = !cfg.lockPanX)) }
+                ModeChip(stringResource(Res.string.pan_axis_y), selected = !cfg.lockPanY) { emit(cfg.copy(lockPanY = !cfg.lockPanY)) }
+                ModeChip(stringResource(Res.string.pan_axis_zoom), selected = !editor.hostZoomLocked) { editor.toggleHostZoomLock() }
             }
         }
         MenuCard(buildList<MenuGroup> {
-            add { MenuSlider(stringResource(R.string.caption_pan_sensitivity), cfg.panSensitivity.toFloat(), 1f..10f, step = 1f) { emit(cfg.copy(panSensitivity = it.roundToInt())) } }
-            add { MenuSwitch(stringResource(R.string.caption_pan_glide), cfg.panGlide) { emit(cfg.copy(panGlide = it)) } }
+            add { MenuSlider(stringResource(Res.string.caption_pan_sensitivity), cfg.panSensitivity.toFloat(), 1f..10f, step = 1f) { emit(cfg.copy(panSensitivity = it.roundToInt())) } }
+            add { MenuSwitch(stringResource(Res.string.caption_pan_glide), cfg.panGlide) { emit(cfg.copy(panGlide = it)) } }
         })
     }
 }
@@ -535,30 +534,30 @@ fun EraserConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
         ),
     )
 
-    ToolMenu(stringResource(R.string.title_eraser), onDismiss) {
+    ToolMenu(stringResource(Res.string.title_eraser), onDismiss) {
         MenuCard(buildList<MenuGroup> {
             add {
                 val modes = listOf(EraseMode.STROKE, EraseMode.AREA, EraseMode.LASSO)
                 MenuSegmented(
-                    listOf(stringResource(R.string.eraser_stroke), stringResource(R.string.eraser_area), stringResource(R.string.tool_lasso)),
+                    listOf(stringResource(Res.string.eraser_stroke), stringResource(Res.string.eraser_area), stringResource(Res.string.tool_lasso)),
                     modes.indexOf(mode).coerceAtLeast(0),
                 ) { mode = modes[it]; emit() }
                 val r = ToolConversions.widthRange(Tool.ERASER)
-                MenuSlider(stringResource(R.string.caption_size), size, r.start.toFloat()..r.endInclusive.toFloat()) { size = it; emit() }
+                MenuSlider(stringResource(Res.string.caption_size), size, r.start.toFloat()..r.endInclusive.toFloat()) { size = it; emit() }
             }
         })
         PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 12.dp)) {
-            PanelCaption(stringResource(R.string.caption_erasable_kinds))
+            PanelCaption(stringResource(Res.string.caption_erasable_kinds))
             KindChips(kinds) { kinds = it; emit() }
         }
         MenuCard(buildList<MenuGroup> {
             // SCALE off: the eraser holds a constant on-screen size whatever zoom you are at.
-            add { MenuSwitch(stringResource(R.string.caption_scale), scale) { scale = it; emit() } }
-            add { MenuSwitch(stringResource(R.string.caption_dynamic_erase), dynamic) { dynamic = it; emit() } }
+            add { MenuSwitch(stringResource(Res.string.caption_scale), scale) { scale = it; emit() } }
+            add { MenuSwitch(stringResource(Res.string.caption_dynamic_erase), dynamic) { dynamic = it; emit() } }
             // Re-arm the previous pen/highlighter once an erase lifts, so a quick fix doesn't strand
             // you in the eraser.
-            add { MenuSwitch(stringResource(R.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
-            if (editor.hostHasPdf) add { MenuSwitch(stringResource(R.string.caption_erase_markups), markups) { markups = it; emit() } }
+            add { MenuSwitch(stringResource(Res.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
+            if (editor.hostHasPdf) add { MenuSwitch(stringResource(Res.string.caption_erase_markups), markups) { markups = it; emit() } }
         })
     }
 }
@@ -583,7 +582,7 @@ private fun KindChips(kinds: Set<SelectKind>, modifier: Modifier = Modifier, onC
         for (k in SelectKind.entries) {
             val on = k in kinds
             KindChip(selectKindIcon(k), stringResource(k.labelRes), on) {
-                if (on && kinds.size == 1) Toast.makeText(context, R.string.toast_filter_needs_one, Toast.LENGTH_SHORT).show()
+                if (on && kinds.size == 1) Toast.makeText(context, str(Res.string.toast_filter_needs_one), Toast.LENGTH_SHORT).show()
                 else onChange(if (on) kinds - k else kinds + k)
             }
         }
@@ -618,23 +617,23 @@ fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (
         editor.updateToolConfig(Tool.SELECT, editor.toolConfig(Tool.SELECT).copy(selectKinds = kinds))
     }
 
-    ToolMenu(stringResource(if (tool == Tool.LASSO) R.string.tool_lasso else R.string.title_select), onDismiss) {
+    ToolMenu(stringResource(if (tool == Tool.LASSO) Res.string.tool_lasso else Res.string.title_select), onDismiss) {
         PanelCard(padding = PaddingValues(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                MenuTile(XnotesIcons.select, stringResource(R.string.shape_rectangle), tool == Tool.SELECT, 44.dp) { if (tool != Tool.SELECT) onPick(Tool.SELECT) }
-                MenuTile(XnotesIcons.lasso, stringResource(R.string.tool_lasso), tool == Tool.LASSO, 44.dp) { if (tool != Tool.LASSO) onPick(Tool.LASSO) }
+                MenuTile(XnotesIcons.select, stringResource(Res.string.shape_rectangle), tool == Tool.SELECT, 44.dp) { if (tool != Tool.SELECT) onPick(Tool.SELECT) }
+                MenuTile(XnotesIcons.lasso, stringResource(Res.string.tool_lasso), tool == Tool.LASSO, 44.dp) { if (tool != Tool.LASSO) onPick(Tool.LASSO) }
             }
         }
         PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 12.dp)) {
-            PanelCaption(stringResource(R.string.caption_select_kinds))
+            PanelCaption(stringResource(Res.string.caption_select_kinds))
             KindChips(kinds) { kinds = it; emit() }
         }
         MenuCard(buildList<MenuGroup> {
-            add { MenuSwitch(stringResource(R.string.caption_select_whole_items), whole) { whole = it; emit() } }
+            add { MenuSwitch(stringResource(Res.string.caption_select_whole_items), whole) { whole = it; emit() } }
             // Re-arm the previous pen/highlighter once a selection action (move, resize, delete,
             // cut, copy, duplicate) finishes, so a quick edit doesn't strand you in select.
-            add { MenuSwitch(stringResource(R.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
-            if (editor.hostIsPaged) add { MenuSwitch(stringResource(R.string.caption_snap_to_margins), snap) { snap = it; emit() } }
+            add { MenuSwitch(stringResource(Res.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
+            if (editor.hostIsPaged) add { MenuSwitch(stringResource(Res.string.caption_snap_to_margins), snap) { snap = it; emit() } }
         })
     }
 }
@@ -650,17 +649,17 @@ fun TableConfigPopup(editor: Editor, onDismiss: () -> Unit) {
     val active = editor.hostToolbarColors.getOrNull(editor.hostActiveColorIndex) ?: LocalPalette.current.text
     val colour: MenuGroup = {
         // "Default" follows the toolbar's ink colour; a colour picked here pins the tool to it.
-        MenuRow(stringResource(R.string.caption_colour)) {
-            ColorOrNone(stringResource(R.string.default_choice), color, suggested = active, onChange = { color = it; editor.tableToolColor = it }) { d, p ->
+        MenuRow(stringResource(Res.string.caption_colour)) {
+            ColorOrNone(stringResource(Res.string.default_choice), color, suggested = active, onChange = { color = it; editor.tableToolColor = it }) { d, p ->
                 ColorPickerPopup(initial = color ?: active, recents = editor.hostRecentColors, onDismiss = d, onPick = p)
             }
         }
     }
     val counts = listOf(
-        tableCount(R.string.caption_columns, cols) { cols = it; editor.tableToolCols = it },
-        tableCount(R.string.caption_rows, rows) { rows = it; editor.tableToolRows = it },
+        tableCount(Res.string.caption_columns, cols) { cols = it; editor.tableToolCols = it },
+        tableCount(Res.string.caption_rows, rows) { rows = it; editor.tableToolRows = it },
     )
-    ToolMenu(stringResource(R.string.title_table), onDismiss) {
+    ToolMenu(stringResource(Res.string.title_table), onDismiss) {
         look.groups(color ?: active, editor.hostRecentColors, colour, counts) { next, _ ->
             look = next
             editor.tableToolLook = next
@@ -691,7 +690,7 @@ fun TapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
         ),
     )
 
-    ToolMenu(stringResource(R.string.tool_tape), onDismiss) {
+    ToolMenu(stringResource(Res.string.tool_tape), onDismiss) {
         MenuCard(buildList<MenuGroup> {
             add {
                 val active = editor.hostToolbarColors.getOrNull(editor.hostActiveColorIndex)
@@ -702,9 +701,9 @@ fun TapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
                 StrokePreview(Tool.TAPE, preview, editor, Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp))
                 val modes = TapeMode.entries
                 MenuSegmented(modes.map { stringResource(it.labelRes) }, modes.indexOf(mode)) { mode = modes[it]; emit() }
-                MenuRow(stringResource(R.string.caption_colour)) {
+                MenuRow(stringResource(Res.string.caption_colour)) {
                     ColorOrNone(
-                        stringResource(R.string.default_choice),
+                        stringResource(Res.string.default_choice),
                         colorOverride,
                         suggested = active ?: LocalPalette.current.text,
                         onChange = { colorOverride = it; emit() },
@@ -715,7 +714,7 @@ fun TapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             }
             add {
                 Column(Modifier.padding(10.dp)) {
-                    PanelCaption(stringResource(R.string.caption_pattern))
+                    PanelCaption(stringResource(Res.string.caption_pattern))
                     val patterns = TapePattern.entries
                     PanelSegmented(patterns.map { stringResource(it.labelRes) }, patterns.indexOf(pattern), { pattern = patterns[it]; emit() })
                 }
@@ -725,16 +724,16 @@ fun TapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
                 add {
                     val range = ToolConversions.widthRange(Tool.TAPE)
                     MenuSlider(
-                        stringResource(R.string.caption_thickness), width,
+                        stringResource(Res.string.caption_thickness), width,
                         range.start.toFloat()..range.endInclusive.toFloat(), step = ToolConversions.WIDTH_STEP.toFloat(),
                     ) { width = it; emit() }
                 }
-                add { MenuSwitch(stringResource(R.string.caption_scale), scale) { scale = it; emit() } }
+                add { MenuSwitch(stringResource(Res.string.caption_scale), scale) { scale = it; emit() } }
             }
         })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MenuAction(stringResource(R.string.tape_reveal_all), XnotesIcons.eye, Modifier.weight(1f)) { editor.setAllTapePeeled(true) }
-            MenuAction(stringResource(R.string.tape_cover_all), XnotesIcons.eyeOff, Modifier.weight(1f)) { editor.setAllTapePeeled(false) }
+            MenuAction(stringResource(Res.string.tape_reveal_all), XnotesIcons.eye, Modifier.weight(1f)) { editor.setAllTapePeeled(true) }
+            MenuAction(stringResource(Res.string.tape_cover_all), XnotesIcons.eyeOff, Modifier.weight(1f)) { editor.setAllTapePeeled(false) }
         }
     }
 }
@@ -751,15 +750,15 @@ fun InsertSpaceConfigPopup(editor: Editor, onDismiss: () -> Unit) {
         editor.updateToolConfig(Tool.INSERT_SPACE, base.copy(colorOverride = next))
     }
 
-    ToolMenu(stringResource(R.string.tool_insert_space), onDismiss) {
+    ToolMenu(stringResource(Res.string.tool_insert_space), onDismiss) {
         PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 14.dp)) {
-            PanelCaption(stringResource(R.string.caption_colour))
+            PanelCaption(stringResource(Res.string.caption_colour))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                PanelChip(stringResource(R.string.default_choice), color == null) { pick(null) }
+                PanelChip(stringResource(Res.string.default_choice), color == null) { pick(null) }
                 SwatchCircles(editor, SwatchRole.PAPER, color) { pick(it) }
             }
         }
@@ -778,7 +777,7 @@ fun MarkupToolPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
 
     fun emit() = editor.updateToolConfig(Tool.MARKUP, base.copy(markupMode = mode, markupIntensity = intensity / 100.0))
 
-    ToolMenu(stringResource(R.string.tool_markup), onDismiss) {
+    ToolMenu(stringResource(Res.string.tool_markup), onDismiss) {
         val modes = MarkupMode.entries
         val shaded = mode == MarkupMode.HIGHLIGHT
         MenuCard(buildList<MenuGroup> {
@@ -791,7 +790,7 @@ fun MarkupToolPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
                 }
                 if (shaded) {
                     val min = (ToolConfig.MARKUP_INTENSITY_MIN * 100).toFloat()
-                    MenuSlider(stringResource(R.string.caption_intensity), intensity, min..100f) { intensity = it; emit() }
+                    MenuSlider(stringResource(Res.string.caption_intensity), intensity, min..100f) { intensity = it; emit() }
                 }
             }
         })
@@ -1137,7 +1136,7 @@ internal fun MenuBack(label: String, onBack: () -> Unit) {
     DropdownMenuItem(
         text = { Text(label, fontWeight = FontWeight.Medium) },
         onClick = onBack,
-        leadingIcon = { Icon(XnotesIcons.prev, contentDescription = stringResource(R.string.back), modifier = Modifier.size(18.dp)) },
+        leadingIcon = { Icon(XnotesIcons.prev, contentDescription = stringResource(Res.string.back), modifier = Modifier.size(18.dp)) },
     )
 }
 
@@ -1201,7 +1200,7 @@ fun FontMenuItems(
     val palette = LocalPalette.current
     if (withDefault) {
         ChoiceMenuItem(current == null, onClick = { onPick(null) }) { fg ->
-            Text(stringResource(R.string.default_choice), color = fg, fontSize = 14.sp)
+            Text(stringResource(Res.string.default_choice), color = fg, fontSize = 14.sp)
         }
     }
     for (choice in FontCatalog.choices()) {

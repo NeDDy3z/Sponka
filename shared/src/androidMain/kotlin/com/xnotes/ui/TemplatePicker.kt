@@ -7,10 +7,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,13 +37,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.PageStyle
 import com.xnotes.core.model.PageTemplates
@@ -55,14 +53,16 @@ import com.xnotes.core.template.TemplatePainter
 import com.xnotes.core.template.TemplateValues
 import com.xnotes.platform.AndroidRenderer
 import com.xnotes.platform.TemplateLibrary
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import kotlin.math.max
+import org.jetbrains.compose.resources.stringResource
 
 /** Bumped when the template library changes, so open pickers list it again. */
 internal object TemplateLibraryUi {
@@ -133,11 +133,11 @@ internal fun TemplateGrid(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 column.forEach { t ->
                     when (t) {
-                        GridTile.Default -> GridCell(stringResource(R.string.default_choice), isSelected(t), thumbH, onClick = { onSelect(null) }) {
+                        GridTile.Default -> GridCell(stringResource(Res.string.default_choice), isSelected(t), thumbH, onClick = { onSelect(null) }) {
                             if (inherited != null) TemplateThumb(inherited, pageMm, drawing(inherited), wPx, thumbH)
                             else Box(Modifier.size(GRID_THUMB_W, thumbH).background(paper.toComposeColor()))
                         }
-                        GridTile.None -> GridCell(stringResource(R.string.none), isSelected(t), thumbH, onClick = { onSelect(PageTemplates.NONE) }) {
+                        GridTile.None -> GridCell(stringResource(Res.string.none), isSelected(t), thumbH, onClick = { onSelect(PageTemplates.NONE) }) {
                             Box(Modifier.size(GRID_THUMB_W, thumbH).background(paper.toComposeColor()))
                         }
                         is GridTile.Library -> key(t.entry.key) {
@@ -150,14 +150,14 @@ internal fun TemplateGrid(
                                 }
                                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                     if (e.source == TemplateLibrary.Source.IMPORTED) {
-                                        MenuItem(stringResource(R.string.remove_template), XnotesIcons.trash, danger = true, onClick = { menu = false; onRemove(e.key) })
+                                        MenuItem(stringResource(Res.string.remove_template), XnotesIcons.trash, danger = true, onClick = { menu = false; onRemove(e.key) })
                                     } else {
-                                        MenuItem(stringResource(R.string.keep_template), XnotesIcons.download, onClick = { menu = false; onKeep(e.key) })
+                                        MenuItem(stringResource(Res.string.keep_template), XnotesIcons.download, onClick = { menu = false; onKeep(e.key) })
                                     }
                                 }
                             }
                         }
-                        GridTile.Import -> GridCell(stringResource(R.string.import_template), false, thumbH, onClick = onImport) {
+                        GridTile.Import -> GridCell(stringResource(Res.string.import_template), false, thumbH, onClick = onImport) {
                             val line = palette.textDim.toComposeColor()
                             Box(
                                 Modifier

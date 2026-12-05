@@ -1,7 +1,6 @@
 package com.xnotes.sync
 
 import android.content.Context
-import com.xnotes.R
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -10,13 +9,19 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.workDataOf
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import com.xnotes.platform.AppStorageDocumentsProvider
+import com.xnotes.res.*
 import com.xnotes.settings.LiveSettings
 import com.xnotes.settings.Preferences
 import com.xnotes.settings.SettingsRepository
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,11 +30,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Entry point for the UI and worker. Only [com.xnotes.settings.Preferences.cloudService] syncs.
  * Runs it under a lock and (re)schedules the one periodic job; other services stay signed in but idle. */
@@ -158,7 +158,7 @@ object SyncManager {
             SyncLog.trim(context)
             primeStatus(context)
             val service = activeService(context)
-            _status.value = _status.value.copy(running = true, message = context.getString(R.string.sync_syncing), done = 0, total = 0)
+            _status.value = _status.value.copy(running = true, message = str(Res.string.sync_syncing), done = 0, total = 0)
             SyncNotifications.showProgress(context, 0, 0)
             var lastNotify = 0L
             val started = System.currentTimeMillis()
@@ -166,10 +166,10 @@ object SyncManager {
             fun flushLog() = synchronized(log) { SyncLog.append(context, log.toList()); log.clear() }
             val result = runCatching {
                 val prefs = settings(context).prefs
-                require(service != null) { context.getString(R.string.sync_err_no_service) }
-                require(prefs.syncDirection != "off") { context.getString(R.string.sync_err_direction_off) }
+                require(service != null) { str(Res.string.sync_err_no_service) }
+                require(prefs.syncDirection != "off") { str(Res.string.sync_err_direction_off) }
                 val folderId = folderId(context, service)
-                require(folderId.isNotEmpty()) { context.getString(R.string.sync_err_no_folder, service.displayName) }
+                require(folderId.isNotEmpty()) { str(Res.string.sync_err_no_folder, service.displayName) }
                 val treeUri = effectiveTreeUri(context)
                 val storage = service.storage(context)
                 val state = SyncState.load(context, service.id, SyncState.Scope(treeUri, folderId))
@@ -213,12 +213,12 @@ object SyncManager {
                 fileCount = result.getOrNull()?.second ?: _status.value.fileCount,
                 message = result.fold(
                     { (s, _) ->
-                        context.getString(R.string.sync_status_summary, s.uploaded, s.downloaded) +
-                            (if (s.deleted > 0) context.getString(R.string.sync_status_deleted, s.deleted) else "") +
-                            (if (s.conflicts > 0) context.getString(R.string.sync_status_conflicts, s.conflicts) else "") +
-                            (if (s.errors.isNotEmpty()) context.getString(R.string.sync_status_errors, s.errors.size) else "")
+                        str(Res.string.sync_status_summary, s.uploaded, s.downloaded) +
+                            (if (s.deleted > 0) str(Res.string.sync_status_deleted, s.deleted) else "") +
+                            (if (s.conflicts > 0) str(Res.string.sync_status_conflicts, s.conflicts) else "") +
+                            (if (s.errors.isNotEmpty()) str(Res.string.sync_status_errors, s.errors.size) else "")
                     },
-                    { e -> context.getString(R.string.failed_reason, e.message) },
+                    { e -> str(Res.string.failed_reason, e.message.toString()) },
                 ),
                 // Accumulate conflicts until the user dismisses the banner, so a background sync's
                 // heads-up is not lost before it is seen.

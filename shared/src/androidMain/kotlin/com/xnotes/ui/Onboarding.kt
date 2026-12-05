@@ -8,45 +8,40 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.text.font.FontWeight
-import androidx.core.graphics.drawable.toBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,21 +50,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.xnotes.R
+import androidx.core.graphics.drawable.toBitmap
 import com.xnotes.platform.AppStorageDocumentsProvider
 import com.xnotes.platform.MathOcr
+import com.xnotes.res.*
 import com.xnotes.settings.Preferences
 import com.xnotes.sync.CloudServices
 import com.xnotes.ui.icons.XnotesIcons
@@ -79,6 +78,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 private enum class OnboardingStep { WELCOME, STORAGE, THEME, INPUT, HOME, SYNC, PERMISSIONS, OCR, TOOLBAR, DONE }
 
@@ -204,49 +204,49 @@ fun Onboarding(editor: Editor) {
                                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                             Image(icon, null, Modifier.size(64.dp))
-                                            Text(stringResource(R.string.app_name), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 32.sp)
+                                            Text(stringResource(Res.string.app_name), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 32.sp)
                                         }
                                         Spacer(Modifier.height(16.dp))
-                                        Text(stringResource(R.string.onboarding_welcome_text), color = palette.text.toComposeColor(), fontSize = 18.sp, textAlign = TextAlign.Center)
+                                        Text(stringResource(Res.string.onboarding_welcome_text), color = palette.text.toComposeColor(), fontSize = 18.sp, textAlign = TextAlign.Center)
                                         Spacer(Modifier.height(40.dp))
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                 SheetButton(
-                                                    stringResource(R.string.onboarding_quick_setup),
+                                                    stringResource(Res.string.onboarding_quick_setup),
                                                     Modifier.fillMaxWidth().border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.medium),
                                                 ) { fullSetup = false; forward() }
-                                                Text(stringResource(R.string.onboarding_quick_setup_text), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
+                                                Text(stringResource(Res.string.onboarding_quick_setup_text), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
                                             }
                                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                SheetButton(stringResource(R.string.onboarding_full_setup), Modifier.fillMaxWidth(), ButtonKind.CONFIRM) {
+                                                SheetButton(stringResource(Res.string.onboarding_full_setup), Modifier.fillMaxWidth(), ButtonKind.CONFIRM) {
                                                     fullSetup = true; forward()
                                                 }
-                                                Text(stringResource(R.string.onboarding_full_setup_text), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
+                                                Text(stringResource(Res.string.onboarding_full_setup_text), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
                                             }
                                         }
                                         Spacer(Modifier.height(40.dp))
-                                        Text(stringResource(R.string.onboarding_welcome_skip_note), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
+                                        Text(stringResource(Res.string.onboarding_welcome_skip_note), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
                                     }
                                 }
                                 OnboardingStep.STORAGE -> {
                                     // Language comes first so the rest of the setup reads in it.
                                     LanguageSection()
                                     Spacer(Modifier.height(8.dp))
-                                    SectionTitle(stringResource(R.string.onboarding_storage_title))
+                                    SectionTitle(stringResource(Res.string.onboarding_storage_title))
                                     val root = editor.browseRoot
                                     // Equal width from the weights, equal height from the intrinsic row.
                                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         PrimaryButton(
-                                            XnotesIcons.folder, stringResource(R.string.choose_folder), Modifier.weight(1f).fillMaxHeight(),
+                                            XnotesIcons.folder, stringResource(Res.string.choose_folder), Modifier.weight(1f).fillMaxHeight(),
                                             selected = root != null && root != appStorage,
                                         ) { if (!copying) pickFolder.launch(null) }
                                         PrimaryButton(
-                                            XnotesIcons.database, stringResource(R.string.use_app_storage), Modifier.weight(1f).fillMaxHeight(),
+                                            XnotesIcons.database, stringResource(Res.string.use_app_storage), Modifier.weight(1f).fillMaxHeight(),
                                             selected = root == appStorage,
                                         ) { if (!copying) choose(appStorage) }
                                     }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        for (text in listOf(R.string.onboarding_storage_folder_text, R.string.onboarding_storage_app_text)) {
+                                        for (text in listOf(Res.string.onboarding_storage_folder_text, Res.string.onboarding_storage_app_text)) {
                                             Text(stringResource(text), Modifier.weight(1f), color = palette.textDim.toComposeColor(), fontSize = 12.sp, textAlign = TextAlign.Center)
                                         }
                                     }
@@ -257,45 +257,45 @@ fun Onboarding(editor: Editor) {
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         if (copying) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Spacer(Modifier.size(20.dp))
-                                        Text(stringResource(R.string.onboarding_copying), color = palette.text.toComposeColor(), fontSize = 13.sp)
+                                        Text(stringResource(Res.string.onboarding_copying), color = palette.text.toComposeColor(), fontSize = 13.sp)
                                     }
                                 }
                                 OnboardingStep.THEME -> {
-                                    SectionTitle(stringResource(R.string.pref_appearance))
+                                    SectionTitle(stringResource(Res.string.pref_appearance))
                                     ThemeControls(prefs, ::update, ::updateHome)
                                     // The same two switches as Preferences > General.
-                                    CheckRow(stringResource(R.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
-                                    CheckRow(stringResource(R.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
+                                    CheckRow(stringResource(Res.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
+                                    CheckRow(stringResource(Res.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
                                 }
                                 OnboardingStep.INPUT -> {
-                                    SectionTitle(stringResource(R.string.pref_input))
+                                    SectionTitle(stringResource(Res.string.pref_input))
                                     InputControls(prefs, ::update)
                                 }
                                 OnboardingStep.HOME -> {
-                                    SectionTitle(stringResource(R.string.pref_home_explorer))
+                                    SectionTitle(stringResource(Res.string.pref_home_explorer))
                                     HomeExplorerControls(editor, prefs, ::updateHome)
                                 }
                                 OnboardingStep.SYNC -> CloudSyncSection(editor, onOpenLog = null)
                                 OnboardingStep.PERMISSIONS -> PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null)
                                 OnboardingStep.OCR -> {
-                                    SectionTitle(stringResource(R.string.pref_ocr))
+                                    SectionTitle(stringResource(Res.string.pref_ocr))
                                     if (com.xnotes.Flavor.ocr) {
-                                        FieldLabel(stringResource(R.string.pref_ocr_handwriting_language))
+                                        FieldLabel(stringResource(Res.string.pref_ocr_handwriting_language))
                                         HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
-                                        FieldLabel(stringResource(R.string.pref_ocr_math))
+                                        FieldLabel(stringResource(Res.string.pref_ocr_math))
                                         MathAddonControls(prefs, ::update, onTrain = { practiceOpen = true })
                                     } else {
                                         OcrUnavailableNote()
                                     }
                                 }
                                 OnboardingStep.TOOLBAR -> {
-                                    SectionTitle(stringResource(R.string.pref_toolbar))
+                                    SectionTitle(stringResource(Res.string.pref_toolbar))
                                     ToolbarSettings(editor, prefs, ::updateHome, drag)
                                 }
                                 OnboardingStep.DONE -> {
                                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        SectionTitle(stringResource(R.string.onboarding_done_title))
-                                        Text(stringResource(R.string.onboarding_done_text), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
+                                        SectionTitle(stringResource(Res.string.onboarding_done_title))
+                                        Text(stringResource(Res.string.onboarding_done_text), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
                                     }
                                 }
                             }
@@ -316,17 +316,17 @@ fun Onboarding(editor: Editor) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     // Back on the leading edge, the way forward on the trailing one.
-                    if (stepIndex > 0) SheetButton(stringResource(R.string.onboarding_back)) { leave(::back) }
+                    if (stepIndex > 0) SheetButton(stringResource(Res.string.onboarding_back)) { leave(::back) }
                     Spacer(Modifier.weight(1f))
                     if (step == OnboardingStep.DONE) {
-                        SheetButton(stringResource(R.string.onboarding_finish), kind = ButtonKind.CONFIRM, onClick = editor::finishOnboarding)
+                        SheetButton(stringResource(Res.string.onboarding_finish), kind = ButtonKind.CONFIRM, onClick = editor::finishOnboarding)
                     } else if (!fullSetup) {
-                        SheetButton(stringResource(R.string.onboarding_finish), kind = ButtonKind.CONFIRM, enabled = ready, onClick = editor::finishOnboarding)
+                        SheetButton(stringResource(Res.string.onboarding_finish), kind = ButtonKind.CONFIRM, enabled = ready, onClick = editor::finishOnboarding)
                     } else {
-                        SheetButton(stringResource(R.string.onboarding_skip), enabled = ready) { confirmSkip = true }
+                        SheetButton(stringResource(Res.string.onboarding_skip), enabled = ready) { confirmSkip = true }
                         // Storage can't be skipped, so its page only offers Continue.
-                        if (step != OnboardingStep.STORAGE) SheetButton(stringResource(R.string.onboarding_skip_page)) { leave { forward(setUp = false) } }
-                        SheetButton(stringResource(R.string.onboarding_continue), kind = ButtonKind.CONFIRM, enabled = ready) { leave { forward() } }
+                        if (step != OnboardingStep.STORAGE) SheetButton(stringResource(Res.string.onboarding_skip_page)) { leave { forward(setUp = false) } }
+                        SheetButton(stringResource(Res.string.onboarding_continue), kind = ButtonKind.CONFIRM, enabled = ready) { leave { forward() } }
                     }
                 }
             }
@@ -335,35 +335,35 @@ fun Onboarding(editor: Editor) {
     }
 
     afterReminder?.let { go ->
-        val path = listOf(R.string.preferences, R.string.pref_ocr, R.string.pref_ocr_math, R.string.math_practice_open)
+        val path = listOf(Res.string.preferences, Res.string.pref_ocr, Res.string.pref_ocr_math, Res.string.math_practice_open)
             .map { stringResource(it) }.joinToString(" > ")
         val done = { reminded = true; afterReminder = null; go() }
         SheetDialog(
-            title = stringResource(R.string.math_practice_open),
+            title = stringResource(Res.string.math_practice_open),
             onDismiss = done,
-            text = stringResource(R.string.onboarding_train_reminder, path),
-            foot = { DialogButtons { DialogButton(stringResource(android.R.string.ok), ButtonKind.CONFIRM, onClick = done) } },
+            text = stringResource(Res.string.onboarding_train_reminder, path),
+            foot = { DialogButtons { DialogButton(androidx.compose.ui.res.stringResource(android.R.string.ok), ButtonKind.CONFIRM, onClick = done) } },
         )
     }
 
     if (confirmSkip) {
         SheetDialog(
-            title = stringResource(R.string.onboarding_skip_title),
+            title = stringResource(Res.string.onboarding_skip_title),
             onDismiss = { confirmSkip = false },
-            text = stringResource(R.string.onboarding_skip_message),
-            foot = { ConfirmButtons(stringResource(R.string.onboarding_skip), { confirmSkip = false }) { confirmSkip = false; editor.finishOnboarding() } },
+            text = stringResource(Res.string.onboarding_skip_message),
+            foot = { ConfirmButtons(stringResource(Res.string.onboarding_skip), { confirmSkip = false }) { confirmSkip = false; editor.finishOnboarding() } },
         )
     }
 
     copyFrom?.let { from ->
         SheetDialog(
-            title = stringResource(R.string.onboarding_copy_title),
+            title = stringResource(Res.string.onboarding_copy_title),
             onDismiss = { copyFrom = null },
-            text = stringResource(R.string.onboarding_copy_message),
+            text = stringResource(Res.string.onboarding_copy_message),
             foot = {
                 DialogButtons {
-                    DialogButton(stringResource(R.string.onboarding_copy_skip)) { copyFrom = null }
-                    DialogButton(stringResource(R.string.onboarding_copy_confirm), ButtonKind.CONFIRM) copy@{
+                    DialogButton(stringResource(Res.string.onboarding_copy_skip)) { copyFrom = null }
+                    DialogButton(stringResource(Res.string.onboarding_copy_confirm), ButtonKind.CONFIRM) copy@{
                         copyFrom = null
                         val to = editor.browseRoot ?: return@copy
                         copying = true
@@ -371,8 +371,8 @@ fun Onboarding(editor: Editor) {
                             val (copied, failed) = withContext(Dispatchers.IO) { editor.copyStorage(from, to) }
                             copying = false
                             editor.relistTree()
-                            val message = if (failed == 0) resources.getString(R.string.onboarding_copy_done, copied)
-                            else resources.getString(R.string.onboarding_copy_partial, copied, failed)
+                            val message = if (failed == 0) str(Res.string.onboarding_copy_done, copied)
+                            else str(Res.string.onboarding_copy_partial, copied, failed)
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         }
                     }

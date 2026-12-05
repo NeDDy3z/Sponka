@@ -27,18 +27,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.xnotes.R
 import com.xnotes.core.util.DocumentKind
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /** A note's row in the merge list. */
 private val ROW = 44.dp
@@ -56,17 +56,17 @@ internal fun MergeDialog(picked: List<BrowseEntry>, onDismiss: () -> Unit, onMer
     var drift by remember { mutableFloatStateOf(0f) }
     val rowPx = with(LocalDensity.current) { ROW.toPx() }
     SheetDialog(
-        title = stringResource(R.string.merge_notes),
+        title = stringResource(Res.string.merge_notes),
         onDismiss = onDismiss,
         width = 340.dp,
         foot = {
-            ConfirmButtons(stringResource(R.string.merge), onDismiss, enabled = name.isNotBlank()) { onMerge(order.toList(), name.trim()) }
+            ConfirmButtons(stringResource(Res.string.merge), onDismiss, enabled = name.isNotBlank()) { onMerge(order.toList(), name.trim()) }
         },
     ) {
-        DialogField(name, { name = it }, label = stringResource(R.string.new_note_name))
+        DialogField(name, { name = it }, label = stringResource(Res.string.new_note_name))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                stringResource(R.string.merge_order),
+                stringResource(Res.string.merge_order),
                 color = palette.textDim.toComposeColor(),
                 fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 10.dp),
@@ -116,7 +116,7 @@ internal fun MergeDialog(picked: List<BrowseEntry>, onDismiss: () -> Unit, onMer
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(XnotesIcons.grip, stringResource(R.string.drag_to_reorder), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
+                                Icon(XnotesIcons.grip, stringResource(Res.string.drag_to_reorder), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
                             }
                         }
                     }

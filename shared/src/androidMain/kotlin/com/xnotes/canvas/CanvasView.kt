@@ -10,9 +10,6 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
-import com.xnotes.R
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import com.xnotes.core.geometry.Pt
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.ImageItem
@@ -22,6 +19,9 @@ import com.xnotes.core.model.TapeItem
 import com.xnotes.core.pal.BlendMode
 import com.xnotes.platform.AndroidRenderer
 import com.xnotes.platform.MathRendering
+import com.xnotes.res.*
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -136,8 +136,8 @@ class CanvasView @JvmOverloads constructor(
     // Reused paints for the elastic "pull to add page" badge, so onDraw allocates nothing.
     private val overscrollStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val overscrollText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-    private val pullLabel = context.getString(R.string.pull_to_add_page)
-    private val releaseLabel = context.getString(R.string.release_to_add_page)
+    private val pullLabel = str(Res.string.pull_to_add_page)
+    private val releaseLabel = str(Res.string.release_to_add_page)
     private val overscrollArc = RectF()
 
     /**

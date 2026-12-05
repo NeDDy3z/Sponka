@@ -1,6 +1,5 @@
 package com.xnotes.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,10 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.shapes.ConnectorPage
 import com.xnotes.core.shapes.ConnectorPreset
@@ -44,9 +41,12 @@ import com.xnotes.core.shapes.ShapePreset
 import com.xnotes.core.shapes.ShapePresets
 import com.xnotes.core.tools.ShapeConfig
 import com.xnotes.core.tools.ToolConversions
+import com.xnotes.res.*
+import org.jetbrains.compose.resources.StringResource
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The shape tool's popup: its chips page by page, swiped sideways, the connectors below them the
@@ -65,7 +65,7 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
     val connecting = config.connector != null
     val ink = editor.hostToolbarColors.getOrNull(editor.hostActiveColorIndex) ?: Rgba(0, 0, 0)
 
-    ToolMenu(stringResource(R.string.title_shape), onDismiss, width = MENU_WIDTH.dp) {
+    ToolMenu(stringResource(Res.string.title_shape), onDismiss, width = MENU_WIDTH.dp) {
         PanelCard(padding = PaddingValues(INSET.dp)) {
             ShapePager(config, editor.hostHiddenShapes, editor.hostShapeOrder, onPage = { emit(config.copy(shapePage = it)) }, onPick = { emit(config.choose(it)) })
         }
@@ -76,53 +76,53 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             if (!connecting && chip.counted) add { CountRow(config) { emit(config.copy(n = it)) } }
             if (!connecting && !config.placesCorners) {
                 add {
-                    MenuSwitch(stringResource(R.string.caption_perfect), config.perfect) { emit(config.copy(perfect = it)) }
+                    MenuSwitch(stringResource(Res.string.caption_perfect), config.perfect) { emit(config.copy(perfect = it)) }
                     if (!chip.kind.isEndpointShape) {
-                        MenuSwitch(stringResource(R.string.caption_from_centre), config.fromCentre) { emit(config.copy(fromCentre = it)) }
+                        MenuSwitch(stringResource(Res.string.caption_from_centre), config.fromCentre) { emit(config.copy(fromCentre = it)) }
                     }
                 }
             }
             // A filled closed shape may drop its border altogether.
             val borderless = !connecting && chip.kind.isClosed && config.fill
             add {
-                MenuSlider(stringResource(R.string.caption_thickness), config.strokeWidth.toFloat(), (if (borderless) 0f else 1f)..20f, step = ToolConversions.WIDTH_STEP.toFloat()) {
+                MenuSlider(stringResource(Res.string.caption_thickness), config.strokeWidth.toFloat(), (if (borderless) 0f else 1f)..20f, step = ToolConversions.WIDTH_STEP.toFloat()) {
                     emit(config.copy(strokeWidth = it.toDouble()))
                 }
             }
             if (!connecting && chip.kind.isClosed) {
                 add {
-                    MenuSwitch(stringResource(R.string.caption_fill), config.fill) { emit(config.copy(fill = it, strokeWidth = if (it) config.strokeWidth else config.strokeWidth.coerceAtLeast(1.0))) }
+                    MenuSwitch(stringResource(Res.string.caption_fill), config.fill) { emit(config.copy(fill = it, strokeWidth = if (it) config.strokeWidth else config.strokeWidth.coerceAtLeast(1.0))) }
                     if (config.fill) {
                         FillColourRow(config.fillColor, ink, editor) { emit(config.copy(fillColor = it)) }
                         val minPct = (ShapeConfig.FILL_ALPHA_MIN * 100).toFloat()
-                        MenuSlider(stringResource(R.string.caption_opacity), (config.fillAlpha * 100).toFloat(), minPct..100f, child = true) {
+                        MenuSlider(stringResource(Res.string.caption_opacity), (config.fillAlpha * 100).toFloat(), minPct..100f, child = true) {
                             emit(config.copy(fillAlpha = (it / 100.0).coerceIn(ShapeConfig.FILL_ALPHA_MIN, ShapeConfig.FILL_ALPHA_MAX)))
                         }
                     }
                 }
             } else {
-                add { HeadRow(stringResource(R.string.caption_head_start), config.headStart, atStart = true) { emit(config.copy(headStart = it)) } }
-                add { HeadRow(stringResource(R.string.caption_head_end), config.headEnd, atStart = false) { emit(config.copy(headEnd = it)) } }
+                add { HeadRow(stringResource(Res.string.caption_head_start), config.headStart, atStart = true) { emit(config.copy(headStart = it)) } }
+                add { HeadRow(stringResource(Res.string.caption_head_end), config.headEnd, atStart = false) { emit(config.copy(headEnd = it)) } }
             }
             add {
-                MenuSwitch(stringResource(R.string.caption_dashed), config.dashed) { emit(config.copy(dashed = it)) }
+                MenuSwitch(stringResource(Res.string.caption_dashed), config.dashed) { emit(config.copy(dashed = it)) }
                 if (config.dashed) {
-                    MenuSlider(stringResource(R.string.caption_dash), config.dashLength.toFloat(), 2f..40f, child = true) { emit(config.copy(dashLength = it.toDouble())) }
-                    MenuSlider(stringResource(R.string.caption_gap), config.dashGap.toFloat(), 2f..40f, child = true) { emit(config.copy(dashGap = it.toDouble())) }
+                    MenuSlider(stringResource(Res.string.caption_dash), config.dashLength.toFloat(), 2f..40f, child = true) { emit(config.copy(dashLength = it.toDouble())) }
+                    MenuSlider(stringResource(Res.string.caption_gap), config.dashGap.toFloat(), 2f..40f, child = true) { emit(config.copy(dashGap = it.toDouble())) }
                 }
             }
             add {
-                MenuSwitch(stringResource(R.string.caption_neon), config.neon) { emit(config.copy(neon = it)) }
+                MenuSwitch(stringResource(Res.string.caption_neon), config.neon) { emit(config.copy(neon = it)) }
                 if (config.neon) {
                     val intensity = ToolConversions.neonStrengthToIntensity(config.neonStrength).toFloat()
-                    MenuSlider(stringResource(R.string.caption_glow_intensity), intensity, 0f..100f, child = true) {
+                    MenuSlider(stringResource(Res.string.caption_glow_intensity), intensity, 0f..100f, child = true) {
                         emit(config.copy(neonStrength = ToolConversions.intensityToNeonStrength(it.toDouble())))
                     }
                 }
             }
         })
         MenuCard(buildList<MenuGroup> {
-            add { MenuSwitch(stringResource(R.string.caption_keep_selected), config.keepSelected) { emit(config.copy(keepSelected = it)) } }
+            add { MenuSwitch(stringResource(Res.string.caption_keep_selected), config.keepSelected) { emit(config.copy(keepSelected = it)) } }
         })
     }
 }
@@ -171,7 +171,7 @@ private fun ConnectorPager(config: ShapeConfig, hidden: Set<String>, order: List
 private fun ChipPager(
     pageCount: Int,
     initialPage: Int,
-    caption: (Int) -> Int,
+    caption: (Int) -> StringResource,
     rows: (Int) -> Int,
     onPage: (Int) -> Unit,
     content: @Composable (Int) -> Unit,
@@ -208,13 +208,13 @@ private fun ChipPager(
 private fun FillColourRow(chosen: Rgba?, ink: Rgba, host: SwatchHost, onPick: (Rgba?) -> Unit) {
     var editing by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 12.dp)) {
-        PanelCaption(stringResource(R.string.caption_fill_colour))
+        PanelCaption(stringResource(Res.string.caption_fill_colour))
         FlowRow(
             Modifier.padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Swatch(ink, selected = chosen == null, label = stringResource(R.string.fill_match_outline), mark = true) { onPick(null) }
+            Swatch(ink, selected = chosen == null, label = stringResource(Res.string.fill_match_outline), mark = true) { onPick(null) }
             host.shownSwatches.forEachIndexed { i, c ->
                 val colour = c.withAlpha(255)
                 val on = chosen == colour
@@ -280,52 +280,49 @@ private fun CountRow(config: ShapeConfig, onChange: (Int) -> Unit) {
     val count = config.count.coerceIn(range.first, range.last)
     MenuRow(stringResource(countLabel(config.chip.kind.countKind))) {
         MenuStepper(
-            "$count", stringResource(R.string.count_fewer), stringResource(R.string.count_more), Modifier.width(116.dp),
+            "$count", stringResource(Res.string.count_fewer), stringResource(Res.string.count_more), Modifier.width(116.dp),
             canLess = count > range.first, canMore = count < range.last,
             onLess = { onChange(count - 1) }, onMore = { onChange(count + 1) },
         )
     }
 }
 
-@StringRes
-internal fun connectorPageLabel(page: ConnectorPage): Int =
-    if (page.key == "uml") R.string.conn_page_uml else R.string.conn_page_connectors
+internal fun connectorPageLabel(page: ConnectorPage): StringResource =
+    if (page.key == "uml") Res.string.conn_page_uml else Res.string.conn_page_connectors
 
-@StringRes
-internal fun connectorLabel(key: String): Int = when (key) {
-    "conn_straight" -> R.string.conn_straight
-    "conn_straight_arrow" -> R.string.conn_straight_arrow
-    "conn_straight_both" -> R.string.conn_straight_both
-    "conn_elbow" -> R.string.conn_elbow
-    "conn_elbow_arrow" -> R.string.conn_elbow_arrow
-    "conn_elbow_both" -> R.string.conn_elbow_both
-    "conn_curved" -> R.string.conn_curved
-    "conn_curved_arrow" -> R.string.conn_curved_arrow
-    "conn_curved_both" -> R.string.conn_curved_both
-    "conn_rounded" -> R.string.conn_rounded
-    "conn_rounded_arrow" -> R.string.conn_rounded_arrow
-    "conn_rounded_both" -> R.string.conn_rounded_both
-    "uml_association" -> R.string.uml_association
-    "uml_inheritance" -> R.string.uml_inheritance
-    "uml_realization" -> R.string.uml_realization
-    "uml_dependency" -> R.string.uml_dependency
-    "uml_aggregation" -> R.string.uml_aggregation
-    "uml_composition" -> R.string.uml_composition
-    "uml_association_elbow" -> R.string.uml_association_elbow
-    "uml_inheritance_elbow" -> R.string.uml_inheritance_elbow
-    "uml_realization_elbow" -> R.string.uml_realization_elbow
-    "uml_dependency_elbow" -> R.string.uml_dependency_elbow
-    "uml_aggregation_elbow" -> R.string.uml_aggregation_elbow
-    else -> R.string.uml_composition_elbow
+internal fun connectorLabel(key: String): StringResource = when (key) {
+    "conn_straight" -> Res.string.conn_straight
+    "conn_straight_arrow" -> Res.string.conn_straight_arrow
+    "conn_straight_both" -> Res.string.conn_straight_both
+    "conn_elbow" -> Res.string.conn_elbow
+    "conn_elbow_arrow" -> Res.string.conn_elbow_arrow
+    "conn_elbow_both" -> Res.string.conn_elbow_both
+    "conn_curved" -> Res.string.conn_curved
+    "conn_curved_arrow" -> Res.string.conn_curved_arrow
+    "conn_curved_both" -> Res.string.conn_curved_both
+    "conn_rounded" -> Res.string.conn_rounded
+    "conn_rounded_arrow" -> Res.string.conn_rounded_arrow
+    "conn_rounded_both" -> Res.string.conn_rounded_both
+    "uml_association" -> Res.string.uml_association
+    "uml_inheritance" -> Res.string.uml_inheritance
+    "uml_realization" -> Res.string.uml_realization
+    "uml_dependency" -> Res.string.uml_dependency
+    "uml_aggregation" -> Res.string.uml_aggregation
+    "uml_composition" -> Res.string.uml_composition
+    "uml_association_elbow" -> Res.string.uml_association_elbow
+    "uml_inheritance_elbow" -> Res.string.uml_inheritance_elbow
+    "uml_realization_elbow" -> Res.string.uml_realization_elbow
+    "uml_dependency_elbow" -> Res.string.uml_dependency_elbow
+    "uml_aggregation_elbow" -> Res.string.uml_aggregation_elbow
+    else -> Res.string.uml_composition_elbow
 }
 
-@StringRes
-internal fun pageLabel(page: ShapePage): Int = when (page.key) {
-    "flowchart" -> R.string.shape_page_flowchart
-    "arrows" -> R.string.shape_page_arrows
-    "solids_math" -> R.string.shape_page_solids_math
-    "functions" -> R.string.shape_page_functions
-    else -> R.string.shape_page_basic
+internal fun pageLabel(page: ShapePage): StringResource = when (page.key) {
+    "flowchart" -> Res.string.shape_page_flowchart
+    "arrows" -> Res.string.shape_page_arrows
+    "solids_math" -> Res.string.shape_page_solids_math
+    "functions" -> Res.string.shape_page_functions
+    else -> Res.string.shape_page_basic
 }
 
 /** A chip's name: a function chip names what it plots, every other chip its kind. */
@@ -334,119 +331,116 @@ internal fun chipLabel(p: ShapePreset): String =
     if (p.key.startsWith(ShapePresets.FUNCTION_PREFIX)) functionLabel(p.key.removePrefix(ShapePresets.FUNCTION_PREFIX))
     else stringResource(presetLabel(p.key))
 
-@StringRes
-internal fun presetLabel(key: String): Int = when (key) {
-    "line" -> R.string.shape_line
-    "arrow" -> R.string.shape_arrow
-    "spline" -> R.string.shape_spline
-    "rectangle" -> R.string.shape_rectangle
-    "rounded_rect" -> R.string.shape_rounded_rect
-    "square" -> R.string.shape_square
-    "capsule" -> R.string.shape_capsule
-    "ellipse" -> R.string.shape_ellipse
-    "circle" -> R.string.shape_circle
-    "triangle" -> R.string.shape_triangle
-    "right_triangle" -> R.string.shape_right_triangle
-    "diamond" -> R.string.shape_diamond
-    "parallelogram" -> R.string.shape_parallelogram
-    "trapezoid" -> R.string.shape_trapezoid
-    "pentagon" -> R.string.shape_pentagon
-    "hexagon" -> R.string.shape_hexagon
-    "octagon" -> R.string.shape_octagon
-    "star" -> R.string.shape_star
-    "cross" -> R.string.shape_cross
-    "heart" -> R.string.shape_heart
-    "cloud" -> R.string.shape_cloud
-    "ring" -> R.string.shape_ring
-    "pie" -> R.string.shape_pie
-    "arc" -> R.string.shape_arc
-    ShapePresets.FREE_POLYGON -> R.string.shape_free_polygon
-    "flow_process" -> R.string.shape_flow_process
-    "flow_alt_process" -> R.string.shape_flow_alt_process
-    "flow_decision" -> R.string.shape_flow_decision
-    "flow_data" -> R.string.shape_flow_data
-    "flow_terminator" -> R.string.shape_flow_terminator
-    "flow_preparation" -> R.string.shape_flow_preparation
-    "flow_predefined" -> R.string.shape_flow_predefined
-    "flow_internal_storage" -> R.string.shape_flow_internal_storage
-    "flow_document" -> R.string.shape_flow_document
-    "flow_multidocument" -> R.string.shape_flow_multidocument
-    "flow_manual_input" -> R.string.shape_flow_manual_input
-    "flow_manual_operation" -> R.string.shape_flow_manual_operation
-    "flow_connector" -> R.string.shape_flow_connector
-    "flow_off_page" -> R.string.shape_flow_off_page
-    "flow_database" -> R.string.shape_flow_database
-    "flow_direct_access" -> R.string.shape_flow_direct_access
-    "flow_display" -> R.string.shape_flow_display
-    "flow_delay" -> R.string.shape_flow_delay
-    "flow_stored_data" -> R.string.shape_flow_stored_data
-    "flow_sort" -> R.string.shape_flow_sort
-    "flow_merge" -> R.string.shape_flow_merge
-    "flow_extract" -> R.string.shape_flow_extract
-    "flow_summing" -> R.string.shape_flow_summing
-    "flow_or" -> R.string.shape_flow_or
-    "arrow_right" -> R.string.shape_arrow_right
-    "arrow_left" -> R.string.shape_arrow_left
-    "arrow_up" -> R.string.shape_arrow_up
-    "arrow_down" -> R.string.shape_arrow_down
-    "arrow_left_right" -> R.string.shape_arrow_left_right
-    "arrow_up_down" -> R.string.shape_arrow_up_down
-    "arrow_quad" -> R.string.shape_arrow_quad
-    "arrow_bent" -> R.string.shape_arrow_bent
-    "arrow_u_turn" -> R.string.shape_arrow_u_turn
-    "arrow_chevron" -> R.string.shape_arrow_chevron
-    "arrow_pentagon" -> R.string.shape_arrow_pentagon
-    "arrow_notched" -> R.string.shape_arrow_notched
-    "arrow_curved_right" -> R.string.shape_arrow_curved_right
-    "arrow_curved_left" -> R.string.shape_arrow_curved_left
-    "arrow_circular" -> R.string.shape_arrow_circular
-    "arrow_striped" -> R.string.shape_arrow_striped
-    "arrow_bent_up" -> R.string.shape_arrow_bent_up
-    "arrow_left_up" -> R.string.shape_arrow_left_up
-    "callout_rect" -> R.string.shape_callout_rect
-    "callout_round" -> R.string.shape_callout_round
-    "callout_oval" -> R.string.shape_callout_oval
-    "callout_thought" -> R.string.shape_callout_thought
-    "callout_line" -> R.string.shape_callout_line
-    "burst" -> R.string.shape_burst
-    "solid_cube" -> R.string.shape_solid_cube
-    "solid_cylinder" -> R.string.shape_solid_cylinder
-    "solid_cone" -> R.string.shape_solid_cone
-    "solid_sphere" -> R.string.shape_solid_sphere
-    "solid_pyramid" -> R.string.shape_solid_pyramid
-    "solid_tetrahedron" -> R.string.shape_solid_tetrahedron
-    "solid_tri_prism" -> R.string.shape_solid_tri_prism
-    "solid_hex_prism" -> R.string.shape_solid_hex_prism
-    "solid_frustum" -> R.string.shape_solid_frustum
-    "solid_hemisphere" -> R.string.shape_solid_hemisphere
-    "math_axes_2d" -> R.string.shape_math_axes_2d
-    "math_axes_3d" -> R.string.shape_math_axes_3d
-    "math_number_line" -> R.string.shape_math_number_line
-    "math_grid" -> R.string.shape_math_grid
-    "math_angle" -> R.string.shape_math_angle
-    "math_right_angle" -> R.string.shape_math_right_angle
-    "math_curly_brace" -> R.string.shape_math_curly_brace
-    "math_square_bracket" -> R.string.shape_math_square_bracket
-    "math_round_bracket" -> R.string.shape_math_round_bracket
-    else -> R.string.shape_polygon
+internal fun presetLabel(key: String): StringResource = when (key) {
+    "line" -> Res.string.shape_line
+    "arrow" -> Res.string.shape_arrow
+    "spline" -> Res.string.shape_spline
+    "rectangle" -> Res.string.shape_rectangle
+    "rounded_rect" -> Res.string.shape_rounded_rect
+    "square" -> Res.string.shape_square
+    "capsule" -> Res.string.shape_capsule
+    "ellipse" -> Res.string.shape_ellipse
+    "circle" -> Res.string.shape_circle
+    "triangle" -> Res.string.shape_triangle
+    "right_triangle" -> Res.string.shape_right_triangle
+    "diamond" -> Res.string.shape_diamond
+    "parallelogram" -> Res.string.shape_parallelogram
+    "trapezoid" -> Res.string.shape_trapezoid
+    "pentagon" -> Res.string.shape_pentagon
+    "hexagon" -> Res.string.shape_hexagon
+    "octagon" -> Res.string.shape_octagon
+    "star" -> Res.string.shape_star
+    "cross" -> Res.string.shape_cross
+    "heart" -> Res.string.shape_heart
+    "cloud" -> Res.string.shape_cloud
+    "ring" -> Res.string.shape_ring
+    "pie" -> Res.string.shape_pie
+    "arc" -> Res.string.shape_arc
+    ShapePresets.FREE_POLYGON -> Res.string.shape_free_polygon
+    "flow_process" -> Res.string.shape_flow_process
+    "flow_alt_process" -> Res.string.shape_flow_alt_process
+    "flow_decision" -> Res.string.shape_flow_decision
+    "flow_data" -> Res.string.shape_flow_data
+    "flow_terminator" -> Res.string.shape_flow_terminator
+    "flow_preparation" -> Res.string.shape_flow_preparation
+    "flow_predefined" -> Res.string.shape_flow_predefined
+    "flow_internal_storage" -> Res.string.shape_flow_internal_storage
+    "flow_document" -> Res.string.shape_flow_document
+    "flow_multidocument" -> Res.string.shape_flow_multidocument
+    "flow_manual_input" -> Res.string.shape_flow_manual_input
+    "flow_manual_operation" -> Res.string.shape_flow_manual_operation
+    "flow_connector" -> Res.string.shape_flow_connector
+    "flow_off_page" -> Res.string.shape_flow_off_page
+    "flow_database" -> Res.string.shape_flow_database
+    "flow_direct_access" -> Res.string.shape_flow_direct_access
+    "flow_display" -> Res.string.shape_flow_display
+    "flow_delay" -> Res.string.shape_flow_delay
+    "flow_stored_data" -> Res.string.shape_flow_stored_data
+    "flow_sort" -> Res.string.shape_flow_sort
+    "flow_merge" -> Res.string.shape_flow_merge
+    "flow_extract" -> Res.string.shape_flow_extract
+    "flow_summing" -> Res.string.shape_flow_summing
+    "flow_or" -> Res.string.shape_flow_or
+    "arrow_right" -> Res.string.shape_arrow_right
+    "arrow_left" -> Res.string.shape_arrow_left
+    "arrow_up" -> Res.string.shape_arrow_up
+    "arrow_down" -> Res.string.shape_arrow_down
+    "arrow_left_right" -> Res.string.shape_arrow_left_right
+    "arrow_up_down" -> Res.string.shape_arrow_up_down
+    "arrow_quad" -> Res.string.shape_arrow_quad
+    "arrow_bent" -> Res.string.shape_arrow_bent
+    "arrow_u_turn" -> Res.string.shape_arrow_u_turn
+    "arrow_chevron" -> Res.string.shape_arrow_chevron
+    "arrow_pentagon" -> Res.string.shape_arrow_pentagon
+    "arrow_notched" -> Res.string.shape_arrow_notched
+    "arrow_curved_right" -> Res.string.shape_arrow_curved_right
+    "arrow_curved_left" -> Res.string.shape_arrow_curved_left
+    "arrow_circular" -> Res.string.shape_arrow_circular
+    "arrow_striped" -> Res.string.shape_arrow_striped
+    "arrow_bent_up" -> Res.string.shape_arrow_bent_up
+    "arrow_left_up" -> Res.string.shape_arrow_left_up
+    "callout_rect" -> Res.string.shape_callout_rect
+    "callout_round" -> Res.string.shape_callout_round
+    "callout_oval" -> Res.string.shape_callout_oval
+    "callout_thought" -> Res.string.shape_callout_thought
+    "callout_line" -> Res.string.shape_callout_line
+    "burst" -> Res.string.shape_burst
+    "solid_cube" -> Res.string.shape_solid_cube
+    "solid_cylinder" -> Res.string.shape_solid_cylinder
+    "solid_cone" -> Res.string.shape_solid_cone
+    "solid_sphere" -> Res.string.shape_solid_sphere
+    "solid_pyramid" -> Res.string.shape_solid_pyramid
+    "solid_tetrahedron" -> Res.string.shape_solid_tetrahedron
+    "solid_tri_prism" -> Res.string.shape_solid_tri_prism
+    "solid_hex_prism" -> Res.string.shape_solid_hex_prism
+    "solid_frustum" -> Res.string.shape_solid_frustum
+    "solid_hemisphere" -> Res.string.shape_solid_hemisphere
+    "math_axes_2d" -> Res.string.shape_math_axes_2d
+    "math_axes_3d" -> Res.string.shape_math_axes_3d
+    "math_number_line" -> Res.string.shape_math_number_line
+    "math_grid" -> Res.string.shape_math_grid
+    "math_angle" -> Res.string.shape_math_angle
+    "math_right_angle" -> Res.string.shape_math_right_angle
+    "math_curly_brace" -> Res.string.shape_math_curly_brace
+    "math_square_bracket" -> Res.string.shape_math_square_bracket
+    "math_round_bracket" -> Res.string.shape_math_round_bracket
+    else -> Res.string.shape_polygon
 }
 
-@StringRes
-internal fun countLabel(kind: com.xnotes.core.shapes.CountKind): Int = when (kind) {
-    com.xnotes.core.shapes.CountKind.SIDES -> R.string.caption_sides
-    com.xnotes.core.shapes.CountKind.POINTS -> R.string.caption_points
-    com.xnotes.core.shapes.CountKind.TICKS -> R.string.caption_ticks
-    com.xnotes.core.shapes.CountKind.CELLS -> R.string.caption_cells
+internal fun countLabel(kind: com.xnotes.core.shapes.CountKind): StringResource = when (kind) {
+    com.xnotes.core.shapes.CountKind.SIDES -> Res.string.caption_sides
+    com.xnotes.core.shapes.CountKind.POINTS -> Res.string.caption_points
+    com.xnotes.core.shapes.CountKind.TICKS -> Res.string.caption_ticks
+    com.xnotes.core.shapes.CountKind.CELLS -> Res.string.caption_cells
 }
 
-@StringRes
-private fun headLabel(head: Head): Int = when (head) {
-    Head.NONE -> R.string.head_none
-    Head.OPEN -> R.string.head_open
-    Head.FILLED -> R.string.head_filled
-    Head.HOLLOW_TRIANGLE -> R.string.head_hollow_triangle
-    Head.FILLED_DIAMOND -> R.string.head_filled_diamond
-    Head.HOLLOW_DIAMOND -> R.string.head_hollow_diamond
+private fun headLabel(head: Head): StringResource = when (head) {
+    Head.NONE -> Res.string.head_none
+    Head.OPEN -> Res.string.head_open
+    Head.FILLED -> Res.string.head_filled
+    Head.HOLLOW_TRIANGLE -> Res.string.head_hollow_triangle
+    Head.FILLED_DIAMOND -> Res.string.head_filled_diamond
+    Head.HOLLOW_DIAMOND -> Res.string.head_hollow_diamond
 }
 
 /** The menu, and how far its chip cards sit their chips in from its edge. */

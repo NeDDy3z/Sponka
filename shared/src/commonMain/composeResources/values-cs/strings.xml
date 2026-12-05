@@ -142,7 +142,7 @@
     <string name="import_template">Importovat</string>
     <string name="remove_template">Odebrat z knihovny</string>
     <string name="keep_template">Přidat do knihovny</string>
-    <string name="template_imported">Šablona \"%1$s\" byla importována.</string>
+    <string name="template_imported">Šablona "%1$s" byla importována.</string>
     <string name="err_import_template">Šablonu se nepodařilo importovat: %1$s</string>
     <string name="template_too_large">je větší než 1 MiB</string>
     <string name="default_for_new_notes">Výchozí pro nové poznámky</string>
@@ -343,11 +343,11 @@
     <string name="caption_from_centre">Od středu</string>
     <string name="caption_opacity">Krytí</string>
     <string name="caption_dashed">Přerušovaná</string>
-    <string name="default_suffix">"  (výchozí)"</string>
-    <string name="caption_opacity_percent">"Krytí  %1$d%%"</string>
-    <string name="caption_value_mm_px">"%1$s  %2$.1f mm (%3$d px)"</string>
-    <string name="caption_value_percent">"%1$s  %2$d%%"</string>
-    <string name="caption_rotate_degrees">"Otočit  %1$d°"</string>
+    <string name="default_suffix">  (výchozí)</string>
+    <string name="caption_opacity_percent">Krytí  %1$d%</string>
+    <string name="caption_value_mm_px">%1$s  %2$s mm (%3$d px)</string>
+    <string name="caption_value_percent">%1$s  %2$d%</string>
+    <string name="caption_rotate_degrees">Otočit  %1$d°</string>
     <string name="caption_glow_intensity">Intenzita</string>
 
     <!-- Toolbar -->
@@ -521,7 +521,7 @@
     <string name="pref_front_buffering_help">Front buffering kreslí inkoust pera přímo do snímku, který obrazovka právě zobrazuje, a proto působí okamžitě. Některé displeje to ale nezvládají čistě a inkoust pak může blikat nebo zaostávat za hrotem. Na takových displejích ho vypni a každý tah půjde přes běžné plátno.</string>
     <string name="pref_code_highlighting">Zvýrazňování kódu</string>
     <string name="pref_default_code_language">Výchozí jazyk kódu</string>
-    <string name="pref_code_language_help">\"Vložit jako kód\" zvýrazní vložený blok v tomto jazyce.</string>
+    <string name="pref_code_language_help">"Vložit jako kód" zvýrazní vložený blok v tomto jazyce.</string>
     <string name="code_plain">prostý text (bez zvýraznění)</string>
     <string name="pref_code_theme">Motiv kódu</string>
     <string name="pref_code_theme_help">Importuj motiv editoru Helix (.toml) a přebarvi kód.</string>
@@ -530,7 +530,7 @@
     <string name="pref_fonts">Písma</string>
     <string name="pref_fonts_help">Importuj soubor .ttf nebo .otf a nabídni ho ve výběru písma textu.</string>
     <string name="import_font">Importovat písmo…</string>
-    <string name="mono_suffix">"  mono"</string>
+    <string name="mono_suffix">  mono</string>
     <string name="remove">Odebrat</string>
     <string name="pref_toolbar">Panel nástrojů</string>
     <string name="pref_toolbar_help">Klepnutím nástroj zobrazíš nebo skryješ. Dlouhým stisknutím ho přetáhneš v rámci sekce nebo mezi sekcemi. Dlouhým stisknutím horní části sekce přesuneš celou sekci.</string>
@@ -546,15 +546,15 @@
     <string name="show_debug_menu">Zobrazit ladicí nabídku</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss se nahradí datem a časem vytvoření. # se nahradí číslem, díky kterému je název ve složce volný.</string>
     <string name="pref_next_note_named">Další poznámka by se jmenovala %1$s</string>
-    <string name="pref_cache_memory_auto">"Paměť cache  Automaticky (%1$d MB)"</string>
-    <string name="pref_cache_memory_mb">"Paměť cache  %1$d MB"</string>
+    <string name="pref_cache_memory_auto">Paměť cache  Automaticky (%1$d MB)</string>
+    <string name="pref_cache_memory_mb">Paměť cache  %1$d MB</string>
     <string name="pref_hidden_shapes">Tvary a spojnice v nástroji Tvar</string>
     <string name="pref_hidden_shapes_help">Odškrtnutím stránky skryješ všechny její čipy, klepnutím na čip skryješ jen ten jeden. Pořadí změníš přetažením stránky za úchyt nebo dlouhým stisknutím a přetažením čipu.</string>
     <string name="pref_shapes_heading">Tvary</string>
     <string name="pref_connectors_heading">Spojnice</string>
     <string name="reset_layout_title">Obnovit rozložení?</string>
     <string name="reset_layout_text">%1$s se vrátí do výchozího pořadí a viditelnosti. Nelze to vrátit zpět.</string>
-    <string name="pref_toolbar_colours_n">"Barvy na panelu nástrojů  %1$d"</string>
+    <string name="pref_toolbar_colours_n">Barvy na panelu nástrojů  %1$d</string>
 
     <!-- Home screen and explorer -->
     <string name="collapse_sidebar">Sbalit postranní panel</string>
@@ -690,10 +690,10 @@
     <string name="delete_one_confirm">Smazat „%1$s“? Tuto akci nelze vrátit.</string>
     <string name="err_delete_some">Některé položky se nepodařilo smazat.</string>
     <plurals name="delete_items_confirm">
-        <item quantity="one">Smazat %d položku? Tuto akci nelze vrátit.</item>
-        <item quantity="few">Smazat %d položky? Tuto akci nelze vrátit.</item>
-        <item quantity="many">Smazat %d položky? Tuto akci nelze vrátit.</item>
-        <item quantity="other">Smazat %d položek? Tuto akci nelze vrátit.</item>
+        <item quantity="one">Smazat %1$d položku? Tuto akci nelze vrátit.</item>
+        <item quantity="few">Smazat %1$d položky? Tuto akci nelze vrátit.</item>
+        <item quantity="many">Smazat %1$d položky? Tuto akci nelze vrátit.</item>
+        <item quantity="other">Smazat %1$d položek? Tuto akci nelze vrátit.</item>
     </plurals>
     <string name="expand_sidebar">Rozbalit postranní panel</string>
     <string name="unpin_from_sidebar">Odepnout z postranního panelu</string>
@@ -729,28 +729,28 @@
     <string name="move_one_to">Přesunout „%1$s“ do</string>
     <string name="pin_to_sidebar">Připnout na postranní panel</string>
     <plurals name="moved_items_to_trash">
-        <item quantity="one">Do koše přesunuta %d položka</item>
-        <item quantity="few">Do koše přesunuty %d položky</item>
-        <item quantity="many">Do koše přesunuto %d položky</item>
-        <item quantity="other">Do koše přesunuto %d položek</item>
+        <item quantity="one">Do koše přesunuta %1$d položka</item>
+        <item quantity="few">Do koše přesunuty %1$d položky</item>
+        <item quantity="many">Do koše přesunuto %1$d položky</item>
+        <item quantity="other">Do koše přesunuto %1$d položek</item>
     </plurals>
     <plurals name="err_move_items_to_trash">
-        <item quantity="one">%d položku se nepodařilo přesunout do koše.</item>
-        <item quantity="few">%d položky se nepodařilo přesunout do koše.</item>
-        <item quantity="many">%d položky se nepodařilo přesunout do koše.</item>
-        <item quantity="other">%d položek se nepodařilo přesunout do koše.</item>
+        <item quantity="one">%1$d položku se nepodařilo přesunout do koše.</item>
+        <item quantity="few">%1$d položky se nepodařilo přesunout do koše.</item>
+        <item quantity="many">%1$d položky se nepodařilo přesunout do koše.</item>
+        <item quantity="other">%1$d položek se nepodařilo přesunout do koše.</item>
     </plurals>
     <plurals name="paste_items">
-        <item quantity="one">Vložit %d položku</item>
-        <item quantity="few">Vložit %d položky</item>
-        <item quantity="many">Vložit %d položky</item>
-        <item quantity="other">Vložit %d položek</item>
+        <item quantity="one">Vložit %1$d položku</item>
+        <item quantity="few">Vložit %1$d položky</item>
+        <item quantity="many">Vložit %1$d položky</item>
+        <item quantity="other">Vložit %1$d položek</item>
     </plurals>
     <plurals name="paste_items_here">
-        <item quantity="one">Vložit sem %d položku</item>
-        <item quantity="few">Vložit sem %d položky</item>
-        <item quantity="many">Vložit sem %d položky</item>
-        <item quantity="other">Vložit sem %d položek</item>
+        <item quantity="one">Vložit sem %1$d položku</item>
+        <item quantity="few">Vložit sem %1$d položky</item>
+        <item quantity="many">Vložit sem %1$d položky</item>
+        <item quantity="other">Vložit sem %1$d položek</item>
     </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d poznámka vytvořena v %2$s</item>
@@ -765,10 +765,10 @@
         <item quantity="other">%1$d poznámek uloženo v %2$s</item>
     </plurals>
     <plurals name="move_items_to">
-        <item quantity="one">Přesunout %d položku do</item>
-        <item quantity="few">Přesunout %d položky do</item>
-        <item quantity="many">Přesunout %d položky do</item>
-        <item quantity="other">Přesunout %d položek do</item>
+        <item quantity="one">Přesunout %1$d položku do</item>
+        <item quantity="few">Přesunout %1$d položky do</item>
+        <item quantity="many">Přesunout %1$d položky do</item>
+        <item quantity="other">Přesunout %1$d položek do</item>
     </plurals>
 
     <!-- Messages, sharing and export -->
@@ -785,10 +785,10 @@
     <string name="exported_some_pdfs">Exportováno %1$d z %2$d PDF.</string>
     <string name="no_notes_to_export">Žádné poznámky k exportu.</string>
     <plurals name="exported_pdfs">
-        <item quantity="one">Exportováno %d PDF.</item>
-        <item quantity="few">Exportována %d PDF.</item>
-        <item quantity="many">Exportováno %d PDF.</item>
-        <item quantity="other">Exportováno %d PDF.</item>
+        <item quantity="one">Exportováno %1$d PDF.</item>
+        <item quantity="few">Exportována %1$d PDF.</item>
+        <item quantity="many">Exportováno %1$d PDF.</item>
+        <item quantity="other">Exportováno %1$d PDF.</item>
     </plurals>
     <string name="err_export_pdf">Export do PDF se nezdařil.</string>
     <string name="err_save_copy">Kopii se nepodařilo uložit.</string>
@@ -866,40 +866,40 @@
     <string name="importing_markdown">Importování Markdownu…</string>
     <string name="import_progress">Importováno %1$d z %2$d</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Importovat %d soubor</item>
-        <item quantity="few">Importovat %d soubory</item>
-        <item quantity="many">Importovat %d souboru</item>
-        <item quantity="other">Importovat %d souborů</item>
+        <item quantity="one">Importovat %1$d soubor</item>
+        <item quantity="few">Importovat %1$d soubory</item>
+        <item quantity="many">Importovat %1$d souboru</item>
+        <item quantity="other">Importovat %1$d souborů</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">Importován %d soubor</item>
-        <item quantity="few">Importovány %d soubory</item>
-        <item quantity="many">Importováno %d souboru</item>
-        <item quantity="other">Importováno %d souborů</item>
+        <item quantity="one">Importován %1$d soubor</item>
+        <item quantity="few">Importovány %1$d soubory</item>
+        <item quantity="many">Importováno %1$d souboru</item>
+        <item quantity="other">Importováno %1$d souborů</item>
     </plurals>
     <string name="unlock_zoom">Odemknout přiblížení</string>
     <string name="lock_zoom">Zamknout přiblížení</string>
-    <string name="zoom_save">Uložit %1$d %%</string>
+    <string name="zoom_save">Uložit %1$d %</string>
     <string name="caption_saved_zooms">Uložená přiblížení</string>
-    <string name="zoom_remove_saved">Odebrat %1$d %%</string>
+    <string name="zoom_remove_saved">Odebrat %1$d %</string>
     <string name="zoom_show_bar">Zobrazit lištu přiblížení</string>
     <plurals name="saved_images">
-        <item quantity="one">Uložen %d obrázek.</item>
-        <item quantity="few">Uloženy %d obrázky.</item>
-        <item quantity="many">Uloženo %d obrázku.</item>
-        <item quantity="other">Uloženo %d obrázků.</item>
+        <item quantity="one">Uložen %1$d obrázek.</item>
+        <item quantity="few">Uloženy %1$d obrázky.</item>
+        <item quantity="many">Uloženo %1$d obrázku.</item>
+        <item quantity="other">Uloženo %1$d obrázků.</item>
     </plurals>
     <plurals name="export_writing_pages">
-        <item quantity="one">Zapisuje se %d stránka…</item>
-        <item quantity="few">Zapisují se %d stránky…</item>
-        <item quantity="many">Zapisuje se %d stránky…</item>
-        <item quantity="other">Zapisuje se %d stránek…</item>
+        <item quantity="one">Zapisuje se %1$d stránka…</item>
+        <item quantity="few">Zapisují se %1$d stránky…</item>
+        <item quantity="many">Zapisuje se %1$d stránky…</item>
+        <item quantity="other">Zapisuje se %1$d stránek…</item>
     </plurals>
     <plurals name="export_writing_items">
-        <item quantity="one">Zapisuje se %d položka…</item>
-        <item quantity="few">Zapisují se %d položky…</item>
-        <item quantity="many">Zapisuje se %d položky…</item>
-        <item quantity="other">Zapisuje se %d položek…</item>
+        <item quantity="one">Zapisuje se %1$d položka…</item>
+        <item quantity="few">Zapisují se %1$d položky…</item>
+        <item quantity="many">Zapisuje se %1$d položky…</item>
+        <item quantity="other">Zapisuje se %1$d položek…</item>
     </plurals>
     <string name="image_copied">Obrázek zkopírován. Vlož ho kamkoli.</string>
     <string name="err_copy_image">Obrázek se nepodařilo zkopírovat.</string>
@@ -920,14 +920,14 @@
     <string name="page_size_ellipsis">Velikost stránky…</string>
     <string name="apply">Použít</string>
     <string name="pdf_pages_keep_size">Stránky PDF si ponechají vlastní velikost.</string>
-    <string name="back_rotate">"‹  Otočit"</string>
+    <string name="back_rotate">‹  Otočit</string>
     <string name="rotate_right">Doprava</string>
     <string name="rotate_left">Doleva</string>
     <string name="rotate_upside_down">Vzhůru nohama</string>
     <string name="err_helix_theme">Nepoužitelný motiv Helix (je potřeba samostatný soubor .toml).</string>
     <string name="err_store_theme">Soubor motivu se nepodařilo uložit.</string>
     <string name="code_theme_imported">Motiv kódu importován.</string>
-    <string name="font_imported">Písmo \"%1$s\" importováno.</string>
+    <string name="font_imported">Písmo "%1$s" importováno.</string>
     <string name="err_import_font">Toto písmo se nepodařilo importovat.</string>
     <string name="font_err_unavailable">Písma nejsou k dispozici.</string>
     <string name="font_err_unnamed">Toto písmo se nepodařilo pojmenovat.</string>
@@ -935,10 +935,10 @@
     <string name="font_err_unreadable">Nečitelné písmo .ttf/.otf.</string>
     <string name="err_share_notes">Poznámky se nepodařilo sdílet.</string>
     <plurals name="share_n_notes">
-        <item quantity="one">Sdílet %d poznámku</item>
-        <item quantity="few">Sdílet %d poznámky</item>
-        <item quantity="many">Sdílet %d poznámky</item>
-        <item quantity="other">Sdílet %d poznámek</item>
+        <item quantity="one">Sdílet %1$d poznámku</item>
+        <item quantity="few">Sdílet %1$d poznámky</item>
+        <item quantity="many">Sdílet %1$d poznámky</item>
+        <item quantity="other">Sdílet %1$d poznámek</item>
     </plurals>
 
     <!-- Side panel -->
@@ -947,9 +947,9 @@
     <string name="bookmarks">Záložky</string>
     <string name="selected">Vybrané</string>
     <string name="page_options">Možnosti stránky</string>
-    <string name="back_share_as">"‹  Sdílet jako"</string>
+    <string name="back_share_as">‹  Sdílet jako</string>
     <string name="image_png">Obrázek (PNG)</string>
-    <string name="back_save_as">"‹  Uložit jako"</string>
+    <string name="back_save_as">‹  Uložit jako</string>
     <string name="add_page">Přidat stránku</string>
     <string name="insert_pdf">Vložit PDF</string>
     <string name="add_ellipsis">Přidat...</string>
@@ -1123,7 +1123,7 @@
     <string name="day_month">%1$d. %2$s</string>
     <string name="day_month_year">%1$d. %2$s %3$d</string>
     <string name="date_with_time">%1$s, %2$s</string>
-    <string name="clock_12h">%1$d:%2$02d %3$s</string>
+    <string name="clock_12h">%1$d:%2$s %3$s</string>
     <string name="am">dop.</string>
     <string name="pm">odp.</string>
     <string name="opened_ago">Otevřeno: %1$s</string>
@@ -1195,28 +1195,28 @@
         <item>Ne</item>
     </string-array>
     <plurals name="days_ago">
-        <item quantity="one">před %d dnem</item>
-        <item quantity="few">před %d dny</item>
-        <item quantity="many">před %d dne</item>
-        <item quantity="other">před %d dny</item>
+        <item quantity="one">před %1$d dnem</item>
+        <item quantity="few">před %1$d dny</item>
+        <item quantity="many">před %1$d dne</item>
+        <item quantity="other">před %1$d dny</item>
     </plurals>
     <plurals name="folders_count">
-        <item quantity="one">%d složka</item>
-        <item quantity="few">%d složky</item>
-        <item quantity="many">%d složky</item>
-        <item quantity="other">%d složek</item>
+        <item quantity="one">%1$d složka</item>
+        <item quantity="few">%1$d složky</item>
+        <item quantity="many">%1$d složky</item>
+        <item quantity="other">%1$d složek</item>
     </plurals>
     <plurals name="files_count">
-        <item quantity="one">%d soubor</item>
-        <item quantity="few">%d soubory</item>
-        <item quantity="many">%d souboru</item>
-        <item quantity="other">%d souborů</item>
+        <item quantity="one">%1$d soubor</item>
+        <item quantity="few">%1$d soubory</item>
+        <item quantity="many">%1$d souboru</item>
+        <item quantity="other">%1$d souborů</item>
     </plurals>
     <plurals name="items_count">
-        <item quantity="one">%d položka</item>
-        <item quantity="few">%d položky</item>
-        <item quantity="many">%d položky</item>
-        <item quantity="other">%d položek</item>
+        <item quantity="one">%1$d položka</item>
+        <item quantity="few">%1$d položky</item>
+        <item quantity="many">%1$d položky</item>
+        <item quantity="other">%1$d položek</item>
     </plurals>
 
     <!-- Explorer -->
@@ -1253,10 +1253,10 @@
     <string name="pinned">Připnuté</string>
     <string name="in_folder">Ve složce %1$s</string>
     <plurals name="pages_count">
-        <item quantity="one">%d stránka</item>
-        <item quantity="few">%d stránky</item>
-        <item quantity="many">%d stránky</item>
-        <item quantity="other">%d stránek</item>
+        <item quantity="one">%1$d stránka</item>
+        <item quantity="few">%1$d stránky</item>
+        <item quantity="many">%1$d stránky</item>
+        <item quantity="other">%1$d stránek</item>
     </plurals>
     <string name="pick_note_hint">Vyber poznámku a zobrazí se tady</string>
     <string name="previous_month">Předchozí měsíc</string>
@@ -1293,16 +1293,16 @@
     <string name="trash_row_sub">%1$s · umístění: %2$s · %3$s</string>
     <string name="never">Nikdy</string>
     <plurals name="trash_deleted_after">
-        <item quantity="one">Položky se trvale smažou po %d dni.</item>
-        <item quantity="few">Položky se trvale smažou po %d dnech.</item>
-        <item quantity="many">Položky se trvale smažou po %d dne.</item>
-        <item quantity="other">Položky se trvale smažou po %d dnech.</item>
+        <item quantity="one">Položky se trvale smažou po %1$d dni.</item>
+        <item quantity="few">Položky se trvale smažou po %1$d dnech.</item>
+        <item quantity="many">Položky se trvale smažou po %1$d dne.</item>
+        <item quantity="other">Položky se trvale smažou po %1$d dnech.</item>
     </plurals>
     <plurals name="days_count">
-        <item quantity="one">%d den</item>
-        <item quantity="few">%d dny</item>
-        <item quantity="many">%d dne</item>
-        <item quantity="other">%d dní</item>
+        <item quantity="one">%1$d den</item>
+        <item quantity="few">%1$d dny</item>
+        <item quantity="many">%1$d dne</item>
+        <item quantity="other">%1$d dní</item>
     </plurals>
     <plurals name="math_model_trained">
         <item quantity="one">Trénováno na %1$d vzorci</item>
@@ -1417,7 +1417,7 @@
     <string name="note_templates_empty">Zatím žádné šablony. Poznámku uložíš jako šablonu z její nabídky.</string>
     <string name="hidden_empty">Na tomto zařízení není nic skryté.</string>
     <string name="pref_show_hidden">Zobrazit soubory a složky skryté na tomto zařízení</string>
-    <string name="reader_link_missing">V této složce se nepodařilo najít \"%1$s\".</string>
+    <string name="reader_link_missing">V této složce se nepodařilo najít "%1$s".</string>
     <string name="reader_slide">Snímek %1$d z %2$d</string>
     <string name="reader_notes">Poznámky</string>
     <string name="reader_rows_truncated">Počet zobrazených řádků: %1$d.</string>
@@ -1430,13 +1430,13 @@
     <string name="make_a_note">Vytvořit poznámku</string>
     <string name="err_convert_to_note">Tento soubor se nepodařilo převést.</string>
     <string name="reader_truncated_cells">Zobrazeno prvních %1$d řádků a %2$d sloupců tohoto listu.</string>
-    <string name="material_contrast">"Kontrast  %1$s"</string>
+    <string name="material_contrast">Kontrast  %1$s</string>
     <string name="pref_corners">Rohy</string>
     <string name="corners_sharp">Ostré</string>
     <string name="corners_rounded">Zaoblené</string>
     <string name="corners_soft">Jemné</string>
     <string name="pref_liquid_glass">Tekuté sklo (experimentální)</string>
-    <string name="pref_glass_intensity">"Intenzita  %1$s"</string>
+    <string name="pref_glass_intensity">Intenzita  %1$s</string>
     <string name="glass_more_clear">Průhlednější</string>
     <string name="glass_default">Výchozí</string>
     <string name="glass_more_tinted">Více tónované</string>
@@ -1559,7 +1559,7 @@
     <string name="on">Zapnuto</string>
     <string name="caption_edge">Okraj</string>
     <string name="tap_an_edge">Klepnutím vyber okraj</string>
-    <string name="margin_edge_value">%1$s %2$d %%</string>
+    <string name="margin_edge_value">%1$s %2$d %</string>
     <string name="no_template">Bez šablony</string>
     <string name="new_pages_size">nové stránky %1$s</string>
     <string name="vertical_scrolling_lower">svislé posouvání</string>
@@ -1626,9 +1626,9 @@
     <string name="update_check_failed">Kontrola aktualizací se nezdařila</string>
     <string name="update_check">Zkontrolovat aktualizace</string>
     <string name="update_up_to_date">Máš nejnovější verzi (%1$s).</string>
-    <string name="update_available_version">"Dostupná aktualizace: %1$s  (máš %2$s)"</string>
+    <string name="update_available_version">Dostupná aktualizace: %1$s  (máš %2$s)</string>
     <string name="update_download_apk">Stáhnout APK</string>
-    <string name="update_downloading">Stahování aktualizace... %1$d%%</string>
+    <string name="update_downloading">Stahování aktualizace... %1$d%</string>
     <string name="update_download_failed">Stažení se nezdařilo</string>
     <string name="update_view_release">Zobrazit vydání</string>
     <string name="update_available">Dostupná aktualizace</string>
@@ -1641,9 +1641,9 @@
     <string name="sync_files_progress">Soubory: %1$s</string>
     <plurals name="sync_conflicts_title">
         <item quantity="one">Poznámka se změnila i na jiném zařízení</item>
-        <item quantity="few">%d poznámky se změnily i na jiném zařízení</item>
-        <item quantity="many">%d poznámky se změnilo i na jiném zařízení</item>
-        <item quantity="other">%d poznámek se změnilo i na jiném zařízení</item>
+        <item quantity="few">%1$d poznámky se změnily i na jiném zařízení</item>
+        <item quantity="many">%1$d poznámky se změnilo i na jiném zařízení</item>
+        <item quantity="other">%1$d poznámek se změnilo i na jiném zařízení</item>
     </plurals>
     <string name="sync_conflicts_more">a další: %1$d</string>
     <string name="sync_see_log">Zobrazit protokol synchronizace</string>
@@ -1651,7 +1651,7 @@
     <string name="sync_found_by">Zjištěno na zařízení %1$s, %2$s</string>
     <string name="about_fork_tagline">Upravený fork xnotes, aplikace pro ručně psané poznámky a skicování pro Android. Dříve n-notes.</string>
     <string name="help_make_n_notes_better">Pomoz vylepšit Sponka</string>
-    <string name="about_based_on">"Založeno na "</string>
+    <string name="about_based_on">Založeno na </string>
     <string name="about_team">Tým</string>
     <string name="about_special_thanks">Zvláštní poděkování</string>
     <string name="about_help_docs">Nápověda a dokumentace</string>
@@ -1675,9 +1675,9 @@
     <string name="sync_err_direction_off">Směr synchronizace je vypnutý</string>
     <string name="sync_err_no_folder">Není vybraná složka ve službě %1$s</string>
     <string name="sync_status_summary">Nahoru %1$d, dolů %2$d</string>
-    <string name="sync_status_deleted">", smazáno: %1$d"</string>
-    <string name="sync_status_conflicts">", konflikty: %1$d"</string>
-    <string name="sync_status_errors">", chyby: %1$d"</string>
+    <string name="sync_status_deleted">, smazáno: %1$d</string>
+    <string name="sync_status_conflicts">, konflikty: %1$d</string>
+    <string name="sync_status_errors">, chyby: %1$d</string>
     <string name="sync_notification_title">Synchronizace poznámek</string>
     <string name="sync_error_channel">Chyby synchronizace s cloudem</string>
     <string name="sync_error_notification_title">Synchronizace s cloudem selhala</string>
@@ -1847,7 +1847,7 @@
     <string name="tray_show_battery">Zobrazit baterii</string>
     <string name="tray_went_off">%1$s doběhl</string>
     <string name="tray_cell">%1$s, %2$s</string>
-    <string name="tray_battery">Baterie %1$d%%</string>
+    <string name="tray_battery">Baterie %1$d%</string>
     <string name="close_all_tabs_title">Zavřít všechny karty?</string>
     <string name="close_all_tabs_text">Otevřené zůstanou jen karty na obrazovce.</string>
 </resources>

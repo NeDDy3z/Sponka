@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Sponka</string>
+    <string name="app_name">Sponka</string>
 
     <!-- Tools and toolbar items -->
     <string name="tool_pen">Pen</string>
@@ -75,7 +75,7 @@
     <string name="on">On</string>
     <string name="caption_edge">Edge</string>
     <string name="tap_an_edge">Tap an edge to pick it</string>
-    <string name="margin_edge_value">%1$s %2$d%%</string>
+    <string name="margin_edge_value">%1$s %2$d%</string>
     <string name="no_template">No template</string>
     <string name="new_pages_size">new pages %1$s</string>
     <string name="vertical_scrolling_lower">vertical scrolling</string>
@@ -158,7 +158,7 @@
     <string name="import_template">Import</string>
     <string name="remove_template">Remove from library</string>
     <string name="keep_template">Add to library</string>
-    <string name="template_imported">Template \"%1$s\" imported.</string>
+    <string name="template_imported">Template "%1$s" imported.</string>
     <string name="err_import_template">Could not import the template: %1$s</string>
     <string name="template_too_large">it is larger than 1 MiB</string>
     <string name="default_for_new_notes">Default for new notes</string>
@@ -186,7 +186,7 @@
     <string name="filter_sepia">Sepia</string>
     <string name="filter_multiply">Multiply</string>
     <string name="filter_screen">Screen</string>
-    <string name="caption_keep_images">Don\'t filter images</string>
+    <string name="caption_keep_images">Don't filter images</string>
     <string name="caption_scrollbar">Scrollbar</string>
     <string name="caption_page_gap">Page gap</string>
     <string name="default_for_all_notes">Default for all notes</string>
@@ -360,11 +360,11 @@
     <string name="caption_from_centre">From centre</string>
     <string name="caption_opacity">Opacity</string>
     <string name="caption_dashed">Dashed</string>
-    <string name="default_suffix">"  (default)"</string>
-    <string name="caption_opacity_percent">"Opacity  %1$d%%"</string>
-    <string name="caption_value_mm_px">"%1$s  %2$.1f mm (%3$d px)"</string>
-    <string name="caption_value_percent">"%1$s  %2$d%%"</string>
-    <string name="caption_rotate_degrees">"Rotate  %1$d°"</string>
+    <string name="default_suffix">  (default)</string>
+    <string name="caption_opacity_percent">Opacity  %1$d%</string>
+    <string name="caption_value_mm_px">%1$s  %2$s mm (%3$d px)</string>
+    <string name="caption_value_percent">%1$s  %2$d%</string>
+    <string name="caption_rotate_degrees">Rotate  %1$d°</string>
     <string name="caption_glow_intensity">Intensity</string>
 
     <!-- Toolbar -->
@@ -439,15 +439,15 @@
     <string name="pdf_export_channel">Saving PDFs</string>
     <string name="pdf_changed_title">This PDF was changed in another app</string>
     <string name="pdf_changed_body">Another app has changed this PDF since you last edited it in xnotes. Choose which version to keep.</string>
-    <string name="pdf_changed_keep_theirs">Keep the other app\'s changes</string>
+    <string name="pdf_changed_keep_theirs">Keep the other app's changes</string>
     <string name="pdf_changed_keep_theirs_detail">Your ink, shapes and text stay on the pages, but you can no longer edit or erase them.</string>
     <string name="pdf_changed_keep_ours">Keep editing in xnotes</string>
-    <string name="pdf_changed_keep_ours_detail">The other app\'s changes are removed the next time xnotes saves this PDF.</string>
+    <string name="pdf_changed_keep_ours_detail">The other app's changes are removed the next time xnotes saves this PDF.</string>
     <string name="pdf_changed_some_title">Some of these PDFs were changed in another app</string>
     <string name="pdf_changed_note_body">Another app has changed this PDF since you last edited it in xnotes. Choose which version the note is made from.</string>
     <string name="pdf_changed_notes_body">Another app has changed them since you last edited them in xnotes. Choose which version their notes are made from.</string>
     <string name="pdf_changed_note_ours">Keep the xnotes version</string>
-    <string name="pdf_changed_note_ours_detail">Everything stays editable, and the other app\'s changes are left out of the note.</string>
+    <string name="pdf_changed_note_ours_detail">Everything stays editable, and the other app's changes are left out of the note.</string>
     <string name="pdf_export_saving">Saving PDF</string>
     <string name="recording_chip">Recording, %1$s</string>
     <string name="err_mic_needed">Recording needs the microphone.</string>
@@ -535,10 +535,10 @@
     <string name="pref_performance">Performance</string>
     <string name="pref_cache_help">More keeps more of a note ready as you scroll. Automatic sizes it to this device.</string>
     <string name="pref_disable_front_buffering">Disable front buffering</string>
-    <string name="pref_front_buffering_help">Front buffering paints the pen\'s ink straight into the frame the screen is showing, which is what makes it feel instant. A few panels do not hand that over cleanly, and there the ink can flicker or fall behind the nib. Turn it off on those and every stroke goes through the ordinary canvas.</string>
+    <string name="pref_front_buffering_help">Front buffering paints the pen's ink straight into the frame the screen is showing, which is what makes it feel instant. A few panels do not hand that over cleanly, and there the ink can flicker or fall behind the nib. Turn it off on those and every stroke goes through the ordinary canvas.</string>
     <string name="pref_code_highlighting">Code highlighting</string>
     <string name="pref_default_code_language">Default code language</string>
-    <string name="pref_code_language_help">\"Paste as Code\" highlights the pasted block in this language.</string>
+    <string name="pref_code_language_help">"Paste as Code" highlights the pasted block in this language.</string>
     <string name="code_plain">plain (no highlighting)</string>
     <string name="pref_code_theme">Code theme</string>
     <string name="pref_code_theme_help">Import a Helix editor theme (.toml) to recolour code.</string>
@@ -547,10 +547,10 @@
     <string name="pref_fonts">Fonts</string>
     <string name="pref_fonts_help">Import a .ttf or .otf to offer it in the text font pickers.</string>
     <string name="import_font">Import font…</string>
-    <string name="mono_suffix">"  mono"</string>
+    <string name="mono_suffix">  mono</string>
     <string name="remove">Remove</string>
     <string name="pref_toolbar">Toolbar</string>
-    <string name="pref_toolbar_help">Tap a tool to show or hide it. Long-press to drag it within or across sections. Long-press a section\'s top to move the whole section.</string>
+    <string name="pref_toolbar_help">Tap a tool to show or hide it. Long-press to drag it within or across sections. Long-press a section's top to move the whole section.</string>
     <string name="audio_rename">Rename audio</string>
     <string name="pref_selection_bar">Selection toolbar</string>
     <string name="pref_selection_bar_help">Tap an action to show or hide it. Long-press to drag it between the bar and the 3-dot menu.</string>
@@ -603,19 +603,19 @@
     <string name="tray_show_battery">Show battery</string>
     <string name="tray_went_off">%1$s went off</string>
     <string name="tray_cell">%1$s, %2$s</string>
-    <string name="tray_battery">Battery %1$d%%</string>
+    <string name="tray_battery">Battery %1$d%</string>
     <string name="show_debug_menu">Show debug menu</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss expand to the creation date and time. # becomes the number that keeps the name free in its folder.</string>
     <string name="pref_next_note_named">The next note would be named %1$s</string>
-    <string name="pref_cache_memory_auto">"Cache memory  Automatic (%1$d MB)"</string>
-    <string name="pref_cache_memory_mb">"Cache memory  %1$d MB"</string>
+    <string name="pref_cache_memory_auto">Cache memory  Automatic (%1$d MB)</string>
+    <string name="pref_cache_memory_mb">Cache memory  %1$d MB</string>
     <string name="pref_hidden_shapes">Shapes and connectors in the shape tool</string>
     <string name="pref_hidden_shapes_help">Untick a page to hide all of its chips, or tap a chip to hide just that one. Drag a page by its handle, or long-press a chip and drag it, to change the order.</string>
     <string name="pref_shapes_heading">Shapes</string>
     <string name="pref_connectors_heading">Connectors</string>
     <string name="reset_layout_title">Reset layout?</string>
-    <string name="reset_layout_text">%1$s goes back to its default order and visibility. This can\'t be undone.</string>
-    <string name="pref_toolbar_colours_n">"Colours on the toolbar  %1$d"</string>
+    <string name="reset_layout_text">%1$s goes back to its default order and visibility. This can't be undone.</string>
+    <string name="pref_toolbar_colours_n">Colours on the toolbar  %1$d</string>
 
     <!-- Home screen and explorer -->
     <string name="collapse_sidebar">Collapse sidebar</string>
@@ -756,8 +756,8 @@
     <string name="delete_one_confirm">Delete “%1$s”? This can’t be undone.</string>
     <string name="err_delete_some">Couldn’t delete some items.</string>
     <plurals name="delete_items_confirm">
-        <item quantity="one">Delete %d item? This can’t be undone.</item>
-        <item quantity="other">Delete %d items? This can’t be undone.</item>
+        <item quantity="one">Delete %1$d item? This can’t be undone.</item>
+        <item quantity="other">Delete %1$d items? This can’t be undone.</item>
     </plurals>
     <string name="expand_sidebar">Expand sidebar</string>
     <string name="unpin_from_sidebar">Unpin from sidebar</string>
@@ -794,20 +794,20 @@
     <string name="move_one_to">Move “%1$s” to</string>
     <string name="pin_to_sidebar">Pin to sidebar</string>
     <plurals name="moved_items_to_trash">
-        <item quantity="one">Moved %d item to Trash</item>
-        <item quantity="other">Moved %d items to Trash</item>
+        <item quantity="one">Moved %1$d item to Trash</item>
+        <item quantity="other">Moved %1$d items to Trash</item>
     </plurals>
     <plurals name="err_move_items_to_trash">
-        <item quantity="one">Couldn’t move %d item to Trash.</item>
-        <item quantity="other">Couldn’t move %d items to Trash.</item>
+        <item quantity="one">Couldn’t move %1$d item to Trash.</item>
+        <item quantity="other">Couldn’t move %1$d items to Trash.</item>
     </plurals>
     <plurals name="paste_items">
-        <item quantity="one">Paste %d item</item>
-        <item quantity="other">Paste %d items</item>
+        <item quantity="one">Paste %1$d item</item>
+        <item quantity="other">Paste %1$d items</item>
     </plurals>
     <plurals name="paste_items_here">
-        <item quantity="one">Paste %d item here</item>
-        <item quantity="other">Paste %d items here</item>
+        <item quantity="one">Paste %1$d item here</item>
+        <item quantity="other">Paste %1$d items here</item>
     </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d note created in %2$s</item>
@@ -818,8 +818,8 @@
         <item quantity="other">%1$d notes saved in %2$s</item>
     </plurals>
     <plurals name="move_items_to">
-        <item quantity="one">Move %d item to</item>
-        <item quantity="other">Move %d items to</item>
+        <item quantity="one">Move %1$d item to</item>
+        <item quantity="other">Move %1$d items to</item>
     </plurals>
 
     <!-- Messages, sharing and export -->
@@ -836,8 +836,8 @@
     <string name="exported_some_pdfs">Exported %1$d of %2$d PDFs.</string>
     <string name="no_notes_to_export">No notes to export.</string>
     <plurals name="exported_pdfs">
-        <item quantity="one">Exported %d PDF.</item>
-        <item quantity="other">Exported %d PDFs.</item>
+        <item quantity="one">Exported %1$d PDF.</item>
+        <item quantity="other">Exported %1$d PDFs.</item>
     </plurals>
     <string name="err_export_pdf">Could not export to PDF.</string>
     <string name="err_save_copy">Could not save a copy.</string>
@@ -889,7 +889,7 @@
     <string name="folder_description">Description</string>
     <string name="folder_description_title">Folder description</string>
     <string name="folder_description_placeholder">e.g. Maths, physics, chemistry</string>
-    <string name="err_folder_description">Couldn\'t save the description.</string>
+    <string name="err_folder_description">Couldn't save the description.</string>
     <string name="pref_backup">Backup</string>
     <string name="pref_backup_help">Your pens and tools, toolbars, colours, theme, gestures and stylus buttons, the defaults for new notes, canvases and tables, explorer views, imported fonts and code theme, in one file to carry to another device. The notes folder, pins, recents and this device’s performance settings stay behind.</string>
     <string name="export_settings">Export settings…</string>
@@ -915,30 +915,30 @@
     <string name="importing_markdown">Importing Markdown…</string>
     <string name="import_progress">%1$d of %2$d imported</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Import %d file</item>
-        <item quantity="other">Import %d files</item>
+        <item quantity="one">Import %1$d file</item>
+        <item quantity="other">Import %1$d files</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">Imported %d file</item>
-        <item quantity="other">Imported %d files</item>
+        <item quantity="one">Imported %1$d file</item>
+        <item quantity="other">Imported %1$d files</item>
     </plurals>
     <string name="unlock_zoom">Unlock zoom</string>
     <string name="lock_zoom">Lock zoom</string>
-    <string name="zoom_save">Save %1$d%%</string>
+    <string name="zoom_save">Save %1$d%</string>
     <string name="caption_saved_zooms">Saved zooms</string>
-    <string name="zoom_remove_saved">Remove %1$d%%</string>
+    <string name="zoom_remove_saved">Remove %1$d%</string>
     <string name="zoom_show_bar">Show zoom bar</string>
     <plurals name="saved_images">
-        <item quantity="one">Saved %d image.</item>
-        <item quantity="other">Saved %d images.</item>
+        <item quantity="one">Saved %1$d image.</item>
+        <item quantity="other">Saved %1$d images.</item>
     </plurals>
     <plurals name="export_writing_pages">
-        <item quantity="one">Writing %d page…</item>
-        <item quantity="other">Writing %d pages…</item>
+        <item quantity="one">Writing %1$d page…</item>
+        <item quantity="other">Writing %1$d pages…</item>
     </plurals>
     <plurals name="export_writing_items">
-        <item quantity="one">Writing %d item…</item>
-        <item quantity="other">Writing %d items…</item>
+        <item quantity="one">Writing %1$d item…</item>
+        <item quantity="other">Writing %1$d items…</item>
     </plurals>
     <string name="image_copied">Image copied. Paste it anywhere.</string>
     <string name="err_copy_image">Couldn’t copy the image.</string>
@@ -964,9 +964,9 @@
     <string name="rotate_left">Left</string>
     <string name="rotate_upside_down">Upside down</string>
     <string name="err_helix_theme">Not a usable Helix theme (a self-contained .toml is needed).</string>
-    <string name="err_store_theme">Couldn\'t store the theme file.</string>
+    <string name="err_store_theme">Couldn't store the theme file.</string>
     <string name="code_theme_imported">Code theme imported.</string>
-    <string name="font_imported">Font \"%1$s\" imported.</string>
+    <string name="font_imported">Font "%1$s" imported.</string>
     <string name="err_import_font">Could not import that font.</string>
     <string name="font_err_unavailable">Fonts are unavailable.</string>
     <string name="font_err_unnamed">Could not name this font.</string>
@@ -974,8 +974,8 @@
     <string name="font_err_unreadable">Not a readable .ttf/.otf font.</string>
     <string name="err_share_notes">Could not share the notes.</string>
     <plurals name="share_n_notes">
-        <item quantity="one">Share %d note</item>
-        <item quantity="other">Share %d notes</item>
+        <item quantity="one">Share %1$d note</item>
+        <item quantity="other">Share %1$d notes</item>
     </plurals>
 
     <!-- Side panel -->
@@ -1139,7 +1139,7 @@
     <string name="swatches">Swatches</string>
     <string name="spectrum">Spectrum</string>
     <string name="eyedropper">Pick a colour from the screen</string>
-    <string name="hex" translatable="false">Hex</string>
+    <string name="hex">Hex</string>
     <string name="previous_colour">Previous colour</string>
     <string name="eyedropper_hint">Touch a colour to pick it</string>
 
@@ -1161,7 +1161,7 @@
     <string name="day_month">%1$d %2$s</string>
     <string name="day_month_year">%1$d %2$s %3$d</string>
     <string name="date_with_time">%1$s, %2$s</string>
-    <string name="clock_12h">%1$d:%2$02d %3$s</string>
+    <string name="clock_12h">%1$d:%2$s %3$s</string>
     <string name="am">AM</string>
     <string name="pm">PM</string>
     <string name="opened_ago">Opened %1$s</string>
@@ -1233,20 +1233,20 @@
         <item>Sun</item>
     </string-array>
     <plurals name="days_ago">
-        <item quantity="one">%d day ago</item>
-        <item quantity="other">%d days ago</item>
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
     </plurals>
     <plurals name="folders_count">
-        <item quantity="one">%d folder</item>
-        <item quantity="other">%d folders</item>
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
     </plurals>
     <plurals name="files_count">
-        <item quantity="one">%d file</item>
-        <item quantity="other">%d files</item>
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
     </plurals>
     <plurals name="items_count">
-        <item quantity="one">%d item</item>
-        <item quantity="other">%d items</item>
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
     </plurals>
 
     <!-- Explorer -->
@@ -1283,8 +1283,8 @@
     <string name="pinned">Pinned</string>
     <string name="in_folder">In %1$s</string>
     <plurals name="pages_count">
-        <item quantity="one">%d page</item>
-        <item quantity="other">%d pages</item>
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
     </plurals>
     <string name="pick_note_hint">Pick a note to see it here</string>
     <string name="previous_month">Previous month</string>
@@ -1321,12 +1321,12 @@
     <string name="trash_row_sub">%1$s · from %2$s · %3$s</string>
     <string name="never">Never</string>
     <plurals name="trash_deleted_after">
-        <item quantity="one">Items are permanently deleted after %d day.</item>
-        <item quantity="other">Items are permanently deleted after %d days.</item>
+        <item quantity="one">Items are permanently deleted after %1$d day.</item>
+        <item quantity="other">Items are permanently deleted after %1$d days.</item>
     </plurals>
     <plurals name="days_count">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
     </plurals>
     <plurals name="math_model_trained">
         <item quantity="one">Trained with %1$d formula</item>
@@ -1335,7 +1335,7 @@
 
     <!-- Preferences: home and explorer -->
     <string name="pref_home_explorer">Home &amp; explorer</string>
-    <string name="pref_ocr" translatable="false">OCR</string>
+    <string name="pref_ocr">OCR</string>
     <string name="pref_export_import">Export &amp; import</string>
     <string name="pref_cloud_sync">Cloud sync</string>
     <string name="pref_general_summary">Screen, Language, Permissions, Updates</string>
@@ -1440,21 +1440,21 @@
     <string name="note_templates_empty">No templates yet. Save a note as a template from its menu.</string>
     <string name="hidden_empty">Nothing is hidden on this device.</string>
     <string name="pref_show_hidden">Show files and folders hidden on this device</string>
-    <string name="reader_link_missing">Couldn\'t find \"%1$s\" in this folder.</string>
+    <string name="reader_link_missing">Couldn't find "%1$s" in this folder.</string>
     <string name="reader_slide">Slide %1$d of %2$d</string>
     <string name="reader_notes">Notes</string>
     <string name="reader_rows_truncated">Showing the first %1$d rows.</string>
     <string name="reader_image">image</string>
     <string name="reader_empty">This file is empty.</string>
-    <string name="err_convert_to_note">Couldn\'t convert that file.</string>
+    <string name="err_convert_to_note">Couldn't convert that file.</string>
     <string name="reader_truncated_cells">Showing the first %1$d rows and %2$d columns of this sheet.</string>
-    <string name="material_contrast">"Contrast  %1$s"</string>
+    <string name="material_contrast">Contrast  %1$s</string>
     <string name="pref_corners">Corners</string>
     <string name="corners_sharp">Sharp</string>
     <string name="corners_rounded">Rounded</string>
     <string name="corners_soft">Soft</string>
     <string name="pref_liquid_glass">Liquid glass (experimental)</string>
-    <string name="pref_glass_intensity">"Intensity  %1$s"</string>
+    <string name="pref_glass_intensity">Intensity  %1$s</string>
     <string name="glass_more_clear">More clear</string>
     <string name="glass_default">Default</string>
     <string name="glass_more_tinted">More tinted</string>
@@ -1482,7 +1482,7 @@
     <string name="sync_direction_down">%1$s to Sponka</string>
     <string name="sync_none_off">None - off</string>
     <string name="sync_intro">Back up and sync your notes to a cloud service. Only the selected service syncs.</string>
-    <string name="sync_new_warning">Cloud sync is new and still being tested. Before you set it up, copy your notes folder somewhere safe, so a sync problem can\'t cost you any notes.</string>
+    <string name="sync_new_warning">Cloud sync is new and still being tested. Before you set it up, copy your notes folder somewhere safe, so a sync problem can't cost you any notes.</string>
     <string name="sync_start_setup">Start setup</string>
     <string name="sync_setup_title">Set up cloud sync</string>
     <string name="sync_supported_services">Supported services: %1$s</string>
@@ -1497,8 +1497,8 @@
     <string name="sync_https_off_text">Without https, your app password and notes are sent unencrypted, and anyone on the same network can read them. Only turn this off for a server you trust on your own network.</string>
     <string name="sync_turn_off">Turn off</string>
     <string name="sync_turn_back_on">Turn back on</string>
-    <string name="sync_gdrive_verification">Google is still verifying Sponka\'s access to Google Drive. Google says this can take up to 5 weeks (November 2026).</string>
-    <string name="sync_battery_restricted">Android limits this app\'s battery use, so automatic sync may not run in the background. Allow unrestricted battery use to keep it running.</string>
+    <string name="sync_gdrive_verification">Google is still verifying Sponka's access to Google Drive. Google says this can take up to 5 weeks (November 2026).</string>
+    <string name="sync_battery_restricted">Android limits this app's battery use, so automatic sync may not run in the background. Allow unrestricted battery use to keep it running.</string>
     <string name="battery_allow">Allow</string>
     <string name="pref_permissions">Permissions</string>
     <string name="permission_battery">Battery use</string>
@@ -1520,7 +1520,7 @@
     <string name="sync_sign_in_failed">Sign-in failed</string>
     <string name="sync_sign_in">Sign in</string>
     <string name="sync_gdrive_notice_title">Google Drive access</string>
-    <string name="sync_gdrive_notice">Sponka can only see notes it synced itself. Files you add to Google Drive directly, in the browser or the Drive app, won\'t show up in Sponka.</string>
+    <string name="sync_gdrive_notice">Sponka can only see notes it synced itself. Files you add to Google Drive directly, in the browser or the Drive app, won't show up in Sponka.</string>
     <string name="sync_gdrive_hint">n-notes can only see folders and files it created itself, so pick or create the sync folder here.</string>
     <string name="sync_email">Email</string>
     <string name="sync_password">Password</string>
@@ -1577,7 +1577,7 @@
     <string name="pref_ocr_handwriting_language">Handwriting recognition language (Convert to text)</string>
     <string name="pref_ocr_math">Handwritten math (Convert to math)</string>
     <string name="math_model_description">On-device models that turn selected handwritten formulas into LaTeX. Pick one and download it once; it works offline after.</string>
-    <string name="math_model_unsupported">Not available for this device\'s processor.</string>
+    <string name="math_model_unsupported">Not available for this device's processor.</string>
     <string name="math_model_recommended">recommended</string>
     <string name="math_convert_failed">%1$s could not convert this: %2$s</string>
     <string name="math_training_instructions">You will see %1$d formulas, from simple to hard. Write each one on the pad the way you normally write, then tap Next. The app learns how you write each symbol, and Convert to math gets better at reading you. Write at least %2$d. You can train as many times as you like, and every training adds up.</string>
@@ -1626,10 +1626,10 @@
     <string name="update_check_on_startup">Check for updates when the app starts</string>
     <string name="update_check_failed">Update check failed</string>
     <string name="update_check">Check for updates</string>
-    <string name="update_up_to_date">You\'re on the latest version (%1$s).</string>
-    <string name="update_available_version">"Update available: %1$s  (you have %2$s)"</string>
+    <string name="update_up_to_date">You're on the latest version (%1$s).</string>
+    <string name="update_available_version">Update available: %1$s  (you have %2$s)</string>
     <string name="update_download_apk">Download APK</string>
-    <string name="update_downloading">Downloading update... %1$d%%</string>
+    <string name="update_downloading">Downloading update... %1$d%</string>
     <string name="update_download_failed">Download failed</string>
     <string name="update_view_release">View release</string>
     <string name="update_available">Update available</string>
@@ -1642,7 +1642,7 @@
     <string name="sync_files_progress">%1$s files</string>
     <plurals name="sync_conflicts_title">
         <item quantity="one">A note was changed on another device too</item>
-        <item quantity="other">%d notes were changed on another device too</item>
+        <item quantity="other">%1$d notes were changed on another device too</item>
     </plurals>
     <string name="sync_conflicts_more">and %1$d more</string>
     <string name="sync_see_log">See sync log</string>
@@ -1650,7 +1650,7 @@
     <string name="sync_found_by">Found by %1$s on %2$s</string>
     <string name="about_fork_tagline">A customized fork of xnotes, a handwriting notes and sketching app for Android. Formerly n-notes.</string>
     <string name="help_make_n_notes_better">Help make Sponka better</string>
-    <string name="about_based_on">"Based on "</string>
+    <string name="about_based_on">Based on </string>
     <string name="about_team">Team</string>
     <string name="about_special_thanks">Special thanks</string>
     <string name="about_help_docs">Help &amp; docs</string>
@@ -1658,7 +1658,7 @@
     <string name="about_faq">FAQ</string>
     <string name="about_tips">Tips &amp; hidden features</string>
     <string name="about_roadmap">Roadmap</string>
-    <string name="ocr_unavailable_fdroid">Handwriting and math recognition aren\'t in the F-Droid version, because F-Droid doesn\'t allow the libraries they need. To use them, install Sponka from GitHub or Google Play.</string>
+    <string name="ocr_unavailable_fdroid">Handwriting and math recognition aren't in the F-Droid version, because F-Droid doesn't allow the libraries they need. To use them, install Sponka from GitHub or Google Play.</string>
     <string name="ocr_get_github">Get Sponka from GitHub</string>
     <string name="ocr_get_play">Get Sponka on Google Play</string>
     <string name="ocr_recognizing_handwriting">Recognizing handwriting...</string>
@@ -1674,9 +1674,9 @@
     <string name="sync_err_direction_off">Sync direction is off</string>
     <string name="sync_err_no_folder">No %1$s folder selected</string>
     <string name="sync_status_summary">Up %1$d, down %2$d</string>
-    <string name="sync_status_deleted">", %1$d deleted"</string>
-    <string name="sync_status_conflicts">", %1$d conflicts"</string>
-    <string name="sync_status_errors">", %1$d errors"</string>
+    <string name="sync_status_deleted">, %1$d deleted</string>
+    <string name="sync_status_conflicts">, %1$d conflicts</string>
+    <string name="sync_status_errors">, %1$d errors</string>
     <string name="sync_notification_title">Syncing notes</string>
     <string name="sync_error_channel">Cloud sync errors</string>
     <string name="sync_error_notification_title">Cloud sync failed</string>
@@ -1713,7 +1713,7 @@
     <string name="math_practice_next">Next</string>
     <string name="math_tip_fractions">Draw the fraction bar clearly, wider than what is above and below it.</string>
     <string name="math_tip_exponents">Write exponents and indices smaller and clearly raised or lowered.</string>
-    <string name="math_tip_spacing">Leave a little space between symbols so they don\'t touch.</string>
+    <string name="math_tip_spacing">Leave a little space between symbols so they don't touch.</string>
     <string name="math_tip_letters">Make similar shapes look different: x and the times sign, 1 and l, 0 and o.</string>
     <string name="math_tip_size">Write big, on one line, using most of the area.</string>
     <string name="onboarding_skip_page">Skip</string>
@@ -1764,7 +1764,7 @@
     <string name="view_show_unsupported">Show unsupported files</string>
     <string name="pref_show_unsupported">Show files Sponka cannot open</string>
     <string name="unsupported_file_title">Unsupported file</string>
-    <string name="unsupported_file_body">%1$s can\'t be opened in Sponka.</string>
+    <string name="unsupported_file_body">%1$s can't be opened in Sponka.</string>
     <string name="open_in_split">Open in split screen</string>
     <string name="close_split">Close split screen</string>
     <string name="unsplit_tab">Unsplit</string>
@@ -1789,7 +1789,7 @@
     <string name="reading_quick_bookmark">Bookmark</string>
     <string name="remove_bookmark_here">Remove bookmark</string>
     <string name="find_in_page">Find in page</string>
-    <string name="reader_open_failed">Couldn\'t open this file.</string>
+    <string name="reader_open_failed">Couldn't open this file.</string>
     <string name="reader_close">Close reader</string>
     <string name="reader_theme">Theme</string>
     <string name="theme_sepia">Sepia</string>

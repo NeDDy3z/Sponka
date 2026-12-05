@@ -60,20 +60,20 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.xnotes.R
 import com.xnotes.core.model.Rgba
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.ColorMath
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 // --- The 13×13 swatch matrix --------------------------------------------------------------------
 // 13 hues across; 12 hue×shade rows that ramp from a pale tint at the top, through the pure hue,
@@ -164,7 +164,7 @@ internal fun ColorPickerPopup(
             Column(Modifier.width(DIALOG_WIDTH).padding(horizontal = 10.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) {
-                        PanelSegmented(listOf(stringResource(R.string.swatches), stringResource(R.string.spectrum)), tab, { tab = it }, height = 30.dp, sunken = false)
+                        PanelSegmented(listOf(stringResource(Res.string.swatches), stringResource(Res.string.spectrum)), tab, { tab = it }, height = 30.dp, sunken = false)
                     }
                     if (LocalEyedropper.current) EyedropperButton { Eyedropper.arm { commit(it) } }
                 }
@@ -198,7 +198,7 @@ internal fun ColorPickerPopup(
 
 @Composable
 private fun EyedropperButton(onClick: () -> Unit) {
-    val label = stringResource(R.string.eyedropper)
+    val label = stringResource(Res.string.eyedropper)
     Tooltip(label) {
         Box(
             Modifier
@@ -416,7 +416,7 @@ private fun Modifier.pickByDrag(onEnd: () -> Unit, onMove: (Offset, IntSize) -> 
 private fun ColorFooter(was: Rgba?, current: Rgba, onColor: (Rgba) -> Unit) {
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         WasNow(was, current) { was?.let(onColor) }
-        LabelledField(stringResource(R.string.hex), Modifier.weight(1f)) {
+        LabelledField(stringResource(Res.string.hex), Modifier.weight(1f)) {
             NativeField(
                 value = Rgba.toHex(current).removePrefix("#").uppercase(),
                 onText = { raw -> if (raw.length == 6) Rgba.fromHex("#$raw")?.let { onColor(it.copy(a = 255)) } },
@@ -438,7 +438,7 @@ private fun WasNow(was: Rgba?, current: Rgba, onRevert: () -> Unit) {
     val shape = MaterialTheme.shapes.small
     Row(Modifier.size(52.dp, 36.dp).clip(shape).border(1.dp, LocalPalette.current.border.toComposeColor(), shape)) {
         if (was != null) {
-            Tooltip(stringResource(R.string.previous_colour), Modifier.weight(1f).fillMaxHeight()) {
+            Tooltip(stringResource(Res.string.previous_colour), Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.fillMaxSize().background(was.toComposeColor()).clickable(role = Role.Button, onClick = onRevert))
             }
         }

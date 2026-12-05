@@ -17,10 +17,16 @@ import android.graphics.Path
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.xnotes.Flavor
-import com.xnotes.R
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.Stroke
 import com.xnotes.core.text.RecognizedLatex
+import com.xnotes.res.*
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.FloatBuffer
+import java.nio.LongBuffer
+import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,12 +38,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
-import java.nio.FloatBuffer
-import java.nio.LongBuffer
-import java.security.MessageDigest
 
 /** Handwritten maths to LaTeX on device, with models downloaded from the Sponka-Math-Models releases. */
 object MathOcr {
@@ -382,7 +382,7 @@ object MathOcr {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, context.getString(R.string.math_download_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+                NotificationChannel(CHANNEL, str(Res.string.math_download_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
             )
         }
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
@@ -390,7 +390,7 @@ object MathOcr {
         val p = lastProgress
         val b = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(context.getString(R.string.math_download_title, downloadName))
+            .setContentTitle(str(Res.string.math_download_title, downloadName))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

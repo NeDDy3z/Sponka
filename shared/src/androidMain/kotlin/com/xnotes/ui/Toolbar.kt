@@ -1,7 +1,5 @@
 package com.xnotes.ui
 
-import com.xnotes.ui.glass.glassHere
-import com.xnotes.ui.glass.drawGlassBead
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -49,11 +47,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +61,9 @@ import com.xnotes.core.model.Rgba
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolbarItem
 import com.xnotes.platform.ImageDecoder
+import com.xnotes.res.*
+import com.xnotes.ui.glass.drawGlassBead
+import com.xnotes.ui.glass.glassHere
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
@@ -75,6 +75,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun Toolbar(
@@ -174,14 +175,14 @@ private fun ToolbarItemView(
 ) {
     when (item) {
         ToolbarItem.HOME -> {
-            ToolbarIcon(XnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
+            ToolbarIcon(XnotesIcons.prev, stringResource(Res.string.toolbar_home)) { onOpenBackstage() }
             val untitled = editor.state.document.displayName == null && editor.state.document.path == null
-            ToolbarTitle(editor, if (untitled) stringResource(R.string.untitled) else editor.title) { editor.renameCurrentDocument(it) }
+            ToolbarTitle(editor, if (untitled) stringResource(Res.string.untitled) else editor.title) { editor.renameCurrentDocument(it) }
         }
         ToolbarItem.READER ->
-            ToolbarIcon(XnotesIcons.bookOpen, stringResource(R.string.read_only), enabled = editor.canReadOnly) { editor.toggleReadOnly() }
+            ToolbarIcon(XnotesIcons.bookOpen, stringResource(Res.string.read_only), enabled = editor.canReadOnly) { editor.toggleReadOnly() }
         ToolbarItem.SIDEBAR ->
-            ToolbarIcon(XnotesIcons.sidebar, stringResource(R.string.side_panel), active = editor.sidebarVisible, shortcut = Keys.SIDEBAR) { editor.toggleSidebar() }
+            ToolbarIcon(XnotesIcons.sidebar, stringResource(Res.string.side_panel), active = editor.sidebarVisible, shortcut = Keys.SIDEBAR) { editor.toggleSidebar() }
 
         ToolbarItem.PEN -> shownOf(Tool.PENS, editor.tool, editor.lastPen).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
         ToolbarItem.SELECT -> shownOf(Tool.SELECTIONS, editor.tool, editor.lastSelection).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
@@ -196,22 +197,22 @@ private fun ToolbarItemView(
             if (editor.hasPdf) ToolButton(editor, Tool.MARKUP, toolIcons[Tool.MARKUP], configForTool, setConfigForTool)
 
         ToolbarItem.WAND ->
-            ToolbarIcon(XnotesIcons.magicWand, stringResource(R.string.tool_wand), active = editor.wandEnabled) { editor.toggleWand() }
+            ToolbarIcon(XnotesIcons.magicWand, stringResource(Res.string.tool_wand), active = editor.wandEnabled) { editor.toggleWand() }
         ToolbarItem.RULER ->
-            ToolbarIcon(XnotesIcons.ruler, stringResource(R.string.tool_ruler), active = editor.rulerVisible) { editor.toggleRuler() }
+            ToolbarIcon(XnotesIcons.ruler, stringResource(Res.string.tool_ruler), active = editor.rulerVisible) { editor.toggleRuler() }
 
         ToolbarItem.IMAGE -> NoteInsertMenu(editor, onInsertImage, onTakePhoto, onImagePage, onAddStickers, onInsertAudio, onRecordAudio)
 
-        ToolbarItem.UNDO -> ToolbarIcon(XnotesIcons.undo, stringResource(R.string.undo), enabled = editor.canUndo, shortcut = Keys.UNDO) { editor.undo() }
-        ToolbarItem.REDO -> ToolbarIcon(XnotesIcons.redo, stringResource(R.string.redo), enabled = editor.canRedo, shortcut = Keys.REDO) { editor.redo() }
+        ToolbarItem.UNDO -> ToolbarIcon(XnotesIcons.undo, stringResource(Res.string.undo), enabled = editor.canUndo, shortcut = Keys.UNDO) { editor.undo() }
+        ToolbarItem.REDO -> ToolbarIcon(XnotesIcons.redo, stringResource(Res.string.redo), enabled = editor.canRedo, shortcut = Keys.REDO) { editor.redo() }
 
         ToolbarItem.SEARCH -> {
             val open = editor.sidebarVisible && editor.sidePanelTab == SidePanelTab.SEARCH
-            ToolbarIcon(XnotesIcons.search, stringResource(R.string.search), active = open) {
+            ToolbarIcon(XnotesIcons.search, stringResource(Res.string.search), active = open) {
                 if (open) editor.sidebarVisible = false else editor.openSearch()
             }
         }
-        ToolbarItem.ADD_PAGE -> ToolbarIcon(XnotesIcons.addPage, stringResource(R.string.add_page)) { editor.addPage() }
+        ToolbarItem.ADD_PAGE -> ToolbarIcon(XnotesIcons.addPage, stringResource(Res.string.add_page)) { editor.addPage() }
         ToolbarItem.MARGINS -> MarginsButton(editor)
         ToolbarItem.VIEW -> ViewButton(editor)
         ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH -> TrayToolButton(editor.tray, item)
@@ -251,7 +252,7 @@ private fun ToolButton(
             icon,
             stringResource(tool.labelRes),
             active = armed,
-            hint = if (armed && configurable) stringResource(R.string.tip_tap_for_settings) else null,
+            hint = if (armed && configurable) stringResource(Res.string.tip_tap_for_settings) else null,
             shortcut = PAGED_TOOL_KEYS[tool],
         ) {
             if (armed && configurable) {
@@ -299,11 +300,11 @@ private val PAGED_TOOL_KEYS = mapOf(
 internal fun ToolbarTitle(owner: Editor, name: String, onRename: (String) -> Boolean) {
     if (LocalBar.current.vertical || owner.openTabs.size >= 2) return
     var renaming by remember { mutableStateOf(false) }
-    Tooltip(stringResource(R.string.rename_note)) {
+    Tooltip(stringResource(Res.string.rename_note)) {
         Label(name, Modifier.widthIn(max = 160.dp).clip(MaterialTheme.shapes.extraSmall).clickable { renaming = true })
     }
     if (renaming) {
-        val failed = stringResource(R.string.err_rename_note)
+        val failed = stringResource(Res.string.err_rename_note)
         RenameDialog(
             initial = name,
             onConfirm = { renaming = false; if (!onRename(it)) owner.message = failed },
@@ -318,9 +319,9 @@ internal fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismis
     var text by remember { mutableStateOf(initial) }
     val rename = { if (text.isBlank()) onDismiss() else onConfirm(text) }
     SheetDialog(
-        title = stringResource(R.string.rename_note),
+        title = stringResource(Res.string.rename_note),
         onDismiss = onDismiss,
-        foot = { ConfirmButtons(stringResource(R.string.rename), onDismiss, onConfirm = rename) },
+        foot = { ConfirmButtons(stringResource(Res.string.rename), onDismiss, onConfirm = rename) },
     ) {
         DialogField(text, { text = it }, autoFocus = true, onDone = rename, onEscape = onDismiss)
     }
@@ -451,7 +452,7 @@ internal fun ToolbarIcon(
 @Composable
 internal fun ClosePaneButton(onClose: () -> Unit) {
     Rule()
-    ToolbarIcon(XnotesIcons.close, stringResource(R.string.close_pane), onClick = onClose)
+    ToolbarIcon(XnotesIcons.close, stringResource(Res.string.close_pane), onClick = onClose)
 }
 
 /** The air after the pinned end of a bar, matching the scrolling strip's own. */
@@ -525,16 +526,16 @@ private fun NoteInsertMenu(editor: Editor, onInsertImage: () -> Unit, onTakePhot
     InsertButton(
         owner = editor,
         imageRows = listOf(
-            InsertRow(XnotesIcons.image, stringResource(R.string.insert_image_ellipsis)) { onInsertImage() },
-            InsertRow(XnotesIcons.camera, stringResource(R.string.take_photo)) { onTakePhoto() },
-            InsertRow(XnotesIcons.page, stringResource(R.string.image_as_page)) { onImagePage() },
-            InsertRow(XnotesIcons.paste, stringResource(R.string.paste_image)) { editor.pasteImage() },
-            InsertRow(XnotesIcons.sticker, stringResource(R.string.stickers), more = true) { stickersOpen = true },
+            InsertRow(XnotesIcons.image, stringResource(Res.string.insert_image_ellipsis)) { onInsertImage() },
+            InsertRow(XnotesIcons.camera, stringResource(Res.string.take_photo)) { onTakePhoto() },
+            InsertRow(XnotesIcons.page, stringResource(Res.string.image_as_page)) { onImagePage() },
+            InsertRow(XnotesIcons.paste, stringResource(Res.string.paste_image)) { editor.pasteImage() },
+            InsertRow(XnotesIcons.sticker, stringResource(Res.string.stickers), more = true) { stickersOpen = true },
         ),
         onAudioFromFile = onInsertAudio,
         onRecord = onRecordAudio,
         linkRows = if (editor.browseRoot == null) emptyList() else listOf(
-            InsertRow(XnotesIcons.link, stringResource(R.string.add_link_to_document)) { linkOpen = true },
+            InsertRow(XnotesIcons.link, stringResource(Res.string.add_link_to_document)) { linkOpen = true },
         ),
     ) {
         if (stickersOpen) StickersMenu(editor, onAddStickers) { stickersOpen = false }
@@ -555,13 +556,13 @@ private fun StickersMenu(editor: Editor, onAddStickers: () -> Unit, onDismiss: (
     val palette = LocalPalette.current
     DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.add_stickers)) },
+            text = { Text(stringResource(Res.string.add_stickers)) },
             leadingIcon = { Icon(XnotesIcons.plus, contentDescription = null, modifier = Modifier.size(18.dp)) },
             onClick = onAddStickers,
         )
         if (editor.stickers.isEmpty()) {
             Text(
-                stringResource(R.string.no_stickers),
+                stringResource(Res.string.no_stickers),
                 color = palette.textDim.toComposeColor(),
                 fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -588,7 +589,7 @@ private fun StickersMenu(editor: Editor, onAddStickers: () -> Unit, onDismiss: (
                 }
             }
             Text(
-                stringResource(R.string.stickers_hint),
+                stringResource(Res.string.stickers_hint),
                 color = palette.textDim.toComposeColor(),
                 fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -618,7 +619,7 @@ private fun StickerTile(file: java.io.File, onInsert: () -> Unit, onRemove: () -
         thumb?.let {
             Image(
                 bitmap = it,
-                contentDescription = stringResource(R.string.sticker),
+                contentDescription = stringResource(Res.string.sticker),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().padding(3.dp),
             )

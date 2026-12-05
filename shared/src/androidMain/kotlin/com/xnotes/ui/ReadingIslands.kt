@@ -61,8 +61,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -77,7 +77,6 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -91,13 +90,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.platform.PdfOutlineEntry
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 /*
  * What a read-only note shows in place of its toolbar: islands on the floating bar's pill, over
@@ -302,7 +302,7 @@ internal fun BoxScope.FileReadingIslands(
         CompositionLocalProvider(LocalTipSide provides TipSide.BELOW) {
             TopIslands(if (docked) Modifier.drifting(alpha, drift, -TOP_DRIFT) else Modifier.padding(start = start)) {
                 Island(Modifier.layoutId(HOME).fading()) {
-                    ToolbarIcon(XnotesIcons.prev, stringResource(R.string.reader_close), onClick = onClose)
+                    ToolbarIcon(XnotesIcons.prev, stringResource(Res.string.reader_close), onClick = onClose)
                     home()
                 }
                 TitleIsland(name, Modifier.layoutId(TITLE).fading())
@@ -401,8 +401,8 @@ internal fun Modifier.keepsTouches(): Modifier = pointerInput(Unit) {
 private fun HomeIsland(editor: Editor, chrome: ReadingChrome, onHome: () -> Unit, modifier: Modifier) {
     CompositionLocalProvider(LocalTipSide provides TipSide.BELOW) {
         Island(modifier) {
-            ToolbarIcon(XnotesIcons.prev, stringResource(R.string.toolbar_home), onClick = onHome)
-            ToolbarIcon(XnotesIcons.sidebar, stringResource(R.string.side_panel), active = editor.sidebarVisible, shortcut = Keys.SIDEBAR) { editor.toggleSidebar() }
+            ToolbarIcon(XnotesIcons.prev, stringResource(Res.string.toolbar_home), onClick = onHome)
+            ToolbarIcon(XnotesIcons.sidebar, stringResource(Res.string.side_panel), active = editor.sidebarVisible, shortcut = Keys.SIDEBAR) { editor.toggleSidebar() }
             AudioPlayback.session?.takeIf { it.owner === editor }?.let { session -> PlaybackChip(session) { chrome.playerOpen = it } }
         }
     }
@@ -437,25 +437,25 @@ private fun GearIsland(
     CompositionLocalProvider(LocalTipSide provides TipSide.BELOW) {
         Island(modifier) {
             // The panel hangs just under the island, its end lined up with the island's.
-            ToolbarIcon(XnotesIcons.bookOpen, stringResource(R.string.reader_exit), active = true) { editor.toggleReadOnly() }
+            ToolbarIcon(XnotesIcons.bookOpen, stringResource(Res.string.reader_exit), active = true) { editor.toggleReadOnly() }
             when (editor.readingQuickTool) {
                 "bookmark" -> {
                     val marked = editor.bookmarkHere != null
-                    val label = stringResource(R.string.page_n, editor.pageIndex + 1)
+                    val label = stringResource(Res.string.page_n, editor.pageIndex + 1)
                     ToolbarIcon(
                         if (marked) XnotesIcons.bookmarkFilled else XnotesIcons.bookmark,
-                        stringResource(if (marked) R.string.remove_bookmark_here else R.string.add_bookmark),
+                        stringResource(if (marked) Res.string.remove_bookmark_here else Res.string.add_bookmark),
                         active = marked,
                     ) { editor.toggleBookmarkHere(label) }
                 }
-                "search" -> ToolbarIcon(XnotesIcons.search, stringResource(R.string.search)) { editor.openSearch() }
+                "search" -> ToolbarIcon(XnotesIcons.search, stringResource(Res.string.search)) { editor.openSearch() }
             }
             CompositionLocalProvider(LocalMenuOffset provides DpOffset(ISLAND_PAD, (bar.thickness - bar.button) / 2 + PANEL_GAP)) {
                 NoteSettingsButton(editor, fullscreen, onToggleFullscreen, onImportTemplate) { chrome.panelOpen = it }
             }
             if (onClose != null) {
                 Separator()
-                ToolbarIcon(XnotesIcons.close, stringResource(R.string.close_pane), onClick = onClose)
+                ToolbarIcon(XnotesIcons.close, stringResource(Res.string.close_pane), onClick = onClose)
             }
         }
     }
@@ -496,7 +496,7 @@ private fun BoxScope.BottomIsland(
     }
     CompositionLocalProvider(LocalTipSide provides TipSide.ABOVE) {
         BottomBar(modifier) {
-            ToolbarIcon(XnotesIcons.prev, stringResource(R.string.previous_page), enabled = index > 0, shortcut = Keys.PREV_PAGE) { editor.prevPage() }
+            ToolbarIcon(XnotesIcons.prev, stringResource(Res.string.previous_page), enabled = index > 0, shortcut = Keys.PREV_PAGE) { editor.prevPage() }
             if (typing) {
                 PageField(text, { text = it }, count, ::jump) { chrome.typing = false }
             } else {
@@ -519,7 +519,7 @@ private fun BoxScope.BottomIsland(
                 modifier = Modifier.weight(1f).padding(horizontal = TRACK_GAP - TRACK_INSET).onGloballyPositioned(onTrack),
             )
             if (typing) GoButton(::jump)
-            else ToolbarIcon(XnotesIcons.next, stringResource(R.string.next_page), enabled = index < last, shortcut = Keys.NEXT_PAGE) { editor.nextPage() }
+            else ToolbarIcon(XnotesIcons.next, stringResource(Res.string.next_page), enabled = index < last, shortcut = Keys.NEXT_PAGE) { editor.nextPage() }
         }
     }
 }
@@ -534,14 +534,14 @@ private fun PageNumber(index: Int, count: Int, onClick: () -> Unit) {
             .widthIn(min = NUMBER_W)
             .height(LocalBar.current.button)
             .clip(MaterialTheme.shapes.extraSmall)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.title_go_to_page), onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.title_go_to_page), onClick = onClick)
             .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("${index + 1}", color = palette.text.toComposeColor(), fontSize = 16.sp, fontWeight = FontWeight.Medium, style = figures)
         Spacer(Modifier.width(5.dp))
-        Text(stringResource(R.string.page_of_count, count), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
+        Text(stringResource(Res.string.page_of_count, count), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
     }
 }
 
@@ -579,7 +579,7 @@ private fun PageField(text: String, onText: (String) -> Unit, count: Int, onGo: 
             )
         }
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.page_of_count, count), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
+        Text(stringResource(Res.string.page_of_count, count), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
     }
 }
 
@@ -597,7 +597,7 @@ private fun GoButton(onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.go), color = palette.onAccent.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(stringResource(Res.string.go), color = palette.onAccent.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -624,7 +624,7 @@ internal fun PageScrubber(
     val thumb by animateDpAsState(if (scrubbing) 18.dp else 14.dp, tween(120), label = "scrubThumb")
     val scrub by rememberUpdatedState(onScrub)
     val letGo by rememberUpdatedState(onLetGo)
-    val label = stringResource(R.string.caption_page)
+    val label = stringResource(Res.string.caption_page)
     Canvas(
         modifier
             .fillMaxHeight()
@@ -730,7 +730,7 @@ private fun BoxScope.ScrubCard(editor: Editor, scrubPage: Int, marks: List<Pair<
             ) {
                 PageThumbnail(editor, page)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.page_n, page + 1), color = palette.text.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(stringResource(Res.string.page_n, page + 1), color = palette.text.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     sectionAt(marks, page)?.let { section ->
                         Text(
                             section,

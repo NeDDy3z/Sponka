@@ -20,19 +20,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.util.DocumentKind
+import com.xnotes.res.*
 import com.xnotes.settings.ExplorerSortKey
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 /** Lists the notes saved as templates under [root], searchable by name and sortable; a tap picks one. */
 @Composable
@@ -46,12 +46,12 @@ internal fun NoteTemplateDialog(editor: Editor, root: String, onDismiss: () -> U
     var descending by remember { mutableStateOf(false) }
     val keys = listOf(ExplorerSortKey.NAME, ExplorerSortKey.MODIFIED, ExplorerSortKey.CREATED)
     SheetDialog(
-        title = stringResource(R.string.use_template),
+        title = stringResource(Res.string.use_template),
         onDismiss = onDismiss,
         gap = 8.dp,
-        foot = { DialogButtons { DialogButton(stringResource(R.string.cancel), onClick = onDismiss) } },
+        foot = { DialogButtons { DialogButton(stringResource(Res.string.cancel), onClick = onDismiss) } },
     ) {
-        DialogField(query, { query = it }, placeholder = stringResource(R.string.search))
+        DialogField(query, { query = it }, placeholder = stringResource(Res.string.search))
         PanelSegmented(keys.size, keys.indexOf(sortKey), { i ->
             val k = keys[i]
             if (k == sortKey) descending = !descending else { sortKey = k; descending = k != ExplorerSortKey.NAME }
@@ -66,8 +66,8 @@ internal fun NoteTemplateDialog(editor: Editor, root: String, onDismiss: () -> U
             ?.filter { it.name.contains(query.trim(), ignoreCase = true) }
             ?.sortedWith(explorerComparator(sortKey, descending) { it.created })
         when {
-            list == null -> EmptyNote(stringResource(R.string.loading))
-            list.isEmpty() -> EmptyNote(stringResource(R.string.note_templates_empty))
+            list == null -> EmptyNote(stringResource(Res.string.loading))
+            list.isEmpty() -> EmptyNote(stringResource(Res.string.note_templates_empty))
             else -> list.forEach { t ->
                 // Each template on a card of its own, as the new note screen's choices are.
                 Row(

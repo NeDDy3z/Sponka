@@ -25,21 +25,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.pal.FontFace
 import com.xnotes.core.text.FlowDefaults
 import com.xnotes.core.text.FlowMargins
 import com.xnotes.platform.FontCatalog
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The inline text tool's config popup (re-tap the armed tool): the flow's page
@@ -64,43 +64,43 @@ internal fun TextToolConfigPopup(editor: Editor, onDismiss: () -> Unit) {
     }
 
     ToolMenu(
-        stringResource(R.string.tool_text), onDismiss,
-        action = { PanelChip(stringResource(R.string.reset)) { apply(editor.factoryFlow) } },
+        stringResource(Res.string.tool_text), onDismiss,
+        action = { PanelChip(stringResource(Res.string.reset)) { apply(editor.factoryFlow) } },
     ) {
         MenuCard(buildList<MenuGroup> {
-            add { MenuRow(stringResource(R.string.font)) { FaceDropdown(config.face) { apply(config.copy(face = it)) } } }
-            add { MenuRow(stringResource(R.string.mono_font)) { FaceDropdown(config.monoFace, monoOnly = true) { apply(config.copy(monoFace = it)) } } }
+            add { MenuRow(stringResource(Res.string.font)) { FaceDropdown(config.face) { apply(config.copy(face = it)) } } }
+            add { MenuRow(stringResource(Res.string.mono_font)) { FaceDropdown(config.monoFace, monoOnly = true) { apply(config.copy(monoFace = it)) } } }
             add {
-                MenuRow(stringResource(R.string.size_pt)) {
+                MenuRow(stringResource(Res.string.size_pt)) {
                     SpinField(config.sizePt, min = 6.0, max = 96.0, Modifier.width(116.dp)) { apply(config.copy(sizePt = it)) }
                 }
             }
             add {
-                MenuRow(stringResource(R.string.colour)) {
-                    ColorOrNone(stringResource(R.string.auto), config.color, editor.flowDefaultColor(), onChange = { apply(config.copy(color = it)) }) { d, p ->
+                MenuRow(stringResource(Res.string.colour)) {
+                    ColorOrNone(stringResource(Res.string.auto), config.color, editor.flowDefaultColor(), onChange = { apply(config.copy(color = it)) }) { d, p ->
                         ColorPickerPopup(config.color ?: editor.flowDefaultColor(), editor.recentColors, d, p)
                     }
                 }
             }
         })
         PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 14.dp)) {
-            PanelCaption(stringResource(R.string.margins_mm))
+            PanelCaption(stringResource(Res.string.margins_mm))
             val m = config.margins
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MarginField(stringResource(R.string.edge_left), m.leftMm, Modifier.weight(1f)) { apply(config.copy(margins = m.copy(leftMm = it))) }
-                MarginField(stringResource(R.string.edge_right), m.rightMm, Modifier.weight(1f)) { apply(config.copy(margins = m.copy(rightMm = it))) }
+                MarginField(stringResource(Res.string.edge_left), m.leftMm, Modifier.weight(1f)) { apply(config.copy(margins = m.copy(leftMm = it))) }
+                MarginField(stringResource(Res.string.edge_right), m.rightMm, Modifier.weight(1f)) { apply(config.copy(margins = m.copy(rightMm = it))) }
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MarginField(stringResource(R.string.edge_top), m.topMm, Modifier.weight(1f)) { apply(config.copy(margins = m.copy(topMm = it))) }
-                MarginField(stringResource(R.string.edge_bottom), m.bottomMm, Modifier.weight(1f)) { apply(config.copy(margins = m.copy(bottomMm = it))) }
+                MarginField(stringResource(Res.string.edge_top), m.topMm, Modifier.weight(1f)) { apply(config.copy(margins = m.copy(topMm = it))) }
+                MarginField(stringResource(Res.string.edge_bottom), m.bottomMm, Modifier.weight(1f)) { apply(config.copy(margins = m.copy(bottomMm = it))) }
             }
         }
         if (showNewNoteRow && config != editor.factoryFlow) {
             MenuCard(buildList<MenuGroup> {
                 add {
                     MenuSwitch(
-                        stringResource(R.string.default_for_new_notes),
+                        stringResource(Res.string.default_for_new_notes),
                         checked = editor.newNoteFlow != editor.factoryFlow && config == editor.newNoteFlow,
                     ) { on -> editor.saveNewNoteFlow(if (on) config else editor.factoryFlow) }
                 }
@@ -108,10 +108,10 @@ internal fun TextToolConfigPopup(editor: Editor, onDismiss: () -> Unit) {
         }
         // App preferences, not document defaults: Reset and the new-note switch skip them.
         MenuCard(buildList<MenuGroup> {
-            add { MenuSwitch(stringResource(R.string.markdown_shortcuts), editor.markdownInput) { editor.setMarkdownInputPref(it) } }
-            add { MenuSwitch(stringResource(R.string.math_shortcuts), editor.mathInput) { editor.setMathInputPref(it) } }
-            add { MenuSwitch(stringResource(R.string.slash_commands), editor.slashCommands) { editor.setSlashCommandsPref(it) } }
-            add { MenuSwitch(stringResource(R.string.translate_callouts), editor.translateCallouts) { editor.setTranslateCalloutsPref(it) } }
+            add { MenuSwitch(stringResource(Res.string.markdown_shortcuts), editor.markdownInput) { editor.setMarkdownInputPref(it) } }
+            add { MenuSwitch(stringResource(Res.string.math_shortcuts), editor.mathInput) { editor.setMathInputPref(it) } }
+            add { MenuSwitch(stringResource(Res.string.slash_commands), editor.slashCommands) { editor.setSlashCommandsPref(it) } }
+            add { MenuSwitch(stringResource(Res.string.translate_callouts), editor.translateCallouts) { editor.setTranslateCalloutsPref(it) } }
         })
     }
 }
@@ -172,7 +172,7 @@ private fun MarginField(label: String, mm: Double, modifier: Modifier = Modifier
 @Composable
 internal fun SpinField(value: Double, min: Double, max: Double, modifier: Modifier = Modifier, onChange: (Double) -> Unit) {
     MenuStepper(
-        value.roundToInt().toString(), stringResource(R.string.decrease), stringResource(R.string.increase), modifier,
+        value.roundToInt().toString(), stringResource(Res.string.decrease), stringResource(Res.string.increase), modifier,
         canLess = value > min, canMore = value < max,
         onLess = { onChange((value - 1.0).coerceIn(min, max)) }, onMore = { onChange((value + 1.0).coerceIn(min, max)) },
     )

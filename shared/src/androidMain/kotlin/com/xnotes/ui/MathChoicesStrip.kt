@@ -22,17 +22,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hrm.latex.renderer.Latex
 import com.hrm.latex.renderer.model.LatexConfig
-import com.xnotes.R
+import com.xnotes.res.*
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /** A pill while formulas are recognized, and the other readings under a freshly converted formula. */
 @Composable
@@ -49,7 +49,7 @@ fun MathChoicesStrip(editor: Editor) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text(stringResource(R.string.math_converting), color = palette.text.toComposeColor(), fontSize = 13.sp)
+                Text(stringResource(Res.string.math_converting), color = palette.text.toComposeColor(), fontSize = 13.sp)
             }
         }
     }
@@ -63,7 +63,7 @@ fun MathChoicesStrip(editor: Editor) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(message, color = palette.danger.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f, fill = false))
-                TextButton(onClick = editor::dismissMathError) { Text(stringResource(R.string.close), fontSize = 12.sp) }
+                TextButton(onClick = editor::dismissMathError) { Text(stringResource(Res.string.close), fontSize = 12.sp) }
             }
         }
     }
@@ -128,6 +128,6 @@ fun MathChoicesStrip(editor: Editor) {
                 }
             }
         }
-        TextButton(onClick = { editor.dismissMathChoices() }) { Text(stringResource(R.string.close), fontSize = 12.sp) }
+        TextButton(onClick = { editor.dismissMathChoices() }) { Text(stringResource(Res.string.close), fontSize = 12.sp) }
     }
 }

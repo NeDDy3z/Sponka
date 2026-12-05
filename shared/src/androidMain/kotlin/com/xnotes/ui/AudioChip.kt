@@ -21,9 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,7 +40,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,12 +48,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupProperties
-import com.xnotes.R
 import com.xnotes.core.audio.AudioPill
 import com.xnotes.core.audio.AudioTime
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /** A play triangle, or two pause bars while [playing], filled in [color]. */
 @Composable
@@ -92,7 +92,7 @@ internal fun PlaybackChip(session: AudioPlayback.Session, onOpenChange: (Boolean
     }
     val time = AudioTime.format(session.position, session.duration >= 3_600_000)
     val fg = palette.selectionForeground.toComposeColor()
-    val label = stringResource(R.string.audio_chip, time)
+    val label = stringResource(Res.string.audio_chip, time)
     Box(Modifier.chipAir(bar.vertical)) {
         val shape = RoundedCornerShape(bar.circle / 2)
         val base = Modifier
@@ -135,7 +135,7 @@ internal fun RecordingChip(session: AudioRecording.Session) {
     val bar = LocalBar.current
     var open by remember { mutableStateOf(false) }
     val time = AudioTime.format(session.seconds * 1000)
-    val label = stringResource(R.string.recording_chip, time)
+    val label = stringResource(Res.string.recording_chip, time)
     val fg = (if (session.paused) m.error else m.onErrorContainer).toComposeColor()
     val shape = RoundedCornerShape(bar.circle / 2)
     val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "rec")
@@ -190,7 +190,7 @@ internal fun RecordingChip(session: AudioRecording.Session) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        stringResource(if (session.paused) R.string.recording_paused else R.string.recording),
+                        stringResource(if (session.paused) Res.string.recording_paused else Res.string.recording),
                         color = palette.textDim.toComposeColor(),
                         fontSize = 12.sp,
                         modifier = Modifier.weight(1f),
@@ -198,13 +198,13 @@ internal fun RecordingChip(session: AudioRecording.Session) {
                     LevelMeter(session, m.error.toComposeColor(), palette.border.toComposeColor())
                 }
                 if (session.paused) {
-                    InsertMenuRow(XnotesIcons.mic, stringResource(R.string.recording_resume)) { open = false; AudioRecording.resume() }
+                    InsertMenuRow(XnotesIcons.mic, stringResource(Res.string.recording_resume)) { open = false; AudioRecording.resume() }
                 } else {
-                    InsertMenuRow(XnotesIcons.pause, stringResource(R.string.recording_pause)) { open = false; AudioRecording.pause() }
+                    InsertMenuRow(XnotesIcons.pause, stringResource(Res.string.recording_pause)) { open = false; AudioRecording.pause() }
                 }
-                InsertMenuRow(XnotesIcons.stop, stringResource(R.string.recording_stop_place)) { open = false; AudioRecording.stop() }
+                InsertMenuRow(XnotesIcons.stop, stringResource(Res.string.recording_stop_place)) { open = false; AudioRecording.stop() }
                 MenuDivider()
-                InsertMenuRow(XnotesIcons.trash, stringResource(R.string.recording_discard), color = palette.danger.toComposeColor()) {
+                InsertMenuRow(XnotesIcons.trash, stringResource(Res.string.recording_discard), color = palette.danger.toComposeColor()) {
                     open = false
                     AudioRecording.discard()
                 }
@@ -279,8 +279,8 @@ private fun PlayerPanel(session: AudioPlayback.Session, onDismiss: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SkipButton(XnotesIcons.skipBack, stringResource(R.string.audio_back)) { AudioPlayback.skip(-10_000) }
-                val playLabel = stringResource(if (session.playing) R.string.audio_pause else R.string.audio_play)
+                SkipButton(XnotesIcons.skipBack, stringResource(Res.string.audio_back)) { AudioPlayback.skip(-10_000) }
+                val playLabel = stringResource(if (session.playing) Res.string.audio_pause else Res.string.audio_play)
                 Box(
                     Modifier
                         .size(52.dp)
@@ -292,11 +292,11 @@ private fun PlayerPanel(session: AudioPlayback.Session, onDismiss: () -> Unit) {
                 ) {
                     PlayGlyph(session.playing, palette.onAccent.toComposeColor(), 20.dp)
                 }
-                SkipButton(XnotesIcons.skipForward, stringResource(R.string.audio_forward)) { AudioPlayback.skip(10_000) }
+                SkipButton(XnotesIcons.skipForward, stringResource(Res.string.audio_forward)) { AudioPlayback.skip(10_000) }
             }
             HorizontalDivider(Modifier.padding(top = 8.dp), color = palette.border.toComposeColor())
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                val followLabel = stringResource(R.string.audio_follow)
+                val followLabel = stringResource(Res.string.audio_follow)
                 androidx.compose.material3.Checkbox(
                     checked = AudioPlayback.follow,
                     onCheckedChange = { AudioPlayback.follow = it },
@@ -304,7 +304,7 @@ private fun PlayerPanel(session: AudioPlayback.Session, onDismiss: () -> Unit) {
                 )
                 Text(followLabel, color = palette.text.toComposeColor(), fontSize = 14.sp)
                 Spacer(Modifier.weight(1f))
-                val speedLabel = stringResource(R.string.audio_speed)
+                val speedLabel = stringResource(Res.string.audio_speed)
                 Box(
                     Modifier
                         .heightIn(min = 32.dp)
@@ -319,7 +319,7 @@ private fun PlayerPanel(session: AudioPlayback.Session, onDismiss: () -> Unit) {
                     Text(speedText(AudioPlayback.speed), color = palette.text.toComposeColor(), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
                 Text(
-                    stringResource(R.string.audio_close),
+                    stringResource(Res.string.audio_close),
                     color = accent,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
@@ -353,7 +353,7 @@ private fun SkipButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 private fun Scrubber(session: AudioPlayback.Session, played: Color, rest: Color, modifier: Modifier = Modifier) {
     val peaks = session.item.audio.peaks
     val duration = session.duration.coerceAtLeast(1)
-    val label = stringResource(R.string.audio_seek)
+    val label = stringResource(Res.string.audio_seek)
     Canvas(
         modifier
             .fillMaxWidth()

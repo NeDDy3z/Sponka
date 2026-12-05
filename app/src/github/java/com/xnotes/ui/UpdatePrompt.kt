@@ -10,11 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import com.xnotes.R
+import com.xnotes.res.*
 import com.xnotes.update.UpdateChecker
 import com.xnotes.update.UpdateInstaller
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Checks GitHub for a newer release once the editor is ready and offers to download it. */
 @Composable
@@ -32,21 +32,21 @@ fun UpdatePrompt(ed: Editor, ready: Boolean, rebuilt: Boolean) {
         var downloadFailed by remember { mutableStateOf(false) }
         val progress = downloadProgress
         SheetDialog(
-            title = stringResource(R.string.update_available),
+            title = stringResource(Res.string.update_available),
             onDismiss = { update = null },
             text = when {
-                progress != null -> stringResource(R.string.update_downloading, (progress * 100).toInt())
-                downloadFailed -> stringResource(R.string.update_download_failed)
-                else -> stringResource(R.string.update_is_out, u.version)
+                progress != null -> stringResource(Res.string.update_downloading, (progress * 100).toInt())
+                downloadFailed -> stringResource(Res.string.update_download_failed)
+                else -> stringResource(Res.string.update_is_out, u.version)
             },
             foot = {
                 DialogButtons {
-                    DialogButton(stringResource(R.string.update_turn_off)) {
+                    DialogButton(stringResource(Res.string.update_turn_off)) {
                         update = null
                         ed.applyHomePreferences(ed.preferences.copy(checkUpdatesOnStartup = false))
                     }
-                    DialogButton(stringResource(R.string.update_later)) { update = null }
-                    DialogButton(stringResource(R.string.download), ButtonKind.CONFIRM, enabled = downloadProgress == null) download@{
+                    DialogButton(stringResource(Res.string.update_later)) { update = null }
+                    DialogButton(stringResource(Res.string.download), ButtonKind.CONFIRM, enabled = downloadProgress == null) download@{
                         val apkUrl = u.apkUrl
                         if (apkUrl == null) {
                             update = null

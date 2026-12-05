@@ -1,6 +1,7 @@
 package com.xnotes.ui
 
 import androidx.compose.foundation.background
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -24,17 +25,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.text.CalloutKind
 import com.xnotes.core.text.EmojiShortcodes
 import com.xnotes.core.text.SlashCommands
+import com.xnotes.res.*
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 private val ROW_HEIGHT = 36.dp
 private val MENU_WIDTH = 252.dp
@@ -223,32 +224,32 @@ fun EmojiMenu(editor: Editor) {
 /** The entry's visible name. Keywords are ASCII; these are the translatable part. */
 @Composable
 internal fun slashLabel(entry: SlashCommands.Entry): String = when (entry.kind) {
-    SlashCommands.Kind.HEADING -> stringResource(R.string.heading_n, entry.level)
-    SlashCommands.Kind.BODY -> stringResource(R.string.body_text)
-    SlashCommands.Kind.BULLET -> stringResource(R.string.bullet_list)
-    SlashCommands.Kind.ORDERED -> stringResource(R.string.ordered_list)
-    SlashCommands.Kind.TODO -> stringResource(R.string.checkbox_item)
-    SlashCommands.Kind.QUOTE -> stringResource(R.string.quote)
+    SlashCommands.Kind.HEADING -> stringResource(Res.string.heading_n, entry.level)
+    SlashCommands.Kind.BODY -> stringResource(Res.string.body_text)
+    SlashCommands.Kind.BULLET -> stringResource(Res.string.bullet_list)
+    SlashCommands.Kind.ORDERED -> stringResource(Res.string.ordered_list)
+    SlashCommands.Kind.TODO -> stringResource(Res.string.checkbox_item)
+    SlashCommands.Kind.QUOTE -> stringResource(Res.string.quote)
     SlashCommands.Kind.CALLOUT -> calloutLabel(CalloutKind.entries[entry.level])
-    SlashCommands.Kind.CODE -> stringResource(R.string.code_block)
-    SlashCommands.Kind.TABLE -> stringResource(R.string.insert_table)
-    SlashCommands.Kind.RULE -> stringResource(R.string.horizontal_line)
-    SlashCommands.Kind.PAGE_BREAK -> stringResource(R.string.page_break)
-    SlashCommands.Kind.SIZE -> stringResource(R.string.size_pt)
-    SlashCommands.Kind.COLOR -> stringResource(R.string.colour)
-    SlashCommands.Kind.MATH -> stringResource(R.string.equation)
-    SlashCommands.Kind.DATE -> stringResource(R.string.insert_date)
-    SlashCommands.Kind.TIME -> stringResource(R.string.insert_time)
+    SlashCommands.Kind.CODE -> stringResource(Res.string.code_block)
+    SlashCommands.Kind.TABLE -> stringResource(Res.string.insert_table)
+    SlashCommands.Kind.RULE -> stringResource(Res.string.horizontal_line)
+    SlashCommands.Kind.PAGE_BREAK -> stringResource(Res.string.page_break)
+    SlashCommands.Kind.SIZE -> stringResource(Res.string.size_pt)
+    SlashCommands.Kind.COLOR -> stringResource(Res.string.colour)
+    SlashCommands.Kind.MATH -> stringResource(Res.string.equation)
+    SlashCommands.Kind.DATE -> stringResource(Res.string.insert_date)
+    SlashCommands.Kind.TIME -> stringResource(Res.string.insert_time)
 }
 
 /** A callout's title, as its title row and the slash menu show it. */
 @Composable
 fun calloutLabel(kind: CalloutKind): String = stringResource(calloutLabelRes(kind))
 
-fun calloutLabelRes(kind: CalloutKind): Int = when (kind) {
-    CalloutKind.NOTE -> R.string.callout_note
-    CalloutKind.TIP -> R.string.callout_tip
-    CalloutKind.IMPORTANT -> R.string.callout_important
-    CalloutKind.WARNING -> R.string.callout_warning
-    CalloutKind.CAUTION -> R.string.callout_caution
+fun calloutLabelRes(kind: CalloutKind): StringResource = when (kind) {
+    CalloutKind.NOTE -> Res.string.callout_note
+    CalloutKind.TIP -> Res.string.callout_tip
+    CalloutKind.IMPORTANT -> Res.string.callout_important
+    CalloutKind.WARNING -> Res.string.callout_warning
+    CalloutKind.CAUTION -> Res.string.callout_caution
 }

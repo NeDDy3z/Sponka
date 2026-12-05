@@ -142,7 +142,7 @@
     <string name="import_template">Importar</string>
     <string name="remove_template">Quitar de la biblioteca</string>
     <string name="keep_template">Añadir a la biblioteca</string>
-    <string name="template_imported">Plantilla \"%1$s\" importada.</string>
+    <string name="template_imported">Plantilla "%1$s" importada.</string>
     <string name="err_import_template">No se pudo importar la plantilla: %1$s</string>
     <string name="template_too_large">supera 1 MiB</string>
     <string name="default_for_new_notes">Predeterminado para notas nuevas</string>
@@ -343,11 +343,11 @@
     <string name="caption_from_centre">Desde el centro</string>
     <string name="caption_opacity">Opacidad</string>
     <string name="caption_dashed">Discontinuo</string>
-    <string name="default_suffix">"  (predeterminado)"</string>
-    <string name="caption_opacity_percent">"Opacidad  %1$d%%"</string>
-    <string name="caption_value_mm_px">"%1$s  %2$.1f mm (%3$d px)"</string>
-    <string name="caption_value_percent">"%1$s  %2$d%%"</string>
-    <string name="caption_rotate_degrees">"Girar  %1$d°"</string>
+    <string name="default_suffix">  (predeterminado)</string>
+    <string name="caption_opacity_percent">Opacidad  %1$d%</string>
+    <string name="caption_value_mm_px">%1$s  %2$s mm (%3$d px)</string>
+    <string name="caption_value_percent">%1$s  %2$d%</string>
+    <string name="caption_rotate_degrees">Girar  %1$d°</string>
     <string name="caption_glow_intensity">Intensidad</string>
 
     <!-- Toolbar -->
@@ -521,7 +521,7 @@
     <string name="pref_front_buffering_help">El front buffering pinta la tinta del lápiz directamente en el fotograma que muestra la pantalla, y por eso se siente instantáneo. Algunas pantallas no lo gestionan bien, y en ellas la tinta puede parpadear o quedarse por detrás de la punta. Desactívalo en esas pantallas y cada trazo pasará por el lienzo normal.</string>
     <string name="pref_code_highlighting">Resaltado de código</string>
     <string name="pref_default_code_language">Lenguaje de código predeterminado</string>
-    <string name="pref_code_language_help">\"Pegar como código\" resalta el bloque pegado en este lenguaje.</string>
+    <string name="pref_code_language_help">"Pegar como código" resalta el bloque pegado en este lenguaje.</string>
     <string name="code_plain">texto plano (sin resaltado)</string>
     <string name="pref_code_theme">Tema de código</string>
     <string name="pref_code_theme_help">Importa un tema del editor Helix (.toml) para cambiar los colores del código.</string>
@@ -530,7 +530,7 @@
     <string name="pref_fonts">Fuentes</string>
     <string name="pref_fonts_help">Importa un archivo .ttf u .otf para ofrecerlo en los selectores de fuente de texto.</string>
     <string name="import_font">Importar fuente…</string>
-    <string name="mono_suffix">"  mono"</string>
+    <string name="mono_suffix">  mono</string>
     <string name="remove">Quitar</string>
     <string name="pref_toolbar">Barra de herramientas</string>
     <string name="pref_toolbar_help">Toca una herramienta para mostrarla u ocultarla. Mantén pulsado para arrastrarla dentro de una sección o entre secciones. Mantén pulsada la parte superior de una sección para moverla entera.</string>
@@ -546,15 +546,15 @@
     <string name="show_debug_menu">Mostrar menú de depuración</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss se sustituyen por la fecha y hora de creación. # se convierte en el número que mantiene el nombre libre en su carpeta.</string>
     <string name="pref_next_note_named">La siguiente nota se llamaría %1$s</string>
-    <string name="pref_cache_memory_auto">"Memoria caché  Automática (%1$d MB)"</string>
-    <string name="pref_cache_memory_mb">"Memoria caché  %1$d MB"</string>
+    <string name="pref_cache_memory_auto">Memoria caché  Automática (%1$d MB)</string>
+    <string name="pref_cache_memory_mb">Memoria caché  %1$d MB</string>
     <string name="pref_hidden_shapes">Formas y conectores de la herramienta de formas</string>
     <string name="pref_hidden_shapes_help">Desmarca una página para ocultar todos sus chips, o toca un chip para ocultar solo ese. Arrastra una página por su asa, o mantén pulsado un chip y arrástralo, para cambiar el orden.</string>
     <string name="pref_shapes_heading">Formas</string>
     <string name="pref_connectors_heading">Conectores</string>
     <string name="reset_layout_title">¿Restablecer diseño?</string>
     <string name="reset_layout_text">%1$s vuelve a su orden y visibilidad predeterminados. No se puede deshacer.</string>
-    <string name="pref_toolbar_colours_n">"Colores en la barra de herramientas  %1$d"</string>
+    <string name="pref_toolbar_colours_n">Colores en la barra de herramientas  %1$d</string>
 
     <!-- Home screen and explorer -->
     <string name="collapse_sidebar">Contraer barra lateral</string>
@@ -690,9 +690,9 @@
     <string name="delete_one_confirm">¿Eliminar “%1$s”? No se puede deshacer.</string>
     <string name="err_delete_some">No se pudieron eliminar algunos elementos.</string>
     <plurals name="delete_items_confirm">
-        <item quantity="one">¿Eliminar %d elemento? No se puede deshacer.</item>
-        <item quantity="many">¿Eliminar %d elementos? No se puede deshacer.</item>
-        <item quantity="other">¿Eliminar %d elementos? No se puede deshacer.</item>
+        <item quantity="one">¿Eliminar %1$d elemento? No se puede deshacer.</item>
+        <item quantity="many">¿Eliminar %1$d elementos? No se puede deshacer.</item>
+        <item quantity="other">¿Eliminar %1$d elementos? No se puede deshacer.</item>
     </plurals>
     <string name="expand_sidebar">Expandir barra lateral</string>
     <string name="unpin_from_sidebar">Desanclar de la barra lateral</string>
@@ -728,24 +728,24 @@
     <string name="move_one_to">Mover “%1$s” a</string>
     <string name="pin_to_sidebar">Anclar a la barra lateral</string>
     <plurals name="moved_items_to_trash">
-        <item quantity="one">%d elemento movido a la papelera</item>
-        <item quantity="many">%d elementos movidos a la papelera</item>
-        <item quantity="other">%d elementos movidos a la papelera</item>
+        <item quantity="one">%1$d elemento movido a la papelera</item>
+        <item quantity="many">%1$d elementos movidos a la papelera</item>
+        <item quantity="other">%1$d elementos movidos a la papelera</item>
     </plurals>
     <plurals name="err_move_items_to_trash">
-        <item quantity="one">No se pudo mover %d elemento a la papelera.</item>
-        <item quantity="many">No se pudieron mover %d elementos a la papelera.</item>
-        <item quantity="other">No se pudieron mover %d elementos a la papelera.</item>
+        <item quantity="one">No se pudo mover %1$d elemento a la papelera.</item>
+        <item quantity="many">No se pudieron mover %1$d elementos a la papelera.</item>
+        <item quantity="other">No se pudieron mover %1$d elementos a la papelera.</item>
     </plurals>
     <plurals name="paste_items">
-        <item quantity="one">Pegar %d elemento</item>
-        <item quantity="many">Pegar %d elementos</item>
-        <item quantity="other">Pegar %d elementos</item>
+        <item quantity="one">Pegar %1$d elemento</item>
+        <item quantity="many">Pegar %1$d elementos</item>
+        <item quantity="other">Pegar %1$d elementos</item>
     </plurals>
     <plurals name="paste_items_here">
-        <item quantity="one">Pegar %d elemento aquí</item>
-        <item quantity="many">Pegar %d elementos aquí</item>
-        <item quantity="other">Pegar %d elementos aquí</item>
+        <item quantity="one">Pegar %1$d elemento aquí</item>
+        <item quantity="many">Pegar %1$d elementos aquí</item>
+        <item quantity="other">Pegar %1$d elementos aquí</item>
     </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d nota creada en %2$s</item>
@@ -758,9 +758,9 @@
         <item quantity="other">%1$d notas guardadas en %2$s</item>
     </plurals>
     <plurals name="move_items_to">
-        <item quantity="one">Mover %d elemento a</item>
-        <item quantity="many">Mover %d elementos a</item>
-        <item quantity="other">Mover %d elementos a</item>
+        <item quantity="one">Mover %1$d elemento a</item>
+        <item quantity="many">Mover %1$d elementos a</item>
+        <item quantity="other">Mover %1$d elementos a</item>
     </plurals>
 
     <!-- Messages, sharing and export -->
@@ -777,9 +777,9 @@
     <string name="exported_some_pdfs">Se exportaron %1$d de %2$d PDF.</string>
     <string name="no_notes_to_export">No hay notas para exportar.</string>
     <plurals name="exported_pdfs">
-        <item quantity="one">%d PDF exportado.</item>
-        <item quantity="many">%d PDF exportados.</item>
-        <item quantity="other">%d PDF exportados.</item>
+        <item quantity="one">%1$d PDF exportado.</item>
+        <item quantity="many">%1$d PDF exportados.</item>
+        <item quantity="other">%1$d PDF exportados.</item>
     </plurals>
     <string name="err_export_pdf">No se pudo exportar a PDF.</string>
     <string name="err_save_copy">No se pudo guardar una copia.</string>
@@ -857,35 +857,35 @@
     <string name="importing_markdown">Importando Markdown…</string>
     <string name="import_progress">%1$d de %2$d importados</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Importar %d archivo</item>
-        <item quantity="many">Importar %d archivos</item>
-        <item quantity="other">Importar %d archivos</item>
+        <item quantity="one">Importar %1$d archivo</item>
+        <item quantity="many">Importar %1$d archivos</item>
+        <item quantity="other">Importar %1$d archivos</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">%d archivo importado</item>
-        <item quantity="many">%d archivos importados</item>
-        <item quantity="other">%d archivos importados</item>
+        <item quantity="one">%1$d archivo importado</item>
+        <item quantity="many">%1$d archivos importados</item>
+        <item quantity="other">%1$d archivos importados</item>
     </plurals>
     <string name="unlock_zoom">Desbloquear zoom</string>
     <string name="lock_zoom">Bloquear zoom</string>
-    <string name="zoom_save">Guardar %1$d %%</string>
+    <string name="zoom_save">Guardar %1$d %</string>
     <string name="caption_saved_zooms">Zooms guardados</string>
-    <string name="zoom_remove_saved">Quitar %1$d %%</string>
+    <string name="zoom_remove_saved">Quitar %1$d %</string>
     <string name="zoom_show_bar">Mostrar barra de zoom</string>
     <plurals name="saved_images">
-        <item quantity="one">%d imagen guardada.</item>
-        <item quantity="many">%d imágenes guardadas.</item>
-        <item quantity="other">%d imágenes guardadas.</item>
+        <item quantity="one">%1$d imagen guardada.</item>
+        <item quantity="many">%1$d imágenes guardadas.</item>
+        <item quantity="other">%1$d imágenes guardadas.</item>
     </plurals>
     <plurals name="export_writing_pages">
-        <item quantity="one">Escribiendo %d página…</item>
-        <item quantity="many">Escribiendo %d páginas…</item>
-        <item quantity="other">Escribiendo %d páginas…</item>
+        <item quantity="one">Escribiendo %1$d página…</item>
+        <item quantity="many">Escribiendo %1$d páginas…</item>
+        <item quantity="other">Escribiendo %1$d páginas…</item>
     </plurals>
     <plurals name="export_writing_items">
-        <item quantity="one">Escribiendo %d elemento…</item>
-        <item quantity="many">Escribiendo %d elementos…</item>
-        <item quantity="other">Escribiendo %d elementos…</item>
+        <item quantity="one">Escribiendo %1$d elemento…</item>
+        <item quantity="many">Escribiendo %1$d elementos…</item>
+        <item quantity="other">Escribiendo %1$d elementos…</item>
     </plurals>
     <string name="image_copied">Imagen copiada. Pégala donde quieras.</string>
     <string name="err_copy_image">No se pudo copiar la imagen.</string>
@@ -906,14 +906,14 @@
     <string name="page_size_ellipsis">Tamaño de página…</string>
     <string name="apply">Aplicar</string>
     <string name="pdf_pages_keep_size">Las páginas PDF conservan su propio tamaño.</string>
-    <string name="back_rotate">"‹  Girar"</string>
+    <string name="back_rotate">‹  Girar</string>
     <string name="rotate_right">Derecha</string>
     <string name="rotate_left">Izquierda</string>
     <string name="rotate_upside_down">Boca abajo</string>
     <string name="err_helix_theme">No es un tema de Helix válido (se necesita un .toml autónomo).</string>
     <string name="err_store_theme">No se pudo guardar el archivo del tema.</string>
     <string name="code_theme_imported">Tema de código importado.</string>
-    <string name="font_imported">Fuente \"%1$s\" importada.</string>
+    <string name="font_imported">Fuente "%1$s" importada.</string>
     <string name="err_import_font">No se pudo importar esa fuente.</string>
     <string name="font_err_unavailable">Las fuentes no están disponibles.</string>
     <string name="font_err_unnamed">No se pudo obtener el nombre de esta fuente.</string>
@@ -921,9 +921,9 @@
     <string name="font_err_unreadable">No es una fuente .ttf/.otf legible.</string>
     <string name="err_share_notes">No se pudieron compartir las notas.</string>
     <plurals name="share_n_notes">
-        <item quantity="one">Compartir %d nota</item>
-        <item quantity="many">Compartir %d notas</item>
-        <item quantity="other">Compartir %d notas</item>
+        <item quantity="one">Compartir %1$d nota</item>
+        <item quantity="many">Compartir %1$d notas</item>
+        <item quantity="other">Compartir %1$d notas</item>
     </plurals>
 
     <!-- Side panel -->
@@ -932,9 +932,9 @@
     <string name="bookmarks">Marcadores</string>
     <string name="selected">Seleccionadas</string>
     <string name="page_options">Opciones de página</string>
-    <string name="back_share_as">"‹  Compartir como"</string>
+    <string name="back_share_as">‹  Compartir como</string>
     <string name="image_png">Imagen (PNG)</string>
-    <string name="back_save_as">"‹  Guardar como"</string>
+    <string name="back_save_as">‹  Guardar como</string>
     <string name="add_page">Añadir página</string>
     <string name="insert_pdf">Insertar PDF</string>
     <string name="add_ellipsis">Añadir...</string>
@@ -1108,7 +1108,7 @@
     <string name="day_month">%1$d %2$s</string>
     <string name="day_month_year">%1$d %2$s %3$d</string>
     <string name="date_with_time">%1$s, %2$s</string>
-    <string name="clock_12h">%1$d:%2$02d %3$s</string>
+    <string name="clock_12h">%1$d:%2$s %3$s</string>
     <string name="am">a. m.</string>
     <string name="pm">p. m.</string>
     <string name="opened_ago">Abierto: %1$s</string>
@@ -1180,24 +1180,24 @@
         <item>dom</item>
     </string-array>
     <plurals name="days_ago">
-        <item quantity="one">Hace %d día</item>
-        <item quantity="many">Hace %d días</item>
-        <item quantity="other">Hace %d días</item>
+        <item quantity="one">Hace %1$d día</item>
+        <item quantity="many">Hace %1$d días</item>
+        <item quantity="other">Hace %1$d días</item>
     </plurals>
     <plurals name="folders_count">
-        <item quantity="one">%d carpeta</item>
-        <item quantity="many">%d carpetas</item>
-        <item quantity="other">%d carpetas</item>
+        <item quantity="one">%1$d carpeta</item>
+        <item quantity="many">%1$d carpetas</item>
+        <item quantity="other">%1$d carpetas</item>
     </plurals>
     <plurals name="files_count">
-        <item quantity="one">%d archivo</item>
-        <item quantity="many">%d archivos</item>
-        <item quantity="other">%d archivos</item>
+        <item quantity="one">%1$d archivo</item>
+        <item quantity="many">%1$d archivos</item>
+        <item quantity="other">%1$d archivos</item>
     </plurals>
     <plurals name="items_count">
-        <item quantity="one">%d elemento</item>
-        <item quantity="many">%d elementos</item>
-        <item quantity="other">%d elementos</item>
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="many">%1$d elementos</item>
+        <item quantity="other">%1$d elementos</item>
     </plurals>
 
     <!-- Explorer -->
@@ -1234,9 +1234,9 @@
     <string name="pinned">Anclados</string>
     <string name="in_folder">En %1$s</string>
     <plurals name="pages_count">
-        <item quantity="one">%d página</item>
-        <item quantity="many">%d páginas</item>
-        <item quantity="other">%d páginas</item>
+        <item quantity="one">%1$d página</item>
+        <item quantity="many">%1$d páginas</item>
+        <item quantity="other">%1$d páginas</item>
     </plurals>
     <string name="pick_note_hint">Elige una nota para verla aquí</string>
     <string name="previous_month">Mes anterior</string>
@@ -1273,14 +1273,14 @@
     <string name="trash_row_sub">%1$s · de %2$s · %3$s</string>
     <string name="never">Nunca</string>
     <plurals name="trash_deleted_after">
-        <item quantity="one">Los elementos se eliminan de forma permanente después de %d día.</item>
-        <item quantity="many">Los elementos se eliminan de forma permanente después de %d días.</item>
-        <item quantity="other">Los elementos se eliminan de forma permanente después de %d días.</item>
+        <item quantity="one">Los elementos se eliminan de forma permanente después de %1$d día.</item>
+        <item quantity="many">Los elementos se eliminan de forma permanente después de %1$d días.</item>
+        <item quantity="other">Los elementos se eliminan de forma permanente después de %1$d días.</item>
     </plurals>
     <plurals name="days_count">
-        <item quantity="one">%d día</item>
-        <item quantity="many">%d días</item>
-        <item quantity="other">%d días</item>
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
     </plurals>
     <plurals name="math_model_trained">
         <item quantity="one">Entrenado con %1$d fórmula</item>
@@ -1394,7 +1394,7 @@
     <string name="note_templates_empty">Aún no hay plantillas. Guarda una nota como plantilla desde su menú.</string>
     <string name="hidden_empty">No hay nada oculto en este dispositivo.</string>
     <string name="pref_show_hidden">Mostrar archivos y carpetas ocultos en este dispositivo</string>
-    <string name="reader_link_missing">No se encontró \"%1$s\" en esta carpeta.</string>
+    <string name="reader_link_missing">No se encontró "%1$s" en esta carpeta.</string>
     <string name="reader_slide">Diapositiva %1$d de %2$d</string>
     <string name="reader_notes">Notas</string>
     <string name="reader_rows_truncated">Se muestran las primeras %1$d filas.</string>
@@ -1407,13 +1407,13 @@
     <string name="make_a_note">Crear una nota</string>
     <string name="err_convert_to_note">No se pudo convertir ese archivo.</string>
     <string name="reader_truncated_cells">Se muestran las primeras %1$d filas y %2$d columnas de esta hoja.</string>
-    <string name="material_contrast">"Contraste  %1$s"</string>
+    <string name="material_contrast">Contraste  %1$s</string>
     <string name="pref_corners">Esquinas</string>
     <string name="corners_sharp">Rectas</string>
     <string name="corners_rounded">Redondeadas</string>
     <string name="corners_soft">Suaves</string>
     <string name="pref_liquid_glass">Cristal líquido (experimental)</string>
-    <string name="pref_glass_intensity">"Intensidad  %1$s"</string>
+    <string name="pref_glass_intensity">Intensidad  %1$s</string>
     <string name="glass_more_clear">Más claro</string>
     <string name="glass_default">Predeterminado</string>
     <string name="glass_more_tinted">Más tintado</string>
@@ -1536,7 +1536,7 @@
     <string name="on">Activado</string>
     <string name="caption_edge">Borde</string>
     <string name="tap_an_edge">Toca un borde para elegirlo</string>
-    <string name="margin_edge_value">%1$s %2$d%%</string>
+    <string name="margin_edge_value">%1$s %2$d%</string>
     <string name="no_template">Sin plantilla</string>
     <string name="new_pages_size">páginas nuevas %1$s</string>
     <string name="vertical_scrolling_lower">desplazamiento vertical</string>
@@ -1602,9 +1602,9 @@
     <string name="update_check_failed">No se pudieron buscar actualizaciones</string>
     <string name="update_check">Buscar actualizaciones</string>
     <string name="update_up_to_date">Tienes la versión más reciente (%1$s).</string>
-    <string name="update_available_version">"Actualización disponible: %1$s  (tienes %2$s)"</string>
+    <string name="update_available_version">Actualización disponible: %1$s  (tienes %2$s)</string>
     <string name="update_download_apk">Descargar APK</string>
-    <string name="update_downloading">Descargando actualización... %1$d%%</string>
+    <string name="update_downloading">Descargando actualización... %1$d%</string>
     <string name="update_download_failed">La descarga falló</string>
     <string name="update_view_release">Ver versión</string>
     <string name="update_available">Actualización disponible</string>
@@ -1617,8 +1617,8 @@
     <string name="sync_files_progress">%1$s archivos</string>
     <plurals name="sync_conflicts_title">
         <item quantity="one">Una nota también se modificó en otro dispositivo</item>
-        <item quantity="many">%d notas también se modificaron en otro dispositivo</item>
-        <item quantity="other">%d notas también se modificaron en otro dispositivo</item>
+        <item quantity="many">%1$d notas también se modificaron en otro dispositivo</item>
+        <item quantity="other">%1$d notas también se modificaron en otro dispositivo</item>
     </plurals>
     <string name="sync_conflicts_more">y %1$d más</string>
     <string name="sync_see_log">Ver registro de sincronización</string>
@@ -1626,7 +1626,7 @@
     <string name="sync_found_by">Detectado por %1$s el %2$s</string>
     <string name="about_fork_tagline">Una versión personalizada de xnotes, una app de notas a mano y bocetos para Android. Antes n-notes.</string>
     <string name="help_make_n_notes_better">Ayuda a mejorar Sponka</string>
-    <string name="about_based_on">"Basado en "</string>
+    <string name="about_based_on">Basado en </string>
     <string name="about_team">Equipo</string>
     <string name="about_special_thanks">Agradecimientos especiales</string>
     <string name="about_help_docs">Ayuda y documentación</string>
@@ -1650,9 +1650,9 @@
     <string name="sync_err_direction_off">La dirección de sincronización está desactivada</string>
     <string name="sync_err_no_folder">No hay ninguna carpeta de %1$s seleccionada</string>
     <string name="sync_status_summary">Subidas %1$d, bajadas %2$d</string>
-    <string name="sync_status_deleted">", %1$d eliminadas"</string>
-    <string name="sync_status_conflicts">", %1$d conflictos"</string>
-    <string name="sync_status_errors">", %1$d errores"</string>
+    <string name="sync_status_deleted">, %1$d eliminadas</string>
+    <string name="sync_status_conflicts">, %1$d conflictos</string>
+    <string name="sync_status_errors">, %1$d errores</string>
     <string name="sync_notification_title">Sincronizando notas</string>
     <string name="sync_error_channel">Errores de sincronización en la nube</string>
     <string name="sync_error_notification_title">Falló la sincronización en la nube</string>
@@ -1822,7 +1822,7 @@
     <string name="tray_show_battery">Mostrar batería</string>
     <string name="tray_went_off">%1$s ha terminado</string>
     <string name="tray_cell">%1$s, %2$s</string>
-    <string name="tray_battery">Batería %1$d%%</string>
+    <string name="tray_battery">Batería %1$d%</string>
     <string name="close_all_tabs_title">¿Cerrar todas las pestañas?</string>
     <string name="close_all_tabs_text">Solo quedan abiertas las pestañas en pantalla.</string>
 </resources>

@@ -340,11 +340,11 @@
     <string name="caption_from_centre">从中心</string>
     <string name="caption_opacity">不透明度</string>
     <string name="caption_dashed">虚线笔</string>
-    <string name="default_suffix">"  (默认)"</string>
-    <string name="caption_opacity_percent">"不透明度  %1$d%%"</string>
-    <string name="caption_value_mm_px">"%1$s  %2$.1f 毫米（%3$d 像素）"</string>
-    <string name="caption_value_percent">"%1$s  %2$d%%"</string>
-    <string name="caption_rotate_degrees">"旋转  %1$d°"</string>
+    <string name="default_suffix">  (默认)</string>
+    <string name="caption_opacity_percent">不透明度  %1$d%</string>
+    <string name="caption_value_mm_px">%1$s  %2$s 毫米（%3$d 像素）</string>
+    <string name="caption_value_percent">%1$s  %2$d%</string>
+    <string name="caption_rotate_degrees">旋转  %1$d°</string>
     <string name="caption_glow_intensity">发光强度</string>
 
     <!-- Toolbar -->
@@ -467,7 +467,7 @@
     <string name="pref_fonts">字体</string>
     <string name="pref_fonts_help">导入 .ttf 或 .otf 文件，以便在文本字体列表中使用。</string>
     <string name="import_font">导入字体…</string>
-    <string name="mono_suffix">"  等宽"</string>
+    <string name="mono_suffix">  等宽</string>
     <string name="remove">移除</string>
     <string name="pref_toolbar">工具栏</string>
     <string name="pref_toolbar_help">点按工具以显示或隐藏。长按可在分组内或分组间拖动。长按分组顶部可移动整个分组。</string>
@@ -483,13 +483,13 @@
     <string name="show_debug_menu">显示调试菜单</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss 会展开为创建日期和时间。# 会变为序号以确保文件夹中的名称不重复。</string>
     <string name="pref_next_note_named">下一个笔记将命名为 %1$s</string>
-    <string name="pref_cache_memory_auto">"缓存内存  自动（%1$d MB）"</string>
-    <string name="pref_cache_memory_mb">"缓存内存  %1$d MB"</string>
+    <string name="pref_cache_memory_auto">缓存内存  自动（%1$d MB）</string>
+    <string name="pref_cache_memory_mb">缓存内存  %1$d MB</string>
     <string name="pref_hidden_shapes">形状工具中的形状和连接线</string>
     <string name="pref_hidden_shapes_help">取消勾选某页可隐藏该页全部项目，点按某一项可只隐藏它。长按某页或某一项并拖动可调整顺序。</string>
     <string name="pref_shapes_heading">形状</string>
     <string name="pref_connectors_heading">连接线</string>
-    <string name="pref_toolbar_colours_n">"工具栏颜色  %1$d"</string>
+    <string name="pref_toolbar_colours_n">工具栏颜色  %1$d</string>
 
     <!-- Home screen and explorer -->
     <string name="collapse_sidebar">收起侧边栏</string>
@@ -632,7 +632,7 @@
     <string name="delete_one_confirm">删除“%1$s”？此操作无法撤销。</string>
     <string name="err_delete_some">无法删除部分项目。</string>
     <plurals name="delete_items_confirm">
-        <item quantity="other">删除 %d 个项目？此操作无法撤销。</item>
+        <item quantity="other">删除 %1$d 个项目？此操作无法撤销。</item>
     </plurals>
     <string name="expand_sidebar">展开侧边栏</string>
     <string name="unpin_from_sidebar">从侧边栏取消固定</string>
@@ -668,16 +668,16 @@
     <string name="move_one_to">将“%1$s”移动到</string>
     <string name="pin_to_sidebar">固定到侧边栏</string>
     <plurals name="moved_items_to_trash">
-        <item quantity="other">已将 %d 个项目移到回收站</item>
+        <item quantity="other">已将 %1$d 个项目移到回收站</item>
     </plurals>
     <plurals name="err_move_items_to_trash">
-        <item quantity="other">无法将 %d 个项目移到回收站。</item>
+        <item quantity="other">无法将 %1$d 个项目移到回收站。</item>
     </plurals>
     <plurals name="paste_items">
-        <item quantity="other">粘贴 %d 个项目</item>
+        <item quantity="other">粘贴 %1$d 个项目</item>
     </plurals>
     <plurals name="paste_items_here">
-        <item quantity="other">在此处粘贴 %d 个项目</item>
+        <item quantity="other">在此处粘贴 %1$d 个项目</item>
     </plurals>
     <plurals name="notes_created_in">
         <item quantity="other">%2$s创建了 %1$d 篇笔记</item>
@@ -686,7 +686,7 @@
         <item quantity="other">%2$s保存了 %1$d 篇笔记</item>
     </plurals>
     <plurals name="move_items_to">
-        <item quantity="other">将 %d 个项目移动到</item>
+        <item quantity="other">将 %1$d 个项目移动到</item>
     </plurals>
 
     <!-- Messages, sharing and export -->
@@ -703,7 +703,7 @@
     <string name="exported_some_pdfs">已导出 %1$d / %2$d 个 PDF。</string>
     <string name="no_notes_to_export">没有可导出的笔记。</string>
     <plurals name="exported_pdfs">
-        <item quantity="other">已导出 %d 个 PDF。</item>
+        <item quantity="other">已导出 %1$d 个 PDF。</item>
     </plurals>
     <string name="err_export_pdf">无法导出为 PDF。</string>
     <string name="err_save_copy">无法保存副本。</string>
@@ -733,10 +733,10 @@
     <string name="importing_markdown">正在导入 Markdown...</string>
     <string name="import_progress">已导入 %1$d/%2$d</string>
     <plurals name="import_pdfs_title">
-        <item quantity="other">导入 %d 个文件</item>
+        <item quantity="other">导入 %1$d 个文件</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="other">已导入 %d 个文件</item>
+        <item quantity="other">已导入 %1$d 个文件</item>
     </plurals>
     <string name="making_note">正在创建笔记…</string>
     <string name="extract_to_new_note">提取到新笔记…</string>
@@ -787,18 +787,18 @@
     <string name="drag_to_reorder">拖动以调整顺序</string>
     <string name="unlock_zoom">解锁缩放</string>
     <string name="lock_zoom">锁定缩放</string>
-    <string name="zoom_save">保存 %1$d%%</string>
+    <string name="zoom_save">保存 %1$d%</string>
     <string name="caption_saved_zooms">已保存的缩放</string>
-    <string name="zoom_remove_saved">移除 %1$d%%</string>
+    <string name="zoom_remove_saved">移除 %1$d%</string>
     <string name="zoom_show_bar">显示缩放栏</string>
     <plurals name="saved_images">
-        <item quantity="other">已保存 %d 张图片。</item>
+        <item quantity="other">已保存 %1$d 张图片。</item>
     </plurals>
     <plurals name="export_writing_pages">
-        <item quantity="other">正在写入 %d 页…</item>
+        <item quantity="other">正在写入 %1$d 页…</item>
     </plurals>
     <plurals name="export_writing_items">
-        <item quantity="other">正在写入 %d 个对象…</item>
+        <item quantity="other">正在写入 %1$d 个对象…</item>
     </plurals>
     <string name="image_copied">图片已复制，可在任意位置粘贴。</string>
     <string name="err_copy_image">无法复制图片。</string>
@@ -823,7 +823,7 @@
     <string name="font_err_unreadable">不是可读取的 .ttf/.otf 字体。</string>
     <string name="err_share_notes">无法分享这些笔记。</string>
     <plurals name="share_n_notes">
-        <item quantity="other">分享 %d 篇笔记</item>
+        <item quantity="other">分享 %1$d 篇笔记</item>
     </plurals>
 
     <!-- Side panel -->
@@ -998,7 +998,7 @@
     <string name="day_month">%2$s%1$d日</string>
     <string name="day_month_year">%3$d年%2$s%1$d日</string>
     <string name="date_with_time">%1$s %2$s</string>
-    <string name="clock_12h">%3$s%1$d:%2$02d</string>
+    <string name="clock_12h">%3$s%1$d:%2$s</string>
     <string name="am">上午</string>
     <string name="pm">下午</string>
     <string name="opened_ago">%1$s打开</string>
@@ -1070,16 +1070,16 @@
         <item>周日</item>
     </string-array>
     <plurals name="days_ago">
-        <item quantity="other">%d 天前</item>
+        <item quantity="other">%1$d 天前</item>
     </plurals>
     <plurals name="folders_count">
-        <item quantity="other">%d 个文件夹</item>
+        <item quantity="other">%1$d 个文件夹</item>
     </plurals>
     <plurals name="files_count">
-        <item quantity="other">%d 个文件</item>
+        <item quantity="other">%1$d 个文件</item>
     </plurals>
     <plurals name="items_count">
-        <item quantity="other">%d 项</item>
+        <item quantity="other">%1$d 项</item>
     </plurals>
 
     <!-- Explorer -->
@@ -1116,7 +1116,7 @@
     <string name="pinned">已固定</string>
     <string name="in_folder">%1$s 中</string>
     <plurals name="pages_count">
-        <item quantity="other">%d 页</item>
+        <item quantity="other">%1$d 页</item>
     </plurals>
     <string name="pick_note_hint">选择一篇笔记以在此处查看</string>
     <string name="previous_month">上个月</string>
@@ -1153,10 +1153,10 @@
     <string name="trash_row_sub">%1$s · 来自 %2$s · %3$s</string>
     <string name="never">永不</string>
     <plurals name="trash_deleted_after">
-        <item quantity="other">项目将在 %d 天后被永久删除。</item>
+        <item quantity="other">项目将在 %1$d 天后被永久删除。</item>
     </plurals>
     <plurals name="days_count">
-        <item quantity="other">%d 天</item>
+        <item quantity="other">%1$d 天</item>
     </plurals>
     <plurals name="math_model_trained">
         <item quantity="other">已用 %1$d 个公式训练</item>
@@ -1263,7 +1263,7 @@
     <string name="note_templates_empty">还没有模板。可从笔记菜单将其另存为模板。</string>
     <string name="hidden_empty">此设备上没有隐藏的内容。</string>
     <string name="pref_show_hidden">显示在此设备上隐藏的文件和文件夹</string>
-    <string name="reader_link_missing">在此文件夹中找不到 \"%1$s\"。</string>
+    <string name="reader_link_missing">在此文件夹中找不到 "%1$s"。</string>
     <string name="reader_slide">第 %1$d 张，共 %2$d 张</string>
     <string name="reader_notes">备注</string>
     <string name="reader_rows_truncated">仅显示前 %1$d 行。</string>
@@ -1276,13 +1276,13 @@
     <string name="make_a_note">创建笔记</string>
     <string name="err_convert_to_note">无法转换该文件。</string>
     <string name="reader_truncated_cells">仅显示此工作表的前 %1$d 行和 %2$d 列。</string>
-    <string name="material_contrast">"对比度  %1$s"</string>
+    <string name="material_contrast">对比度  %1$s</string>
     <string name="pref_corners">圆角</string>
     <string name="corners_sharp">直角</string>
     <string name="corners_rounded">圆角</string>
     <string name="corners_soft">柔和</string>
     <string name="pref_liquid_glass">液态玻璃（实验性）</string>
-    <string name="pref_glass_intensity">"强度  %1$s"</string>
+    <string name="pref_glass_intensity">强度  %1$s</string>
     <string name="glass_more_clear">更透明</string>
     <string name="glass_default">默认</string>
     <string name="glass_more_tinted">更多着色</string>
@@ -1405,7 +1405,7 @@
     <string name="on">开启</string>
     <string name="caption_edge">边缘</string>
     <string name="tap_an_edge">点按边缘进行选择</string>
-    <string name="margin_edge_value">%1$s %2$d%%</string>
+    <string name="margin_edge_value">%1$s %2$d%</string>
     <string name="no_template">无模板</string>
     <string name="new_pages_size">新页面 %1$s</string>
     <string name="vertical_scrolling_lower">纵向滚动</string>
@@ -1469,9 +1469,9 @@
     <string name="update_check_failed">检查更新失败</string>
     <string name="update_check">检查更新</string>
     <string name="update_up_to_date">已是最新版本（%1$s）。</string>
-    <string name="update_available_version">"有可用更新：%1$s（当前版本 %2$s）"</string>
+    <string name="update_available_version">有可用更新：%1$s（当前版本 %2$s）</string>
     <string name="update_download_apk">下载 APK</string>
-    <string name="update_downloading">正在下载更新... %1$d%%</string>
+    <string name="update_downloading">正在下载更新... %1$d%</string>
     <string name="update_download_failed">下载失败</string>
     <string name="update_view_release">查看发布页面</string>
     <string name="update_available">有可用更新</string>
@@ -1483,7 +1483,7 @@
     <string name="sync_last_synced">上次同步 %1$s</string>
     <string name="sync_files_progress">%1$s 个文件</string>
     <plurals name="sync_conflicts_title">
-        <item quantity="other">%d 个笔记也在另一台设备上被更改</item>
+        <item quantity="other">%1$d 个笔记也在另一台设备上被更改</item>
     </plurals>
     <string name="sync_conflicts_more">另有 %1$d 个</string>
     <string name="sync_see_log">查看同步日志</string>
@@ -1491,7 +1491,7 @@
     <string name="sync_found_by">由 %1$s 在 %2$s 发现</string>
     <string name="about_fork_tagline">xnotes 的定制分支，一款 Android 手写笔记和速写应用。原名 n-notes。</string>
     <string name="help_make_n_notes_better">帮助改进 Sponka</string>
-    <string name="about_based_on">"基于 "</string>
+    <string name="about_based_on">基于 </string>
     <string name="about_team">团队</string>
     <string name="about_special_thanks">特别感谢</string>
     <string name="about_help_docs">帮助与文档</string>
@@ -1515,9 +1515,9 @@
     <string name="sync_err_direction_off">同步方向已关闭</string>
     <string name="sync_err_no_folder">未选择 %1$s 文件夹</string>
     <string name="sync_status_summary">上传 %1$d，下载 %2$d</string>
-    <string name="sync_status_deleted">"，已删除 %1$d"</string>
-    <string name="sync_status_conflicts">"，冲突 %1$d"</string>
-    <string name="sync_status_errors">"，错误 %1$d"</string>
+    <string name="sync_status_deleted">，已删除 %1$d</string>
+    <string name="sync_status_conflicts">，冲突 %1$d</string>
+    <string name="sync_status_errors">，错误 %1$d</string>
     <string name="sync_notification_title">正在同步笔记</string>
     <string name="sync_error_channel">云同步错误</string>
     <string name="sync_error_notification_title">云同步失败</string>
@@ -1769,7 +1769,7 @@
     <string name="tray_show_battery">显示电量</string>
     <string name="tray_went_off">%1$s 已结束</string>
     <string name="tray_cell">%1$s，%2$s</string>
-    <string name="tray_battery">电量 %1$d%%</string>
+    <string name="tray_battery">电量 %1$d%</string>
     <string name="close_all_tabs_title">关闭所有标签页？</string>
     <string name="close_all_tabs_text">只有屏幕上的标签页会保持打开。</string>
 </resources>

@@ -52,7 +52,6 @@ import androidx.compose.ui.input.pointer.RequestDisallowInterceptTouchEvent
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,11 +67,13 @@ import com.xnotes.core.stroke.Sample
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConfig
 import com.xnotes.platform.MathTraining
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import java.text.DateFormat
 import java.util.Date
+import org.jetbrains.compose.resources.stringResource
 
 /** Simple to hard, so the model sees each kind of symbol and layout this user writes. */
 internal val EXERCISES = listOf(
@@ -96,11 +97,11 @@ private val HOVER_ACTIONS = setOf(MotionEvent.ACTION_HOVER_ENTER, MotionEvent.AC
 internal const val MIN_TRAINED = 10
 
 private val TIPS = listOf(
-    R.string.math_tip_fractions,
-    R.string.math_tip_exponents,
-    R.string.math_tip_spacing,
-    R.string.math_tip_letters,
-    R.string.math_tip_size,
+    Res.string.math_tip_fractions,
+    Res.string.math_tip_exponents,
+    Res.string.math_tip_spacing,
+    Res.string.math_tip_letters,
+    Res.string.math_tip_size,
 )
 
 private enum class Phase { INTRO, WRITING, DONE }
@@ -151,28 +152,28 @@ fun MathPractice(modelId: String, onBack: () -> Unit) {
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.math_practice_title), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(stringResource(Res.string.math_practice_title), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Spacer(Modifier.weight(1f))
                     // The last page closes with its own button.
-                    if (phase != Phase.DONE) TextButton(onClick = onBack) { Text(stringResource(R.string.close), fontSize = 13.sp) }
+                    if (phase != Phase.DONE) TextButton(onClick = onBack) { Text(stringResource(Res.string.close), fontSize = 13.sp) }
                 }
                 when (phase) {
                     Phase.INTRO -> {
-                        Text(stringResource(R.string.math_wip), color = palette.danger.toComposeColor(), fontSize = 13.sp)
-                        Text(stringResource(R.string.math_training_instructions, EXERCISES.size, MIN_TRAINED), color = palette.text.toComposeColor(), fontSize = 14.sp)
+                        Text(stringResource(Res.string.math_wip), color = palette.danger.toComposeColor(), fontSize = 13.sp)
+                        Text(stringResource(Res.string.math_training_instructions, EXERCISES.size, MIN_TRAINED), color = palette.text.toComposeColor(), fontSize = 14.sp)
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (tip in TIPS) Bullet(stringResource(tip))
                         }
-                        Button(onClick = ::begin, colors = accent) { Text(stringResource(R.string.math_training_begin)) }
+                        Button(onClick = ::begin, colors = accent) { Text(stringResource(Res.string.math_training_begin)) }
                         TrainingHistory(historyVersion) { historyVersion++ }
                     }
                     Phase.WRITING -> WritingPad(index, written, erasing, { erasing = it }, lines, ::next) { phase = Phase.DONE }
                     Phase.DONE -> {
-                        Text(stringResource(R.string.math_training_done, written), color = palette.text.toComposeColor(), fontSize = 14.sp)
+                        Text(stringResource(Res.string.math_training_done, written), color = palette.text.toComposeColor(), fontSize = 14.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = ::begin) { Text(stringResource(R.string.math_training_again)) }
+                            TextButton(onClick = ::begin) { Text(stringResource(Res.string.math_training_again)) }
                             Spacer(Modifier.weight(1f))
-                            Button(onClick = onBack, colors = accent) { Text(stringResource(R.string.close)) }
+                            Button(onClick = onBack, colors = accent) { Text(stringResource(Res.string.close)) }
                         }
                     }
                 }
@@ -197,28 +198,28 @@ private fun TrainingHistory(version: Int, onChanged: () -> Unit) {
     val context = LocalContext.current
     val sessions = remember(version) { MathTraining.sessions(context) }
     var confirmAll by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.math_training_past), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    Text(stringResource(Res.string.math_training_past), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     if (sessions.isEmpty()) {
-        Text(stringResource(R.string.math_training_none), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
+        Text(stringResource(Res.string.math_training_none), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
         return
     }
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     for (s in sessions) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.math_training_session, format.format(Date(s.time)), s.count),
+                stringResource(Res.string.math_training_session, format.format(Date(s.time)), s.count),
                 color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { MathTraining.deleteSession(context, s.id); onChanged() }) { Text(stringResource(R.string.delete), fontSize = 13.sp) }
+            TextButton(onClick = { MathTraining.deleteSession(context, s.id); onChanged() }) { Text(stringResource(Res.string.delete), fontSize = 13.sp) }
         }
     }
-    TextButton(onClick = { confirmAll = true }) { Text(stringResource(R.string.math_training_delete_all), fontSize = 13.sp, color = palette.danger.toComposeColor()) }
+    TextButton(onClick = { confirmAll = true }) { Text(stringResource(Res.string.math_training_delete_all), fontSize = 13.sp, color = palette.danger.toComposeColor()) }
     if (confirmAll) {
         AlertDialog(
             onDismissRequest = { confirmAll = false },
-            text = { Text(stringResource(R.string.math_training_delete_all_confirm)) },
-            confirmButton = { TextButton(onClick = { MathTraining.deleteAll(context); confirmAll = false; onChanged() }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(onClick = { confirmAll = false }) { Text(stringResource(R.string.cancel)) } },
+            text = { Text(stringResource(Res.string.math_training_delete_all_confirm)) },
+            confirmButton = { TextButton(onClick = { MathTraining.deleteAll(context); confirmAll = false; onChanged() }) { Text(stringResource(Res.string.delete)) } },
+            dismissButton = { TextButton(onClick = { confirmAll = false }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
 }
@@ -241,20 +242,20 @@ private fun WritingPad(
     val accent = ButtonDefaults.buttonColors(containerColor = palette.accent.toComposeColor(), contentColor = palette.bg.toComposeColor())
     val outline = LatexConfig(fontSize = 64.sp, theme = LatexTheme.light(ink.copy(alpha = 0.15f), Color.Transparent))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.math_training_formula, index + 1, EXERCISES.size), color = palette.accent.toComposeColor(), fontSize = 13.sp)
+        Text(stringResource(Res.string.math_training_formula, index + 1, EXERCISES.size), color = palette.accent.toComposeColor(), fontSize = 13.sp)
         Spacer(Modifier.weight(1f))
-        Text(stringResource(R.string.math_training_written, written, MIN_TRAINED), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
+        Text(stringResource(Res.string.math_training_written, written, MIN_TRAINED), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
     }
     Latex(latex = target, config = LatexConfig(fontSize = 22.sp, theme = latexTheme()))
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Tapping the pen while it is active switches to the eraser, like the canvas toolbar.
         IconToggleButton(checked = !erasing, onCheckedChange = { onErasing(!erasing) }) {
-            Icon(ImageVector.vectorResource(R.drawable.ic_stroke_regular), stringResource(R.string.math_tool_pen), tint = if (erasing) palette.textDim.toComposeColor() else palette.accent.toComposeColor())
+            Icon(ImageVector.vectorResource(R.drawable.ic_stroke_regular), stringResource(Res.string.math_tool_pen), tint = if (erasing) palette.textDim.toComposeColor() else palette.accent.toComposeColor())
         }
         IconToggleButton(checked = erasing, onCheckedChange = { onErasing(it) }) {
-            Icon(XnotesIcons.eraser, stringResource(R.string.math_tool_eraser), tint = if (erasing) palette.accent.toComposeColor() else palette.textDim.toComposeColor())
+            Icon(XnotesIcons.eraser, stringResource(Res.string.math_tool_eraser), tint = if (erasing) palette.accent.toComposeColor() else palette.textDim.toComposeColor())
         }
-        TextButton(onClick = { lines.clear() }, enabled = lines.isNotEmpty()) { Text(stringResource(R.string.math_practice_clear), fontSize = 13.sp) }
+        TextButton(onClick = { lines.clear() }, enabled = lines.isNotEmpty()) { Text(stringResource(Res.string.math_practice_clear), fontSize = 13.sp) }
     }
     Box(
         Modifier.fillMaxWidth().height(220.dp)
@@ -320,9 +321,9 @@ private fun WritingPad(
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (written >= MIN_TRAINED) TextButton(onClick = onFinish) { Text(stringResource(R.string.math_training_finish), fontSize = 13.sp) }
+        if (written >= MIN_TRAINED) TextButton(onClick = onFinish) { Text(stringResource(Res.string.math_training_finish), fontSize = 13.sp) }
         Spacer(Modifier.weight(1f))
-        Button(onClick = onNext, colors = accent) { Text(stringResource(R.string.math_practice_next)) }
+        Button(onClick = onNext, colors = accent) { Text(stringResource(Res.string.math_practice_next)) }
     }
 }
 

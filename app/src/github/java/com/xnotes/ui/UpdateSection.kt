@@ -1,7 +1,5 @@
 package com.xnotes.ui
 
-import com.xnotes.R
-import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -23,11 +21,13 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.update.UpdateChecker
-import com.xnotes.update.UpdateInstaller
+import com.xnotes.res.*
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import com.xnotes.update.UpdateChecker
+import com.xnotes.update.UpdateInstaller
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) {
@@ -52,13 +52,13 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            stringResource(R.string.update_intro),
+            stringResource(Res.string.update_intro),
             color = palette.textDim.toComposeColor(), fontSize = 12.sp,
         )
-        CheckRow(stringResource(R.string.update_check_on_startup), checkOnStartup, onCheckOnStartup)
+        CheckRow(stringResource(Res.string.update_check_on_startup), checkOnStartup, onCheckOnStartup)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SheetButton(
-                stringResource(R.string.update_check),
+                stringResource(Res.string.update_check),
                 kind = ButtonKind.CONFIRM,
                 enabled = !busy,
                 onClick = {
@@ -68,7 +68,7 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
                     scope.launch {
                         UpdateChecker.check(currentVersion).fold(
                             { status = it },
-                            { error = it.message ?: resources.getString(R.string.update_check_failed) },
+                            { error = it.message ?: str(Res.string.update_check_failed) },
                         )
                         busy = false
                     }
@@ -79,32 +79,32 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
 
         when (val s = status) {
             is UpdateChecker.Status.UpToDate ->
-                Text(stringResource(R.string.update_up_to_date, s.version), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                Text(stringResource(Res.string.update_up_to_date, s.version), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
             is UpdateChecker.Status.Available -> {
                 Text(
-                    stringResource(R.string.update_available_version, s.version, currentVersion),
+                    stringResource(Res.string.update_available_version, s.version, currentVersion),
                     color = palette.accent.toComposeColor(), fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     s.apkUrl?.let { url ->
                         OutlinedSheetButton(
-                            stringResource(R.string.update_download_apk),
+                            stringResource(Res.string.update_download_apk),
                             enabled = downloadProgress == null,
                             onClick = {
                                 error = null
                                 downloadProgress = 0f
                                 scope.launch {
                                     UpdateInstaller.downloadAndInstall(ctx, url) { downloadProgress = it }
-                                        .onFailure { error = it.message ?: resources.getString(R.string.update_download_failed) }
+                                        .onFailure { error = it.message ?: str(Res.string.update_download_failed) }
                                     downloadProgress = null
                                 }
                             },
                         )
                     }
-                    OutlinedSheetButton(stringResource(R.string.update_view_release)) { open(s.releaseUrl) }
+                    OutlinedSheetButton(stringResource(Res.string.update_view_release)) { open(s.releaseUrl) }
                 }
                 downloadProgress?.let {
-                    Text(stringResource(R.string.update_downloading, (it * 100).toInt()), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                    Text(stringResource(Res.string.update_downloading, (it * 100).toInt()), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
                 }
             }
             null -> {}

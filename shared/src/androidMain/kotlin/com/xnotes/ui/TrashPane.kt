@@ -9,18 +9,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
@@ -41,23 +41,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.util.DocumentKind
+import com.xnotes.res.*
 import com.xnotes.settings.Preferences
 import com.xnotes.settings.ThumbShape
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.ZoneId
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Trash: what was deleted, where it came from, when, and how long it has left before it is permanently deleted. Items
@@ -97,13 +97,13 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
             val searchRoom = maxWidth - emptyWidth - 12.dp - (if (sidebarOpen) 0.dp else 48.dp)
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (!sidebarOpen) {
-                    Tooltip(stringResource(R.string.show_sidebar)) {
+                    Tooltip(stringResource(Res.string.show_sidebar)) {
                         IconButton(onClick = onShowSidebar) {
-                            Icon(XnotesIcons.menu, stringResource(R.string.show_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                            Icon(XnotesIcons.menu, stringResource(Res.string.show_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                         }
                     }
                 }
-                Text(stringResource(R.string.trash), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                Text(stringResource(Res.string.trash), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, modifier = Modifier.weight(1f))
                 ExplorerSearchField(query, { query = it }, expandedWidth = searchRoom.coerceIn(40.dp, 300.dp))
                 Spacer(Modifier.width(12.dp))
                 val shape = MaterialTheme.shapes.medium
@@ -117,7 +117,7 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                 ) {
                     val tint = if (enabled) palette.accent.toComposeColor() else palette.textDim.toComposeColor().copy(alpha = 0.5f)
                     Icon(XnotesIcons.trash, null, tint = tint, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.empty_trash), color = if (enabled) palette.text.toComposeColor() else tint, fontSize = 14.sp, maxLines = 1)
+                    Text(stringResource(Res.string.empty_trash), color = if (enabled) palette.text.toComposeColor() else tint, fontSize = 14.sp, maxLines = 1)
                 }
             }
         }
@@ -132,14 +132,14 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
             Icon(XnotesIcons.clock, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
             Text(
                 when (prefs.trashDays) {
-                    0 -> stringResource(R.string.trash_off_hint)
-                    Preferences.TRASH_FOREVER -> stringResource(R.string.trash_forever_hint)
-                    else -> pluralStringResource(R.plurals.trash_deleted_after, prefs.trashDays, prefs.trashDays)
+                    0 -> stringResource(Res.string.trash_off_hint)
+                    Preferences.TRASH_FOREVER -> stringResource(Res.string.trash_forever_hint)
+                    else -> pluralStringResource(Res.plurals.trash_deleted_after, prefs.trashDays, prefs.trashDays)
                 },
                 color = palette.text.toComposeColor(), fontSize = 13.5.sp, modifier = Modifier.weight(1f),
             )
             Text(
-                stringResource(R.string.change), color = palette.accent.toComposeColor(), fontSize = 13.5.sp, fontWeight = FontWeight.Medium,
+                stringResource(Res.string.change), color = palette.accent.toComposeColor(), fontSize = 13.5.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.clip(MaterialTheme.shapes.extraSmall).clickable(onClick = onOpenPreferences).padding(horizontal = 6.dp, vertical = 4.dp),
             )
         }
@@ -148,17 +148,17 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
             val wide = maxWidth >= 720.dp
             val list = items
             when {
-                root == null -> EmptyPane(stringResource(R.string.trash_no_root))
-                list == null -> EmptyPane(stringResource(R.string.loading))
-                list.isEmpty() -> EmptyPane(stringResource(R.string.trash_empty), EmptyArt.TRASH)
-                shown.isEmpty() -> EmptyPane(stringResource(R.string.trash_no_match, query.trim()))
+                root == null -> EmptyPane(stringResource(Res.string.trash_no_root))
+                list == null -> EmptyPane(stringResource(Res.string.loading))
+                list.isEmpty() -> EmptyPane(stringResource(Res.string.trash_empty), EmptyArt.TRASH)
+                shown.isEmpty() -> EmptyPane(stringResource(Res.string.trash_no_match, query.trim()))
                 else -> Column(Modifier.fillMaxSize()) {
                     Row(Modifier.fillMaxWidth().height(36.dp).padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TrashHead(stringResource(R.string.sort_name), Modifier.weight(1f).padding(start = 54.dp))
+                        TrashHead(stringResource(Res.string.sort_name), Modifier.weight(1f).padding(start = 54.dp))
                         if (wide) {
-                            TrashHead(stringResource(R.string.trash_was_in), Modifier.width(170.dp))
-                            TrashHead(stringResource(R.string.trash_deleted), Modifier.width(150.dp), on = true)
-                            TrashHead(stringResource(R.string.trash_removed_in), Modifier.width(110.dp))
+                            TrashHead(stringResource(Res.string.trash_was_in), Modifier.width(170.dp))
+                            TrashHead(stringResource(Res.string.trash_deleted), Modifier.width(150.dp), on = true)
+                            TrashHead(stringResource(Res.string.trash_removed_in), Modifier.width(110.dp))
                         }
                         Spacer(Modifier.width(150.dp))
                     }
@@ -168,14 +168,14 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                     LazyColumn(Modifier.weight(1f), contentPadding = endPad) {
                         items(shown, key = { it.wrapperDocId }) { item ->
                             TrashRow(
-                                editor, item, wide, rootName ?: stringResource(R.string.the_top_folder), now, clock24, zone, prefs.trashDays,
+                                editor, item, wide, rootName ?: stringResource(Res.string.the_top_folder), now, clock24, zone, prefs.trashDays,
                                 onRestore = {
                                     busy = true
                                     scope.launch {
                                         val ok = withContext(Dispatchers.IO) { editor.restoreTrash(root, item) }
                                         busy = false
                                         refresh++
-                                        editor.say(if (ok) context.getString(R.string.restored_item, label(item)) else context.getString(R.string.err_restore_item, label(item)))
+                                        editor.say(if (ok) str(Res.string.restored_item, label(item)) else str(Res.string.err_restore_item, label(item)))
                                     }
                                 },
                                 onDelete = { confirmDelete = item },
@@ -184,7 +184,7 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                         }
                     }
                     Text(
-                        stringResource(R.string.restore_hint, rootName ?: stringResource(R.string.the_top_folder)),
+                        stringResource(Res.string.restore_hint, rootName ?: stringResource(Res.string.the_top_folder)),
                         color = palette.textDim.toComposeColor(), fontSize = 12.5.sp, modifier = Modifier.padding(start = 8.dp, top = 10.dp),
                     )
                 }
@@ -194,11 +194,11 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
 
     if (confirmEmpty && root != null) {
         SheetDialog(
-            title = stringResource(R.string.empty_trash_confirm),
+            title = stringResource(Res.string.empty_trash_confirm),
             onDismiss = { confirmEmpty = false },
-            text = stringResource(R.string.empty_trash_body),
+            text = stringResource(Res.string.empty_trash_body),
             foot = {
-                ConfirmButtons(stringResource(R.string.empty_trash), { confirmEmpty = false }, ButtonKind.DESTROY) {
+                ConfirmButtons(stringResource(Res.string.empty_trash), { confirmEmpty = false }, ButtonKind.DESTROY) {
                     confirmEmpty = false
                     busy = true
                     scope.launch {
@@ -213,11 +213,11 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
     confirmDelete?.let { item ->
         if (root == null) return@let
         SheetDialog(
-            title = stringResource(R.string.delete_permanently_confirm),
+            title = stringResource(Res.string.delete_permanently_confirm),
             onDismiss = { confirmDelete = null },
-            text = stringResource(R.string.delete_permanently_body, label(item)),
+            text = stringResource(Res.string.delete_permanently_body, label(item)),
             foot = {
-                ConfirmButtons(stringResource(R.string.delete), { confirmDelete = null }, ButtonKind.DESTROY) {
+                ConfirmButtons(stringResource(Res.string.delete), { confirmDelete = null }, ButtonKind.DESTROY) {
                     confirmDelete = null
                     scope.launch {
                         withContext(Dispatchers.IO) { editor.deleteTrash(root, item) }
@@ -271,7 +271,7 @@ private fun TrashRow(
             Text(label(item), color = palette.text.toComposeColor(), fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(kindIcon(kind), null, tint = dim, modifier = Modifier.size(12.dp))
-                val sub = if (wide) kindLabel(kind) else stringResource(R.string.trash_row_sub, kindLabel(kind), wasIn, deleted)
+                val sub = if (wide) kindLabel(kind) else stringResource(Res.string.trash_row_sub, kindLabel(kind), wasIn, deleted)
                 Text(sub, color = dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -282,7 +282,7 @@ private fun TrashRow(
             }
             Text(deleted, color = dim, fontSize = 13.sp, maxLines = 1, modifier = Modifier.width(150.dp))
             Text(
-                when (left) { null -> stringResource(R.string.never); 0 -> stringResource(R.string.today); else -> pluralStringResource(R.plurals.days_count, left, left) },
+                when (left) { null -> stringResource(Res.string.never); 0 -> stringResource(Res.string.today); else -> pluralStringResource(Res.plurals.days_count, left, left) },
                 color = if (left != null && left <= 3) palette.danger.toComposeColor() else palette.text.toComposeColor(),
                 fontSize = 13.sp, maxLines = 1, modifier = Modifier.width(110.dp),
             )
@@ -294,18 +294,18 @@ private fun TrashRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(XnotesIcons.restore, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(16.dp))
-                Text(stringResource(R.string.restore), color = palette.accent.toComposeColor(), fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(Res.string.restore), color = palette.accent.toComposeColor(), fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
             }
             var menu by remember { mutableStateOf(false) }
             Box {
-                Tooltip(stringResource(R.string.more)) {
+                Tooltip(stringResource(Res.string.more)) {
                     IconButton(onClick = { menu = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(XnotesIcons.more, stringResource(R.string.more_for, label(item)), tint = dim, modifier = Modifier.size(17.dp))
+                        Icon(XnotesIcons.more, stringResource(Res.string.more_for, label(item)), tint = dim, modifier = Modifier.size(17.dp))
                     }
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    MenuItem(stringResource(R.string.restore), XnotesIcons.restore, onClick = { menu = false; onRestore() })
-                    MenuItem(stringResource(R.string.delete_permanently), XnotesIcons.trash, danger = true, onClick = { menu = false; onDelete() })
+                    MenuItem(stringResource(Res.string.restore), XnotesIcons.restore, onClick = { menu = false; onRestore() })
+                    MenuItem(stringResource(Res.string.delete_permanently), XnotesIcons.trash, danger = true, onClick = { menu = false; onDelete() })
                 }
             }
         }

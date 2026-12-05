@@ -1,6 +1,5 @@
 package com.xnotes.ui
 
-import com.xnotes.core.tray.TrayItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,8 +29,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -44,7 +43,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -55,9 +53,12 @@ import com.xnotes.core.tools.SelectionBarLayout
 import com.xnotes.core.tools.ToolbarItem
 import com.xnotes.core.tools.ToolbarLayout
 import com.xnotes.core.tools.ToolbarSection
+import com.xnotes.core.tray.TrayItem
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The toolbar customizer, rendered inline inside Preferences. Each section is a bordered card whose
@@ -114,7 +115,7 @@ fun ToolbarCustomizerBody(
             ) {
                 if (section.entries.isEmpty()) {
                     Text(
-                        stringResource(R.string.drop_here),
+                        stringResource(Res.string.drop_here),
                         color = (if (dragging && dropTarget == sec to 0) palette.accent else palette.textDim).toComposeColor(),
                         fontSize = 11.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -244,10 +245,10 @@ private fun SectionCard(
                     onDrop = onGrabDrop,
                     onCancel = onGrabCancel,
                 )
-                Tooltip(stringResource(R.string.delete_section)) {
+                Tooltip(stringResource(Res.string.delete_section)) {
                     IconButton(onClick = onDelete, enabled = canDelete, modifier = Modifier.size(26.dp)) {
                         Icon(
-                            XnotesIcons.close, stringResource(R.string.delete_section),
+                            XnotesIcons.close, stringResource(Res.string.delete_section),
                             tint = (if (canDelete) palette.textDim else palette.border).toComposeColor(),
                             modifier = Modifier.size(14.dp),
                         )
@@ -411,7 +412,7 @@ fun SectionCardGhost(section: ToolbarSection, widthPx: Float) {
         }
         if (section.entries.isEmpty()) {
             Text(
-                stringResource(R.string.drop_here), color = palette.textDim.toComposeColor(), fontSize = 11.sp,
+                stringResource(Res.string.drop_here), color = palette.textDim.toComposeColor(), fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
             )
         } else {
@@ -436,9 +437,9 @@ private fun AddSectionChip(onClick: () -> Unit) {
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(XnotesIcons.plus, stringResource(R.string.add_section), tint = palette.accent.toComposeColor(), modifier = Modifier.size(14.dp))
+        Icon(XnotesIcons.plus, stringResource(Res.string.add_section), tint = palette.accent.toComposeColor(), modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
-        Text(stringResource(R.string.add_section), color = palette.accent.toComposeColor(), fontSize = 12.sp)
+        Text(stringResource(Res.string.add_section), color = palette.accent.toComposeColor(), fontSize = 12.sp)
     }
 }
 
@@ -626,7 +627,7 @@ class ToolbarDrag(private val editor: Editor) {
         val layout = editor.selectionBarLayout
         val dragging = action != null
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((sec, title) in listOf(SelectionBarLayout.BAR to R.string.selection_bar_main, SelectionBarLayout.MORE to R.string.selection_bar_more)) {
+            for ((sec, title) in listOf(SelectionBarLayout.BAR to Res.string.selection_bar_main, SelectionBarLayout.MORE to Res.string.selection_bar_more)) {
                 val entries = layout.sections[sec]
                 Column(
                     Modifier
@@ -637,7 +638,7 @@ class ToolbarDrag(private val editor: Editor) {
                         .padding(8.dp),
                 ) {
                     Text(stringResource(title), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
-                    if (entries.isEmpty()) Text(stringResource(R.string.drop_here), color = palette.textDim.toComposeColor(), fontSize = 11.sp)
+                    if (entries.isEmpty()) Text(stringResource(Res.string.drop_here), color = palette.textDim.toComposeColor(), fontSize = 11.sp)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),

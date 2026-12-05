@@ -1,10 +1,10 @@
 package com.xnotes.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -55,14 +55,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
+import com.xnotes.res.*
 import com.xnotes.settings.ExplorerSortKey
 import com.xnotes.settings.ExplorerView
 import com.xnotes.settings.ThumbShape
@@ -70,12 +69,13 @@ import com.xnotes.settings.TileSize
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 /** Columns the grid shows at [size], from the screen's width so folding the sidebar never reflows it. */
 internal fun gridColumns(screenWidthDp: Int, size: TileSize): Int {
@@ -151,13 +151,13 @@ internal fun ListBody(
         }
         item(key = "columnHeads", contentType = "columnHeads") {
             Row(Modifier.fillMaxWidth().height(36.dp).padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                ColumnHead(stringResource(R.string.sort_name), ExplorerSortKey.NAME, b, onSort, Modifier.weight(1f).padding(start = inset))
+                ColumnHead(stringResource(Res.string.sort_name), ExplorerSortKey.NAME, b, onSort, Modifier.weight(1f).padding(start = inset))
                 if (wide) {
-                    ColumnHead(stringResource(R.string.group_kind), null, b, null, Modifier.width(LIST_KIND_W))
-                    ColumnHead(stringResource(R.string.pages), null, b, null, Modifier.width(LIST_PAGES_W), TextAlign.End)
-                    ColumnHead(stringResource(R.string.sort_size), ExplorerSortKey.SIZE, b, onSort, Modifier.width(LIST_SIZE_W), TextAlign.End)
+                    ColumnHead(stringResource(Res.string.group_kind), null, b, null, Modifier.width(LIST_KIND_W))
+                    ColumnHead(stringResource(Res.string.pages), null, b, null, Modifier.width(LIST_PAGES_W), TextAlign.End)
+                    ColumnHead(stringResource(Res.string.sort_size), ExplorerSortKey.SIZE, b, onSort, Modifier.width(LIST_SIZE_W), TextAlign.End)
                     val byCreated = b.view.sortKey == ExplorerSortKey.CREATED
-                    ColumnHead(if (byCreated) stringResource(R.string.created) else stringResource(R.string.modified), if (byCreated) ExplorerSortKey.CREATED else ExplorerSortKey.MODIFIED, b, onSort, Modifier.width(LIST_WHEN_W).padding(start = 28.dp))
+                    ColumnHead(if (byCreated) stringResource(Res.string.created) else stringResource(Res.string.modified), if (byCreated) ExplorerSortKey.CREATED else ExplorerSortKey.MODIFIED, b, onSort, Modifier.width(LIST_WHEN_W).padding(start = 28.dp))
                 }
                 Spacer(Modifier.width(40.dp))
             }
@@ -266,7 +266,7 @@ private fun SectionHeader(label: String, count: Int, color: com.xnotes.core.mode
 @Composable
 private fun PinnedShelf(b: ExplorerBody, whole: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        SectionHeader(stringResource(R.string.pinned), b.pinned.size, icon = XnotesIcons.pin)
+        SectionHeader(stringResource(Res.string.pinned), b.pinned.size, icon = XnotesIcons.pin)
         Spacer(Modifier.height(12.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             items(b.pinned, key = { it.documentUri }) { PinnedCard(b, it, whole) }
@@ -367,7 +367,7 @@ internal fun ColumnsBody(
                     } }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    if (picked != null) preview(picked) else EmptyNote(stringResource(R.string.pick_note_hint), Modifier.fillMaxSize())
+                    if (picked != null) preview(picked) else EmptyNote(stringResource(Res.string.pick_note_hint), Modifier.fillMaxSize())
                 }
             }
         }
@@ -410,13 +410,13 @@ internal fun TimelineBody(
         item(key = "month", contentType = "month") {
             Row(Modifier.fillMaxWidth().height(70.dp).padding(top = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.width(164.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ExplorerIcon(XnotesIcons.prev, stringResource(R.string.previous_month), palette.textDim.toComposeColor()) { onMonth(month.minusMonths(1)) }
+                    ExplorerIcon(XnotesIcons.prev, stringResource(Res.string.previous_month), palette.textDim.toComposeColor()) { onMonth(month.minusMonths(1)) }
                     Text(
                         if (month.year == today.year) b.words.month(month.month) else b.words.monthYear(month.month, month.year),
                         color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f),
                     )
-                    ExplorerIcon(XnotesIcons.next, stringResource(R.string.next_month), palette.textDim.toComposeColor(), enabled = month < YearMonth.from(today)) { onMonth(month.plusMonths(1)) }
+                    ExplorerIcon(XnotesIcons.next, stringResource(Res.string.next_month), palette.textDim.toComposeColor(), enabled = month < YearMonth.from(today)) { onMonth(month.plusMonths(1)) }
                 }
                 Spacer(Modifier.width(16.dp))
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -462,7 +462,7 @@ internal fun TimelineBody(
             }
         }
         if (byDay.isEmpty()) {
-            item(key = "none", contentType = "none") { EmptyNote(stringResource(if (view.timelineByCreated) R.string.nothing_created_in else R.string.nothing_saved_in, b.words.month(month.month))) }
+            item(key = "none", contentType = "none") { EmptyNote(stringResource(if (view.timelineByCreated) Res.string.nothing_created_in else Res.string.nothing_saved_in, b.words.month(month.month))) }
         } else {
             byDay.forEach { (date, files) ->
                 item(key = date.toString()) { TimelineDay(b, date, today, files, card) }

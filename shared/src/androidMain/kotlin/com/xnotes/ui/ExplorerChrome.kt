@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,11 +50,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.model.Rgba
+import com.xnotes.res.*
 import com.xnotes.settings.ExplorerLayout
 import com.xnotes.settings.ExplorerSortKey
 import com.xnotes.settings.ExplorerView
@@ -68,6 +67,7 @@ import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.Palette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 internal fun layoutIcon(l: ExplorerLayout): ImageVector = when (l) {
     ExplorerLayout.GRID -> XnotesIcons.layoutGrid
@@ -79,18 +79,18 @@ internal fun layoutIcon(l: ExplorerLayout): ImageVector = when (l) {
 
 @Composable
 internal fun sortLabel(k: ExplorerSortKey): String = when (k) {
-    ExplorerSortKey.NAME -> stringResource(R.string.sort_name)
-    ExplorerSortKey.MODIFIED -> stringResource(R.string.sort_modified)
-    ExplorerSortKey.CREATED -> stringResource(R.string.sort_created)
-    ExplorerSortKey.SIZE -> stringResource(R.string.sort_size)
+    ExplorerSortKey.NAME -> stringResource(Res.string.sort_name)
+    ExplorerSortKey.MODIFIED -> stringResource(Res.string.sort_modified)
+    ExplorerSortKey.CREATED -> stringResource(Res.string.sort_created)
+    ExplorerSortKey.SIZE -> stringResource(Res.string.sort_size)
 }
 
 /** Which way a sort runs, in words that fit its field: A to Z, Newest first, Largest first. */
 @Composable
 internal fun directionLabel(k: ExplorerSortKey, descending: Boolean): String = when (k) {
-    ExplorerSortKey.NAME -> if (descending) stringResource(R.string.sort_z_to_a) else stringResource(R.string.sort_a_to_z)
-    ExplorerSortKey.SIZE -> if (descending) stringResource(R.string.largest_first) else stringResource(R.string.smallest_first)
-    else -> if (descending) stringResource(R.string.newest_first) else stringResource(R.string.oldest_first)
+    ExplorerSortKey.NAME -> if (descending) stringResource(Res.string.sort_z_to_a) else stringResource(Res.string.sort_a_to_z)
+    ExplorerSortKey.SIZE -> if (descending) stringResource(Res.string.largest_first) else stringResource(Res.string.smallest_first)
+    else -> if (descending) stringResource(Res.string.newest_first) else stringResource(Res.string.oldest_first)
 }
 
 /** A toggle or menu chip in the explorer's chip row and View options; [on] fills it with the accent, and without [labelled] only its icons show. */
@@ -272,16 +272,16 @@ internal fun SelectionBar(
             .then(BlockPointer).padding(start = 4.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ExplorerIcon(XnotesIcons.close, stringResource(R.string.clear_selection), fg, onClick = onClear)
+        ExplorerIcon(XnotesIcons.close, stringResource(Res.string.clear_selection), fg, onClick = onClear)
         val scroll = rememberScrollState()
         SubcomposeLayout(Modifier.weight(1f)) { c ->
             val loose = Constraints(maxHeight = c.maxHeight)
             val counted = subcompose("count") {
-                Text(stringResource(R.string.n_selected, count), color = fg.copy(alpha = 0.75f), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp, end = 10.dp))
+                Text(stringResource(Res.string.n_selected, count), color = fg.copy(alpha = 0.75f), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp, end = 10.dp))
             }.first().measure(loose)
             val all = subcompose("all") {
                 if (onSelectAll != null) Text(
-                    stringResource(R.string.select_all),
+                    stringResource(Res.string.select_all),
                     color = fg,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.Medium,
@@ -397,15 +397,15 @@ internal fun ViewOptionsMenu(
 ) {
     val layout = view.layout
     ToolMenu(
-        stringResource(R.string.toolbar_view),
+        stringResource(Res.string.toolbar_view),
         onDismiss,
         width = 360.dp,
-        action = { PanelChip(stringResource(R.string.reset), onClick = onReset) },
+        action = { PanelChip(stringResource(Res.string.reset), onClick = onReset) },
     ) {
         // How a file is drawn.
         MenuCard(buildList<MenuGroup> {
             add {
-                ViewPicker(stringResource(R.string.opt_layout), stringResource(layout.labelRes), icon = layoutIcon(layout), listWidth = 180.dp) { close ->
+                ViewPicker(stringResource(Res.string.opt_layout), stringResource(layout.labelRes), icon = layoutIcon(layout), listWidth = 180.dp) { close ->
                     layouts.forEach { l ->
                         DropdownMenuItem(
                             text = { Text(stringResource(l.labelRes)) },
@@ -418,7 +418,7 @@ internal fun ViewOptionsMenu(
             }
             if (layout != ExplorerLayout.LIST && layout != ExplorerLayout.COLUMNS) {
                 add {
-                    MenuRow(stringResource(R.string.opt_tile_size)) {
+                    MenuRow(stringResource(Res.string.opt_tile_size)) {
                         val sizes = TileSize.entries
                         StepSlider(
                             value = view.tileSize.ordinal.toFloat(),
@@ -435,13 +435,13 @@ internal fun ViewOptionsMenu(
                 }
             }
             if (layout == ExplorerLayout.LIST) {
-                add { MenuSwitch(stringResource(R.string.opt_compact_rows), view.compactRows) { onChange(view.copy(compactRows = it)) } }
+                add { MenuSwitch(stringResource(Res.string.opt_compact_rows), view.compactRows) { onChange(view.copy(compactRows = it)) } }
             }
             if (layout == ExplorerLayout.TIMELINE) {
                 add {
-                    val created = stringResource(R.string.sort_created)
-                    val modified = stringResource(R.string.sort_modified)
-                    ViewPicker(stringResource(R.string.opt_place_by), if (view.timelineByCreated) created else modified, listWidth = 180.dp) { close ->
+                    val created = stringResource(Res.string.sort_created)
+                    val modified = stringResource(Res.string.sort_modified)
+                    ViewPicker(stringResource(Res.string.opt_place_by), if (view.timelineByCreated) created else modified, listWidth = 180.dp) { close ->
                         listOf(true to created, false to modified).forEach { (byCreated, label) ->
                             ChoiceMenuItem(byCreated == view.timelineByCreated, onClick = { close(); onChange(view.copy(timelineByCreated = byCreated)) }) { fg ->
                                 Text(label, color = fg)
@@ -452,7 +452,7 @@ internal fun ViewOptionsMenu(
             }
             if (layout == ExplorerLayout.GRID) {
                 add {
-                    MenuSwitch(stringResource(R.string.opt_whole_page_thumbs), view.thumb == ThumbShape.PAGE) {
+                    MenuSwitch(stringResource(Res.string.opt_whole_page_thumbs), view.thumb == ThumbShape.PAGE) {
                         onChange(view.copy(thumb = if (it) ThumbShape.PAGE else ThumbShape.TOP))
                     }
                 }
@@ -462,26 +462,26 @@ internal fun ViewOptionsMenu(
                     // The Timeline's cards carry only the kind and the colour code.
                     val full = layout != ExplorerLayout.TIMELINE
                     val shown = if (full) listOf(view.showKind, showExtensions, view.showPages, view.showTime, view.showSize, view.showColour) else listOf(view.showKind, view.showColour)
-                    ViewPicker(stringResource(R.string.opt_show_on_tiles), stringResource(R.string.shown_of, shown.count { it }, shown.size), listWidth = 200.dp) {
+                    ViewPicker(stringResource(Res.string.opt_show_on_tiles), stringResource(Res.string.shown_of, shown.count { it }, shown.size), listWidth = 200.dp) {
                         @Composable
                         fun mark(label: String, on: Boolean, flip: () -> ExplorerView) = DropdownMenuItem(
                             text = { Text(label) },
                             onClick = { onChange(flip()) },
                             leadingIcon = { RowCheck(on) },
                         )
-                        mark(stringResource(R.string.group_kind), view.showKind) { view.copy(showKind = !view.showKind) }
+                        mark(stringResource(Res.string.group_kind), view.showKind) { view.copy(showKind = !view.showKind) }
                         if (full) {
                             // The names' extensions are one setting for every folder, the sidebar's too.
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.show_file_extension)) },
+                                text = { Text(stringResource(Res.string.show_file_extension)) },
                                 onClick = { onShowExtensions(!showExtensions) },
                                 leadingIcon = { RowCheck(showExtensions) },
                             )
-                            mark(stringResource(R.string.show_page_count), view.showPages) { view.copy(showPages = !view.showPages) }
-                            mark(stringResource(R.string.show_time), view.showTime) { view.copy(showTime = !view.showTime) }
-                            mark(stringResource(R.string.sort_size), view.showSize) { view.copy(showSize = !view.showSize) }
+                            mark(stringResource(Res.string.show_page_count), view.showPages) { view.copy(showPages = !view.showPages) }
+                            mark(stringResource(Res.string.show_time), view.showTime) { view.copy(showTime = !view.showTime) }
+                            mark(stringResource(Res.string.sort_size), view.showSize) { view.copy(showSize = !view.showSize) }
                         }
-                        mark(stringResource(R.string.colour_code), view.showColour) { view.copy(showColour = !view.showColour) }
+                        mark(stringResource(Res.string.colour_code), view.showColour) { view.copy(showColour = !view.showColour) }
                     }
                 }
             }
@@ -491,7 +491,7 @@ internal fun ViewOptionsMenu(
             if (layout != ExplorerLayout.TIMELINE) {
                 add {
                     ViewPicker(
-                        stringResource(R.string.sort_by),
+                        stringResource(Res.string.sort_by),
                         shortSortLabel(view.sortKey),
                         fieldWidth = PICKER_WIDTH - DIRECTION_BUTTON - 8.dp,
                         listWidth = 200.dp,
@@ -516,7 +516,7 @@ internal fun ViewOptionsMenu(
             }
             if (layout != ExplorerLayout.COLUMNS && layout != ExplorerLayout.TIMELINE) {
                 add {
-                    ViewPicker(stringResource(R.string.opt_group_by), stringResource(view.groupBy.labelRes), listWidth = 160.dp) { close ->
+                    ViewPicker(stringResource(Res.string.opt_group_by), stringResource(view.groupBy.labelRes), listWidth = 160.dp) { close ->
                         GroupBy.entries.forEach { g ->
                             ChoiceMenuItem(g == view.groupBy, onClick = { close(); onChange(view.copy(groupBy = g)) }) { fg -> Text(stringResource(g.labelRes), color = fg) }
                         }
@@ -525,7 +525,7 @@ internal fun ViewOptionsMenu(
             }
             if (layout != ExplorerLayout.TIMELINE) {
                 add {
-                    ViewPicker(stringResource(R.string.kind_folders), stringResource(view.folders.labelRes), listWidth = 160.dp) { close ->
+                    ViewPicker(stringResource(Res.string.kind_folders), stringResource(view.folders.labelRes), listWidth = 160.dp) { close ->
                         FolderPlacement.entries.forEach { f ->
                             ChoiceMenuItem(f == view.folders, onClick = { close(); onChange(view.copy(folders = f)) }) { fg -> Text(stringResource(f.labelRes), color = fg) }
                         }
@@ -534,10 +534,10 @@ internal fun ViewOptionsMenu(
             }
         })
         MenuCard(listOf<MenuGroup>(
-            { MenuSwitch(stringResource(R.string.view_every_folder), everyFolder, onChange = onEveryFolder) },
-            { MenuSwitch(stringResource(R.string.view_hide_dot_items), hideDotItems, onChange = onHideDotItems) },
-            { MenuSwitch(stringResource(R.string.view_show_hidden), showHidden, onChange = onShowHidden) },
-            { MenuSwitch(stringResource(R.string.view_show_unsupported), showUnsupported, onChange = onShowUnsupported) },
+            { MenuSwitch(stringResource(Res.string.view_every_folder), everyFolder, onChange = onEveryFolder) },
+            { MenuSwitch(stringResource(Res.string.view_hide_dot_items), hideDotItems, onChange = onHideDotItems) },
+            { MenuSwitch(stringResource(Res.string.view_show_hidden), showHidden, onChange = onShowHidden) },
+            { MenuSwitch(stringResource(Res.string.view_show_unsupported), showUnsupported, onChange = onShowUnsupported) },
         ))
     }
 }
@@ -545,10 +545,10 @@ internal fun ViewOptionsMenu(
 /** The sort field's word for each key; its list spells the dates out. */
 @Composable
 private fun shortSortLabel(k: ExplorerSortKey): String = when (k) {
-    ExplorerSortKey.NAME -> stringResource(R.string.sort_name)
-    ExplorerSortKey.MODIFIED -> stringResource(R.string.modified)
-    ExplorerSortKey.CREATED -> stringResource(R.string.created)
-    ExplorerSortKey.SIZE -> stringResource(R.string.sort_size)
+    ExplorerSortKey.NAME -> stringResource(Res.string.sort_name)
+    ExplorerSortKey.MODIFIED -> stringResource(Res.string.modified)
+    ExplorerSortKey.CREATED -> stringResource(Res.string.created)
+    ExplorerSortKey.SIZE -> stringResource(Res.string.sort_size)
 }
 
 /** A View menu setting whose [value] sits on a field that opens [items] under it, with room [beside] it for one more button. */

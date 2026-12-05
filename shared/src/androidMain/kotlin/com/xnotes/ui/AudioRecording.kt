@@ -10,13 +10,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.xnotes.R
 import com.xnotes.core.model.AudioData
 import com.xnotes.core.model.AudioItem
 import com.xnotes.platform.AudioFiles
 import com.xnotes.platform.AudioRecorder
 import com.xnotes.platform.AudioRemux
 import com.xnotes.platform.RecordingService
+import com.xnotes.res.*
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.sqrt
@@ -114,7 +114,7 @@ object AudioRecording {
             if (sec != s.seconds) s.seconds = sec
             if (++ticks % 100 == 0 && lowOnSpace()) {
                 stop()
-                s.owner.recordingMessage(app?.getString(R.string.err_storage_low) ?: return)
+                s.owner.recordingMessage(app?.let { str(Res.string.err_storage_low) } ?: return)
                 return
             }
             main.postDelayed(this, TICK_MS)
@@ -141,7 +141,7 @@ object AudioRecording {
         val r = AudioRecorder(ctx, file)
         if (!r.start()) {
             file.delete()
-            owner.recordingMessage(ctx.getString(R.string.err_record_failed))
+            owner.recordingMessage(str(Res.string.err_record_failed))
             return false
         }
         recorder = r
@@ -171,7 +171,7 @@ object AudioRecording {
         if (!s.paused) return
         val r = recorder ?: AudioRecorder(app ?: return, s.file).also { recorder = it }
         if (!r.resume()) {
-            s.owner.recordingMessage(app?.getString(R.string.err_record_failed) ?: return)
+            s.owner.recordingMessage(app?.let { str(Res.string.err_record_failed) } ?: return)
             return
         }
         s.runningSince = SystemClock.elapsedRealtime()
@@ -205,7 +205,7 @@ object AudioRecording {
         discarded = s
         main.postDelayed(forget, UNDO_MS)
         val ctx = app ?: return
-        s.owner.recordingMessage(ctx.getString(R.string.recording_discarded), ctx.getString(R.string.undo) to { restore() })
+        s.owner.recordingMessage(str(Res.string.recording_discarded), str(Res.string.undo) to { restore() })
     }
 
     /** The app is being closed under the recording: close the file as it stands, for the next open of its note. */
@@ -322,7 +322,7 @@ object AudioRecording {
                 continue
             }
             val rid = o.optInt("rid", 0)
-            val name = o.optString("name").ifBlank { ctx.getString(R.string.recording) }
+            val name = o.optString("name").ifBlank { str(Res.string.recording) }
             val adts = moveOut(file, owner.recordingDir) ?: continue
             worker.execute {
                 val duration = AudioFiles.durationOf(adts)
@@ -391,6 +391,6 @@ object AudioRecording {
     private fun defaultName(context: Context, at: Long): String {
         val pattern = android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "dMMMjjmm")
         return android.text.format.DateFormat.format(pattern, at).toString()
-            .ifBlank { context.getString(R.string.recording) }
+            .ifBlank { str(Res.string.recording) }
     }
 }

@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import com.xnotes.R
 import com.xnotes.canvas.InteractionController
 import com.xnotes.canvas.ItemClipboard
 import com.xnotes.core.fill.ColorDrop
@@ -32,7 +31,12 @@ import com.xnotes.core.infinite.CanvasBackground
 import com.xnotes.core.infinite.CanvasSelection
 import com.xnotes.core.infinite.CanvasViewport
 import com.xnotes.core.infinite.EraseCanvasItems
+import com.xnotes.core.infinite.EraseSession
+import com.xnotes.core.infinite.GlowSpec
+import com.xnotes.core.infinite.InfiniteDocument
+import com.xnotes.core.infinite.InkPass
 import com.xnotes.core.infinite.InsertCanvasItem
+import com.xnotes.core.infinite.ItemMesher
 import com.xnotes.core.infinite.MeshPart
 import com.xnotes.core.infinite.MeshedItem
 import com.xnotes.core.infinite.Minimap
@@ -40,28 +44,23 @@ import com.xnotes.core.infinite.OnCanvas
 import com.xnotes.core.infinite.OverlayTessellator
 import com.xnotes.core.infinite.ReplaceCanvasItems
 import com.xnotes.core.infinite.StrokeTessellator
-import com.xnotes.core.infinite.EraseSession
-import com.xnotes.core.infinite.InfiniteDocument
-import com.xnotes.core.infinite.GlowSpec
-import com.xnotes.core.infinite.InkPass
-import com.xnotes.core.infinite.ItemMesher
 import com.xnotes.core.infinite.Waypoint
 import com.xnotes.core.model.CanvasItem
 import com.xnotes.core.model.DrawStyle
 import com.xnotes.core.model.FunctionSpec
 import com.xnotes.core.model.ImageData
 import com.xnotes.core.model.ImageItem
-import com.xnotes.core.model.PageLayers
-import com.xnotes.core.model.forExport
-import com.xnotes.core.model.deepCopyAll
-import com.xnotes.core.model.Rgba
 import com.xnotes.core.model.Labelled
+import com.xnotes.core.model.PageLayers
+import com.xnotes.core.model.Rgba
 import com.xnotes.core.model.ShapeItem
 import com.xnotes.core.model.ShapeLabel
 import com.xnotes.core.model.Stroke
 import com.xnotes.core.model.TapeItem
 import com.xnotes.core.model.TextItem
 import com.xnotes.core.model.TextStyle
+import com.xnotes.core.model.deepCopyAll
+import com.xnotes.core.model.forExport
 import com.xnotes.core.pal.FontFace
 import com.xnotes.core.pal.Renderer
 import com.xnotes.core.pal.TextMeasurer
@@ -74,6 +73,7 @@ import com.xnotes.core.tools.ToolDefaults
 import com.xnotes.core.vector.VectorMesher
 import com.xnotes.gl.CanvasScene
 import com.xnotes.gl.InfiniteCanvasView
+import com.xnotes.res.*
 import com.xnotes.ui.theme.Palette
 
 /**
@@ -573,7 +573,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     override fun deleteSelection() {
         val items = selection.items
         if (items.isEmpty()) return
-        if (!suppressToast) showToast(appContext.getString(R.string.toast_deleted))
+        if (!suppressToast) showToast(str(Res.string.toast_deleted))
         val command = EraseCanvasItems.capture(document, items)
         document.removeAll(items)
         history.push(command)
@@ -586,7 +586,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     override fun copySelection() {
         if (selection.isEmpty) return
         copyToClipboard(cut = false)
-        showToast(appContext.getString(R.string.copied))
+        showToast(str(Res.string.copied))
         maybeSwitchBackAfterSelect()
     }
 
@@ -601,7 +601,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         suppressToast = true
         deleteSelection() // also runs the select tool's switch-back, once
         suppressToast = false
-        showToast(appContext.getString(R.string.toast_cut))
+        showToast(str(Res.string.toast_cut))
     }
 
     /** Clone the selection a nudge down and right, and leave the copies selected. */
@@ -678,7 +678,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         com.xnotes.core.audio.RecordingIds.adopt(clones, document.items, moves = clip.cut)
         document.addAll(clones)
         history.push(AddCanvasItems(document, clones))
-        showToast(appContext.getString(R.string.toast_inserted))
+        showToast(str(Res.string.toast_inserted))
         if (clip.cut && ItemClipboard.clip === clip) ItemClipboard.clip = null
         selection.select(clones)
         armTool(Tool.SELECT)
@@ -710,7 +710,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
             val bytes = com.xnotes.platform.SystemClipboard.imageBytes(appContext) ?: return@thread
             mainHandler.post {
                 insertImage(bytes, content)
-                showToast(appContext.getString(R.string.toast_inserted))
+                showToast(str(Res.string.toast_inserted))
             }
         }
     }
@@ -749,7 +749,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
             val cut = com.xnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, dir)
             mainHandler.post {
                 if (cut == null || item.image !== image) {
-                    if (cut == null) onMessage?.invoke(appContext.getString(R.string.err_crop), null)
+                    if (cut == null) onMessage?.invoke(str(Res.string.err_crop), null)
                     return@post
                 }
                 val cmd = com.xnotes.core.infinite.OnCanvas(
@@ -769,7 +769,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     override fun copySelectionAsImage() {
         val bmp = renderSelectionBitmap()
         val ok = bmp != null && com.xnotes.platform.SystemClipboard.putImage(appContext, bmp, "xnotes selection")
-        onMessage?.invoke(appContext.getString(if (ok) R.string.image_copied else R.string.err_copy_image), null)
+        onMessage?.invoke(str(if (ok) Res.string.image_copied else Res.string.err_copy_image), null)
     }
 
     /** Hands a saved selection to the sticker library the paged editor owns. */
@@ -782,7 +782,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
 
     override fun selectionImageForShare(): java.io.File? {
         val file = renderSelectionBitmap()?.let { com.xnotes.platform.ShareFiles.png(appContext, it, document.title) }
-        if (file == null) onMessage?.invoke(appContext.getString(R.string.err_share_image), null)
+        if (file == null) onMessage?.invoke(str(Res.string.err_share_image), null)
         return file
     }
 
@@ -1524,7 +1524,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
                 if (gone.isEmpty()) insert else CompositeCommand(listOf(EraseCanvasItems.capture(document, gone), insert))
             }
             DropAction.NotClosed -> {
-                onSay?.invoke(appContext.getString(R.string.colour_drop_not_closed))
+                onSay?.invoke(str(Res.string.colour_drop_not_closed))
                 return
             }
             // The canvas has no markups; the surface never hands this in, but the when is exhaustive.
@@ -2075,11 +2075,11 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
     override fun audioPositionKey(rid: Int): String? = document.path?.let { "$it#$rid" }
 
     override fun audioFailed() {
-        onMessage?.invoke(appContext.getString(com.xnotes.R.string.err_audio_unplayable), null)
+        onMessage?.invoke(str(Res.string.err_audio_unplayable), null)
     }
 
     override fun audioBusy() {
-        onMessage?.invoke(appContext.getString(com.xnotes.R.string.audio_off_while_recording), null)
+        onMessage?.invoke(str(Res.string.audio_off_while_recording), null)
     }
 
     override fun freshRecordingId(): Int = com.xnotes.core.audio.RecordingIds.next(document.items)
@@ -2193,7 +2193,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         val item = selectedAudio() ?: return
         val marks = document.items.mapNotNull { it.sync?.takeIf { m -> m.rid == item.rid }?.let { m -> it to m } }
         if (marks.isEmpty()) {
-            onMessage?.invoke(appContext.getString(com.xnotes.R.string.audio_nothing_linked), null)
+            onMessage?.invoke(str(Res.string.audio_nothing_linked), null)
             return
         }
         val command = com.xnotes.core.history.UnlinkSync(marks)
@@ -2203,7 +2203,7 @@ class InfiniteEditor(context: Context) : ToolPopupHost, SelectionMenuHost, LongP
         markDirty()
         refresh()
         view.publish()
-        onMessage?.invoke(appContext.getString(com.xnotes.R.string.audio_unlinked), appContext.getString(com.xnotes.R.string.undo) to { undo() })
+        onMessage?.invoke(str(Res.string.audio_unlinked), str(Res.string.undo) to { undo() })
     }
 
     /** [item] changed how it looks (its waveform arrived, or playback moved): mesh it again and keep the change. */

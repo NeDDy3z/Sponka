@@ -18,8 +18,7 @@ import com.xnotes.core.util.StagedCopy
 import com.xnotes.core.util.copyOver
 import com.xnotes.format.FileWindow
 import com.xnotes.format.XnotesPdf
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import com.xnotes.res.*
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -30,6 +29,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The exports that bring an xnotes PDF's pages up to its note, for the whole process.
@@ -480,7 +481,7 @@ object PdfExports {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, context.getString(R.string.pdf_export_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+                NotificationChannel(CHANNEL, str(Res.string.pdf_export_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
             )
         }
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
@@ -489,7 +490,7 @@ object PdfExports {
         val fraction = job?.let { running.value[it.key] }
         val b = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification_pdf)
-            .setContentTitle(context.getString(R.string.pdf_export_saving))
+            .setContentTitle(str(Res.string.pdf_export_saving))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

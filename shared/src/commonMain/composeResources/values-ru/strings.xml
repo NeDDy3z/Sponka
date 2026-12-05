@@ -74,7 +74,7 @@
     <string name="on">Вкл.</string>
     <string name="caption_edge">Край</string>
     <string name="tap_an_edge">Коснитесь края, чтобы выбрать</string>
-    <string name="margin_edge_value">%1$s %2$d%%</string>
+    <string name="margin_edge_value">%1$s %2$d%</string>
     <string name="no_template">Без шаблона</string>
     <string name="new_pages_size">новые страницы %1$s</string>
     <string name="vertical_scrolling_lower">вертикальная прокрутка</string>
@@ -159,7 +159,7 @@
     <string name="import_template">Импорт</string>
     <string name="remove_template">Удалить из библиотеки</string>
     <string name="keep_template">Добавить в библиотеку</string>
-    <string name="template_imported">Шаблон \"%1$s\" импортирован.</string>
+    <string name="template_imported">Шаблон "%1$s" импортирован.</string>
     <string name="err_import_template">Не удалось импортировать шаблон: %1$s</string>
     <string name="template_too_large">он больше 1 МиБ</string>
     <string name="default_for_new_notes">По умолчанию для новых заметок</string>
@@ -360,11 +360,11 @@
     <string name="caption_from_centre">От центра</string>
     <string name="caption_opacity">Непрозрачность</string>
     <string name="caption_dashed">Пунктир</string>
-    <string name="default_suffix">"  (по умолчанию)"</string>
-    <string name="caption_opacity_percent">"Непрозрачность  %1$d%%"</string>
-    <string name="caption_value_mm_px">"%1$s  %2$.1f мм (%3$d px)"</string>
-    <string name="caption_value_percent">"%1$s  %2$d%%"</string>
-    <string name="caption_rotate_degrees">"Поворот  %1$d°"</string>
+    <string name="default_suffix">  (по умолчанию)</string>
+    <string name="caption_opacity_percent">Непрозрачность  %1$d%</string>
+    <string name="caption_value_mm_px">%1$s  %2$s мм (%3$d px)</string>
+    <string name="caption_value_percent">%1$s  %2$d%</string>
+    <string name="caption_rotate_degrees">Поворот  %1$d°</string>
     <string name="caption_glow_intensity">Интенсивность</string>
 
     <!-- Toolbar -->
@@ -538,7 +538,7 @@
     <string name="pref_front_buffering_help">Фронтальная буферизация рисует штрихи пера прямо в кадр, который сейчас показывает экран, поэтому перо отзывается мгновенно. Некоторые экраны не поддерживают это корректно: штрихи могут мерцать или отставать от кончика пера. Отключите её на таких экранах, и все штрихи будут рисоваться обычным способом.</string>
     <string name="pref_code_highlighting">Подсветка кода</string>
     <string name="pref_default_code_language">Язык кода по умолчанию</string>
-    <string name="pref_code_language_help">\"Вставить как код\" подсвечивает вставленный блок для этого языка.</string>
+    <string name="pref_code_language_help">"Вставить как код" подсвечивает вставленный блок для этого языка.</string>
     <string name="code_plain">обычный текст (без подсветки)</string>
     <string name="pref_code_theme">Тема кода</string>
     <string name="pref_code_theme_help">Импортируйте тему редактора Helix (.toml), чтобы изменить цвета кода.</string>
@@ -547,7 +547,7 @@
     <string name="pref_fonts">Шрифты</string>
     <string name="pref_fonts_help">Импортируйте файл .ttf или .otf, чтобы он появился в списках шрифтов текста.</string>
     <string name="import_font">Импорт шрифта…</string>
-    <string name="mono_suffix">"  моноширинный"</string>
+    <string name="mono_suffix">  моноширинный</string>
     <string name="remove">Удалить</string>
     <string name="pref_toolbar">Панель инструментов</string>
     <string name="pref_toolbar_help">Нажмите на инструмент, чтобы показать или скрыть его. Удерживайте, чтобы перетащить его внутри раздела или между разделами. Удерживайте верх раздела, чтобы переместить раздел целиком.</string>
@@ -563,15 +563,15 @@
     <string name="show_debug_menu">Показать меню отладки</string>
     <string name="pref_filename_template_help">YYYY YY MM DD HH mm ss заменяются на дату и время создания. # заменяется на номер, который делает имя уникальным в папке.</string>
     <string name="pref_next_note_named">Следующая заметка получит имя %1$s</string>
-    <string name="pref_cache_memory_auto">"Память кэша  Авто (%1$d МБ)"</string>
-    <string name="pref_cache_memory_mb">"Память кэша  %1$d МБ"</string>
+    <string name="pref_cache_memory_auto">Память кэша  Авто (%1$d МБ)</string>
+    <string name="pref_cache_memory_mb">Память кэша  %1$d МБ</string>
     <string name="pref_hidden_shapes">Фигуры и соединители в инструменте фигур</string>
     <string name="pref_hidden_shapes_help">Снимите отметку со страницы, чтобы скрыть все её значки, или нажмите на значок, чтобы скрыть только его. Перетаскивайте страницу за ручку или удерживайте значок и перетаскивайте его, чтобы изменить порядок.</string>
     <string name="pref_shapes_heading">Фигуры</string>
     <string name="pref_connectors_heading">Соединители</string>
     <string name="reset_layout_title">Сбросить расположение?</string>
     <string name="reset_layout_text">%1$s вернётся к порядку и видимости по умолчанию. Это нельзя отменить.</string>
-    <string name="pref_toolbar_colours_n">"Цвета на панели  %1$d"</string>
+    <string name="pref_toolbar_colours_n">Цвета на панели  %1$d</string>
 
     <!-- Home screen and explorer -->
     <string name="collapse_sidebar">Свернуть боковую панель</string>
@@ -712,10 +712,10 @@
     <string name="delete_one_confirm">Удалить «%1$s»? Это действие нельзя отменить.</string>
     <string name="err_delete_some">Не удалось удалить некоторые элементы.</string>
     <plurals name="delete_items_confirm">
-        <item quantity="one">Удалить %d элемент? Это действие нельзя отменить.</item>
-        <item quantity="few">Удалить %d элемента? Это действие нельзя отменить.</item>
-        <item quantity="many">Удалить %d элементов? Это действие нельзя отменить.</item>
-        <item quantity="other">Удалить %d элемента? Это действие нельзя отменить.</item>
+        <item quantity="one">Удалить %1$d элемент? Это действие нельзя отменить.</item>
+        <item quantity="few">Удалить %1$d элемента? Это действие нельзя отменить.</item>
+        <item quantity="many">Удалить %1$d элементов? Это действие нельзя отменить.</item>
+        <item quantity="other">Удалить %1$d элемента? Это действие нельзя отменить.</item>
     </plurals>
     <string name="expand_sidebar">Развернуть боковую панель</string>
     <string name="unpin_from_sidebar">Открепить от боковой панели</string>
@@ -751,28 +751,28 @@
     <string name="move_one_to">Переместить «%1$s» в</string>
     <string name="pin_to_sidebar">Закрепить на боковой панели</string>
     <plurals name="moved_items_to_trash">
-        <item quantity="one">%d элемент перемещён в корзину</item>
-        <item quantity="few">%d элемента перемещено в корзину</item>
-        <item quantity="many">%d элементов перемещено в корзину</item>
-        <item quantity="other">%d элемента перемещено в корзину</item>
+        <item quantity="one">%1$d элемент перемещён в корзину</item>
+        <item quantity="few">%1$d элемента перемещено в корзину</item>
+        <item quantity="many">%1$d элементов перемещено в корзину</item>
+        <item quantity="other">%1$d элемента перемещено в корзину</item>
     </plurals>
     <plurals name="err_move_items_to_trash">
-        <item quantity="one">Не удалось переместить %d элемент в корзину.</item>
-        <item quantity="few">Не удалось переместить %d элемента в корзину.</item>
-        <item quantity="many">Не удалось переместить %d элементов в корзину.</item>
-        <item quantity="other">Не удалось переместить %d элемента в корзину.</item>
+        <item quantity="one">Не удалось переместить %1$d элемент в корзину.</item>
+        <item quantity="few">Не удалось переместить %1$d элемента в корзину.</item>
+        <item quantity="many">Не удалось переместить %1$d элементов в корзину.</item>
+        <item quantity="other">Не удалось переместить %1$d элемента в корзину.</item>
     </plurals>
     <plurals name="paste_items">
-        <item quantity="one">Вставить %d элемент</item>
-        <item quantity="few">Вставить %d элемента</item>
-        <item quantity="many">Вставить %d элементов</item>
-        <item quantity="other">Вставить %d элемента</item>
+        <item quantity="one">Вставить %1$d элемент</item>
+        <item quantity="few">Вставить %1$d элемента</item>
+        <item quantity="many">Вставить %1$d элементов</item>
+        <item quantity="other">Вставить %1$d элемента</item>
     </plurals>
     <plurals name="paste_items_here">
-        <item quantity="one">Вставить %d элемент сюда</item>
-        <item quantity="few">Вставить %d элемента сюда</item>
-        <item quantity="many">Вставить %d элементов сюда</item>
-        <item quantity="other">Вставить %d элемента сюда</item>
+        <item quantity="one">Вставить %1$d элемент сюда</item>
+        <item quantity="few">Вставить %1$d элемента сюда</item>
+        <item quantity="many">Вставить %1$d элементов сюда</item>
+        <item quantity="other">Вставить %1$d элемента сюда</item>
     </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%2$s: создана %1$d заметка</item>
@@ -787,10 +787,10 @@
         <item quantity="other">%2$s: сохранено %1$d заметки</item>
     </plurals>
     <plurals name="move_items_to">
-        <item quantity="one">Переместить %d элемент в</item>
-        <item quantity="few">Переместить %d элемента в</item>
-        <item quantity="many">Переместить %d элементов в</item>
-        <item quantity="other">Переместить %d элемента в</item>
+        <item quantity="one">Переместить %1$d элемент в</item>
+        <item quantity="few">Переместить %1$d элемента в</item>
+        <item quantity="many">Переместить %1$d элементов в</item>
+        <item quantity="other">Переместить %1$d элемента в</item>
     </plurals>
 
     <!-- Messages, sharing and export -->
@@ -807,10 +807,10 @@
     <string name="exported_some_pdfs">Экспортировано PDF: %1$d из %2$d.</string>
     <string name="no_notes_to_export">Нет заметок для экспорта.</string>
     <plurals name="exported_pdfs">
-        <item quantity="one">Экспортирован %d PDF.</item>
-        <item quantity="few">Экспортировано %d PDF.</item>
-        <item quantity="many">Экспортировано %d PDF.</item>
-        <item quantity="other">Экспортировано %d PDF.</item>
+        <item quantity="one">Экспортирован %1$d PDF.</item>
+        <item quantity="few">Экспортировано %1$d PDF.</item>
+        <item quantity="many">Экспортировано %1$d PDF.</item>
+        <item quantity="other">Экспортировано %1$d PDF.</item>
     </plurals>
     <string name="err_export_pdf">Не удалось экспортировать в PDF.</string>
     <string name="err_save_copy">Не удалось сохранить копию.</string>
@@ -888,40 +888,40 @@
     <string name="importing_markdown">Импорт Markdown…</string>
     <string name="import_progress">Импортировано %1$d из %2$d</string>
     <plurals name="import_pdfs_title">
-        <item quantity="one">Импортировать %d файл</item>
-        <item quantity="few">Импортировать %d файла</item>
-        <item quantity="many">Импортировать %d файлов</item>
-        <item quantity="other">Импортировать %d файла</item>
+        <item quantity="one">Импортировать %1$d файл</item>
+        <item quantity="few">Импортировать %1$d файла</item>
+        <item quantity="many">Импортировать %1$d файлов</item>
+        <item quantity="other">Импортировать %1$d файла</item>
     </plurals>
     <plurals name="imported_pdfs">
-        <item quantity="one">Импортирован %d файл</item>
-        <item quantity="few">Импортировано %d файла</item>
-        <item quantity="many">Импортировано %d файлов</item>
-        <item quantity="other">Импортировано %d файла</item>
+        <item quantity="one">Импортирован %1$d файл</item>
+        <item quantity="few">Импортировано %1$d файла</item>
+        <item quantity="many">Импортировано %1$d файлов</item>
+        <item quantity="other">Импортировано %1$d файла</item>
     </plurals>
     <string name="unlock_zoom">Разблокировать масштаб</string>
     <string name="lock_zoom">Зафиксировать масштаб</string>
-    <string name="zoom_save">Сохранить %1$d%%</string>
+    <string name="zoom_save">Сохранить %1$d%</string>
     <string name="caption_saved_zooms">Сохранённые масштабы</string>
-    <string name="zoom_remove_saved">Удалить %1$d%%</string>
+    <string name="zoom_remove_saved">Удалить %1$d%</string>
     <string name="zoom_show_bar">Показать панель масштаба</string>
     <plurals name="saved_images">
-        <item quantity="one">Сохранено %d изображение.</item>
-        <item quantity="few">Сохранено %d изображения.</item>
-        <item quantity="many">Сохранено %d изображений.</item>
-        <item quantity="other">Сохранено %d изображения.</item>
+        <item quantity="one">Сохранено %1$d изображение.</item>
+        <item quantity="few">Сохранено %1$d изображения.</item>
+        <item quantity="many">Сохранено %1$d изображений.</item>
+        <item quantity="other">Сохранено %1$d изображения.</item>
     </plurals>
     <plurals name="export_writing_pages">
-        <item quantity="one">Запись %d страницы…</item>
-        <item quantity="few">Запись %d страниц…</item>
-        <item quantity="many">Запись %d страниц…</item>
-        <item quantity="other">Запись %d страницы…</item>
+        <item quantity="one">Запись %1$d страницы…</item>
+        <item quantity="few">Запись %1$d страниц…</item>
+        <item quantity="many">Запись %1$d страниц…</item>
+        <item quantity="other">Запись %1$d страницы…</item>
     </plurals>
     <plurals name="export_writing_items">
-        <item quantity="one">Запись %d элемента…</item>
-        <item quantity="few">Запись %d элементов…</item>
-        <item quantity="many">Запись %d элементов…</item>
-        <item quantity="other">Запись %d элемента…</item>
+        <item quantity="one">Запись %1$d элемента…</item>
+        <item quantity="few">Запись %1$d элементов…</item>
+        <item quantity="many">Запись %1$d элементов…</item>
+        <item quantity="other">Запись %1$d элемента…</item>
     </plurals>
     <string name="image_copied">Изображение скопировано. Вставьте его куда угодно.</string>
     <string name="err_copy_image">Не удалось скопировать изображение.</string>
@@ -949,7 +949,7 @@
     <string name="err_helix_theme">Тема Helix не подходит (нужен автономный файл .toml).</string>
     <string name="err_store_theme">Не удалось сохранить файл темы.</string>
     <string name="code_theme_imported">Тема кода импортирована.</string>
-    <string name="font_imported">Шрифт \"%1$s\" импортирован.</string>
+    <string name="font_imported">Шрифт "%1$s" импортирован.</string>
     <string name="err_import_font">Не удалось импортировать этот шрифт.</string>
     <string name="font_err_unavailable">Шрифты недоступны.</string>
     <string name="font_err_unnamed">Не удалось определить название шрифта.</string>
@@ -957,10 +957,10 @@
     <string name="font_err_unreadable">Не читаемый шрифт .ttf/.otf.</string>
     <string name="err_share_notes">Не удалось поделиться заметками.</string>
     <plurals name="share_n_notes">
-        <item quantity="one">Поделиться %d заметкой</item>
-        <item quantity="few">Поделиться %d заметками</item>
-        <item quantity="many">Поделиться %d заметками</item>
-        <item quantity="other">Поделиться %d заметки</item>
+        <item quantity="one">Поделиться %1$d заметкой</item>
+        <item quantity="few">Поделиться %1$d заметками</item>
+        <item quantity="many">Поделиться %1$d заметками</item>
+        <item quantity="other">Поделиться %1$d заметки</item>
     </plurals>
 
     <!-- Side panel -->
@@ -1145,7 +1145,7 @@
     <string name="day_month">%1$d %2$s</string>
     <string name="day_month_year">%1$d %2$s %3$d</string>
     <string name="date_with_time">%1$s, %2$s</string>
-    <string name="clock_12h">%1$d:%2$02d %3$s</string>
+    <string name="clock_12h">%1$d:%2$s %3$s</string>
     <string name="am">AM</string>
     <string name="pm">PM</string>
     <string name="opened_ago">Открыто: %1$s</string>
@@ -1217,28 +1217,28 @@
         <item>Вс</item>
     </string-array>
     <plurals name="days_ago">
-        <item quantity="one">%d день назад</item>
-        <item quantity="few">%d дня назад</item>
-        <item quantity="many">%d дней назад</item>
-        <item quantity="other">%d дня назад</item>
+        <item quantity="one">%1$d день назад</item>
+        <item quantity="few">%1$d дня назад</item>
+        <item quantity="many">%1$d дней назад</item>
+        <item quantity="other">%1$d дня назад</item>
     </plurals>
     <plurals name="folders_count">
-        <item quantity="one">%d папка</item>
-        <item quantity="few">%d папки</item>
-        <item quantity="many">%d папок</item>
-        <item quantity="other">%d папки</item>
+        <item quantity="one">%1$d папка</item>
+        <item quantity="few">%1$d папки</item>
+        <item quantity="many">%1$d папок</item>
+        <item quantity="other">%1$d папки</item>
     </plurals>
     <plurals name="files_count">
-        <item quantity="one">%d файл</item>
-        <item quantity="few">%d файла</item>
-        <item quantity="many">%d файлов</item>
-        <item quantity="other">%d файла</item>
+        <item quantity="one">%1$d файл</item>
+        <item quantity="few">%1$d файла</item>
+        <item quantity="many">%1$d файлов</item>
+        <item quantity="other">%1$d файла</item>
     </plurals>
     <plurals name="items_count">
-        <item quantity="one">%d элемент</item>
-        <item quantity="few">%d элемента</item>
-        <item quantity="many">%d элементов</item>
-        <item quantity="other">%d элемента</item>
+        <item quantity="one">%1$d элемент</item>
+        <item quantity="few">%1$d элемента</item>
+        <item quantity="many">%1$d элементов</item>
+        <item quantity="other">%1$d элемента</item>
     </plurals>
 
     <!-- Explorer -->
@@ -1275,10 +1275,10 @@
     <string name="pinned">Закреплённые</string>
     <string name="in_folder">В папке %1$s</string>
     <plurals name="pages_count">
-        <item quantity="one">%d страница</item>
-        <item quantity="few">%d страницы</item>
-        <item quantity="many">%d страниц</item>
-        <item quantity="other">%d страницы</item>
+        <item quantity="one">%1$d страница</item>
+        <item quantity="few">%1$d страницы</item>
+        <item quantity="many">%1$d страниц</item>
+        <item quantity="other">%1$d страницы</item>
     </plurals>
     <string name="pick_note_hint">Выберите заметку, чтобы увидеть её здесь</string>
     <string name="previous_month">Предыдущий месяц</string>
@@ -1315,16 +1315,16 @@
     <string name="trash_row_sub">%1$s · из %2$s · %3$s</string>
     <string name="never">Никогда</string>
     <plurals name="trash_deleted_after">
-        <item quantity="one">Элементы удаляются навсегда через %d день.</item>
-        <item quantity="few">Элементы удаляются навсегда через %d дня.</item>
-        <item quantity="many">Элементы удаляются навсегда через %d дней.</item>
-        <item quantity="other">Элементы удаляются навсегда через %d дня.</item>
+        <item quantity="one">Элементы удаляются навсегда через %1$d день.</item>
+        <item quantity="few">Элементы удаляются навсегда через %1$d дня.</item>
+        <item quantity="many">Элементы удаляются навсегда через %1$d дней.</item>
+        <item quantity="other">Элементы удаляются навсегда через %1$d дня.</item>
     </plurals>
     <plurals name="days_count">
-        <item quantity="one">%d день</item>
-        <item quantity="few">%d дня</item>
-        <item quantity="many">%d дней</item>
-        <item quantity="other">%d дня</item>
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
     </plurals>
     <plurals name="math_model_trained">
         <item quantity="one">Обучена на %1$d формуле</item>
@@ -1447,13 +1447,13 @@
     <string name="reader_empty">Этот файл пуст.</string>
     <string name="err_convert_to_note">Не удалось преобразовать этот файл.</string>
     <string name="reader_truncated_cells">Показаны первые строки (%1$d) и столбцы (%2$d) этого листа.</string>
-    <string name="material_contrast">"Контраст  %1$s"</string>
+    <string name="material_contrast">Контраст  %1$s</string>
     <string name="pref_corners">Углы</string>
     <string name="corners_sharp">Острые</string>
     <string name="corners_rounded">Скруглённые</string>
     <string name="corners_soft">Мягкие</string>
     <string name="pref_liquid_glass">Жидкое стекло (экспериментально)</string>
-    <string name="pref_glass_intensity">"Интенсивность  %1$s"</string>
+    <string name="pref_glass_intensity">Интенсивность  %1$s</string>
     <string name="glass_more_clear">Прозрачнее</string>
     <string name="glass_default">По умолчанию</string>
     <string name="glass_more_tinted">Насыщеннее</string>
@@ -1626,9 +1626,9 @@
     <string name="update_check_failed">Не удалось проверить обновления</string>
     <string name="update_check">Проверить обновления</string>
     <string name="update_up_to_date">У вас последняя версия (%1$s).</string>
-    <string name="update_available_version">"Доступно обновление: %1$s  (у вас %2$s)"</string>
+    <string name="update_available_version">Доступно обновление: %1$s  (у вас %2$s)</string>
     <string name="update_download_apk">Скачать APK</string>
-    <string name="update_downloading">Загрузка обновления... %1$d%%</string>
+    <string name="update_downloading">Загрузка обновления... %1$d%</string>
     <string name="update_download_failed">Не удалось скачать</string>
     <string name="update_view_release">Открыть релиз</string>
     <string name="update_available">Доступно обновление</string>
@@ -1640,10 +1640,10 @@
     <string name="sync_last_synced">Последняя синхронизация: %1$s</string>
     <string name="sync_files_progress">Файлов: %1$s</string>
     <plurals name="sync_conflicts_title">
-        <item quantity="one">%d заметка также изменена на другом устройстве</item>
-        <item quantity="few">%d заметки также изменены на другом устройстве</item>
-        <item quantity="many">%d заметок также изменены на другом устройстве</item>
-        <item quantity="other">%d заметки также изменены на другом устройстве</item>
+        <item quantity="one">%1$d заметка также изменена на другом устройстве</item>
+        <item quantity="few">%1$d заметки также изменены на другом устройстве</item>
+        <item quantity="many">%1$d заметок также изменены на другом устройстве</item>
+        <item quantity="other">%1$d заметки также изменены на другом устройстве</item>
     </plurals>
     <string name="sync_conflicts_more">и ещё %1$d</string>
     <string name="sync_see_log">Открыть журнал синхронизации</string>
@@ -1651,7 +1651,7 @@
     <string name="sync_found_by">Найдено: %1$s, %2$s</string>
     <string name="about_fork_tagline">Доработанный форк xnotes, приложения для рукописных заметок и набросков на Android. Ранее n-notes.</string>
     <string name="help_make_n_notes_better">Помогите улучшить Sponka</string>
-    <string name="about_based_on">"Основано на "</string>
+    <string name="about_based_on">Основано на </string>
     <string name="about_team">Команда</string>
     <string name="about_special_thanks">Особая благодарность</string>
     <string name="about_help_docs">Справка и документация</string>
@@ -1675,9 +1675,9 @@
     <string name="sync_err_direction_off">Направление синхронизации выключено</string>
     <string name="sync_err_no_folder">Папка не выбрана: %1$s</string>
     <string name="sync_status_summary">Отправлено %1$d, получено %2$d</string>
-    <string name="sync_status_deleted">", удалено %1$d"</string>
-    <string name="sync_status_conflicts">", конфликтов %1$d"</string>
-    <string name="sync_status_errors">", ошибок %1$d"</string>
+    <string name="sync_status_deleted">, удалено %1$d</string>
+    <string name="sync_status_conflicts">, конфликтов %1$d</string>
+    <string name="sync_status_errors">, ошибок %1$d</string>
     <string name="sync_notification_title">Синхронизация заметок</string>
     <string name="sync_error_channel">Ошибки облачной синхронизации</string>
     <string name="sync_error_notification_title">Ошибка облачной синхронизации</string>
@@ -1847,7 +1847,7 @@
     <string name="tray_show_battery">Показывать батарею</string>
     <string name="tray_went_off">%1$s сработал</string>
     <string name="tray_cell">%1$s, %2$s</string>
-    <string name="tray_battery">Батарея %1$d%%</string>
+    <string name="tray_battery">Батарея %1$d%</string>
     <string name="close_all_tabs_title">Закрыть все вкладки?</string>
     <string name="close_all_tabs_text">Открытыми останутся только вкладки на экране.</string>
 </resources>

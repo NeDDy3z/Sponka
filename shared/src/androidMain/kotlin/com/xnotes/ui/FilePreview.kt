@@ -27,8 +27,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,8 +40,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -49,11 +47,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.xnotes.R
 import com.xnotes.core.model.Rgba
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** What a preview can do with the file it shows; [openBeside] is null when there's no other note to pair it with. */
 internal class PreviewActions(
@@ -88,26 +88,26 @@ internal fun FilePreview(b: ExplorerBody, e: BrowseEntry, where: String?, action
                         Text(b.label(e), color = palette.text.toComposeColor(), fontSize = 20.sp, fontWeight = FontWeight.Medium, lineHeight = 25.sp, modifier = Modifier.padding(end = closeRoom))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(kindIcon(kind), null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(15.dp))
-                            val count = if (pages > 0 && !landscape) " · " + pluralStringResource(R.plurals.pages_count, pages, pages) else ""
+                            val count = if (pages > 0 && !landscape) " · " + pluralStringResource(Res.plurals.pages_count, pages, pages) else ""
                             Text(kindLabel(kind) + count, color = palette.textDim.toComposeColor(), fontSize = 13.sp)
                         }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DetailRow(stringResource(R.string.modified), formatFull(b.words, e.modified, b.clock24, b.zone))
-                        DetailRow(stringResource(R.string.created), formatFull(b.words, e.created, b.clock24, b.zone))
-                        DetailRow(stringResource(R.string.sort_size), formatSize(e.size))
-                        if (where != null) DetailRow(stringResource(R.string.where_label), where)
+                        DetailRow(stringResource(Res.string.modified), formatFull(b.words, e.modified, b.clock24, b.zone))
+                        DetailRow(stringResource(Res.string.created), formatFull(b.words, e.created, b.clock24, b.zone))
+                        DetailRow(stringResource(Res.string.sort_size), formatSize(e.size))
+                        if (where != null) DetailRow(stringResource(Res.string.where_label), where)
                     }
                     Column(Modifier.widthIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PreviewButton(XnotesIcons.edit, stringResource(R.string.open), filled = true, onClick = actions.open)
-                        PreviewButton(XnotesIcons.split, stringResource(R.string.open_side_by_side), filled = false, enabled = actions.openBeside != null) { actions.openBeside?.invoke() }
+                        PreviewButton(XnotesIcons.edit, stringResource(Res.string.open), filled = true, onClick = actions.open)
+                        PreviewButton(XnotesIcons.split, stringResource(Res.string.open_side_by_side), filled = false, enabled = actions.openBeside != null) { actions.openBeside?.invoke() }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        ExplorerIcon(XnotesIcons.share, stringResource(R.string.share), palette.accent.toComposeColor(), onClick = actions.share)
-                        ExplorerIcon(XnotesIcons.pdfFile, stringResource(R.string.export_pdf), palette.accent.toComposeColor(), onClick = actions.exportPdf)
+                        ExplorerIcon(XnotesIcons.share, stringResource(Res.string.share), palette.accent.toComposeColor(), onClick = actions.share)
+                        ExplorerIcon(XnotesIcons.pdfFile, stringResource(Res.string.export_pdf), palette.accent.toComposeColor(), onClick = actions.exportPdf)
                         var colors by remember { mutableStateOf(false) }
                         Box {
-                            ExplorerIcon(XnotesIcons.palette, stringResource(R.string.colour_code), palette.accent.toComposeColor()) { colors = true }
+                            ExplorerIcon(XnotesIcons.palette, stringResource(Res.string.colour_code), palette.accent.toComposeColor()) { colors = true }
                             DropdownMenu(expanded = colors, onDismissRequest = { colors = false }) {
                                 ColorCodeMenuContent { c -> colors = false; actions.color(c) }
                             }
@@ -133,7 +133,7 @@ internal fun FilePreview(b: ExplorerBody, e: BrowseEntry, where: String?, action
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.pages), color = palette.textDim.toComposeColor(), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
+                Text(stringResource(Res.string.pages), color = palette.textDim.toComposeColor(), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val shown = strip
                     if (shown == null) {
@@ -220,7 +220,7 @@ internal fun FilePreviewDialog(b: ExplorerBody, e: BrowseEntry, where: String?, 
             // The close button sits over the preview's corner, so a long name wraps short of it.
             FilePreview(b, e, where, actions, closeRoom = 24.dp)
             Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                ExplorerIcon(XnotesIcons.close, stringResource(R.string.close_preview), palette.textDim.toComposeColor(), onClick = onDismiss)
+                ExplorerIcon(XnotesIcons.close, stringResource(Res.string.close_preview), palette.textDim.toComposeColor(), onClick = onDismiss)
             }
         }
     }

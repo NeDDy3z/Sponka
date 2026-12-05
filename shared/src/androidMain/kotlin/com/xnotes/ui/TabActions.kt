@@ -1,7 +1,7 @@
 package com.xnotes.ui
 
 import android.content.Context
-import com.xnotes.R
+import com.xnotes.res.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -22,7 +22,7 @@ internal class TabActions(
             val root = editor.browseRoot
             val hit = root?.let { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { editor.findLinkedFile(it, target) } }
             when {
-                hit == null -> editor.say(context.getString(R.string.reader_link_missing, target))
+                hit == null -> editor.say(str(Res.string.reader_link_missing, target))
                 com.xnotes.core.util.ReaderKind.isReadable(hit.name) -> readerStack.add(com.xnotes.ui.ReaderFile(hit.documentUri, hit.name))
                 else -> { readerStack.clear(); readerSplit.clear(); guarded(editor) { openTreeFile(hit.documentUri) } }
             }
@@ -104,7 +104,7 @@ internal class TabActions(
                     editor.focusPane(com.xnotes.ui.Pane.SECONDARY)
                     editor.shownUri?.let { first -> second.shownUri?.let { editor.pairTabs(first, it, editor.splitRatio) } }
                     if (before != null && editor.splitSwapped != before) swapSides()
-                } else { editor.abandonSecondary(); editor.message = context.getString(R.string.err_open_second) }
+                } else { editor.abandonSecondary(); editor.message = str(Res.string.err_open_second) }
             }
         }
     }

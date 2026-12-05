@@ -30,18 +30,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.xnotes.R
 import com.xnotes.core.geometry.Rect
+import com.xnotes.res.*
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import org.jetbrains.compose.resources.stringResource
 
 /** A picture being cropped as it shows on screen: its box's centre and sides in px, and how far it is turned. */
 class CropFrame(val centerX: Float, val centerY: Float, val width: Float, val height: Float, val angleDeg: Float)
@@ -136,8 +136,8 @@ fun CropOverlay(host: CropHost) {
                 .floatingBar()
                 .padding(horizontal = BAR_END),
         ) {
-            TextButton(onClick = { host.finishCrop(null) }) { Text(stringResource(R.string.cancel)) }
-            TextButton(onClick = { host.finishCrop(part) }) { Text(stringResource(R.string.done)) }
+            TextButton(onClick = { host.finishCrop(null) }) { Text(stringResource(Res.string.cancel)) }
+            TextButton(onClick = { host.finishCrop(part) }) { Text(stringResource(Res.string.done)) }
         }
     }
 }

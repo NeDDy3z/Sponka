@@ -1,6 +1,5 @@
 package com.xnotes.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,37 +29,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.model.Rgba
+import com.xnotes.res.*
+import org.jetbrains.compose.resources.StringResource
 import com.xnotes.settings.MaterialStyle
 import com.xnotes.settings.Preferences
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
-private data class ColourPreset(@param:StringRes val name: Int, val accent: Rgba, val surface: Rgba? = null)
+private data class ColourPreset(val name: StringResource, val accent: Rgba, val surface: Rgba? = null)
 private fun rgb(value: Int) = Rgba.fromArgb(value or (0xff shl 24))
 
 // Row one wears the launcher icons' colours, Cobalt aside; then Base2Tone D3 accents and B3 surfaces (assets/licenses/base2tone.txt).
 private val colourPresets = listOf(
-    ColourPreset(R.string.material_bubblegum, Preferences.DEFAULT_MATERIAL_ACCENT, Preferences.DEFAULT_MATERIAL_SURFACE),
-    ColourPreset(R.string.material_cobalt, rgb(0x2f6fe4), rgb(0x1b275f)),
-    ColourPreset(R.string.material_lime, rgb(0xc8f55a), rgb(0x7a5cff)),
-    ColourPreset(R.string.material_aqua, rgb(0x7df4ea), rgb(0x2fa6b3)),
-    ColourPreset(R.string.material_morning, rgb(0x9a7c42), rgb(0x3d75e6)),
-    ColourPreset(R.string.material_evening, rgb(0xffa142), rgb(0x9a86fd)),
-    ColourPreset(R.string.material_sea, rgb(0x0db57d), rgb(0x57718e)),
-    ColourPreset(R.string.material_forest, rgb(0xb1c44f), rgb(0x687d68)),
-    ColourPreset(R.string.material_earth, rgb(0xcda956), rgb(0x88786d)),
-    ColourPreset(R.string.material_lavender, rgb(0xca80ff), rgb(0xa286fd)),
-    ColourPreset(R.string.material_lake, rgb(0xc4b031), rgb(0x499fbc)),
-    ColourPreset(R.string.material_desert, rgb(0xe58748), rgb(0x957e50)),
+    ColourPreset(Res.string.material_bubblegum, Preferences.DEFAULT_MATERIAL_ACCENT, Preferences.DEFAULT_MATERIAL_SURFACE),
+    ColourPreset(Res.string.material_cobalt, rgb(0x2f6fe4), rgb(0x1b275f)),
+    ColourPreset(Res.string.material_lime, rgb(0xc8f55a), rgb(0x7a5cff)),
+    ColourPreset(Res.string.material_aqua, rgb(0x7df4ea), rgb(0x2fa6b3)),
+    ColourPreset(Res.string.material_morning, rgb(0x9a7c42), rgb(0x3d75e6)),
+    ColourPreset(Res.string.material_evening, rgb(0xffa142), rgb(0x9a86fd)),
+    ColourPreset(Res.string.material_sea, rgb(0x0db57d), rgb(0x57718e)),
+    ColourPreset(Res.string.material_forest, rgb(0xb1c44f), rgb(0x687d68)),
+    ColourPreset(Res.string.material_earth, rgb(0xcda956), rgb(0x88786d)),
+    ColourPreset(Res.string.material_lavender, rgb(0xca80ff), rgb(0xa286fd)),
+    ColourPreset(Res.string.material_lake, rgb(0xc4b031), rgb(0x499fbc)),
+    ColourPreset(Res.string.material_desert, rgb(0xe58748), rgb(0x957e50)),
 )
 
 @Composable
@@ -73,8 +73,8 @@ internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> U
     val selected = colourPresets.firstOrNull { it.accent == prefs.materialAccent && it.surface == prefs.materialSurface }
     Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.material_colour_presets), color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Text(stringResource(selected?.name ?: R.string.material_custom), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+            Text(stringResource(Res.string.material_colour_presets), color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(stringResource(selected?.name ?: Res.string.material_custom), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = when { maxWidth >= 480.dp -> 4; maxWidth >= 360.dp -> 3; else -> 2 }
@@ -91,19 +91,19 @@ internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> U
                 }
             }
         }
-        CustomColourField(stringResource(R.string.pref_accent_colour), prefs.materialAccent, coloured, Modifier.fillMaxWidth()) {
+        CustomColourField(stringResource(Res.string.pref_accent_colour), prefs.materialAccent, coloured, Modifier.fillMaxWidth()) {
             update(prefs.copy(materialAccent = it))
         }
         if (!light) {
             // Auto takes the surfaces from the accent.
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.material_surface_colour), color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f))
-                ColorOrNone(stringResource(R.string.auto), prefs.materialSurface, Preferences.DEFAULT_MATERIAL_SURFACE, { update(prefs.copy(materialSurface = it)) }) { dismiss, pick ->
+                Text(stringResource(Res.string.material_surface_colour), color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                ColorOrNone(stringResource(Res.string.auto), prefs.materialSurface, Preferences.DEFAULT_MATERIAL_SURFACE, { update(prefs.copy(materialSurface = it)) }) { dismiss, pick ->
                     ColorPickerPopup(prefs.materialSurface ?: Preferences.DEFAULT_MATERIAL_SURFACE, emptyList(), dismiss, pick)
                 }
             }
             if (!tinted && prefs.materialSurface != null) {
-                Text(stringResource(R.string.material_untinted_surfaces), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                Text(stringResource(Res.string.material_untinted_surfaces), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
             }
         }
     }

@@ -9,6 +9,7 @@ import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.identity.RevokeAccessRequest
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Tasks
+import com.xnotes.res.*
 import com.xnotes.sync.CloudService
 import com.xnotes.sync.CloudStorage
 import com.xnotes.sync.SecureBlob
@@ -20,7 +21,7 @@ import kotlinx.coroutines.withContext
 object GoogleDriveService : CloudService {
     override val id = "gdrive"
     override val displayName = "Google Drive"
-    override val setupNotice = com.xnotes.R.string.sync_gdrive_verification
+    override val setupNotice = Res.string.sync_gdrive_verification
 
     private fun blob(context: Context) = SecureBlob(context, "gdrive_secure", "n_notes_gdrive_key")
 

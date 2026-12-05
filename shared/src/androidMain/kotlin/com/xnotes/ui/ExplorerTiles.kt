@@ -39,8 +39,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,11 +62,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.util.DocumentKind
 import com.xnotes.core.util.ReaderKind
 import com.xnotes.platform.DocMetaStore
+import com.xnotes.res.*
+import org.jetbrains.compose.resources.StringResource
 import com.xnotes.settings.ExplorerSortKey
 import com.xnotes.settings.ExplorerView
 import com.xnotes.settings.ThumbShape
@@ -77,6 +77,7 @@ import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.WarningColor
 import com.xnotes.ui.theme.toComposeColor
 import java.time.ZoneId
+import org.jetbrains.compose.resources.stringResource
 
 /** What tiles do when they're used: every callback an explorer tile reaches for, built once per folder tree. */
 @Stable
@@ -198,11 +199,11 @@ internal fun kindIcon(k: EntryKind): ImageVector = when (k) {
 
 @Composable
 internal fun kindLabel(k: EntryKind): String = when (k) {
-    EntryKind.FOLDER -> stringResource(R.string.folder)
-    EntryKind.NOTE -> stringResource(R.string.kind_note)
-    EntryKind.PDF -> stringResource(R.string.kind_pdf_note)
-    EntryKind.CANVAS -> stringResource(R.string.kind_canvas)
-    EntryKind.FILE -> stringResource(R.string.kind_read_only_file)
+    EntryKind.FOLDER -> stringResource(Res.string.folder)
+    EntryKind.NOTE -> stringResource(Res.string.kind_note)
+    EntryKind.PDF -> stringResource(Res.string.kind_pdf_note)
+    EntryKind.CANVAS -> stringResource(Res.string.kind_canvas)
+    EntryKind.FILE -> stringResource(Res.string.kind_read_only_file)
 }
 
 /** A document's first page: the top cropped to fill [shape]'s square, or the whole page fitted in. */
@@ -276,7 +277,7 @@ internal fun KindBadge(b: ExplorerBody, e: BrowseEntry, modifier: Modifier = Mod
     if (!b.view.showKind) return
     when (val kind = b.kind(e)) {
         EntryKind.PDF -> TileBadge(kindIcon(kind), "PDF", modifier)
-        EntryKind.CANVAS -> TileBadge(kindIcon(kind), stringResource(R.string.kind_canvas), modifier)
+        EntryKind.CANVAS -> TileBadge(kindIcon(kind), stringResource(Res.string.kind_canvas), modifier)
         EntryKind.FILE -> TileBadge(kindIcon(kind), ReaderKind.badge(e.name).orEmpty(), modifier)
         else -> {}
     }
@@ -318,7 +319,7 @@ internal fun ConflictMarked(e: BrowseEntry, name: @Composable () -> Unit) {
     if (e.isDir || !SyncConflict.isCopy(e.name)) return name()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            XnotesIcons.warning, stringResource(R.string.sync_conflict_copy),
+            XnotesIcons.warning, stringResource(Res.string.sync_conflict_copy),
             tint = WarningColor, modifier = Modifier.size(14.dp),
         )
         Spacer(Modifier.width(4.dp))
@@ -330,9 +331,9 @@ internal fun ConflictMarked(e: BrowseEntry, name: @Composable () -> Unit) {
 private fun EntryMenuButton(b: ExplorerBody, e: BrowseEntry, tint: Color, size: Dp = 32.dp) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Tooltip(stringResource(R.string.more)) {
+        Tooltip(stringResource(Res.string.more)) {
             IconButton(onClick = { open = true }, modifier = Modifier.size(width = size, height = 36.dp)) {
-                Icon(XnotesIcons.more, stringResource(R.string.more_for, b.label(e)), tint = tint, modifier = Modifier.size(17.dp))
+                Icon(XnotesIcons.more, stringResource(Res.string.more_for, b.label(e)), tint = tint, modifier = Modifier.size(17.dp))
             }
         }
         EntryMenuFor(b, e, open) { open = false }
@@ -340,9 +341,9 @@ private fun EntryMenuButton(b: ExplorerBody, e: BrowseEntry, tint: Color, size: 
 }
 
 /** What converting [e] is called: a note becomes a PDF and a PDF a note, and nothing else converts. */
-internal fun convertLabel(e: BrowseEntry): Int? = if (e.isDir) null else when (DocumentKind.ofName(e.name)) {
-    DocumentKind.NOTE -> R.string.convert_to_pdf
-    DocumentKind.PDF -> R.string.convert_to_note
+internal fun convertLabel(e: BrowseEntry): StringResource? = if (e.isDir) null else when (DocumentKind.ofName(e.name)) {
+    DocumentKind.NOTE -> Res.string.convert_to_pdf
+    DocumentKind.PDF -> Res.string.convert_to_note
     else -> null
 }
 
@@ -389,18 +390,18 @@ private fun FileInfoDialog(b: ExplorerBody, e: BrowseEntry, onDismiss: () -> Uni
     val kind = b.kind(e)
     val pages = b.pages(e).takeIf { it > 0 && (kind == EntryKind.NOTE || kind == EntryKind.PDF) }
     val rows = listOfNotNull(
-        stringResource(R.string.file_info_name) to e.name,
-        stringResource(R.string.group_kind) to kindLabel(kind),
-        pages?.let { stringResource(R.string.pages) to "$it" },
-        stringResource(R.string.sort_size) to formatSize(e.size),
-        e.created.takeIf { it > 0 }?.let { stringResource(R.string.sort_created) to dates.format(java.util.Date(it)) },
-        e.modified.takeIf { it > 0 }?.let { stringResource(R.string.sort_modified) to dates.format(java.util.Date(it)) },
-        stringResource(R.string.file_info_location) to readablePath(e.documentUri),
+        stringResource(Res.string.file_info_name) to e.name,
+        stringResource(Res.string.group_kind) to kindLabel(kind),
+        pages?.let { stringResource(Res.string.pages) to "$it" },
+        stringResource(Res.string.sort_size) to formatSize(e.size),
+        e.created.takeIf { it > 0 }?.let { stringResource(Res.string.sort_created) to dates.format(java.util.Date(it)) },
+        e.modified.takeIf { it > 0 }?.let { stringResource(Res.string.sort_modified) to dates.format(java.util.Date(it)) },
+        stringResource(Res.string.file_info_location) to readablePath(e.documentUri),
     )
     SheetDialog(
-        title = stringResource(R.string.file_info),
+        title = stringResource(Res.string.file_info),
         onDismiss = onDismiss,
-        foot = { SheetButton(stringResource(R.string.close), Modifier.fillMaxWidth(), onClick = onDismiss) },
+        foot = { SheetButton(stringResource(Res.string.close), Modifier.fillMaxWidth(), onClick = onDismiss) },
     ) {
         androidx.compose.foundation.text.selection.SelectionContainer {
             Column(Modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -527,7 +528,7 @@ internal fun FolderChipTile(b: ExplorerBody, e: BrowseEntry, height: Dp = 60.dp)
                 ?: listOfNotNull(b.counts[e.documentUri]?.let { itemsLabel(b.words, it) }, e.description).joinToString(" · ").ifEmpty { null }
             if (meta != null) Text(meta, color = if (active) onAccent else palette.textDim.toComposeColor(), fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (b.host.isPinned(e)) Icon(XnotesIcons.pin, stringResource(R.string.pinned_to_sidebar), tint = if (active) onAccent else palette.textDim.toComposeColor(), modifier = Modifier.size(14.dp))
+        if (b.host.isPinned(e)) Icon(XnotesIcons.pin, stringResource(Res.string.pinned_to_sidebar), tint = if (active) onAccent else palette.textDim.toComposeColor(), modifier = Modifier.size(14.dp))
         // Kept in select mode so the chip never changes width; there it only ends the selection.
         if (selecting) {
             IconButton(onClick = { b.host.onClick(e) }, modifier = Modifier.size(width = 32.dp, height = 40.dp)) {
@@ -636,7 +637,7 @@ internal fun ListRow(b: ExplorerBody, e: BrowseEntry, wide: Boolean) {
                 }
             }
             if (code != null && !e.isDir) Box(Modifier.size(8.dp).clip(CircleShape).background(code))
-            if (b.host.isPinned(e)) Icon(XnotesIcons.pin, stringResource(R.string.pinned_to_sidebar), tint = dim, modifier = Modifier.size(14.dp))
+            if (b.host.isPinned(e)) Icon(XnotesIcons.pin, stringResource(Res.string.pinned_to_sidebar), tint = dim, modifier = Modifier.size(14.dp))
         }
         if (wide) {
             Row(Modifier.width(LIST_KIND_W), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -729,7 +730,7 @@ internal fun TimelineCard(b: ExplorerBody, e: BrowseEntry, side: Dp) {
             if (b.view.showKind) {
                 val kind = b.kind(e)
                 if (kind == EntryKind.PDF || kind == EntryKind.CANVAS) {
-                    TileBadge(kindIcon(kind), if (kind == EntryKind.PDF) "PDF" else stringResource(R.string.kind_canvas), Modifier.align(Alignment.BottomStart).padding(6.dp))
+                    TileBadge(kindIcon(kind), if (kind == EntryKind.PDF) "PDF" else stringResource(Res.string.kind_canvas), Modifier.align(Alignment.BottomStart).padding(6.dp))
                 }
             }
             ExportRing(e, Modifier.align(Alignment.TopEnd).padding(6.dp))
@@ -809,14 +810,14 @@ internal fun HomeShelves(
     val palette = LocalPalette.current
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
         if (recents.isNotEmpty()) {
-            ShelfTitle(stringResource(R.string.recent), stringResource(R.string.see_all), onSeeAll)
+            ShelfTitle(stringResource(Res.string.recent), stringResource(Res.string.see_all), onSeeAll)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(recents.take(8).size) { i -> RecentCard(b, recents[i], onOpenRecent) }
             }
             Spacer(Modifier.height(20.dp))
         }
         if (pins.isNotEmpty() || pinnedNotes.isNotEmpty()) {
-            ShelfTitle(stringResource(R.string.pinned))
+            ShelfTitle(stringResource(Res.string.pinned))
         }
         if (pinnedNotes.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -842,7 +843,7 @@ internal fun HomeShelves(
             Spacer(Modifier.height(20.dp))
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.in_folder, rootName), color = palette.text.toComposeColor(), fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(stringResource(Res.string.in_folder, rootName), color = palette.text.toComposeColor(), fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text(counts, color = palette.textDim.toComposeColor(), fontSize = 12.5.sp)
         }
     }

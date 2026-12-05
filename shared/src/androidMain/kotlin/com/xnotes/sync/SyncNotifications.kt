@@ -6,7 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import com.xnotes.R
+import com.xnotes.res.*
 
 /** The ongoing notification while a sync runs, and the one left behind when a sync fails. */
 object SyncNotifications {
@@ -21,7 +21,7 @@ object SyncNotifications {
         ensureChannels(context)
         return NotificationCompat.Builder(context, PROGRESS_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle(context.getString(R.string.sync_notification_title))
+            .setContentTitle(str(Res.string.sync_notification_title))
             .apply { if (total > 0) setContentText("$done/$total") }
             .setProgress(total, done, total == 0)
             .setOngoing(true)
@@ -46,7 +46,7 @@ object SyncNotifications {
             context, ERROR_ID,
             NotificationCompat.Builder(context, ERROR_CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_notify_error)
-                .setContentTitle(context.getString(R.string.sync_error_notification_title))
+                .setContentTitle(str(Res.string.sync_error_notification_title))
                 .setContentText(error)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(error))
                 .setAutoCancel(true)
@@ -66,10 +66,10 @@ object SyncNotifications {
     private fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(PROGRESS_CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(PROGRESS_CHANNEL, context.getString(R.string.pref_cloud_sync), NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(PROGRESS_CHANNEL, str(Res.string.pref_cloud_sync), NotificationManager.IMPORTANCE_LOW))
         }
         if (nm.getNotificationChannel(ERROR_CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(ERROR_CHANNEL, context.getString(R.string.sync_error_channel), NotificationManager.IMPORTANCE_DEFAULT))
+            nm.createNotificationChannel(NotificationChannel(ERROR_CHANNEL, str(Res.string.sync_error_channel), NotificationManager.IMPORTANCE_DEFAULT))
         }
     }
 }

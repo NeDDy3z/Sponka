@@ -1,9 +1,5 @@
 package com.xnotes.ui
 
-import com.xnotes.ui.glass.GlassSides
-import androidx.compose.ui.graphics.RectangleShape
-import com.xnotes.ui.glass.drawGlassBead
-import com.xnotes.ui.glass.glass
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -19,11 +15,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +67,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -83,7 +80,6 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -95,10 +91,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.settings.ToolbarPosition
-import com.xnotes.R
 import com.xnotes.core.model.Page
 import com.xnotes.core.model.Rgba
+import com.xnotes.res.*
+import com.xnotes.settings.ToolbarPosition
+import com.xnotes.ui.glass.GlassSides
+import com.xnotes.ui.glass.drawGlassBead
+import com.xnotes.ui.glass.glass
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
@@ -108,6 +107,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** How wide the side panel is, docked or floating. */
 internal val SIDE_PANEL_WIDTH = 224.dp
@@ -192,11 +192,11 @@ fun SidePanel(
 private fun PanelTabs(editor: Editor, current: SidePanelTab) {
     val tabs = shownTabs(editor)
     SideTabStrip(tabs.size, tabs.indexOf(current).coerceAtLeast(0)) {
-        PanelTab(editor, SidePanelTab.PAGES, XnotesIcons.thumbnails, stringResource(R.string.pages))
-        PanelTab(editor, SidePanelTab.CONTENTS, XnotesIcons.contents, stringResource(R.string.contents))
-        PanelTab(editor, SidePanelTab.BOOKMARKS, XnotesIcons.bookmark, stringResource(R.string.bookmarks))
-        if (SidePanelTab.ANNOTATIONS in tabs) PanelTab(editor, SidePanelTab.ANNOTATIONS, XnotesIcons.markup, stringResource(R.string.annotations))
-        PanelTab(editor, SidePanelTab.SEARCH, XnotesIcons.search, stringResource(R.string.search), Keys.SEARCH)
+        PanelTab(editor, SidePanelTab.PAGES, XnotesIcons.thumbnails, stringResource(Res.string.pages))
+        PanelTab(editor, SidePanelTab.CONTENTS, XnotesIcons.contents, stringResource(Res.string.contents))
+        PanelTab(editor, SidePanelTab.BOOKMARKS, XnotesIcons.bookmark, stringResource(Res.string.bookmarks))
+        if (SidePanelTab.ANNOTATIONS in tabs) PanelTab(editor, SidePanelTab.ANNOTATIONS, XnotesIcons.markup, stringResource(Res.string.annotations))
+        PanelTab(editor, SidePanelTab.SEARCH, XnotesIcons.search, stringResource(Res.string.search), Keys.SEARCH)
     }
 }
 
@@ -589,7 +589,7 @@ private fun PageThumb(
                 .clickable { if (selecting) editor.togglePageSelection(index) else editor.goToPage(index) }
                 .then(if (reading) Modifier else Modifier.semantics { onLongClick { editor.togglePageSelection(index); true } }),
         ) {
-            bitmap?.let { Image(it, contentDescription = stringResource(R.string.page_n, index + 1), modifier = Modifier.fillMaxSize()) }
+            bitmap?.let { Image(it, contentDescription = stringResource(Res.string.page_n, index + 1), modifier = Modifier.fillMaxSize()) }
 
             if (selected) {
                 Box(Modifier.matchParentSize().background(palette.selectionBackground.withAlpha(77).toComposeColor()))
@@ -599,14 +599,14 @@ private fun PageThumb(
             } else if (!reading) {
                 // Three-dot menu, on a faint scrim so it reads over any thumbnail.
                 Box(Modifier.align(Alignment.TopEnd).padding(2.dp)) {
-                    Tooltip(stringResource(R.string.page_options)) {
+                    Tooltip(stringResource(Res.string.page_options)) {
                         Box(
                             Modifier.size(26.dp).clip(CircleShape)
                                 .background(palette.panel.toComposeColor().copy(alpha = 0.7f))
                                 .clickable { menuOpen = true },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(XnotesIcons.more, stringResource(R.string.page_options), tint = palette.text.toComposeColor(), modifier = Modifier.size(16.dp))
+                            Icon(XnotesIcons.more, stringResource(Res.string.page_options), tint = palette.text.toComposeColor(), modifier = Modifier.size(16.dp))
                         }
                     }
                     PageContextMenu(
@@ -619,7 +619,7 @@ private fun PageThumb(
         val captionColor = (if (current || selected) palette.accent else palette.textDim).toComposeColor()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("%02d".format(index + 1), color = captionColor, fontSize = 10.sp)
-            if (page.cover) Text(stringResource(R.string.cover), color = captionColor, fontSize = 10.sp)
+            if (page.cover) Text(stringResource(Res.string.cover), color = captionColor, fontSize = 10.sp)
         }
     }
 }
@@ -644,7 +644,7 @@ private fun SelectMark(checked: Boolean, modifier: Modifier) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) Icon(XnotesIcons.check, stringResource(R.string.selected), tint = palette.onAccent.toComposeColor(), modifier = Modifier.size(14.dp))
+        if (checked) Icon(XnotesIcons.check, stringResource(Res.string.selected), tint = palette.onAccent.toComposeColor(), modifier = Modifier.size(14.dp))
     }
 }
 
@@ -658,10 +658,10 @@ private const val MENU_ROTATE = 3
 @Composable
 private fun RotateRows(onBack: () -> Unit, onTurn: (Int) -> Unit) {
     val palette = LocalPalette.current
-    MenuBack(stringResource(R.string.back_rotate), onBack)
-    MenuItem(stringResource(R.string.rotate_right), XnotesIcons.rotateRight, onClick = { onTurn(1) })
-    MenuItem(stringResource(R.string.rotate_left), XnotesIcons.rotateLeft, onClick = { onTurn(3) })
-    MenuItem(stringResource(R.string.rotate_upside_down), XnotesIcons.rotateHalf, onClick = { onTurn(2) })
+    MenuBack(stringResource(Res.string.back_rotate), onBack)
+    MenuItem(stringResource(Res.string.rotate_right), XnotesIcons.rotateRight, onClick = { onTurn(1) })
+    MenuItem(stringResource(Res.string.rotate_left), XnotesIcons.rotateLeft, onClick = { onTurn(3) })
+    MenuItem(stringResource(Res.string.rotate_upside_down), XnotesIcons.rotateHalf, onClick = { onTurn(2) })
 }
 
 /** What a page's menu can put in after it: another file's pages, a picked image or a photo as a page. */
@@ -701,18 +701,18 @@ private fun PageContextMenu(
             else -> {
                 // The cover is only ever the first page, so only it offers these.
                 if (isCover) {
-                    MenuItem(stringResource(R.string.change_cover), XnotesIcons.palette, onClick = { onDismiss(); onPickCover() })
-                    MenuItem(stringResource(R.string.remove_cover), XnotesIcons.trash, danger = true, onClick = { editor.removeCover(); onDismiss() })
+                    MenuItem(stringResource(Res.string.change_cover), XnotesIcons.palette, onClick = { onDismiss(); onPickCover() })
+                    MenuItem(stringResource(Res.string.remove_cover), XnotesIcons.trash, danger = true, onClick = { editor.removeCover(); onDismiss() })
                     MenuDivider()
                 } else if (index == 0) {
-                    MenuItem(stringResource(R.string.add_cover_ellipsis), XnotesIcons.palette, onClick = { onDismiss(); onPickCover() })
+                    MenuItem(stringResource(Res.string.add_cover_ellipsis), XnotesIcons.palette, onClick = { onDismiss(); onPickCover() })
                     MenuDivider()
                 }
                 // The ways to add a page open beside this row, so the menu stays short.
                 var addOpen by remember { mutableStateOf(false) }
                 var row by remember { mutableStateOf(IntSize.Zero) }
                 Box(Modifier.onSizeChanged { row = it }) {
-                    MenuItem(stringResource(R.string.add_ellipsis), XnotesIcons.plus, more = true, onClick = { addOpen = true })
+                    MenuItem(stringResource(Res.string.add_ellipsis), XnotesIcons.plus, more = true, onClick = { addOpen = true })
                     val side = with(LocalDensity.current) { DpOffset(row.width.toDp(), -row.height.toDp()) }
                     CompositionLocalProvider(LocalMenuOffset provides side) {
                         DropdownMenu(expanded = addOpen, onDismissRequest = { addOpen = false }) {
@@ -720,18 +720,18 @@ private fun PageContextMenu(
                         }
                     }
                 }
-                MenuItem(stringResource(R.string.duplicate), XnotesIcons.duplicate, onClick = { onDismiss(); editor.duplicatePages(one) })
-                MenuItem(stringResource(R.string.copy), XnotesIcons.copy, onClick = { editor.copyPages(one); onDismiss() })
-                MenuItem(stringResource(R.string.cut), XnotesIcons.cut, onClick = { editor.cutPages(one); onDismiss() })
+                MenuItem(stringResource(Res.string.duplicate), XnotesIcons.duplicate, onClick = { onDismiss(); editor.duplicatePages(one) })
+                MenuItem(stringResource(Res.string.copy), XnotesIcons.copy, onClick = { editor.copyPages(one); onDismiss() })
+                MenuItem(stringResource(Res.string.cut), XnotesIcons.cut, onClick = { editor.cutPages(one); onDismiss() })
                 if (editor.canPastePages) {
-                    MenuItem(stringResource(R.string.paste), XnotesIcons.paste, onClick = { scope.launch { editor.pastePagesAfter(index) }; onDismiss() })
+                    MenuItem(stringResource(Res.string.paste), XnotesIcons.paste, onClick = { scope.launch { editor.pastePagesAfter(index) }; onDismiss() })
                 }
-                MenuItem(stringResource(R.string.rotate_clockwise), XnotesIcons.rotateRight, onClick = { onDismiss(); editor.rotatePages(one, 1) })
-                MenuItem(stringResource(R.string.page_size_ellipsis), XnotesIcons.pageSize, enabled = !isPdf, onClick = { onDismiss(); onPageSize() })
-                MenuItem(stringResource(R.string.erase_page), XnotesIcons.eraser, danger = true, onClick = { editor.erasePages(one); onDismiss() })
-                MenuItem(stringResource(R.string.delete), XnotesIcons.trash, danger = true, onClick = { editor.deletePages(one); onDismiss() })
-                MenuItem(stringResource(R.string.share_ellipsis), XnotesIcons.share, more = true, onClick = { sub = MENU_SHARE })
-                MenuItem(stringResource(R.string.save_as_ellipsis), XnotesIcons.download, more = true, onClick = { sub = MENU_SAVE })
+                MenuItem(stringResource(Res.string.rotate_clockwise), XnotesIcons.rotateRight, onClick = { onDismiss(); editor.rotatePages(one, 1) })
+                MenuItem(stringResource(Res.string.page_size_ellipsis), XnotesIcons.pageSize, enabled = !isPdf, onClick = { onDismiss(); onPageSize() })
+                MenuItem(stringResource(Res.string.erase_page), XnotesIcons.eraser, danger = true, onClick = { editor.erasePages(one); onDismiss() })
+                MenuItem(stringResource(Res.string.delete), XnotesIcons.trash, danger = true, onClick = { editor.deletePages(one); onDismiss() })
+                MenuItem(stringResource(Res.string.share_ellipsis), XnotesIcons.share, more = true, onClick = { sub = MENU_SHARE })
+                MenuItem(stringResource(Res.string.save_as_ellipsis), XnotesIcons.download, more = true, onClick = { sub = MENU_SAVE })
             }
         }
     }
@@ -742,10 +742,10 @@ private fun PageContextMenu(
 private fun AddPageItems(editor: Editor, index: Int, onInsertPages: (PageInsert, Int) -> Unit, onDone: () -> Unit) {
     val palette = LocalPalette.current
     fun menuIcon(icon: ImageVector) = @Composable { Icon(icon, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp)) }
-    DropdownMenuItem(text = { Text(stringResource(R.string.add_page)) }, leadingIcon = menuIcon(XnotesIcons.plus), onClick = { editor.insertPageAfter(index); onDone() })
-    DropdownMenuItem(text = { Text(stringResource(R.string.insert_from_file)) }, leadingIcon = menuIcon(XnotesIcons.exportDoc), onClick = { onInsertPages(PageInsert.FILE, index + 1); onDone() })
-    DropdownMenuItem(text = { Text(stringResource(R.string.add_image_page)) }, leadingIcon = menuIcon(XnotesIcons.image), onClick = { onInsertPages(PageInsert.IMAGE, index + 1); onDone() })
-    DropdownMenuItem(text = { Text(stringResource(R.string.add_photo_page)) }, leadingIcon = menuIcon(XnotesIcons.camera), onClick = { onInsertPages(PageInsert.PHOTO, index + 1); onDone() })
+    DropdownMenuItem(text = { Text(stringResource(Res.string.add_page)) }, leadingIcon = menuIcon(XnotesIcons.plus), onClick = { editor.insertPageAfter(index); onDone() })
+    DropdownMenuItem(text = { Text(stringResource(Res.string.insert_from_file)) }, leadingIcon = menuIcon(XnotesIcons.exportDoc), onClick = { onInsertPages(PageInsert.FILE, index + 1); onDone() })
+    DropdownMenuItem(text = { Text(stringResource(Res.string.add_image_page)) }, leadingIcon = menuIcon(XnotesIcons.image), onClick = { onInsertPages(PageInsert.IMAGE, index + 1); onDone() })
+    DropdownMenuItem(text = { Text(stringResource(Res.string.add_photo_page)) }, leadingIcon = menuIcon(XnotesIcons.camera), onClick = { onInsertPages(PageInsert.PHOTO, index + 1); onDone() })
 }
 
 /** The + under the last page: the same ways to add a page, at the end of the note. */
@@ -763,7 +763,7 @@ private fun AddPageButton(editor: Editor, last: Int, onInsertPages: (PageInsert,
                 .clickable { open = true },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(XnotesIcons.plus, stringResource(R.string.add_page), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(20.dp))
+            Icon(XnotesIcons.plus, stringResource(Res.string.add_page), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(20.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             AddPageItems(editor, last, onInsertPages) { open = false }
@@ -778,13 +778,13 @@ private fun ExtractDialog(editor: Editor, indices: List<Int>, move: Boolean, onD
     var name by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(suggested, androidx.compose.ui.text.TextRange(0, suggested.length))) }
     val extract = { if (name.text.isNotBlank()) { onDismiss(); editor.extractPages(indices, name.text.trim(), move) } }
     SheetDialog(
-        title = stringResource(if (move) R.string.move_to_new_note_title else R.string.extract_to_new_note_title),
+        title = stringResource(if (move) Res.string.move_to_new_note_title else Res.string.extract_to_new_note_title),
         onDismiss = onDismiss,
         foot = {
-            ConfirmButtons(stringResource(if (move) R.string.move else R.string.extract), onDismiss, enabled = name.text.isNotBlank(), onConfirm = extract)
+            ConfirmButtons(stringResource(if (move) Res.string.move else Res.string.extract), onDismiss, enabled = name.text.isNotBlank(), onConfirm = extract)
         },
     ) {
-        DialogField(name, { name = it }, label = stringResource(R.string.new_note_name), autoFocus = true, onDone = extract, onEscape = onDismiss)
+        DialogField(name, { name = it }, label = stringResource(Res.string.new_note_name), autoFocus = true, onDone = extract, onEscape = onDismiss)
     }
 }
 
@@ -792,8 +792,8 @@ private fun ExtractDialog(editor: Editor, indices: List<Int>, move: Boolean, onD
 @Composable
 private fun PageFormatRows(share: Boolean, onBack: () -> Unit, onPick: (image: Boolean) -> Unit) {
     val palette = LocalPalette.current
-    MenuBack(stringResource(if (share) R.string.back_share_as else R.string.back_save_as), onBack)
-    MenuItem(stringResource(R.string.image_png), XnotesIcons.image, onClick = { onPick(true) })
+    MenuBack(stringResource(if (share) Res.string.back_share_as else Res.string.back_save_as), onBack)
+    MenuItem(stringResource(Res.string.image_png), XnotesIcons.image, onClick = { onPick(true) })
     MenuItem("PDF", XnotesIcons.pdfFile, onClick = { onPick(false) })
 }
 
@@ -828,17 +828,17 @@ private fun PageSelectionBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Tooltip(stringResource(R.string.clear_selection)) {
+            Tooltip(stringResource(Res.string.clear_selection)) {
                 IconButton(onClick = { editor.clearPageSelection() }, modifier = Modifier.size(40.dp)) {
-                    Icon(XnotesIcons.close, stringResource(R.string.clear_selection), tint = palette.text.toComposeColor(), modifier = Modifier.size(18.dp))
+                    Icon(XnotesIcons.close, stringResource(Res.string.clear_selection), tint = palette.text.toComposeColor(), modifier = Modifier.size(18.dp))
                 }
             }
             Text("${editor.pageSelectionCount}", color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, style = tabular())
             Spacer(Modifier.weight(1f))
-            if (!editor.allPagesSelected) BarAction(XnotesIcons.selectAll, stringResource(R.string.select_all)) { editor.selectAllPages() }
-            else BarAction(XnotesIcons.deselectAll, stringResource(R.string.deselect_all)) { editor.clearPageSelection() }
-            BarAction(XnotesIcons.copy, stringResource(R.string.copy)) { editor.copyPages(editor.selectedPageIndices()) }
-            BarAction(XnotesIcons.trash, stringResource(R.string.delete), tint = palette.danger) { editor.deletePages(editor.selectedPageIndices()) }
+            if (!editor.allPagesSelected) BarAction(XnotesIcons.selectAll, stringResource(Res.string.select_all)) { editor.selectAllPages() }
+            else BarAction(XnotesIcons.deselectAll, stringResource(Res.string.deselect_all)) { editor.clearPageSelection() }
+            BarAction(XnotesIcons.copy, stringResource(Res.string.copy)) { editor.copyPages(editor.selectedPageIndices()) }
+            BarAction(XnotesIcons.trash, stringResource(Res.string.delete), tint = palette.danger) { editor.deletePages(editor.selectedPageIndices()) }
             PageSelectionMore(editor, onSharePages, onSavePagesAsPdf, onSavePagesAsImages)
         }
     }
@@ -868,7 +868,7 @@ private fun PageSelectionMore(
         PageSizeDialog(initial, onApply = { sizing = null; editor.resizePages(editor.selectedPageIndices(), it) }) { sizing = null }
     }
     Box {
-        BarAction(XnotesIcons.more, stringResource(R.string.more)) { open = true }
+        BarAction(XnotesIcons.more, stringResource(Res.string.more)) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { close() }) {
             when (sub) {
                 MENU_ROTATE -> RotateRows({ sub = MENU_MAIN }) { turns -> close(); editor.rotatePages(editor.selectedPageIndices(), turns) }
@@ -883,25 +883,25 @@ private fun PageSelectionMore(
                     }
                 }
                 else -> {
-                    MenuItem(stringResource(R.string.cut), XnotesIcons.cut, onClick = { close(); editor.cutPages(editor.selectedPageIndices()) })
-                    MenuItem(stringResource(R.string.duplicate), XnotesIcons.duplicate, onClick = { close(); editor.duplicatePages(editor.selectedPageIndices()) })
-                    MenuItem(stringResource(R.string.rotate_ellipsis), XnotesIcons.rotateRight, more = true, onClick = { sub = MENU_ROTATE })
+                    MenuItem(stringResource(Res.string.cut), XnotesIcons.cut, onClick = { close(); editor.cutPages(editor.selectedPageIndices()) })
+                    MenuItem(stringResource(Res.string.duplicate), XnotesIcons.duplicate, onClick = { close(); editor.duplicatePages(editor.selectedPageIndices()) })
+                    MenuItem(stringResource(Res.string.rotate_ellipsis), XnotesIcons.rotateRight, more = true, onClick = { sub = MENU_ROTATE })
                     val plain = editor.selectedPagesInOrder().firstOrNull { it.pdfPage == null }
-                    MenuItem(stringResource(R.string.page_size_ellipsis), XnotesIcons.pageSize, enabled = plain != null, onClick = {
+                    MenuItem(stringResource(Res.string.page_size_ellipsis), XnotesIcons.pageSize, enabled = plain != null, onClick = {
                         close()
                         sizing = plain?.let { editor.pageSizeChoice(editor.pageIndexOf(it)) }
                     })
-                    MenuItem(stringResource(R.string.erase), XnotesIcons.eraser, danger = true, onClick = { close(); editor.erasePages(editor.selectedPageIndices()) })
-                    MenuItem(stringResource(R.string.extract_to_new_note), XnotesIcons.extract, onClick = {
+                    MenuItem(stringResource(Res.string.erase), XnotesIcons.eraser, danger = true, onClick = { close(); editor.erasePages(editor.selectedPageIndices()) })
+                    MenuItem(stringResource(Res.string.extract_to_new_note), XnotesIcons.extract, onClick = {
                         close()
                         extracting = editor.selectedPageIndices() to false
                     })
-                    MenuItem(stringResource(R.string.move_to_new_note), XnotesIcons.moveToFolder, onClick = {
+                    MenuItem(stringResource(Res.string.move_to_new_note), XnotesIcons.moveToFolder, onClick = {
                         close()
                         extracting = editor.selectedPageIndices() to true
                     })
-                    MenuItem(stringResource(R.string.share_ellipsis), XnotesIcons.share, more = true, onClick = { sub = MENU_SHARE })
-                    MenuItem(stringResource(R.string.save_as_ellipsis), XnotesIcons.download, more = true, onClick = { sub = MENU_SAVE })
+                    MenuItem(stringResource(Res.string.share_ellipsis), XnotesIcons.share, more = true, onClick = { sub = MENU_SHARE })
+                    MenuItem(stringResource(Res.string.save_as_ellipsis), XnotesIcons.download, more = true, onClick = { sub = MENU_SAVE })
                 }
             }
         }
@@ -1018,7 +1018,7 @@ private fun ContentsTab(editor: Editor) {
     val version = editor.tocVersion
     val entries = remember(version) { editor.tableOfContents }
     if (entries.isEmpty()) {
-        EmptyHint(stringResource(R.string.no_contents))
+        EmptyHint(stringResource(Res.string.no_contents))
         return
     }
     val targets = remember(version, editor.contentVersion) { editor.tocTargets() }
@@ -1113,7 +1113,7 @@ private fun TocLine(editor: Editor, row: TocRow, target: Int, marked: Boolean, f
             if (row.parent) {
                 Icon(
                     if (folded) XnotesIcons.chevronRight else XnotesIcons.chevronDown,
-                    stringResource(if (folded) R.string.expand_entry else R.string.collapse_entry),
+                    stringResource(if (folded) Res.string.expand_entry else Res.string.collapse_entry),
                     tint = (if (marked) palette.selectionForeground else palette.textDim).toComposeColor(),
                     modifier = Modifier.size(16.dp),
                 )
@@ -1164,10 +1164,10 @@ private fun BookmarksTab(editor: Editor) {
         ) {
             Icon(XnotesIcons.plus, null, tint = palette.selectionForeground.toComposeColor(), modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.add_bookmark), color = palette.selectionForeground.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(Res.string.add_bookmark), color = palette.selectionForeground.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
         if (bookmarks.isEmpty()) {
-            EmptyHint(stringResource(R.string.no_bookmarks))
+            EmptyHint(stringResource(Res.string.no_bookmarks))
         } else {
             LazyColumn(Modifier.fillMaxWidth()) {
                 itemsIndexed(bookmarks) { i, bm ->
@@ -1182,22 +1182,22 @@ private fun BookmarksTab(editor: Editor) {
         var label by remember(mark) { mutableStateOf(mark.label) }
         val rename = { if (label.isNotBlank()) { editor.renameBookmark(mark, label); renaming = null } }
         SheetDialog(
-            title = stringResource(R.string.rename_bookmark),
+            title = stringResource(Res.string.rename_bookmark),
             onDismiss = { renaming = null },
-            foot = { ConfirmButtons(stringResource(R.string.rename), { renaming = null }, enabled = label.isNotBlank(), onConfirm = rename) },
+            foot = { ConfirmButtons(stringResource(Res.string.rename), { renaming = null }, enabled = label.isNotBlank(), onConfirm = rename) },
         ) {
             DialogField(label, { label = it }, onDone = rename)
         }
     }
 
     if (showAdd) {
-        val defaultLabel = stringResource(R.string.page_n, editor.pageIndex + 1)
+        val defaultLabel = stringResource(Res.string.page_n, editor.pageIndex + 1)
         var label by remember { mutableStateOf(defaultLabel) }
         val add = { editor.addBookmark(label.ifBlank { defaultLabel }); showAdd = false }
         SheetDialog(
-            title = stringResource(R.string.add_bookmark),
+            title = stringResource(Res.string.add_bookmark),
             onDismiss = { showAdd = false },
-            foot = { ConfirmButtons(stringResource(R.string.add), { showAdd = false }, onConfirm = add) },
+            foot = { ConfirmButtons(stringResource(Res.string.add), { showAdd = false }, onConfirm = add) },
         ) {
             DialogField(label, { label = it }, onDone = add)
         }
@@ -1212,7 +1212,7 @@ private fun AnnotationsTab(editor: Editor) {
         editor.pagesSnapshot().flatMapIndexed { i, page -> page.markups.map { i to it } }
     }
     if (marks.isEmpty()) {
-        EmptyHint(stringResource(R.string.no_annotations))
+        EmptyHint(stringResource(Res.string.no_annotations))
         return
     }
     LazyColumn(Modifier.fillMaxWidth()) {
@@ -1299,14 +1299,14 @@ private fun BookmarkMenu(editor: Editor, mark: com.xnotes.core.model.Bookmark, o
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
     Box {
-        Tooltip(stringResource(R.string.bookmark_options)) {
+        Tooltip(stringResource(Res.string.bookmark_options)) {
             IconButton(onClick = { open = true }, modifier = Modifier.size(36.dp)) {
-                Icon(XnotesIcons.more, stringResource(R.string.bookmark_options), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
+                Icon(XnotesIcons.more, stringResource(Res.string.bookmark_options), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            MenuItem(stringResource(R.string.rename), XnotesIcons.edit, onClick = { open = false; onRename() })
-            MenuItem(stringResource(R.string.delete), XnotesIcons.trash, danger = true, onClick = { open = false; editor.removeBookmark(mark) })
+            MenuItem(stringResource(Res.string.rename), XnotesIcons.edit, onClick = { open = false; onRename() })
+            MenuItem(stringResource(Res.string.delete), XnotesIcons.trash, danger = true, onClick = { open = false; editor.removeBookmark(mark) })
         }
     }
 }

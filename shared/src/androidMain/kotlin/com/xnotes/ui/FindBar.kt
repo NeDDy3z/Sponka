@@ -23,15 +23,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /** Find-in-page strip: the query, the "n / m" hit count, previous, next and close.
  * It takes focus on open; the keyboard's search key steps to the next hit. */
@@ -74,8 +74,8 @@ internal fun FindBar(
             modifier = Modifier.weight(1f).focusRequester(focus),
         )
         Label(status)
-        ToolbarIcon(XnotesIcons.prev, stringResource(R.string.previous_match), enabled = query.isNotBlank(), onClick = onPrev)
-        ToolbarIcon(XnotesIcons.next, stringResource(R.string.next_match), enabled = query.isNotBlank(), onClick = onNext)
-        ToolbarIcon(XnotesIcons.close, stringResource(R.string.find_close), onClick = onClose)
+        ToolbarIcon(XnotesIcons.prev, stringResource(Res.string.previous_match), enabled = query.isNotBlank(), onClick = onPrev)
+        ToolbarIcon(XnotesIcons.next, stringResource(Res.string.next_match), enabled = query.isNotBlank(), onClick = onNext)
+        ToolbarIcon(XnotesIcons.close, stringResource(Res.string.find_close), onClick = onClose)
     }
 }

@@ -12,11 +12,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
-import com.xnotes.R
+import com.xnotes.res.*
 import com.xnotes.sync.CloudService
 import com.xnotes.ui.ConfirmButtons
 import com.xnotes.ui.SheetDialog
@@ -24,6 +23,7 @@ import com.xnotes.ui.SignInFoot
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Sign-in for the services only this flavor has. */
 @Composable
@@ -45,7 +45,7 @@ private fun GoogleDriveSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
         scope.launch {
             val done = result.fold({ GoogleDriveService.finishSignIn(context, it) }, { Result.failure(it) })
             busy = false
-            done.fold({ onSignedIn() }, { error = it.message ?: resources.getString(R.string.sync_sign_in_failed) })
+            done.fold({ onSignedIn() }, { error = it.message ?: str(Res.string.sync_sign_in_failed) })
         }
     }
 
@@ -66,12 +66,12 @@ private fun GoogleDriveSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     }
 
     if (notice) SheetDialog(
-        title = stringResource(R.string.sync_gdrive_notice_title),
+        title = stringResource(Res.string.sync_gdrive_notice_title),
         onDismiss = { notice = false },
-        text = stringResource(R.string.sync_gdrive_notice),
-        foot = { ConfirmButtons(stringResource(R.string.onboarding_continue), onCancel = { notice = false }) { notice = false; start() } },
+        text = stringResource(Res.string.sync_gdrive_notice),
+        foot = { ConfirmButtons(stringResource(Res.string.onboarding_continue), onCancel = { notice = false }) { notice = false; start() } },
     )
 
-    Text(stringResource(R.string.sync_gdrive_hint), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+    Text(stringResource(Res.string.sync_gdrive_hint), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     SignInFoot(error, busy, enabled = true, onBack = onBack) { notice = true }
 }

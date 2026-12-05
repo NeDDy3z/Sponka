@@ -6,10 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
-import com.xnotes.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,8 +40,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +53,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import com.xnotes.res.*
 import com.xnotes.settings.CloudFolder
 import com.xnotes.settings.Preferences
 import com.xnotes.sync.CloudService
@@ -72,28 +71,29 @@ import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.WarningColor
 import com.xnotes.ui.theme.toComposeColor
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private val SYNC_INTERVALS = listOf(
-    0 to R.string.sync_never,
-    15 to R.string.sync_every_15_minutes,
-    30 to R.string.sync_every_30_minutes,
-    60 to R.string.sync_every_hour,
-    180 to R.string.sync_every_3_hours,
-    360 to R.string.sync_every_6_hours,
-    720 to R.string.sync_every_12_hours,
-    1440 to R.string.sync_once_a_day,
+    0 to Res.string.sync_never,
+    15 to Res.string.sync_every_15_minutes,
+    30 to Res.string.sync_every_30_minutes,
+    60 to Res.string.sync_every_hour,
+    180 to Res.string.sync_every_3_hours,
+    360 to Res.string.sync_every_6_hours,
+    720 to Res.string.sync_every_12_hours,
+    1440 to Res.string.sync_once_a_day,
 )
 
 @Composable
 private fun syncDirections(service: String) = listOf(
-    "both" to stringResource(R.string.sync_both_ways),
-    "up" to stringResource(R.string.sync_direction_up, service),
-    "down" to stringResource(R.string.sync_direction_down, service),
-    "off" to stringResource(R.string.sync_none_off),
+    "both" to stringResource(Res.string.sync_both_ways),
+    "up" to stringResource(Res.string.sync_direction_up, service),
+    "down" to stringResource(Res.string.sync_direction_down, service),
+    "off" to stringResource(Res.string.sync_none_off),
 )
 
 @Composable
@@ -131,10 +131,10 @@ fun CloudSyncSection(editor: Editor, onOpenLog: (() -> Unit)?) {
                 if (setupOpen) "" else service!!.displayName,
                 color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f),
             )
-            if (setupOpen) SheetButton(stringResource(R.string.sync_exit)) { setupOpen = false }
-            else SheetButton(stringResource(R.string.sync_log_out), kind = ButtonKind.DISCARD) { confirmLogOut = true }
+            if (setupOpen) SheetButton(stringResource(Res.string.sync_exit)) { setupOpen = false }
+            else SheetButton(stringResource(Res.string.sync_log_out), kind = ButtonKind.DISCARD) { confirmLogOut = true }
         }
-        PrefHelp(stringResource(R.string.sync_intro))
+        PrefHelp(stringResource(Res.string.sync_intro))
         when {
             setupOpen -> CloudSetupFlow(
                 prefs = prefs,
@@ -157,17 +157,17 @@ fun CloudSyncSection(editor: Editor, onOpenLog: (() -> Unit)?) {
                 onOpenLog = onOpenLog,
             )
             else -> {
-                Text(stringResource(R.string.sync_new_warning), color = WarningColor, fontSize = 12.sp)
+                Text(stringResource(Res.string.sync_new_warning), color = WarningColor, fontSize = 12.sp)
                 Text(
-                    stringResource(R.string.sync_supported_services, CloudServices.all.joinToString { it.displayName }),
+                    stringResource(Res.string.sync_supported_services, CloudServices.all.joinToString { it.displayName }),
                     color = palette.text.toComposeColor(), fontSize = 13.sp,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (service == null) {
-                        OutlinedSheetButton(stringResource(R.string.sync_start_setup), ButtonKind.CONFIRM) { setupOpen = true }
+                        OutlinedSheetButton(stringResource(Res.string.sync_start_setup), ButtonKind.CONFIRM) { setupOpen = true }
                     } else {
-                        OutlinedSheetButton(stringResource(R.string.sync_continue_setup), ButtonKind.CONFIRM) { setupOpen = true }
-                        OutlinedSheetButton(stringResource(R.string.sync_start_over), ButtonKind.DISCARD) { logOut() }
+                        OutlinedSheetButton(stringResource(Res.string.sync_continue_setup), ButtonKind.CONFIRM) { setupOpen = true }
+                        OutlinedSheetButton(stringResource(Res.string.sync_start_over), ButtonKind.DISCARD) { logOut() }
                     }
                 }
             }
@@ -175,11 +175,11 @@ fun CloudSyncSection(editor: Editor, onOpenLog: (() -> Unit)?) {
     }
 
     if (confirmLogOut && service != null) SheetDialog(
-        title = stringResource(R.string.sync_log_out_title, service.displayName),
+        title = stringResource(Res.string.sync_log_out_title, service.displayName),
         onDismiss = { confirmLogOut = false },
-        text = stringResource(R.string.sync_log_out_text),
+        text = stringResource(Res.string.sync_log_out_text),
         foot = {
-            ConfirmButtons(stringResource(R.string.sync_log_out), onCancel = { confirmLogOut = false }, kind = ButtonKind.DESTROY) {
+            ConfirmButtons(stringResource(Res.string.sync_log_out), onCancel = { confirmLogOut = false }, kind = ButtonKind.DESTROY) {
                 confirmLogOut = false
                 logOut()
             }
@@ -202,7 +202,7 @@ private fun resumeStep(service: CloudService?, account: String?, prefs: Preferen
 private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Preferences) -> Unit, onSignedIn: () -> Unit, onDone: () -> Unit) {
     val palette = LocalPalette.current
     val context = LocalContext.current
-    val driveRoot = stringResource(R.string.sync_drive_root)
+    val driveRoot = stringResource(Res.string.sync_drive_root)
     val service = CloudServices.byId(prefs.cloudService)
     var step by rememberSaveable { mutableStateOf(resumeStep(service, account, prefs)) }
     var folderStack by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
@@ -211,16 +211,16 @@ private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Pref
 
     Text(
         when (shown) {
-            SetupStep.SERVICE -> stringResource(R.string.sync_setup_title)
-            SetupStep.FOLDER -> stringResource(R.string.sync_choose_folder, service!!.displayName)
-            SetupStep.OPTIONS -> stringResource(R.string.sync_when)
+            SetupStep.SERVICE -> stringResource(Res.string.sync_setup_title)
+            SetupStep.FOLDER -> stringResource(Res.string.sync_choose_folder, service!!.displayName)
+            SetupStep.OPTIONS -> stringResource(Res.string.sync_when)
             else -> service!!.displayName
         },
         color = palette.text.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium,
     )
     when (shown) {
         SetupStep.SERVICE -> {
-            Text(stringResource(R.string.sync_new_warning), color = WarningColor, fontSize = 12.sp)
+            Text(stringResource(Res.string.sync_new_warning), color = WarningColor, fontSize = 12.sp)
             CloudServices.all.forEach { s ->
                 DialogChoice(s.displayName) {
                     onUpdate(prefs.copy(cloudService = s.id))
@@ -231,8 +231,8 @@ private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Pref
         SetupStep.NOTICE -> {
             Text(stringResource(service!!.setupNotice!!), color = WarningColor, fontSize = 13.sp)
             DialogButtons {
-                DialogButton(stringResource(R.string.back)) { step = SetupStep.SERVICE }
-                DialogButton(stringResource(R.string.onboarding_continue), ButtonKind.CONFIRM) { step = SetupStep.SIGN_IN }
+                DialogButton(stringResource(Res.string.back)) { step = SetupStep.SERVICE }
+                DialogButton(stringResource(Res.string.onboarding_continue), ButtonKind.CONFIRM) { step = SetupStep.SIGN_IN }
             }
         }
         SetupStep.SIGN_IN -> ServiceSignIn(
@@ -246,7 +246,7 @@ private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Pref
         SetupStep.FOLDER -> {
             FolderBrowser(service!!, stack) { folderStack = it }
             DialogButtons {
-                DialogButton(stringResource(R.string.sync_use_this_folder), ButtonKind.CONFIRM) {
+                DialogButton(stringResource(Res.string.sync_use_this_folder), ButtonKind.CONFIRM) {
                     pickFolder(context, service, prefs, onUpdate, stack.last().first, folderPath(stack, driveRoot))
                     step = SetupStep.OPTIONS
                 }
@@ -255,8 +255,8 @@ private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Pref
         SetupStep.OPTIONS -> {
             SyncOptions(service!!, prefs, onUpdate)
             DialogButtons {
-                DialogButton(stringResource(R.string.back)) { step = SetupStep.FOLDER }
-                DialogButton(stringResource(R.string.done), ButtonKind.CONFIRM, onClick = onDone)
+                DialogButton(stringResource(Res.string.back)) { step = SetupStep.FOLDER }
+                DialogButton(stringResource(Res.string.done), ButtonKind.CONFIRM, onClick = onDone)
             }
         }
     }
@@ -282,8 +282,8 @@ fun SignInFoot(error: String?, busy: Boolean, enabled: Boolean, onBack: () -> Un
     error?.let { Text(it, color = palette.danger.toComposeColor(), fontSize = 12.sp) }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
     DialogButtons {
-        DialogButton(stringResource(R.string.back), onClick = onBack)
-        DialogButton(stringResource(R.string.sync_sign_in), ButtonKind.CONFIRM, enabled && !busy, onSignIn)
+        DialogButton(stringResource(Res.string.back), onClick = onBack)
+        DialogButton(stringResource(Res.string.sync_sign_in), ButtonKind.CONFIRM, enabled && !busy, onSignIn)
     }
 }
 
@@ -299,18 +299,18 @@ private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    Text(stringResource(R.string.sync_dropbox_hint), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
-    OutlinedSheetButton(stringResource(R.string.sync_dropbox_open)) {
+    Text(stringResource(Res.string.sync_dropbox_hint), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
+    OutlinedSheetButton(stringResource(Res.string.sync_dropbox_open)) {
         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, DropboxApi.authorizeUrl(verifier).toUri())) }
     }
-    DialogField(code, { code = it }, label = stringResource(R.string.sync_dropbox_code))
+    DialogField(code, { code = it }, label = stringResource(Res.string.sync_dropbox_code))
     SignInFoot(error, busy, enabled = code.isNotBlank(), onBack = onBack, afterField = true) {
         error = null
         busy = true
         scope.launch {
             val result = DropboxService.signIn(context, code, verifier)
             busy = false
-            result.fold({ onSignedIn() }, { error = it.message ?: resources.getString(R.string.sync_sign_in_failed) })
+            result.fold({ onSignedIn() }, { error = it.message ?: str(Res.string.sync_sign_in_failed) })
         }
     }
 }
@@ -329,32 +329,32 @@ private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    DialogField(server, { server = it }, label = stringResource(R.string.sync_server_address), keyboard = KeyboardType.Uri)
-    DialogField(user, { user = it }, label = stringResource(R.string.sync_user_name))
-    DialogField(password, { password = it }, label = stringResource(R.string.sync_app_password), keyboard = KeyboardType.Password, mask = true)
+    DialogField(server, { server = it }, label = stringResource(Res.string.sync_server_address), keyboard = KeyboardType.Uri)
+    DialogField(user, { user = it }, label = stringResource(Res.string.sync_user_name))
+    DialogField(password, { password = it }, label = stringResource(Res.string.sync_app_password), keyboard = KeyboardType.Password, mask = true)
     Text(
-        stringResource(R.string.sync_nextcloud_app_password_hint),
+        stringResource(Res.string.sync_nextcloud_app_password_hint),
         color = palette.textDim.toComposeColor(), fontSize = 12.sp,
     )
-    PanelToggle(stringResource(R.string.sync_https_only), httpsOnly) { if (it) httpsOnly = true else confirmHttp = true }
+    PanelToggle(stringResource(Res.string.sync_https_only), httpsOnly) { if (it) httpsOnly = true else confirmHttp = true }
     SignInFoot(error, busy, enabled = server.isNotBlank() && user.isNotBlank() && password.isNotBlank(), onBack = onBack) {
         error = null
         busy = true
         scope.launch {
             val result = NextcloudService.signIn(context, server, user, password, httpsOnly)
             busy = false
-            result.fold({ onSignedIn() }, { error = it.message ?: resources.getString(R.string.sync_sign_in_failed) })
+            result.fold({ onSignedIn() }, { error = it.message ?: str(Res.string.sync_sign_in_failed) })
         }
     }
 
     if (confirmHttp) SheetDialog(
-        title = stringResource(R.string.sync_https_off_title),
+        title = stringResource(Res.string.sync_https_off_title),
         onDismiss = { confirmHttp = false },
-        text = stringResource(R.string.sync_https_off_text),
+        text = stringResource(Res.string.sync_https_off_text),
         foot = {
             DialogButtons {
-                DialogButton(stringResource(R.string.sync_turn_off)) { httpsOnly = false; confirmHttp = false }
-                DialogButton(stringResource(R.string.sync_turn_back_on), ButtonKind.CONFIRM) { confirmHttp = false }
+                DialogButton(stringResource(Res.string.sync_turn_off)) { httpsOnly = false; confirmHttp = false }
+                DialogButton(stringResource(Res.string.sync_turn_back_on), ButtonKind.CONFIRM) { confirmHttp = false }
             }
         },
     )
@@ -371,16 +371,16 @@ private fun FilenSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    DialogField(email, { email = it }, label = stringResource(R.string.sync_email), keyboard = KeyboardType.Email)
-    DialogField(password, { password = it }, label = stringResource(R.string.sync_password), keyboard = KeyboardType.Password, mask = true)
-    DialogField(twoFactor, { twoFactor = it }, label = stringResource(R.string.sync_two_factor_code), keyboard = KeyboardType.Number)
+    DialogField(email, { email = it }, label = stringResource(Res.string.sync_email), keyboard = KeyboardType.Email)
+    DialogField(password, { password = it }, label = stringResource(Res.string.sync_password), keyboard = KeyboardType.Password, mask = true)
+    DialogField(twoFactor, { twoFactor = it }, label = stringResource(Res.string.sync_two_factor_code), keyboard = KeyboardType.Number)
     SignInFoot(error, busy, enabled = email.isNotBlank() && password.isNotBlank(), onBack = onBack, afterField = true) {
         error = null
         busy = true
         scope.launch {
             val result = FilenService.signIn(context, email, password, twoFactor)
             busy = false
-            result.fold({ onSignedIn() }, { error = it.message ?: resources.getString(R.string.sync_sign_in_failed) })
+            result.fold({ onSignedIn() }, { error = it.message ?: str(Res.string.sync_sign_in_failed) })
         }
     }
 }
@@ -400,18 +400,18 @@ private fun SignedIn(
     var showPicker by remember { mutableStateOf(false) }
     val folder = prefs.cloudFolders[service.id]
 
-    Text(stringResource(R.string.sync_signed_in_as, account), color = palette.text.toComposeColor(), fontSize = 13.sp)
+    Text(stringResource(Res.string.sync_signed_in_as, account), color = palette.text.toComposeColor(), fontSize = 13.sp)
 
     PrefCard {
         run {
             val statusLine = buildString {
-                if (status.lastSyncMs > 0) append(stringResource(R.string.sync_last, SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(status.lastSyncMs))))
+                if (status.lastSyncMs > 0) append(stringResource(Res.string.sync_last, SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(status.lastSyncMs))))
                 if (status.message.isNotEmpty()) {
                     if (isNotEmpty()) append("  -  ")
                     append(status.message)
                 }
             }
-            Text(statusLine.ifEmpty { stringResource(R.string.sync_nothing_yet) }, color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+            Text(statusLine.ifEmpty { stringResource(Res.string.sync_nothing_yet) }, color = palette.textDim.toComposeColor(), fontSize = 12.sp)
             if (status.running) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (status.total > 0) {
@@ -424,17 +424,17 @@ private fun SignedIn(
                     } else {
                         // Both sides are still being listed, so the total is not known yet.
                         LinearProgressIndicator(modifier = Modifier.weight(1f), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
-                        Text(stringResource(R.string.sync_listing_files), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                        Text(stringResource(Res.string.sync_listing_files), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
                     }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedSheetButton(
-                    stringResource(R.string.sync_now),
+                    stringResource(Res.string.sync_now),
                     ButtonKind.CONFIRM,
                     enabled = !status.running && prefs.syncDirection != "off",
                 ) { scope.launch { SyncManager.syncNow(context) } }
-                onOpenLog?.let { OutlinedSheetButton(stringResource(R.string.sync_log), onClick = it) }
+                onOpenLog?.let { OutlinedSheetButton(stringResource(Res.string.sync_log), onClick = it) }
             }
         }
     }
@@ -442,20 +442,20 @@ private fun SignedIn(
     if (prefs.syncIntervalMinutes > 0 && !rememberBatteryUnrestricted()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                stringResource(R.string.sync_battery_restricted),
+                stringResource(Res.string.sync_battery_restricted),
                 color = WarningColor, fontSize = 12.sp, modifier = Modifier.weight(1f),
             )
-            OutlinedSheetButton(stringResource(R.string.battery_allow)) { BatteryRestriction.requestLift(context) }
+            OutlinedSheetButton(stringResource(Res.string.battery_allow)) { BatteryRestriction.requestLift(context) }
         }
     }
 
     PrefCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SyncLabel(stringResource(R.string.sync_backup_folder))
+                SyncLabel(stringResource(Res.string.sync_backup_folder))
                 Text(folder?.name.orEmpty(), color = palette.text.toComposeColor(), fontSize = 13.sp)
             }
-            OutlinedSheetButton(stringResource(R.string.sync_choose)) { showPicker = true }
+            OutlinedSheetButton(stringResource(Res.string.sync_choose)) { showPicker = true }
         }
     }
 
@@ -478,21 +478,21 @@ private fun SignedIn(
 @Composable
 private fun SyncOptions(service: CloudService, prefs: Preferences, onUpdate: (Preferences) -> Unit) {
     val context = LocalContext.current
-    CheckRow(stringResource(R.string.sync_wifi_only), prefs.syncWifiOnly) { onUpdate(prefs.copy(syncWifiOnly = it)) }
-    CheckRow(stringResource(R.string.sync_keep_screen_on), prefs.syncKeepScreenOn) { onUpdate(prefs.copy(syncKeepScreenOn = it)) }
+    CheckRow(stringResource(Res.string.sync_wifi_only), prefs.syncWifiOnly) { onUpdate(prefs.copy(syncWifiOnly = it)) }
+    CheckRow(stringResource(Res.string.sync_keep_screen_on), prefs.syncKeepScreenOn) { onUpdate(prefs.copy(syncKeepScreenOn = it)) }
 
-    SyncLabel(stringResource(R.string.sync_when))
+    SyncLabel(stringResource(Res.string.sync_when))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CheckChip(stringResource(R.string.sync_on_note_close), prefs.syncOnNoteExit) { onUpdate(prefs.copy(syncOnNoteExit = !prefs.syncOnNoteExit)) }
-        CheckChip(stringResource(R.string.sync_on_app_open), prefs.syncOnAppOpen) { onUpdate(prefs.copy(syncOnAppOpen = !prefs.syncOnAppOpen)) }
-        CheckChip(stringResource(R.string.sync_on_app_close), prefs.syncOnAppClose) { onUpdate(prefs.copy(syncOnAppClose = !prefs.syncOnAppClose)) }
+        CheckChip(stringResource(Res.string.sync_on_note_close), prefs.syncOnNoteExit) { onUpdate(prefs.copy(syncOnNoteExit = !prefs.syncOnNoteExit)) }
+        CheckChip(stringResource(Res.string.sync_on_app_open), prefs.syncOnAppOpen) { onUpdate(prefs.copy(syncOnAppOpen = !prefs.syncOnAppOpen)) }
+        CheckChip(stringResource(Res.string.sync_on_app_close), prefs.syncOnAppClose) { onUpdate(prefs.copy(syncOnAppClose = !prefs.syncOnAppClose)) }
     }
-    Text(stringResource(R.string.sync_many_options_warning), color = WarningColor, fontSize = 12.sp)
+    Text(stringResource(Res.string.sync_many_options_warning), color = WarningColor, fontSize = 12.sp)
 
-    SyncLabel(stringResource(R.string.sync_direction))
+    SyncLabel(stringResource(Res.string.sync_direction))
     OptionDropdown(syncDirections(service.displayName), prefs.syncDirection) { onUpdate(prefs.copy(syncDirection = it)) }
 
-    SyncLabel(stringResource(R.string.sync_frequency))
+    SyncLabel(stringResource(Res.string.sync_frequency))
     OptionDropdown(SYNC_INTERVALS.map { it.first.toString() to stringResource(it.second) }, prefs.syncIntervalMinutes.toString()) {
         val minutes = it.toInt()
         onUpdate(prefs.copy(syncIntervalMinutes = minutes))
@@ -553,14 +553,14 @@ fun SyncLogPage(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(XnotesIcons.prev, stringResource(R.string.link_back), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                Icon(XnotesIcons.prev, stringResource(Res.string.link_back), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
             }
             Spacer(Modifier.width(4.dp))
-            Text(stringResource(R.string.sync_log), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
-            if (runs.isNotEmpty()) SheetButton(stringResource(R.string.clear), kind = ButtonKind.DISCARD) { SyncLog.clear(context); lines = emptyList() }
+            Text(stringResource(Res.string.sync_log), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+            if (runs.isNotEmpty()) SheetButton(stringResource(Res.string.clear), kind = ButtonKind.DISCARD) { SyncLog.clear(context); lines = emptyList() }
         }
         if (lines != null && runs.isEmpty()) {
-            Text(stringResource(R.string.sync_nothing_yet), color = palette.textDim.toComposeColor(), fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+            Text(stringResource(Res.string.sync_nothing_yet), color = palette.textDim.toComposeColor(), fontSize = 13.sp, modifier = Modifier.padding(16.dp))
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             items(runs) { run ->
@@ -574,12 +574,12 @@ fun SyncLogPage(onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(run.header, color = palette.text.toComposeColor(), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            Text(run.result ?: stringResource(R.string.sync_running), color = syncLineColor(run.result ?: ""), fontSize = 12.sp)
+                            Text(run.result ?: stringResource(Res.string.sync_running), color = syncLineColor(run.result ?: ""), fontSize = 12.sp)
                         }
                         if (run.details.isNotEmpty()) {
                             Text("${run.details.size}", color = palette.textDim.toComposeColor(), fontSize = 12.sp)
                             Icon(
-                                if (expanded) XnotesIcons.chevronUp else XnotesIcons.chevronDown, stringResource(if (expanded) R.string.sync_hide_details else R.string.sync_show_details),
+                                if (expanded) XnotesIcons.chevronUp else XnotesIcons.chevronDown, stringResource(if (expanded) Res.string.sync_hide_details else Res.string.sync_show_details),
                                 tint = palette.textDim.toComposeColor(), modifier = Modifier.padding(start = 4.dp).size(18.dp),
                             )
                         }
@@ -589,7 +589,7 @@ fun SyncLogPage(onBack: () -> Unit) {
                             run.details.forEach { line ->
                                 Text(line, color = syncLineColor(line), fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                             }
-                            SheetButton(stringResource(R.string.copy), modifier = Modifier.padding(top = 8.dp)) { copySyncRun(context, run) }
+                            SheetButton(stringResource(Res.string.copy), modifier = Modifier.padding(top = 8.dp)) { copySyncRun(context, run) }
                         }
                     }
                 }
@@ -602,7 +602,7 @@ private fun copySyncRun(context: android.content.Context, run: SyncRun) {
     val text = (listOfNotNull(run.header, run.result) + run.details).joinToString("\n")
     val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("sync log", text))
-    android.widget.Toast.makeText(context, context.getString(R.string.copied), android.widget.Toast.LENGTH_SHORT).show()
+    android.widget.Toast.makeText(context, str(Res.string.copied), android.widget.Toast.LENGTH_SHORT).show()
 }
 
 private fun folderPath(stack: List<Pair<String, String>>, rootLabel: String) =
@@ -611,12 +611,12 @@ private fun folderPath(stack: List<Pair<String, String>>, rootLabel: String) =
 @Composable
 private fun FolderPicker(service: CloudService, onDismiss: () -> Unit, onSelected: (String, String) -> Unit) {
     val context = LocalContext.current
-    val driveRoot = stringResource(R.string.sync_drive_root)
+    val driveRoot = stringResource(Res.string.sync_drive_root)
     var stack by remember { mutableStateOf(listOf(service.rootFolderId(context) to driveRoot)) }
     SheetDialog(
-        title = stringResource(R.string.sync_choose_folder, service.displayName),
+        title = stringResource(Res.string.sync_choose_folder, service.displayName),
         onDismiss = onDismiss,
-        foot = { ConfirmButtons(stringResource(R.string.sync_use_this_folder), onCancel = onDismiss) { onSelected(stack.last().first, folderPath(stack, driveRoot)) } },
+        foot = { ConfirmButtons(stringResource(Res.string.sync_use_this_folder), onCancel = onDismiss) { onSelected(stack.last().first, folderPath(stack, driveRoot)) } },
     ) { FolderBrowser(service, stack) { stack = it } }
 }
 
@@ -626,7 +626,7 @@ private fun FolderBrowser(service: CloudService, stack: List<Pair<String, String
     val palette = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val driveRoot = stringResource(R.string.sync_drive_root)
+    val driveRoot = stringResource(Res.string.sync_drive_root)
     var folders by remember { mutableStateOf<List<CloudStorage.RemoteFolder>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -644,14 +644,14 @@ private fun FolderBrowser(service: CloudService, stack: List<Pair<String, String
     }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (stack.size > 1) SheetButton(stringResource(R.string.sync_folder_up)) { onStack(stack.dropLast(1)) }
+        if (stack.size > 1) SheetButton(stringResource(Res.string.sync_folder_up)) { onStack(stack.dropLast(1)) }
         Text(folderPath(stack, driveRoot), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
     }
     Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.medium).background(panelColors().card)) {
         when {
             loading -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp), color = palette.accent.toComposeColor(), strokeWidth = 2.dp)
             error != null -> Text(error!!, color = palette.danger.toComposeColor(), fontSize = 12.sp, modifier = Modifier.align(Alignment.Center).padding(16.dp))
-            folders.isEmpty() -> Text(stringResource(R.string.sync_no_subfolders), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.align(Alignment.Center))
+            folders.isEmpty() -> Text(stringResource(Res.string.sync_no_subfolders), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.align(Alignment.Center))
             else -> Column(Modifier.verticalScroll(rememberScrollState())) {
                 folders.forEach { folder ->
                     Text(
@@ -666,9 +666,9 @@ private fun FolderBrowser(service: CloudService, stack: List<Pair<String, String
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.weight(1f)) {
-            DialogField(newFolder, { newFolder = it }, placeholder = stringResource(R.string.sync_new_folder_name))
+            DialogField(newFolder, { newFolder = it }, placeholder = stringResource(Res.string.sync_new_folder_name))
         }
-        SheetButton(stringResource(R.string.create), enabled = newFolder.isNotBlank()) {
+        SheetButton(stringResource(Res.string.create), enabled = newFolder.isNotBlank()) {
             val name = newFolder.trim()
             newFolder = ""
             scope.launch {

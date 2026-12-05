@@ -20,15 +20,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /** One row of the Insert menu's Image group; [more] marks a row that opens a further menu. */
 class InsertRow(val icon: ImageVector, val label: String, val more: Boolean = false, val onPick: () -> Unit)
@@ -51,30 +51,30 @@ internal fun InsertButton(
     var expanded by remember { mutableStateOf(false) }
     val recording = AudioRecording.session
     Box {
-        ToolbarIcon(XnotesIcons.paperclip, stringResource(R.string.insert), active = expanded) { expanded = true }
-        if (expanded) ToolMenu(stringResource(R.string.insert), onDismiss = { expanded = false }) {
-            InsertCard(stringResource(R.string.insert_group_image)) {
+        ToolbarIcon(XnotesIcons.paperclip, stringResource(Res.string.insert), active = expanded) { expanded = true }
+        if (expanded) ToolMenu(stringResource(Res.string.insert), onDismiss = { expanded = false }) {
+            InsertCard(stringResource(Res.string.insert_group_image)) {
                 imageRows.forEachIndexed { i, row ->
                     if (i > 0) CardDivider(ROW_INSET)
                     InsertCardRow(row.icon, row.label, row.more) { expanded = false; row.onPick() }
                 }
             }
-            InsertCard(stringResource(R.string.insert_group_audio)) {
+            InsertCard(stringResource(Res.string.insert_group_audio)) {
                 // One recording at a time, so while one runs, here or in the other pane, this says where.
                 InsertCardRow(
                     XnotesIcons.mic,
-                    stringResource(R.string.record_audio),
+                    stringResource(Res.string.record_audio),
                     enabled = recording == null,
                     supporting = when {
                         recording == null -> null
-                        recording.owner === owner -> stringResource(R.string.recording_in_progress)
-                        else -> stringResource(R.string.recording_other_pane)
+                        recording.owner === owner -> stringResource(Res.string.recording_in_progress)
+                        else -> stringResource(Res.string.recording_other_pane)
                     },
                 ) { expanded = false; onRecord() }
                 CardDivider(ROW_INSET)
-                InsertCardRow(XnotesIcons.music, stringResource(R.string.audio_from_file)) { expanded = false; onAudioFromFile() }
+                InsertCardRow(XnotesIcons.music, stringResource(Res.string.audio_from_file)) { expanded = false; onAudioFromFile() }
             }
-            if (linkRows.isNotEmpty()) InsertCard(stringResource(R.string.insert_group_link)) {
+            if (linkRows.isNotEmpty()) InsertCard(stringResource(Res.string.insert_group_link)) {
                 linkRows.forEachIndexed { i, row ->
                     if (i > 0) CardDivider(ROW_INSET)
                     InsertCardRow(row.icon, row.label, row.more) { expanded = false; row.onPick() }

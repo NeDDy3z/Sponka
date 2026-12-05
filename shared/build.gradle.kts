@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
 }
 
 kotlin {
@@ -20,6 +21,10 @@ kotlin {
     }
 
     sourceSets {
+        commonMain.dependencies {
+            // api: the flavor code in :app reads strings too.
+            api(libs.compose.components.resources)
+        }
         // Code both JVM platforms share: it may use the JDK, org.json and the other JVM libraries.
         val jvmShared by creating {
             dependsOn(commonMain.get())
@@ -28,6 +33,7 @@ kotlin {
                 compileOnly(libs.json)
                 implementation(libs.bundles.commonmark)
                 implementation(libs.commonmark.autolink)
+                implementation(libs.kotlinx.coroutines.core)
             }
         }
         androidMain.get().dependsOn(jvmShared)
@@ -61,6 +67,13 @@ kotlin {
             compileOnly(libs.onnxruntime.android)
             implementation(libs.okhttp)
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(libs.junit)
+                // CMP reads the system theme through Skiko's native library.
+                implementation(compose.desktop.currentOs)
+            }
+        }
         val androidUnitTest by getting {
             dependencies {
                 implementation(libs.junit)
@@ -69,6 +82,13 @@ kotlin {
             }
         }
     }
+}
+
+compose.resources {
+    // The flavor code in :app reads strings too.
+    publicResClass = true
+    packageOfResClass = "com.xnotes.res"
+    generateResClass = always
 }
 
 // shortcut: desktop has no Compose code until the desktop UI milestone; enable it there.

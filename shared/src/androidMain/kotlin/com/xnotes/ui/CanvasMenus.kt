@@ -1,13 +1,11 @@
 package com.xnotes.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.focus.focusRequester
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,75 +14,74 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GridOff
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.PopupProperties
 import com.hrm.latex.renderer.Latex
 import com.hrm.latex.renderer.model.LatexConfig
 import com.hrm.latex.renderer.model.LatexTheme
-import com.xnotes.R
 import com.xnotes.core.model.DrawStyle
 import com.xnotes.core.model.FunctionCurve
 import com.xnotes.core.model.FunctionSpec
 import com.xnotes.core.model.PageSize
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.tools.SelectionAction
-import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.SelectionBarLayout
+import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConversions
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * What the selection menu needs from whichever editor is open.
@@ -359,10 +356,10 @@ fun SelectionMenu(
     val playing = audio != null && AudioPlayback.session?.let { it.item === audio && it.playing } == true
     val label: @Composable (SelectionAction) -> String = { a ->
         when (a) {
-            SelectionAction.PLAY -> stringResource(if (playing) R.string.audio_pause else R.string.audio_play)
-            SelectionAction.LINK -> stringResource(if (host.selectionLink != null) R.string.canvas_menu_edit_link else R.string.canvas_menu_add_link)
-            SelectionAction.CAPTION -> stringResource(if (host.selectionHasCaption) R.string.canvas_menu_edit_caption else R.string.canvas_menu_add_caption)
-            SelectionAction.LABEL -> stringResource(if (host.selectionHasLabel()) R.string.shape_label_edit else R.string.shape_label_add)
+            SelectionAction.PLAY -> stringResource(if (playing) Res.string.audio_pause else Res.string.audio_play)
+            SelectionAction.LINK -> stringResource(if (host.selectionLink != null) Res.string.canvas_menu_edit_link else Res.string.canvas_menu_add_link)
+            SelectionAction.CAPTION -> stringResource(if (host.selectionHasCaption) Res.string.canvas_menu_edit_caption else Res.string.canvas_menu_add_caption)
+            SelectionAction.LABEL -> stringResource(if (host.selectionHasLabel()) Res.string.shape_label_edit else Res.string.shape_label_add)
             else -> stringResource(a.labelRes)
         }
     }
@@ -405,8 +402,8 @@ fun SelectionMenu(
         when (a) {
             SelectionAction.ARRANGE -> ARRANGE_ROWS.map { (how, res) -> stringResource(res) to { host.arrange(how) } }
             SelectionAction.MIRROR -> listOf(
-                stringResource(R.string.mirror_left_right) to { host.mirrorSelection(upsideDown = false) },
-                stringResource(R.string.mirror_upside_down) to { host.mirrorSelection(upsideDown = true) },
+                stringResource(Res.string.mirror_left_right) to { host.mirrorSelection(upsideDown = false) },
+                stringResource(Res.string.mirror_upside_down) to { host.mirrorSelection(upsideDown = true) },
             )
             else -> null
         }
@@ -435,7 +432,7 @@ fun SelectionMenu(
                 Modifier.size(20.dp, 48.dp).pointerInput(Unit) { detectDragGestures { change, by -> change.consume(); dragged += by } },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(XnotesIcons.grip, stringResource(R.string.drag_to_move), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
+                Icon(XnotesIcons.grip, stringResource(Res.string.drag_to_move), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
             }
             for (a in barActions) Box {
                 ActionIcon(
@@ -459,7 +456,7 @@ fun SelectionMenu(
                 }
             }
             if (moreActions.isNotEmpty()) Box {
-                ActionIcon(XnotesIcons.more, stringResource(R.string.more)) { overflowOpen = true }
+                ActionIcon(XnotesIcons.more, stringResource(Res.string.more)) { overflowOpen = true }
                 DropdownMenu(
                     expanded = overflowOpen,
                     onDismissRequest = { overflowOpen = false },
@@ -552,10 +549,10 @@ val SelectionAction.icon: ImageVector
 
 /** The Arrange menu's rows, top of the stack first. */
 private val ARRANGE_ROWS = listOf(
-    com.xnotes.core.model.Arrange.FRONT to R.string.bring_to_front,
-    com.xnotes.core.model.Arrange.FORWARD to R.string.bring_forward,
-    com.xnotes.core.model.Arrange.BACKWARD to R.string.send_backward,
-    com.xnotes.core.model.Arrange.BACK to R.string.send_to_back,
+    com.xnotes.core.model.Arrange.FRONT to Res.string.bring_to_front,
+    com.xnotes.core.model.Arrange.FORWARD to Res.string.bring_forward,
+    com.xnotes.core.model.Arrange.BACKWARD to Res.string.send_backward,
+    com.xnotes.core.model.Arrange.BACK to Res.string.send_to_back,
 )
 
 /** Exact width and height in px or mm. With the aspect ratio kept, the other side follows.
@@ -582,27 +579,27 @@ private fun SizeDialog(initial: Pair<Double, Double>, dpi: Int, onConfirm: (Doub
         h = fmt(toUnit(ph))
     }
     val number = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
-    val unit = stringResource(if (mm) R.string.units_mm else R.string.units_px)
+    val unit = stringResource(if (mm) Res.string.units_mm else Res.string.units_px)
     SheetDialog(
-        title = stringResource(R.string.selection_size),
+        title = stringResource(Res.string.selection_size),
         onDismiss = onDismiss,
         foot = {
-            ConfirmButtons(stringResource(R.string.apply), onDismiss, enabled = wPx != null && hPx != null) {
+            ConfirmButtons(stringResource(Res.string.apply), onDismiss, enabled = wPx != null && hPx != null) {
                 if (wPx != null && hPx != null) onConfirm(wPx, hPx)
             }
         },
     ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ModeChip(stringResource(R.string.units_px), !mm) { switchUnits(false) }
-                    ModeChip(stringResource(R.string.units_mm), mm) { switchUnits(true) }
+                    ModeChip(stringResource(Res.string.units_px), !mm) { switchUnits(false) }
+                    ModeChip(stringResource(Res.string.units_mm), mm) { switchUnits(true) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = w,
                         onValueChange = { w = it; if (keep && ratio != null) parse(it)?.let { v -> h = fmt(v * ratio) } },
                         singleLine = true,
-                        label = { Text("${stringResource(R.string.width)} ($unit)") },
+                        label = { Text("${stringResource(Res.string.width)} ($unit)") },
                         isError = wPx == null,
                         keyboardOptions = number,
                         modifier = Modifier.weight(1f),
@@ -611,7 +608,7 @@ private fun SizeDialog(initial: Pair<Double, Double>, dpi: Int, onConfirm: (Doub
                         value = h,
                         onValueChange = { h = it; if (keep && ratio != null) parse(it)?.let { v -> w = fmt(v / ratio) } },
                         singleLine = true,
-                        label = { Text("${stringResource(R.string.height)} ($unit)") },
+                        label = { Text("${stringResource(Res.string.height)} ($unit)") },
                         isError = hPx == null,
                         keyboardOptions = number,
                         modifier = Modifier.weight(1f),
@@ -620,7 +617,7 @@ private fun SizeDialog(initial: Pair<Double, Double>, dpi: Int, onConfirm: (Doub
                 if (ratio != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { keep = !keep }) {
                         androidx.compose.material3.Checkbox(keep, { keep = it })
-                        Text(stringResource(R.string.keep_aspect_ratio))
+                        Text(stringResource(Res.string.keep_aspect_ratio))
                     }
                 }
             }
@@ -633,11 +630,11 @@ private fun AudioNameDialog(initial: String, onConfirm: (String) -> Unit, onDism
     var text by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(initial, androidx.compose.ui.text.TextRange(0, initial.length))) }
     val rename = { if (text.text.isBlank()) onDismiss() else onConfirm(text.text) }
     SheetDialog(
-        title = stringResource(R.string.rename_recording),
+        title = stringResource(Res.string.rename_recording),
         onDismiss = onDismiss,
-        foot = { ConfirmButtons(stringResource(R.string.rename), onDismiss, onConfirm = rename) },
+        foot = { ConfirmButtons(stringResource(Res.string.rename), onDismiss, onConfirm = rename) },
     ) {
-        DialogField(text, { text = it }, label = stringResource(R.string.audio_name), autoFocus = true, onDone = rename, onEscape = onDismiss)
+        DialogField(text, { text = it }, label = stringResource(Res.string.audio_name), autoFocus = true, onDone = rename, onEscape = onDismiss)
     }
 }
 
@@ -654,9 +651,9 @@ private fun FunctionDialog(initial: FunctionSpec, onConfirm: (FunctionSpec) -> U
         FunctionSpec(expr.trim(), a, b).takeIf { it.normalizedSamples() != null }
     }
     SheetDialog(
-        title = stringResource(R.string.canvas_menu_function),
+        title = stringResource(Res.string.canvas_menu_function),
         onDismiss = onDismiss,
-        foot = { ConfirmButtons(stringResource(R.string.save), onDismiss, enabled = spec != null) { spec?.let(onConfirm) } },
+        foot = { ConfirmButtons(stringResource(Res.string.save), onDismiss, enabled = spec != null) { spec?.let(onConfirm) } },
     ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -671,14 +668,14 @@ private fun FunctionDialog(initial: FunctionSpec, onConfirm: (FunctionSpec) -> U
                         value = from,
                         onValueChange = { from = it },
                         singleLine = true,
-                        label = { Text(stringResource(R.string.canvas_menu_x_from)) },
+                        label = { Text(stringResource(Res.string.canvas_menu_x_from)) },
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = to,
                         onValueChange = { to = it },
                         singleLine = true,
-                        label = { Text(stringResource(R.string.canvas_menu_x_to)) },
+                        label = { Text(stringResource(Res.string.canvas_menu_x_to)) },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -722,7 +719,7 @@ private fun LatexDialog(initial: String, onConfirm: (String) -> Unit, onDismiss:
                 .border(1.dp, palette.border.toComposeColor(), shape)
                 .padding(if (wide) 24.dp else 16.dp),
         ) {
-            Text(stringResource(R.string.canvas_menu_formula), style = MaterialTheme.typography.headlineSmall, color = palette.text.toComposeColor())
+            Text(stringResource(Res.string.canvas_menu_formula), style = MaterialTheme.typography.headlineSmall, color = palette.text.toComposeColor())
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -781,12 +778,12 @@ private fun LatexDialog(initial: String, onConfirm: (String) -> Unit, onDismiss:
                         ),
                     )
                 } else {
-                    TextButton(onClick = { keyboard?.hide(); mathKeys = true }) { Text(stringResource(R.string.canvas_menu_maths_keys)) }
+                    TextButton(onClick = { keyboard?.hide(); mathKeys = true }) { Text(stringResource(Res.string.canvas_menu_maths_keys)) }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                TextButton(enabled = value.text.isNotBlank(), onClick = { onConfirm(value.text.trim()) }) { Text(stringResource(R.string.save)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+                TextButton(enabled = value.text.isNotBlank(), onClick = { onConfirm(value.text.trim()) }) { Text(stringResource(Res.string.save)) }
             }
         }
     }
@@ -824,13 +821,13 @@ private fun formatBound(v: Double): String {
 private fun LinkDialog(initial: String, onConfirm: (String) -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(initial) }
     SheetDialog(
-        title = stringResource(R.string.insert_group_link),
+        title = stringResource(Res.string.insert_group_link),
         onDismiss = onDismiss,
         foot = {
             DialogButtons {
-                if (initial.isNotEmpty()) DialogButton(stringResource(R.string.remove), ButtonKind.DISCARD, onClick = onRemove)
-                else DialogButton(stringResource(R.string.cancel), onClick = onDismiss)
-                DialogButton(stringResource(R.string.save), ButtonKind.CONFIRM) { onConfirm(text.trim()) }
+                if (initial.isNotEmpty()) DialogButton(stringResource(Res.string.remove), ButtonKind.DISCARD, onClick = onRemove)
+                else DialogButton(stringResource(Res.string.cancel), onClick = onDismiss)
+                DialogButton(stringResource(Res.string.save), ButtonKind.CONFIRM) { onConfirm(text.trim()) }
             }
         },
     ) {
@@ -890,7 +887,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
         onDismiss()
     }
 
-    ToolMenu(stringResource(R.string.title_change_style), close, focusable = false) {
+    ToolMenu(stringResource(Res.string.title_change_style), close, focusable = false) {
         boxStyle?.let { style ->
             BoxStyleCard(style, host.hostRecentColors) { next, preview ->
                 boxStyle = next
@@ -899,7 +896,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
         }
         val colourGroup: MenuGroup = {
                 Column(Modifier.padding(10.dp)) {
-                    PanelCaption(stringResource(R.string.caption_colour))
+                    PanelCaption(stringResource(Res.string.caption_colour))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         host.hostToolbarColors.forEach { c ->
                             ColorDot(c.toComposeColor(), selected = color == c) {
@@ -926,7 +923,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
         // Tables alone get their own cards, the colour among them; beside other items they add theirs after.
         if (onlyTables) table?.let { t ->
             val tableColour: MenuGroup = {
-                MenuRow(stringResource(R.string.caption_colour)) {
+                MenuRow(stringResource(Res.string.caption_colour)) {
                     ColorPickerDot(color, custom = true, onPick = { color = it; host.restyleSelection(it, null) }, dismissOnPick = false) { d, p ->
                         ColorPickerPopup(color, host.hostRecentColors, d, p)
                     }
@@ -944,7 +941,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                 // The drag previews live and commits on release, so it is one undo step, not fifty.
                 if (!fillsOnly && sized != null) add {
                     MenuSlider(
-                        stringResource(R.string.caption_thickness),
+                        stringResource(Res.string.caption_thickness),
                         width,
                         DrawStyle.MIN_WIDTH.toFloat()..DrawStyle.MAX_WIDTH.toFloat(),
                         step = ToolConversions.WIDTH_STEP.toFloat(),
@@ -965,22 +962,22 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                             }
                         }
                         if (p.tool == Tool.DASHED) {
-                            add { MenuSlider(stringResource(R.string.caption_dash), c.dashLength.toFloat(), 2f..40f, onChangeFinished = { restylePens() }) { v -> restylePens(true) { it.copy(config = it.config.copy(dashLength = v.toDouble())) } } }
-                            add { MenuSlider(stringResource(R.string.caption_gap), c.dashGap.toFloat(), 2f..40f, onChangeFinished = { restylePens() }) { v -> restylePens(true) { it.copy(config = it.config.copy(dashGap = v.toDouble())) } } }
+                            add { MenuSlider(stringResource(Res.string.caption_dash), c.dashLength.toFloat(), 2f..40f, onChangeFinished = { restylePens() }) { v -> restylePens(true) { it.copy(config = it.config.copy(dashLength = v.toDouble())) } } }
+                            add { MenuSlider(stringResource(Res.string.caption_gap), c.dashGap.toFloat(), 2f..40f, onChangeFinished = { restylePens() }) { v -> restylePens(true) { it.copy(config = it.config.copy(dashGap = v.toDouble())) } } }
                         }
                         // Neon paints at full strength whatever the opacity, so opacity hides under it, as on the pen.
                         if (!c.neon) add {
-                            MenuSwitch(stringResource(R.string.caption_opacity), c.opacityEnabled) { on -> restylePens { it.copy(config = it.config.copy(opacityEnabled = on)) } }
+                            MenuSwitch(stringResource(Res.string.caption_opacity), c.opacityEnabled) { on -> restylePens { it.copy(config = it.config.copy(opacityEnabled = on)) } }
                             if (c.opacityEnabled) {
-                                MenuSlider(stringResource(R.string.caption_intensity), ToolConversions.opacityToPercent(c.opacity).toFloat(), 10f..100f, step = 1f, child = true, onChangeFinished = { restylePens() }) { v ->
+                                MenuSlider(stringResource(Res.string.caption_intensity), ToolConversions.opacityToPercent(c.opacity).toFloat(), 10f..100f, step = 1f, child = true, onChangeFinished = { restylePens() }) { v ->
                                     restylePens(true) { it.copy(config = it.config.copy(opacity = ToolConversions.percentToOpacity(v.toDouble()))) }
                                 }
                             }
                         }
                         if (p.tool != Tool.DASHED) add {
-                            MenuSwitch(stringResource(R.string.caption_neon), c.neon) { on -> restylePens { it.copy(config = it.config.copy(neon = on)) } }
+                            MenuSwitch(stringResource(Res.string.caption_neon), c.neon) { on -> restylePens { it.copy(config = it.config.copy(neon = on)) } }
                             if (c.neon) {
-                                MenuSlider(stringResource(R.string.caption_glow_intensity), ToolConversions.neonStrengthToIntensity(c.neonStrength).toFloat(), 0f..100f, child = true, onChangeFinished = { restylePens() }) { v ->
+                                MenuSlider(stringResource(Res.string.caption_glow_intensity), ToolConversions.neonStrengthToIntensity(c.neonStrength).toFloat(), 0f..100f, child = true, onChangeFinished = { restylePens() }) { v ->
                                     restylePens(true) { it.copy(config = it.config.copy(neonStrength = ToolConversions.intensityToNeonStrength(v.toDouble()))) }
                                 }
                             }
@@ -991,30 +988,30 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                     highlight?.let { h ->
                         add {
                             MenuSlider(
-                                stringResource(R.string.caption_intensity), ToolConversions.highlighterAlphaToIntensity(h.highlighterAlpha).toFloat(), 10f..100f, step = 1f,
+                                stringResource(Res.string.caption_intensity), ToolConversions.highlighterAlphaToIntensity(h.highlighterAlpha).toFloat(), 10f..100f, step = 1f,
                                 onChangeFinished = { restyleHighlighters() },
                             ) { v -> restyleHighlighters(true) { it.copy(highlighterAlpha = ToolConversions.intensityToHighlighterAlpha(v.toDouble())) } }
                         }
-                        add { MenuSwitch(stringResource(R.string.caption_inverse), h.highlighterInverse) { on -> restyleHighlighters { it.copy(highlighterInverse = on) } } }
+                        add { MenuSwitch(stringResource(Res.string.caption_inverse), h.highlighterInverse) { on -> restyleHighlighters { it.copy(highlighterInverse = on) } } }
                     }
                 },
                 Tool.SHAPE to buildList<MenuGroup> {
                     effects.dashed?.let { on ->
                         add {
-                            MenuSwitch(stringResource(R.string.caption_dashed), on) { host.setSelectionEffects(dashed = it); effects = host.selectionEffects() }
+                            MenuSwitch(stringResource(Res.string.caption_dashed), on) { host.setSelectionEffects(dashed = it); effects = host.selectionEffects() }
                             val l = look
                             if (on && l != null) {
-                                MenuSlider(stringResource(R.string.caption_dash), l.dashLength.toFloat(), 2f..40f, child = true, onChangeFinished = { restyleShapes() }) { v -> restyleShapes(true) { it.copy(dashLength = v.toDouble()) } }
-                                MenuSlider(stringResource(R.string.caption_gap), l.dashGap.toFloat(), 2f..40f, child = true, onChangeFinished = { restyleShapes() }) { v -> restyleShapes(true) { it.copy(dashGap = v.toDouble()) } }
+                                MenuSlider(stringResource(Res.string.caption_dash), l.dashLength.toFloat(), 2f..40f, child = true, onChangeFinished = { restyleShapes() }) { v -> restyleShapes(true) { it.copy(dashLength = v.toDouble()) } }
+                                MenuSlider(stringResource(Res.string.caption_gap), l.dashGap.toFloat(), 2f..40f, child = true, onChangeFinished = { restyleShapes() }) { v -> restyleShapes(true) { it.copy(dashGap = v.toDouble()) } }
                             }
                         }
                     }
                     effects.neon?.let { on ->
                         add {
-                            MenuSwitch(stringResource(R.string.caption_neon), on) { host.setSelectionEffects(neon = it); effects = host.selectionEffects() }
+                            MenuSwitch(stringResource(Res.string.caption_neon), on) { host.setSelectionEffects(neon = it); effects = host.selectionEffects() }
                             val l = look
                             if (on && l != null) {
-                                MenuSlider(stringResource(R.string.caption_glow_intensity), ToolConversions.neonStrengthToIntensity(l.neonStrength).toFloat(), 0f..100f, child = true, onChangeFinished = { restyleShapes() }) { v ->
+                                MenuSlider(stringResource(Res.string.caption_glow_intensity), ToolConversions.neonStrengthToIntensity(l.neonStrength).toFloat(), 0f..100f, child = true, onChangeFinished = { restyleShapes() }) { v ->
                                     restyleShapes(true) { it.copy(neonStrength = ToolConversions.intensityToNeonStrength(v.toDouble())) }
                                 }
                             }
@@ -1022,11 +1019,11 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                     }
                     effects.filled?.let { on ->
                         add {
-                            MenuSwitch(stringResource(R.string.caption_fill), on) { host.setSelectionEffects(filled = it); effects = host.selectionEffects(); look = host.selectionShapeLook() }
+                            MenuSwitch(stringResource(Res.string.caption_fill), on) { host.setSelectionEffects(filled = it); effects = host.selectionEffects(); look = host.selectionShapeLook() }
                             val alpha = look?.fill?.a
                             if (on && alpha != null) {
                                 val minPct = (com.xnotes.core.tools.ShapeConfig.FILL_ALPHA_MIN * 100).toFloat()
-                                MenuSlider(stringResource(R.string.caption_opacity), alpha / 2.55f, minPct..100f, step = 1f, child = true, onChangeFinished = { restyleShapes() }) { v ->
+                                MenuSlider(stringResource(Res.string.caption_opacity), alpha / 2.55f, minPct..100f, step = 1f, child = true, onChangeFinished = { restyleShapes() }) { v ->
                                     restyleShapes(true) { it.copy(fill = it.fill?.copy(a = (v * 2.55f).roundToInt().coerceIn(0, 255))) }
                                 }
                             }
@@ -1037,7 +1034,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                         var editingFill by remember { mutableStateOf<Int?>(null) }
                         val outline = color
                         Column(Modifier.padding(10.dp)) {
-                            PanelCaption(stringResource(R.string.caption_fill_colour))
+                            PanelCaption(stringResource(Res.string.caption_fill_colour))
                             // The toolbar's own swatches; tapping the chosen one again opens the picker on it, as the toolbar does.
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (!fillsOnly) {
@@ -1087,7 +1084,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                             fun step(to: Int) { n = to.coerceIn(sc.range); host.setSelectionCount(n) }
                             MenuRow(stringResource(countLabel(sc.kind))) {
                                 MenuStepper(
-                                    "$n", stringResource(R.string.count_fewer), stringResource(R.string.count_more), Modifier.width(116.dp),
+                                    "$n", stringResource(Res.string.count_fewer), stringResource(Res.string.count_more), Modifier.width(116.dp),
                                     canLess = n > sc.range.first, canMore = n < sc.range.last,
                                     onLess = { step(n - 1) }, onMore = { step(n + 1) },
                                 )
@@ -1101,7 +1098,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                             var pattern by remember { mutableStateOf(opened) }
                             val patterns = com.xnotes.core.model.TapePattern.entries
                             Column(Modifier.padding(10.dp)) {
-                                PanelCaption(stringResource(R.string.caption_pattern))
+                                PanelCaption(stringResource(Res.string.caption_pattern))
                                 PanelSegmented(patterns.map { stringResource(it.labelRes) }, patterns.indexOf(pattern), { pattern = patterns[it]; host.setSelectionTapePattern(patterns[it]) })
                             }
                         }
@@ -1142,7 +1139,7 @@ class ShapeCount(val n: Int, val range: IntRange, val kind: com.xnotes.core.shap
 @Composable
 private fun MatchDot(outline: Rgba, selected: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    Tooltip(stringResource(R.string.fill_match_outline)) {
+    Tooltip(stringResource(Res.string.fill_match_outline)) {
         Box(
             Modifier.size(28.dp).clip(CircleShape).background(outline.toComposeColor())
                 .border(if (selected) 2.dp else 1.dp, (if (selected) palette.accent else palette.border).toComposeColor(), CircleShape)
@@ -1188,20 +1185,20 @@ fun ScreenshotMenu(editor: Editor, onShare: (java.io.File) -> Unit) {
         ) {
             Icon(
                 XnotesIcons.copy,
-                contentDescription = stringResource(R.string.copy_as_image),
+                contentDescription = stringResource(Res.string.copy_as_image),
                 tint = palette.text.toComposeColor(),
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                stringResource(R.string.copy_as_image),
+                stringResource(Res.string.copy_as_image),
                 color = palette.text.toComposeColor(),
                 fontSize = 14.sp,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
         Box(Modifier.width(1.dp).height(24.dp).background(palette.border.toComposeColor()))
-        ActionIcon(XnotesIcons.duplicate, stringResource(R.string.duplicate)) { editor.duplicateScreenshot() }
-        ActionIcon(XnotesIcons.share, stringResource(R.string.share)) { editor.screenshotImageForShare()?.let(onShare) }
+        ActionIcon(XnotesIcons.duplicate, stringResource(Res.string.duplicate)) { editor.duplicateScreenshot() }
+        ActionIcon(XnotesIcons.share, stringResource(Res.string.share)) { editor.screenshotImageForShare()?.let(onShare) }
     }
 }
 
@@ -1259,16 +1256,16 @@ fun LongPressMenu(host: LongPressMenuHost, onInsertImageAt: (com.xnotes.core.geo
         DropdownMenu(expanded = true, onDismissRequest = { host.dismissContextMenu() }) {
             val locked = target.locked
             if (locked != null) {
-                MenuItem(stringResource(R.string.unlock), XnotesIcons.unlock) { host.unlockItem(locked); host.dismissContextMenu() }
+                MenuItem(stringResource(Res.string.unlock), XnotesIcons.unlock) { host.unlockItem(locked); host.dismissContextMenu() }
                 return@DropdownMenu
             }
             if (host.hasClipboardItems) {
-                MenuItem(stringResource(R.string.paste_here), XnotesIcons.paste) { host.pasteItemsAt(target.content); host.dismissContextMenu() }
+                MenuItem(stringResource(Res.string.paste_here), XnotesIcons.paste) { host.pasteItemsAt(target.content); host.dismissContextMenu() }
             }
             if (host.clipboardHasImage) {
-                MenuItem(stringResource(R.string.paste_image), XnotesIcons.image) { host.pasteClipboardImageAt(target.content); host.dismissContextMenu() }
+                MenuItem(stringResource(Res.string.paste_image), XnotesIcons.image) { host.pasteClipboardImageAt(target.content); host.dismissContextMenu() }
             }
-            MenuItem(stringResource(R.string.insert_image_ellipsis), XnotesIcons.plus) { onInsertImageAt(target.content); host.dismissContextMenu() }
+            MenuItem(stringResource(Res.string.insert_image_ellipsis), XnotesIcons.plus) { onInsertImageAt(target.content); host.dismissContextMenu() }
         }
     }
 }
@@ -1310,34 +1307,34 @@ fun FlowEditMenu(editor: Editor) {
                 .floatingBar()
                 .padding(horizontal = BAR_END),
         ) {
-            ActionIcon(XnotesIcons.cut, stringResource(R.string.cut), enabled = hasSelection, shortcut = Keys.CUT) {
+            ActionIcon(XnotesIcons.cut, stringResource(Res.string.cut), enabled = hasSelection, shortcut = Keys.CUT) {
                 editor.flowCut(); editor.dismissFlowContextMenu()
             }
-            ActionIcon(XnotesIcons.copy, stringResource(R.string.copy), enabled = hasSelection, shortcut = Keys.COPY) {
+            ActionIcon(XnotesIcons.copy, stringResource(Res.string.copy), enabled = hasSelection, shortcut = Keys.COPY) {
                 editor.flowCopy(); editor.dismissFlowContextMenu()
             }
             Box {
-                ActionIcon(XnotesIcons.paste, stringResource(R.string.paste), enabled = hasClip) { pasteOpen = true }
+                ActionIcon(XnotesIcons.paste, stringResource(Res.string.paste), enabled = hasClip) { pasteOpen = true }
                 DropdownMenu(
                     expanded = pasteOpen,
                     onDismissRequest = { pasteOpen = false },
                     properties = PopupProperties(focusable = false),
                 ) {
-                    MenuItem(stringResource(R.string.paste), onClick = {
+                    MenuItem(stringResource(Res.string.paste), onClick = {
                         pasteOpen = false; editor.pasteAtCaret(); editor.dismissFlowContextMenu()
                     })
-                    MenuItem(stringResource(R.string.paste_plain), onClick = {
+                    MenuItem(stringResource(Res.string.paste_plain), onClick = {
                         pasteOpen = false; editor.pastePlainAtCaret(); editor.dismissFlowContextMenu()
                     })
-                    MenuItem(stringResource(R.string.paste_markdown), onClick = {
+                    MenuItem(stringResource(Res.string.paste_markdown), onClick = {
                         pasteOpen = false; editor.pasteMarkdownAtCaret(); editor.dismissFlowContextMenu()
                     })
-                    MenuItem(stringResource(R.string.paste_code), onClick = {
+                    MenuItem(stringResource(Res.string.paste_code), onClick = {
                         pasteOpen = false; editor.pasteAsCodeAtCaret(); editor.dismissFlowContextMenu()
                     })
                 }
             }
-            ActionIcon(XnotesIcons.trash, stringResource(R.string.delete), enabled = hasSelection, shortcut = Keys.DELETE) {
+            ActionIcon(XnotesIcons.trash, stringResource(Res.string.delete), enabled = hasSelection, shortcut = Keys.DELETE) {
                 editor.flowDeleteSelection(); editor.dismissFlowContextMenu()
             }
         }
@@ -1381,13 +1378,13 @@ fun PdfSelectionMenu(editor: Editor) {
                 .floatingBar()
                 .padding(horizontal = BAR_END),
         ) {
-            ActionIcon(XnotesIcons.copy, stringResource(R.string.copy), shortcut = Keys.COPY) { editor.copyPdfText() }
+            ActionIcon(XnotesIcons.copy, stringResource(Res.string.copy), shortcut = Keys.COPY) { editor.copyPdfText() }
             for ((type, icon, label) in marks) {
                 ActionIcon(icon, stringResource(label)) { editor.markPdfSelection(type) }
             }
             if (actions.isNotEmpty()) {
                 Box {
-                    ActionIcon(XnotesIcons.more, stringResource(R.string.more)) { overflowOpen = true }
+                    ActionIcon(XnotesIcons.more, stringResource(Res.string.more)) { overflowOpen = true }
                     DropdownMenu(
                         expanded = overflowOpen,
                         onDismissRequest = { overflowOpen = false },
@@ -1441,7 +1438,7 @@ fun MarkupMenu(editor: Editor) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!reading) Box {
-                val colourLabel = stringResource(R.string.markup_colour)
+                val colourLabel = stringResource(Res.string.markup_colour)
                 Tooltip(colourLabel) {
                     IconButton(onClick = { colorsOpen = true }, modifier = Modifier.size(46.dp).semantics { contentDescription = colourLabel }) {
                         Box(Modifier.size(20.dp).clip(CircleShape).background(m.color.toComposeColor()))
@@ -1459,7 +1456,7 @@ fun MarkupMenu(editor: Editor) {
                 }
             }
             if (!reading) Box {
-                ActionIcon(markIcon(m.type), stringResource(R.string.markup_kind)) { kindsOpen = true }
+                ActionIcon(markIcon(m.type), stringResource(Res.string.markup_kind)) { kindsOpen = true }
                 DropdownMenu(expanded = kindsOpen, onDismissRequest = { kindsOpen = false }, properties = PopupProperties(focusable = false)) {
                     for ((type, icon, label) in PDF_MARKS) {
                         DropdownMenuItem(
@@ -1474,10 +1471,10 @@ fun MarkupMenu(editor: Editor) {
                     }
                 }
             }
-            if (!reading) ActionIcon(XnotesIcons.note, stringResource(R.string.markup_note)) { editor.editMarkupNote() }
-            ActionIcon(XnotesIcons.copy, stringResource(R.string.copy)) { editor.copyMarkupText() }
-            if (!reading) ActionIcon(XnotesIcons.trash, stringResource(R.string.delete)) { editor.deleteMarkup() }
-            if (menu.openLink != null) ActionIcon(XnotesIcons.link, stringResource(R.string.open_link)) { editor.openMarkupLink() }
+            if (!reading) ActionIcon(XnotesIcons.note, stringResource(Res.string.markup_note)) { editor.editMarkupNote() }
+            ActionIcon(XnotesIcons.copy, stringResource(Res.string.copy)) { editor.copyMarkupText() }
+            if (!reading) ActionIcon(XnotesIcons.trash, stringResource(Res.string.delete)) { editor.deleteMarkup() }
+            if (menu.openLink != null) ActionIcon(XnotesIcons.link, stringResource(Res.string.open_link)) { editor.openMarkupLink() }
         }
     }
 }
@@ -1525,17 +1522,17 @@ fun MarkupNoteDialog(editor: Editor) {
     val target = editor.markupNote ?: return
     var text by remember(target) { mutableStateOf(target.markup.note.orEmpty()) }
     SheetDialog(
-        title = stringResource(R.string.markup_note),
+        title = stringResource(Res.string.markup_note),
         onDismiss = { editor.dismissMarkupNote() },
         foot = {
             DialogButtons {
-                if (target.markup.note != null) DialogButton(stringResource(R.string.delete), ButtonKind.DISCARD) { editor.saveMarkupNote("") }
-                DialogButton(stringResource(R.string.cancel)) { editor.dismissMarkupNote() }
-                DialogButton(stringResource(R.string.save), ButtonKind.CONFIRM) { editor.saveMarkupNote(text) }
+                if (target.markup.note != null) DialogButton(stringResource(Res.string.delete), ButtonKind.DISCARD) { editor.saveMarkupNote("") }
+                DialogButton(stringResource(Res.string.cancel)) { editor.dismissMarkupNote() }
+                DialogButton(stringResource(Res.string.save), ButtonKind.CONFIRM) { editor.saveMarkupNote(text) }
             }
         },
     ) {
-        DialogField(text, { text = it }, placeholder = stringResource(R.string.markup_note_hint), lines = 3)
+        DialogField(text, { text = it }, placeholder = stringResource(Res.string.markup_note_hint), lines = 3)
     }
 }
 
@@ -1556,10 +1553,10 @@ private fun markIcon(type: com.xnotes.core.model.MarkupType): ImageVector = PDF_
 
 /** The selection bar's marks, in the order the markup tool's popup lists them. */
 private val PDF_MARKS = listOf(
-    Triple(com.xnotes.core.model.MarkupType.HIGHLIGHT, XnotesIcons.highlight, R.string.markup_highlight),
-    Triple(com.xnotes.core.model.MarkupType.UNDERLINE, XnotesIcons.underline, R.string.underline),
-    Triple(com.xnotes.core.model.MarkupType.STRIKEOUT, XnotesIcons.strikethrough, R.string.strikethrough),
-    Triple(com.xnotes.core.model.MarkupType.SQUIGGLY, XnotesIcons.squiggly, R.string.markup_squiggly),
+    Triple(com.xnotes.core.model.MarkupType.HIGHLIGHT, XnotesIcons.highlight, Res.string.markup_highlight),
+    Triple(com.xnotes.core.model.MarkupType.UNDERLINE, XnotesIcons.underline, Res.string.underline),
+    Triple(com.xnotes.core.model.MarkupType.STRIKEOUT, XnotesIcons.strikethrough, Res.string.strikethrough),
+    Triple(com.xnotes.core.model.MarkupType.SQUIGGLY, XnotesIcons.squiggly, Res.string.markup_squiggly),
 )
 
 private const val TABLE_BAR_ICONS = 4
@@ -1604,10 +1601,10 @@ fun FlowTableMenu(editor: Editor) {
                 .floatingBar()
                 .padding(horizontal = BAR_END),
         ) {
-            ActionIcon(XnotesIcons.tableEdit, stringResource(R.string.edit_table)) { editor.startTableEdit(table) }
-            ActionIcon(XnotesIcons.magicWand, stringResource(R.string.fit_columns)) { editor.tableAutoFit(table) }
-            ActionIcon(Icons.Outlined.TableChart, stringResource(R.string.table_style)) { editor.openTableStyle(table) }
-            ActionIcon(Icons.Outlined.GridOff, stringResource(R.string.delete_table)) { editor.tableDelete(table) }
+            ActionIcon(XnotesIcons.tableEdit, stringResource(Res.string.edit_table)) { editor.startTableEdit(table) }
+            ActionIcon(XnotesIcons.magicWand, stringResource(Res.string.fit_columns)) { editor.tableAutoFit(table) }
+            ActionIcon(Icons.Outlined.TableChart, stringResource(Res.string.table_style)) { editor.openTableStyle(table) }
+            ActionIcon(Icons.Outlined.GridOff, stringResource(Res.string.delete_table)) { editor.tableDelete(table) }
         }
     }
 }

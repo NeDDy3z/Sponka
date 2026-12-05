@@ -11,16 +11,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import com.xnotes.canvas.keepEdgesForCurl
-import com.xnotes.platform.readEntry
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.zIndex
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -39,30 +32,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.xnotes.R
+import androidx.compose.ui.zIndex
+import com.xnotes.canvas.keepEdgesForCurl
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.util.ReaderKind
 import com.xnotes.platform.ReaderHtml
+import com.xnotes.platform.readEntry
+import com.xnotes.res.*
 import com.xnotes.settings.Preferences
 import com.xnotes.settings.ReaderMark
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.Palette
 import com.xnotes.ui.theme.toComposeColor
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import org.json.JSONObject
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** Read-only reader for Markdown, Office files, books and images, shown as offline HTML.
  * Colours, position and bookmarks are app preferences and never touch the file. */
@@ -273,7 +273,7 @@ internal fun ReaderScreen(
                     onAddMark = { label -> setMarks(marks + ReaderMark(bookAt, label)) },
                     onRenameMark = { m, label -> setMarks(marks.map { if (it == m) it.copy(label = label) else it }) },
                     onRemoveMark = { m -> setMarks(marks - m) },
-                    placeOf = { f -> if (pages > 0) resources.getString(R.string.page_n, (f * (pages - 1)).roundToInt() + 1) else "${(f * 100).roundToInt()}%" },
+                    placeOf = { f -> if (pages > 0) str(Res.string.page_n, (f * (pages - 1)).roundToInt() + 1) else "${(f * 100).roundToInt()}%" },
                     onHeading = { h -> inPart(h.part, "window.R&&R.heading(${h.index})") },
                     onMark = { m -> showBook(m.at) },
                     onHit = { h, q -> inPart(h.part, "window.R&&R.find(${JSONObject.quote(q)},${h.nth})") },
@@ -285,9 +285,9 @@ internal fun ReaderScreen(
                         // Like a note opening: only a read slow enough to notice shows the spinner.
                         var slow by remember { mutableStateOf(false) }
                         LaunchedEffect(Unit) { delay(160); slow = true }
-                        if (slow) com.xnotes.SpinnerDialog(stringResource(R.string.loading), onCancel = onClose)
+                        if (slow) com.xnotes.SpinnerDialog(stringResource(Res.string.loading), onCancel = onClose)
                     }
-                    ReaderContent.Failed -> ReaderMessage(stringResource(R.string.reader_open_failed), appPalette)
+                    ReaderContent.Failed -> ReaderMessage(stringResource(Res.string.reader_open_failed), appPalette)
                     is ReaderContent.Html -> {
                         val part = chunk.coerceIn(0, chunks.lastIndex)
                         if (shown && paged && !slides && chunks.size > 1 && partPages.size < chunks.size) {
@@ -351,10 +351,10 @@ internal fun ReaderScreen(
             start = sideRoom,
             onClose = onClose,
             home = {
-                ToolbarIcon(XnotesIcons.sidebar, stringResource(R.string.side_panel), active = side != null, shortcut = Keys.SIDEBAR) { toggleSide() }
+                ToolbarIcon(XnotesIcons.sidebar, stringResource(Res.string.side_panel), active = side != null, shortcut = Keys.SIDEBAR) { toggleSide() }
             },
             actions = {
-                ToolbarIcon(XnotesIcons.search, stringResource(R.string.find_in_page), active = side == FileSideTab.SEARCH) {
+                ToolbarIcon(XnotesIcons.search, stringResource(Res.string.find_in_page), active = side == FileSideTab.SEARCH) {
                     if (side == FileSideTab.SEARCH) editor.sidebarVisible = false else { sideTab = FileSideTab.SEARCH; editor.sidebarVisible = true }
                 }
                 val pageNow = if (counted) starts.getOrElse(chunk) { 0 } + at else at
@@ -396,18 +396,18 @@ internal fun ReaderScreen(
             }
             if (paged) {
                 // Slides, and pages once counted, are numbered through the whole file.
-                ToolbarIcon(XnotesIcons.prev, stringResource(R.string.previous_page), enabled = at > 0 || chunk > 0) { webView?.turn(-1) }
+                ToolbarIcon(XnotesIcons.prev, stringResource(Res.string.previous_page), enabled = at > 0 || chunk > 0) { webView?.turn(-1) }
                 // The slide or page under the thumb is known before its part loads.
                 val slideNow = (scrubTo?.let { (it / PERMILLE.toFloat() * steps).roundToInt() } ?: (starts.getOrElse(chunk) { 0 } + at)).coerceIn(0, (starts.last() - 1).coerceAtLeast(0))
                 // Until its parts are counted, a file in several parts shows how far through it is instead.
                 val label = when {
-                    counted -> "${slideNow + 1} " + stringResource(R.string.page_of_count, starts.last())
+                    counted -> "${slideNow + 1} " + stringResource(Res.string.page_of_count, starts.last())
                     chunks.size > 1 -> "${(scrubTo ?: (bookAt * PERMILLE).roundToInt()) / 10}%"
-                    else -> "${at + 1} " + stringResource(R.string.page_of_count, count)
+                    else -> "${at + 1} " + stringResource(Res.string.page_of_count, count)
                 }
                 Label(label, Modifier.widthIn(min = 64.dp))
                 scrubber()
-                ToolbarIcon(XnotesIcons.next, stringResource(R.string.next_page), enabled = spreadOf(view, first + at) < spreadOf(view, first + count - 1) || chunk < chunks.lastIndex) { webView?.turn(1) }
+                ToolbarIcon(XnotesIcons.next, stringResource(Res.string.next_page), enabled = spreadOf(view, first + at) < spreadOf(view, first + count - 1) || chunk < chunks.lastIndex) { webView?.turn(1) }
             } else {
                 Label("${(scrubTo ?: (bookAt * PERMILLE).roundToInt()) / 10}%", Modifier.padding(start = 12.dp).widthIn(min = 44.dp))
                 scrubber()

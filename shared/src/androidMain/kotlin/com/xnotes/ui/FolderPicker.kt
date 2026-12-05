@@ -4,9 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,32 +15,32 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.R
+import com.xnotes.res.*
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 /** The folder list keeps one height, so the dialog holds still from folder to folder. */
 private val LIST_HEIGHT = 300.dp
@@ -83,8 +83,8 @@ internal fun FolderPickerDialog(
         PanelCard(Modifier.height(LIST_HEIGHT), padding = PaddingValues(6.dp)) {
             val list = folders
             when {
-                list == null -> EmptyNote(stringResource(R.string.loading), Modifier.fillMaxHeight())
-                list.isEmpty() -> EmptyNote(stringResource(R.string.no_folders_here), Modifier.fillMaxHeight())
+                list == null -> EmptyNote(stringResource(Res.string.loading), Modifier.fillMaxHeight())
+                list.isEmpty() -> EmptyNote(stringResource(Res.string.no_folders_here), Modifier.fillMaxHeight())
                 else -> LazyColumn(Modifier.fillMaxWidth()) {
                     items(list, key = { it.documentUri }) { f ->
                         val id = editor.browseDocId(f.documentUri)
@@ -130,12 +130,12 @@ internal fun DocumentLinkDialog(editor: Editor, onDismiss: () -> Unit, onPick: (
     var showLabel by remember { mutableStateOf(true) }
     val file = picked
     SheetDialog(
-        title = stringResource(R.string.add_link_to_document),
+        title = stringResource(Res.string.add_link_to_document),
         onDismiss = onDismiss,
         foot = {
             DialogButtons {
-                DialogButton(stringResource(if (file != null) R.string.link_back else R.string.cancel)) { if (file != null) picked = null else onDismiss() }
-                if (file != null) DialogButton(stringResource(R.string.add), ButtonKind.CONFIRM) {
+                DialogButton(stringResource(if (file != null) Res.string.link_back else Res.string.cancel)) { if (file != null) picked = null else onDismiss() }
+                if (file != null) DialogButton(stringResource(Res.string.add), ButtonKind.CONFIRM) {
                     onPick((path.map { it.second } + file.name).joinToString("/"), label.trim().takeIf { showLabel && it.isNotEmpty() })
                 }
             }
@@ -144,10 +144,10 @@ internal fun DocumentLinkDialog(editor: Editor, onDismiss: () -> Unit, onPick: (
             if (file != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(file.name, color = palette.textDim.toComposeColor(), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    OutlinedTextField(label, { label = it }, singleLine = true, enabled = showLabel, label = { Text(stringResource(R.string.link_label)) })
+                    OutlinedTextField(label, { label = it }, singleLine = true, enabled = showLabel, label = { Text(stringResource(Res.string.link_label)) })
                     Row(Modifier.clickable { showLabel = !showLabel }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(showLabel, { showLabel = it })
-                        Text(stringResource(R.string.show_link_label), color = palette.text.toComposeColor(), fontSize = 14.sp)
+                        Text(stringResource(Res.string.show_link_label), color = palette.text.toComposeColor(), fontSize = 14.sp)
                     }
                 }
                 return@SheetDialog
@@ -162,8 +162,8 @@ internal fun DocumentLinkDialog(editor: Editor, onDismiss: () -> Unit, onPick: (
                 Spacer(Modifier.height(8.dp))
                 val list = entries?.filter { it.isDir || com.xnotes.core.util.ReaderKind.isListed(it.name) }?.sortedWith(compareBy<BrowseEntry> { !it.isDir }.thenBy(com.xnotes.core.util.NaturalOrder) { it.name })
                 when {
-                    list == null -> EmptyNote(stringResource(R.string.loading))
-                    list.isEmpty() -> EmptyNote(stringResource(R.string.no_files_here))
+                    list == null -> EmptyNote(stringResource(Res.string.loading))
+                    list.isEmpty() -> EmptyNote(stringResource(Res.string.no_files_here))
                     else -> LazyColumn(Modifier.fillMaxWidth()) {
                         items(list, key = { it.documentUri }) { f ->
                             Row(
@@ -222,12 +222,12 @@ internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, onPick: (uri:
         }
     }
     SheetDialog(
-        title = stringResource(R.string.open_note),
+        title = stringResource(Res.string.open_note),
         onDismiss = onDismiss,
         gap = 8.dp,
-        foot = { DialogButtons { DialogButton(stringResource(R.string.cancel), onClick = onDismiss) } },
+        foot = { DialogButtons { DialogButton(stringResource(Res.string.cancel), onClick = onDismiss) } },
     ) {
-        DialogField(query, { query = it }, placeholder = stringResource(R.string.search))
+        DialogField(query, { query = it }, placeholder = stringResource(Res.string.search))
         Column(Modifier.fillMaxWidth().height(380.dp)) {
             if (wanted.isEmpty()) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
@@ -243,8 +243,8 @@ internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, onPick: (uri:
                     ?.sortedWith(compareBy<BrowseEntry> { !it.isDir }.thenBy(com.xnotes.core.util.NaturalOrder) { it.name })?.map { it to null }
             } else hits
             when {
-                list == null -> EmptyNote(stringResource(R.string.loading))
-                list.isEmpty() -> EmptyNote(stringResource(if (wanted.isEmpty()) R.string.no_files_here else R.string.no_matches))
+                list == null -> EmptyNote(stringResource(Res.string.loading))
+                list.isEmpty() -> EmptyNote(stringResource(if (wanted.isEmpty()) Res.string.no_files_here else Res.string.no_matches))
                 else -> LazyColumn(Modifier.fillMaxWidth()) {
                     items(list, key = { it.first.documentUri }) { (f, where) ->
                         Row(
