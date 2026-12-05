@@ -1,6 +1,6 @@
 package com.neddy.nnotes.ui
 
-import android.os.Build
+import com.neddy.nnotes.platform.sdkInt
 import org.jetbrains.compose.resources.StringResource
 import com.neddy.nnotes.platform.BackHandler
 import androidx.compose.foundation.background
@@ -892,7 +892,7 @@ internal fun GlassIntensity(value: Int, onChange: (Int) -> Unit) {
             Text(stringResource(Res.string.glass_more_tinted), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
         }
     }
-    if (Build.VERSION.SDK_INT < 33) Text(stringResource(Res.string.glass_blur_only), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+    if (sdkInt < 33) Text(stringResource(Res.string.glass_blur_only), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
 }
 
 /** How near the middle the glass slider holds at Default. */

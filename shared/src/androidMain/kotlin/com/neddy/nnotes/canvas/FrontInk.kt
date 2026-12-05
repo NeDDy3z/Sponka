@@ -1,9 +1,9 @@
 package com.neddy.nnotes.canvas
 
+import com.neddy.nnotes.platform.Handler
+import com.neddy.nnotes.platform.mainLooper
 import android.graphics.Bitmap
 import android.graphics.Rect as AndroidRect
-import android.os.Handler
-import android.os.Looper
 import android.view.PixelCopy
 import android.view.Window
 import com.neddy.nnotes.core.geometry.Pt
@@ -61,7 +61,7 @@ class FrontInk(
     private val canvasBusy: () -> Boolean = { false },
 ) {
 
-    private val handler = Handler(Looper.getMainLooper())
+    private val handler = Handler(mainLooper())
 
     /** The stroke whose runs are already on the pad, by identity. */
     private var owner: Stroke? = null

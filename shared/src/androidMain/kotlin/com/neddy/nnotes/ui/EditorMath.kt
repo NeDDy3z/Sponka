@@ -10,6 +10,7 @@ import com.neddy.nnotes.core.text.FlowEditor
 import com.neddy.nnotes.core.text.FlowPos
 import com.neddy.nnotes.core.text.FlowRange
 import com.neddy.nnotes.res.*
+import com.neddy.nnotes.platform.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -18,16 +19,16 @@ import kotlinx.coroutines.withContext
 fun Editor.recognizeInkAsText() {
     val sel = controller.inkSelection() ?: return
     val lang = settings.prefs.ocrLanguage
-    android.widget.Toast.makeText(appContext, str(Res.string.ocr_recognizing_handwriting), android.widget.Toast.LENGTH_SHORT).show()
+    showToast(appContext, str(Res.string.ocr_recognizing_handwriting))
     autosaveScope.launch {
         val text = try {
             withContext(Dispatchers.IO) { com.neddy.nnotes.Flavor.handwriting!!.recognize(sel.strokes, lang) }
         } catch (e: Exception) {
-            android.widget.Toast.makeText(appContext, str(Res.string.ocr_handwriting_failed, e.message.toString()), android.widget.Toast.LENGTH_LONG).show()
+            showToast(appContext, str(Res.string.ocr_handwriting_failed, e.message.toString()), long = true)
             return@launch
         }
         if (text.isBlank()) {
-            android.widget.Toast.makeText(appContext, str(Res.string.ocr_no_text), android.widget.Toast.LENGTH_SHORT).show()
+            showToast(appContext, str(Res.string.ocr_no_text))
             return@launch
         }
         controller.replaceInkWithText(sel, text)

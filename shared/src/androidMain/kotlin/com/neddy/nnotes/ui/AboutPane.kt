@@ -1,5 +1,6 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.sdkInt
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -7,7 +8,6 @@ import com.neddy.nnotes.platform.PlatformContext
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.pm.PackageInfoCompat
 import com.neddy.nnotes.R
 import com.neddy.nnotes.res.*
+import com.neddy.nnotes.platform.showToast
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
@@ -175,7 +176,7 @@ private fun copyVersion(ctx: PlatformContext, version: String) {
     runCatching {
         val clip = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clip.setPrimaryClip(ClipData.newPlainText("sponka version", "Sponka $version"))
-        Toast.makeText(ctx, str(Res.string.version_copied), Toast.LENGTH_SHORT).show()
+        showToast(ctx, str(Res.string.version_copied))
     }
 }
 
@@ -195,7 +196,7 @@ private fun bugReportUrl(issuesUrl: String, version: String): String {
         ---
         Sponka ${version.ifEmpty { "(unknown)" }}
         ${Build.MANUFACTURER} ${Build.MODEL}
-        Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})
+        Android ${Build.VERSION.RELEASE} (API ${sdkInt})
     """.trimIndent()
     return "$issuesUrl?title=${Uri.encode("[Bug] ")}&body=${Uri.encode(body)}"
 }

@@ -1,7 +1,7 @@
 package com.neddy.nnotes.ui.glass
 
+import com.neddy.nnotes.platform.sdkInt
 import android.graphics.RuntimeShader
-import android.os.Build
 import com.neddy.nnotes.platform.Log
 import androidx.annotation.RequiresApi
 import com.neddy.nnotes.core.glass.GlassOptics
@@ -66,7 +66,7 @@ half4 main(float2 xy) {
 
 /** Whether this device runs the glass shader: Android 13 or later, and its driver compiles it. */
 internal val glassShaded: Boolean by lazy {
-    Build.VERSION.SDK_INT >= 33 && runCatching { RuntimeShader(GLASS_AGSL) }
+    sdkInt >= 33 && runCatching { RuntimeShader(GLASS_AGSL) }
         .onFailure { Log.w("nnotes", "glass shader failed; blurring without it", it) }
         .isSuccess
 }

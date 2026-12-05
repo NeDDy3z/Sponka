@@ -1,22 +1,9 @@
 package com.neddy.nnotes.ui
 
-import androidx.compose.foundation.ScrollState
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
+import com.neddy.nnotes.platform.sdkInt
 import android.Manifest
 import com.neddy.nnotes.platform.PlatformContext
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -78,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.neddy.nnotes.res.*
+import com.neddy.nnotes.platform.showToast
 import com.neddy.nnotes.settings.CloudFolder
 import com.neddy.nnotes.settings.Preferences
 import com.neddy.nnotes.sync.CloudService
@@ -175,7 +163,7 @@ fun CloudSyncSection(
                 onUpdate = ::update,
                 onSignedIn = {
                     accountVersion++
-                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    if (sdkInt >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                         askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 },
@@ -804,7 +792,7 @@ private fun copySyncRun(context: android.content.Context, run: SyncRun) {
     val text = (listOfNotNull(run.header, run.result) + run.details).joinToString("\n")
     val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("sync log", text))
-    android.widget.Toast.makeText(context, str(Res.string.copied), android.widget.Toast.LENGTH_SHORT).show()
+    showToast(context, str(Res.string.copied))
 }
 
 private fun folderPath(stack: List<Pair<String, String>>, rootLabel: String) =

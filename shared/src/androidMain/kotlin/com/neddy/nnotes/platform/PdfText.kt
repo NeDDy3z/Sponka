@@ -9,7 +9,6 @@ import android.graphics.RectF
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import android.icu.text.BreakIterator
-import android.os.Build
 import android.text.TextPaint
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
@@ -432,7 +431,7 @@ internal class PdfText(private val doc: PDDocument) {
 
         // The ICU property arrives with API 28; before that the pictograph blocks cover nearly all.
         private fun emojiPresentation(cp: Int): Boolean =
-            if (Build.VERSION.SDK_INT >= 28) {
+            if (sdkInt >= 28) {
                 UCharacter.hasBinaryProperty(cp, UProperty.EMOJI_PRESENTATION)
             } else {
                 cp in 0x1F300..0x1FAFF
@@ -582,7 +581,7 @@ internal object PathOps {
      * px, which is still far below anything a reader could see. False when nothing was written.
      */
     fun append(sb: StringBuilder, path: Path, k: Double, tolerance: Float): Boolean =
-        if (Build.VERSION.SDK_INT >= 34) iterate(sb, path, k) else flatten(sb, path, k, tolerance)
+        if (sdkInt >= 34) iterate(sb, path, k) else flatten(sb, path, k, tolerance)
 
     private fun pt(sb: StringBuilder, x: Float, y: Float, k: Double) {
         PdfNumbers.append(sb, x * k, 1)

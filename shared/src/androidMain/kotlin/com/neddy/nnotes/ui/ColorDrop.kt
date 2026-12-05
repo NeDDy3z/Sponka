@@ -1,10 +1,10 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.Handler
+import com.neddy.nnotes.platform.mainLooper
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.RectF
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -153,7 +153,7 @@ internal class ColorDropper(private val surface: DropSurface) {
         private set
 
     private val worker by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "nnotes-colour-drop").apply { isDaemon = true } } }
-    private val main = Handler(Looper.getMainLooper())
+    private val main = Handler(mainLooper())
     private val pending = AtomicReference<Ask?>(null)
 
     @Volatile

@@ -1,6 +1,5 @@
 package com.neddy.nnotes.ui
 
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -120,6 +119,7 @@ import com.neddy.nnotes.core.tools.ToolDefaults
 import com.neddy.nnotes.platform.FontCatalog
 import com.neddy.nnotes.platform.TemplateLibrary
 import com.neddy.nnotes.res.*
+import com.neddy.nnotes.platform.showToast
 import com.neddy.nnotes.settings.Preferences
 import com.neddy.nnotes.settings.SwatchRole
 import com.neddy.nnotes.settings.ZOOM_MATCH_TOLERANCE
@@ -599,7 +599,7 @@ private fun KindChips(kinds: Set<SelectKind>, modifier: Modifier = Modifier, onC
         for (k in SelectKind.entries) {
             val on = k in kinds
             KindChip(selectKindIcon(k), stringResource(k.labelRes), on) {
-                if (on && kinds.size == 1) Toast.makeText(context, str(Res.string.toast_filter_needs_one), Toast.LENGTH_SHORT).show()
+                if (on && kinds.size == 1) showToast(context, str(Res.string.toast_filter_needs_one))
                 else onChange(if (on) kinds - k else kinds + k)
             }
         }

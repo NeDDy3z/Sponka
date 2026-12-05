@@ -1,8 +1,8 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.Handler
+import com.neddy.nnotes.platform.mainLooper
 import com.neddy.nnotes.platform.PlatformContext
-import android.os.Handler
-import android.os.Looper
 import android.os.StatFs
 import com.neddy.nnotes.platform.SystemClock
 import androidx.compose.runtime.getValue
@@ -108,7 +108,7 @@ object AudioRecording {
 
     private var app: PlatformContext? = null
     private var recorder: AudioRecorder? = null
-    private val main = Handler(Looper.getMainLooper())
+    private val main = Handler(mainLooper())
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "audio-remux") }
     private var ticks = 0
     private var discarded: Session? = null

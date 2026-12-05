@@ -1,7 +1,7 @@
 package com.neddy.nnotes.canvas
 
-import android.os.Handler
-import android.os.Looper
+import com.neddy.nnotes.platform.Handler
+import com.neddy.nnotes.platform.mainLooper
 import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.history.AddPageAuto
@@ -191,7 +191,7 @@ class FlowTextController(
     /** Metrics of the font [pendingStyle] resolves to, so the caret previews it before typing. */
     var caretMetricsFor: ((CharStyle) -> com.neddy.nnotes.core.pal.LineMetrics)? = null
 
-    private val handler = Handler(Looper.getMainLooper())
+    private val handler = Handler(mainLooper())
     private val idleFlush = Runnable { flushBurst() }
 
     // one coalesced typing burst: a single paragraph edited since the last flush
