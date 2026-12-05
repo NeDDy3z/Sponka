@@ -1,8 +1,5 @@
 package com.neddy.nnotes.ui
 
-import com.neddy.nnotes.ui.glass.glassHere
-import com.neddy.nnotes.ui.glass.drawGlassBead
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -55,14 +52,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,6 +69,9 @@ import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolbarItem
 import com.neddy.nnotes.platform.ImageDecoder
+import com.neddy.nnotes.res.*
+import com.neddy.nnotes.ui.glass.drawGlassBead
+import com.neddy.nnotes.ui.glass.glassHere
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
@@ -84,6 +83,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun Toolbar(
@@ -184,14 +184,14 @@ private fun ToolbarItemView(
 ) {
     when (item) {
         ToolbarItem.HOME -> {
-            ToolbarIcon(NnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
+            ToolbarIcon(NnotesIcons.prev, stringResource(Res.string.toolbar_home)) { onOpenBackstage() }
             val untitled = editor.state.document.displayName == null && editor.state.document.path == null
-            ToolbarTitle(editor, if (untitled) stringResource(R.string.untitled) else editor.title) { editor.renameCurrentDocument(it) }
+            ToolbarTitle(editor, if (untitled) stringResource(Res.string.untitled) else editor.title) { editor.renameCurrentDocument(it) }
         }
         ToolbarItem.READER ->
-            ToolbarIcon(NnotesIcons.bookOpen, stringResource(R.string.read_only), enabled = editor.canReadOnly) { editor.toggleReadOnly() }
+            ToolbarIcon(NnotesIcons.bookOpen, stringResource(Res.string.read_only), enabled = editor.canReadOnly) { editor.toggleReadOnly() }
         ToolbarItem.SIDEBAR ->
-            ToolbarIcon(NnotesIcons.sidebar, stringResource(R.string.side_panel), active = editor.sidebarVisible, shortcut = Keys.SIDEBAR) { editor.toggleSidebar() }
+            ToolbarIcon(NnotesIcons.sidebar, stringResource(Res.string.side_panel), active = editor.sidebarVisible, shortcut = Keys.SIDEBAR) { editor.toggleSidebar() }
 
         ToolbarItem.PEN -> shownOf(Tool.PENS, editor.tool, editor.lastPen).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
         ToolbarItem.SELECT -> shownOf(Tool.SELECTIONS, editor.tool, editor.lastSelection).let { ToolButton(editor, it, toolIcons[it], configForTool, setConfigForTool) }
@@ -206,22 +206,22 @@ private fun ToolbarItemView(
             if (editor.hasPdf) ToolButton(editor, Tool.MARKUP, toolIcons[Tool.MARKUP], configForTool, setConfigForTool)
 
         ToolbarItem.WAND ->
-            ToolbarIcon(NnotesIcons.magicWand, stringResource(R.string.tool_wand), active = editor.wandEnabled) { editor.toggleWand() }
+            ToolbarIcon(NnotesIcons.magicWand, stringResource(Res.string.tool_wand), active = editor.wandEnabled) { editor.toggleWand() }
         ToolbarItem.RULER ->
-            ToolbarIcon(NnotesIcons.ruler, stringResource(R.string.tool_ruler), active = editor.rulerVisible) { editor.toggleRuler() }
+            ToolbarIcon(NnotesIcons.ruler, stringResource(Res.string.tool_ruler), active = editor.rulerVisible) { editor.toggleRuler() }
 
         ToolbarItem.IMAGE -> NoteInsertMenu(editor, onInsertImage, onTakePhoto, onImagePage, onAddStickers, onInsertAudio, onRecordAudio)
 
-        ToolbarItem.UNDO -> ToolbarIcon(NnotesIcons.undo, stringResource(R.string.undo), enabled = editor.canUndo, shortcut = Keys.UNDO) { editor.undo() }
-        ToolbarItem.REDO -> ToolbarIcon(NnotesIcons.redo, stringResource(R.string.redo), enabled = editor.canRedo, shortcut = Keys.REDO) { editor.redo() }
+        ToolbarItem.UNDO -> ToolbarIcon(NnotesIcons.undo, stringResource(Res.string.undo), enabled = editor.canUndo, shortcut = Keys.UNDO) { editor.undo() }
+        ToolbarItem.REDO -> ToolbarIcon(NnotesIcons.redo, stringResource(Res.string.redo), enabled = editor.canRedo, shortcut = Keys.REDO) { editor.redo() }
 
         ToolbarItem.SEARCH -> {
             val open = editor.sidebarVisible && editor.sidePanelTab == SidePanelTab.SEARCH
-            ToolbarIcon(NnotesIcons.search, stringResource(R.string.search), active = open) {
+            ToolbarIcon(NnotesIcons.search, stringResource(Res.string.search), active = open) {
                 if (open) editor.sidebarVisible = false else editor.openSearch()
             }
         }
-        ToolbarItem.ADD_PAGE -> ToolbarIcon(NnotesIcons.addPage, stringResource(R.string.add_page)) { editor.addPage() }
+        ToolbarItem.ADD_PAGE -> ToolbarIcon(NnotesIcons.addPage, stringResource(Res.string.add_page)) { editor.addPage() }
         ToolbarItem.MARGINS -> MarginsButton(editor)
         ToolbarItem.VIEW -> ViewButton(editor)
         ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST -> TrayToolButton(editor.tray, item)
@@ -261,8 +261,7 @@ private fun ToolButton(
             icon,
             stringResource(tool.labelRes),
             active = armed,
-            glideKey = glideKeyOf(tool),
-            hint = if (armed && configurable) stringResource(R.string.tip_tap_for_settings) else null,
+            hint = if (armed && configurable) stringResource(Res.string.tip_tap_for_settings) else null,
             shortcut = PAGED_TOOL_KEYS[tool],
         ) {
             if (armed && configurable) {
@@ -317,11 +316,11 @@ private val PAGED_TOOL_KEYS = mapOf(
 internal fun ToolbarTitle(owner: Editor, name: String, onRename: (String) -> Boolean) {
     if (LocalBar.current.vertical || owner.openTabs.size >= 2) return
     var renaming by remember { mutableStateOf(false) }
-    Tooltip(stringResource(R.string.rename_note)) {
+    Tooltip(stringResource(Res.string.rename_note)) {
         Label(name, Modifier.widthIn(max = 160.dp).clip(MaterialTheme.shapes.extraSmall).clickable { renaming = true })
     }
     if (renaming) {
-        val failed = stringResource(R.string.err_rename_note)
+        val failed = stringResource(Res.string.err_rename_note)
         RenameDialog(
             initial = name,
             onConfirm = { renaming = false; if (!onRename(it)) owner.message = failed },
@@ -336,9 +335,9 @@ internal fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismis
     var text by remember { mutableStateOf(initial) }
     val rename = { if (text.isBlank()) onDismiss() else onConfirm(text) }
     SheetDialog(
-        title = stringResource(R.string.rename_note),
+        title = stringResource(Res.string.rename_note),
         onDismiss = onDismiss,
-        foot = { ConfirmButtons(stringResource(R.string.rename), onDismiss, onConfirm = rename) },
+        foot = { ConfirmButtons(stringResource(Res.string.rename), onDismiss, onConfirm = rename) },
     ) {
         DialogField(text, { text = it }, autoFocus = true, onDone = rename, onEscape = onDismiss)
     }
@@ -522,7 +521,7 @@ internal fun ToolbarIcon(
 @Composable
 internal fun ClosePaneButton(onClose: () -> Unit) {
     Rule()
-    ToolbarIcon(NnotesIcons.close, stringResource(R.string.close_pane), onClick = onClose)
+    ToolbarIcon(NnotesIcons.close, stringResource(Res.string.close_pane), onClick = onClose)
 }
 
 /** The air after the pinned end of a bar, matching the scrolling strip's own. */
@@ -595,16 +594,16 @@ private fun NoteInsertMenu(editor: Editor, onInsertImage: () -> Unit, onTakePhot
     InsertButton(
         owner = editor,
         imageRows = listOf(
-            InsertRow(NnotesIcons.image, stringResource(R.string.insert_image_ellipsis)) { onInsertImage() },
-            InsertRow(NnotesIcons.camera, stringResource(R.string.take_photo)) { onTakePhoto() },
-            InsertRow(NnotesIcons.page, stringResource(R.string.image_as_page)) { onImagePage() },
-            InsertRow(NnotesIcons.paste, stringResource(R.string.paste_image)) { editor.pasteImage() },
-            InsertRow(NnotesIcons.sticker, stringResource(R.string.stickers), page = { close -> StickersPage(editor, onAddStickers, close) }),
+            InsertRow(NnotesIcons.image, stringResource(Res.string.insert_image_ellipsis)) { onInsertImage() },
+            InsertRow(NnotesIcons.camera, stringResource(Res.string.take_photo)) { onTakePhoto() },
+            InsertRow(NnotesIcons.page, stringResource(Res.string.image_as_page)) { onImagePage() },
+            InsertRow(NnotesIcons.paste, stringResource(Res.string.paste_image)) { editor.pasteImage() },
+            InsertRow(NnotesIcons.sticker, stringResource(Res.string.stickers), more = true) { stickersOpen = true },
         ),
         onAudioFromFile = onInsertAudio,
         onRecord = onRecordAudio,
         linkRows = if (editor.browseRoot == null) emptyList() else listOf(
-            InsertRow(NnotesIcons.link, stringResource(R.string.add_link_to_document)) { linkOpen = true },
+            InsertRow(NnotesIcons.link, stringResource(Res.string.add_link_to_document)) { linkOpen = true },
         ),
     ) {
         if (linkOpen) DocumentLinkDialog(editor, onDismiss = { linkOpen = false }) { path, label ->
@@ -623,32 +622,48 @@ private val STICKER_GAP = 6.dp
  * [Editor.stickers]); each tile decodes its own small preview off the main thread.
  */
 @Composable
-private fun StickersPage(editor: Editor, onAddStickers: () -> Unit, onClose: () -> Unit) {
-    PanelCard(padding = PaddingValues(0.dp)) {
-        InsertCardRow(NnotesIcons.plus, stringResource(R.string.add_stickers), onClick = onAddStickers)
-    }
-    if (editor.stickers.isEmpty()) {
-        PanelCaption(stringResource(R.string.no_stickers), Modifier.padding(start = 10.dp))
-        return
-    }
-    PanelCard(padding = PaddingValues(10.dp)) {
-        // The height must be fixed: the menu measures its content by intrinsics, which a lazy grid
-        // cannot answer (it crashes) - a fixed size short-circuits the query.
-        val rows = ((editor.stickers.size + 2) / 3).coerceAtMost(3)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            horizontalArrangement = Arrangement.spacedBy(STICKER_GAP),
-            verticalArrangement = Arrangement.spacedBy(STICKER_GAP),
-            modifier = Modifier.fillMaxWidth().height(STICKER_TILE * rows + STICKER_GAP * (rows - 1)),
-        ) {
-            items(editor.stickers, key = { it.name }) { file ->
-                StickerTile(
-                    file = editor.stickerThumb(file),
-                    onInsert = { editor.insertSticker(file); onClose() },
-                    onRemove = { editor.removeSticker(file) },
-                    modifier = Modifier.animateItem(),
-                )
+private fun StickersMenu(editor: Editor, onAddStickers: () -> Unit, onDismiss: () -> Unit) {
+    val palette = LocalPalette.current
+    DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
+        DropdownMenuItem(
+            text = { Text(stringResource(Res.string.add_stickers)) },
+            leadingIcon = { Icon(NnotesIcons.plus, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            onClick = onAddStickers,
+        )
+        if (editor.stickers.isEmpty()) {
+            Text(
+                stringResource(Res.string.no_stickers),
+                color = palette.textDim.toComposeColor(),
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        } else {
+            // Both dimensions must be fixed: the menu measures its content by intrinsics, which a
+            // lazy grid cannot answer (it crashes) — a fixed size short-circuits the query.
+            val rows = ((editor.stickers.size + 2) / 3).coerceAtMost(3)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .width(72.dp * 3 + 6.dp * 2)
+                    .height(72.dp * rows + 6.dp * (rows - 1)),
+            ) {
+                items(editor.stickers, key = { it.name }) { file ->
+                    StickerTile(
+                        file = editor.stickerThumb(file),
+                        onInsert = { editor.insertSticker(file); onDismiss() },
+                        onRemove = { editor.removeSticker(file) },
+                    )
+                }
             }
+            Text(
+                stringResource(Res.string.stickers_hint),
+                color = palette.textDim.toComposeColor(),
+                fontSize = 11.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
         }
     }
     Text(
@@ -681,7 +696,7 @@ private fun StickerTile(file: java.io.File, onInsert: () -> Unit, onRemove: () -
         thumb?.let {
             Image(
                 bitmap = it,
-                contentDescription = stringResource(R.string.sticker),
+                contentDescription = stringResource(Res.string.sticker),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().padding(3.dp),
             )

@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,11 +48,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.nested
 import com.neddy.nnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /*
  * The pieces of the settings panel both bars' gear opens: a front page of the controls reached for
@@ -95,7 +95,7 @@ internal fun SettingsButton(
     open: Boolean,
     onOpen: (Boolean) -> Unit,
     icon: ImageVector = NnotesIcons.settings,
-    label: String = stringResource(R.string.settings),
+    label: String = stringResource(Res.string.settings),
     pinned: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -166,7 +166,7 @@ internal fun PanelGap() {
 internal fun PanelHeader(title: String, onBack: () -> Unit, onReset: (() -> Unit)? = null) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundButton(NnotesIcons.prev, stringResource(R.string.back), 40.dp, onClick = onBack)
+        RoundButton(NnotesIcons.prev, stringResource(Res.string.back), 40.dp, onClick = onBack)
         Text(
             title,
             color = palette.text.toComposeColor(),
@@ -176,7 +176,7 @@ internal fun PanelHeader(title: String, onBack: () -> Unit, onReset: (() -> Unit
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
         )
-        if (onReset != null) PanelChip(stringResource(R.string.reset), onClick = onReset)
+        if (onReset != null) PanelChip(stringResource(Res.string.reset), onClick = onReset)
     }
 }
 
@@ -448,7 +448,7 @@ internal fun TabsTile(editor: Editor, modifier: Modifier = Modifier, compact: Bo
     val tray = editor.tray
     val single = editor.openTabs.size < 2
     val on = if (single) tray.singleTabShown else tray.tabsHidden
-    QuickTile(NnotesIcons.tabs, stringResource(if (single) R.string.show_tabs else R.string.hide_tabs), stringResource(if (on) R.string.on else R.string.off), on, modifier, compact = compact) {
+    QuickTile(NnotesIcons.tabs, stringResource(if (single) Res.string.show_tabs else Res.string.hide_tabs), stringResource(if (on) Res.string.on else Res.string.off), on, modifier, compact = compact) {
         if (single) tray.toggleSingleTab() else tray.toggleTabs()
     }
 }
@@ -467,7 +467,7 @@ internal fun ZoomStepper(percent: Int, enabled: Boolean, onOut: () -> Unit, onIn
             .border(1.dp, palette.border.toComposeColor(), shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val out = stringResource(R.string.zoom_out)
+        val out = stringResource(Res.string.zoom_out)
         Tooltip(out, shortcut = Keys.ZOOM_OUT) {
             Box(Modifier.width(54.dp).fillMaxHeight().clickable(enabled = enabled, role = Role.Button, onClick = onOut), contentAlignment = Alignment.Center) {
                 Icon(NnotesIcons.minus, out, tint = tint, modifier = Modifier.size(20.dp))
@@ -484,7 +484,7 @@ internal fun ZoomStepper(percent: Int, enabled: Boolean, onOut: () -> Unit, onIn
             modifier = Modifier.weight(1f),
         )
         Box(Modifier.width(1.dp).height(26.dp).background(palette.border.toComposeColor()))
-        val inLabel = stringResource(R.string.zoom_in)
+        val inLabel = stringResource(Res.string.zoom_in)
         Tooltip(inLabel, shortcut = Keys.ZOOM_IN) {
             Box(Modifier.width(54.dp).fillMaxHeight().clickable(enabled = enabled, role = Role.Button, onClick = onIn), contentAlignment = Alignment.Center) {
                 Icon(NnotesIcons.plus, inLabel, tint = tint, modifier = Modifier.size(20.dp))
@@ -498,7 +498,7 @@ internal fun ZoomStepper(percent: Int, enabled: Boolean, onOut: () -> Unit, onIn
 internal fun ZoomLockButton(locked: Boolean, onToggle: () -> Unit) {
     val palette = LocalPalette.current
     val shape = MaterialTheme.shapes.small
-    val label = stringResource(if (locked) R.string.unlock_zoom else R.string.lock_zoom)
+    val label = stringResource(if (locked) Res.string.unlock_zoom else Res.string.lock_zoom)
     Tooltip(label) {
         Box(
             Modifier

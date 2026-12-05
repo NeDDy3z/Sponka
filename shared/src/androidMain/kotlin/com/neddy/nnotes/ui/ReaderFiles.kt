@@ -3,7 +3,6 @@ package com.neddy.nnotes.ui
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.util.ReaderKind
 import com.neddy.nnotes.platform.AndroidText
@@ -14,14 +13,13 @@ import com.neddy.nnotes.platform.ReaderSheets
 import com.neddy.nnotes.platform.ReaderSlides
 import com.neddy.nnotes.platform.asZipRead
 import com.neddy.nnotes.platform.decodeText
-import com.neddy.nnotes.platform.realKind
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.theme.Palette
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.zip.ZipFile
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** A file open in the read-only reader. */
 data class ReaderFile(val uri: String, val name: String)
@@ -33,12 +31,12 @@ internal sealed interface ReaderContent {
 }
 
 internal fun readerLabels(context: Context) = ReaderHtml.Labels(
-    slide = { n, total -> context.getString(R.string.reader_slide, n, total) },
-    notes = context.getString(R.string.reader_notes),
-    truncatedRows = { context.getString(R.string.reader_rows_truncated, it) },
-    truncatedCells = { r, c -> context.getString(R.string.reader_truncated_cells, r, c) },
-    image = context.getString(R.string.reader_image),
-    empty = context.getString(R.string.reader_empty),
+    slide = { n, total -> str(Res.string.reader_slide, n, total) },
+    notes = str(Res.string.reader_notes),
+    truncatedRows = { str(Res.string.reader_rows_truncated, it) },
+    truncatedCells = { r, c -> str(Res.string.reader_truncated_cells, r, c) },
+    image = str(Res.string.reader_image),
+    empty = str(Res.string.reader_empty),
 )
 
 internal fun readerColors(p: Palette, background: String = Rgba.toHex(p.paper)) = ReaderHtml.Colors(

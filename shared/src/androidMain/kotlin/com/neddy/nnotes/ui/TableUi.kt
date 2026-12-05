@@ -45,12 +45,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.text.CellSpan
 import com.neddy.nnotes.core.text.FlowTable
@@ -59,10 +57,12 @@ import com.neddy.nnotes.core.text.TableDefaults
 import com.neddy.nnotes.core.text.TableFrag
 import com.neddy.nnotes.core.text.TableSnapshot
 import com.neddy.nnotes.core.text.TableStyle
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /** Table chrome over the canvas: the edit-mode handles and the restyle dialog. */
 @Composable
@@ -139,19 +139,19 @@ fun TableDialog(editor: Editor, table: FlowTable?, onDismiss: () -> Unit) {
     }
 
     SheetDialog(
-        title = stringResource(if (table == null) R.string.insert_table else R.string.table_style),
+        title = stringResource(if (table == null) Res.string.insert_table else Res.string.table_style),
         onDismiss = { finish(insert = false) },
         width = 360.dp,
         gap = 8.dp,
         action = {
-            PanelChip(stringResource(R.string.reset)) {
+            PanelChip(stringResource(Res.string.reset)) {
                 val factory = TableDefaults()
                 update(factory.rows, factory.cols, factory.style)
             }
         },
         foot = {
-            if (table == null) ConfirmButtons(stringResource(R.string.insert), { finish(insert = false) }) { finish(insert = true) }
-            else SheetButton(stringResource(R.string.done), Modifier.fillMaxWidth(), ButtonKind.CONFIRM) { finish(insert = false) }
+            if (table == null) ConfirmButtons(stringResource(Res.string.insert), { finish(insert = false) }) { finish(insert = true) }
+            else SheetButton(stringResource(Res.string.done), Modifier.fillMaxWidth(), ButtonKind.CONFIRM) { finish(insert = false) }
         },
     ) {
         PanelCard(padding = PaddingValues(12.dp)) {
@@ -162,8 +162,8 @@ fun TableDialog(editor: Editor, table: FlowTable?, onDismiss: () -> Unit) {
                 )
                 if (table == null) {
                     Column(Modifier.width(128.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Stepper(stringResource(R.string.table_rows), "$rows", onMinus = { update(r = rows - 1) }, onPlus = { update(r = rows + 1) })
-                        Stepper(stringResource(R.string.table_columns), "$cols", onMinus = { update(c = cols - 1) }, onPlus = { update(c = cols + 1) })
+                        Stepper(stringResource(Res.string.table_rows), "$rows", onMinus = { update(r = rows - 1) }, onPlus = { update(r = rows + 1) })
+                        Stepper(stringResource(Res.string.table_columns), "$cols", onMinus = { update(c = cols - 1) }, onPlus = { update(c = cols + 1) })
                     }
                 }
             }
@@ -178,32 +178,32 @@ fun TableDialog(editor: Editor, table: FlowTable?, onDismiss: () -> Unit) {
             add {
                 Row(Modifier.padding(start = 14.dp, top = 10.dp, end = 10.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Stepper(
-                        stringResource(R.string.table_padding), stringResource(R.string.table_pt_value, "%.0f".format(style.paddingPt)), Modifier.weight(1f),
+                        stringResource(Res.string.table_padding), stringResource(Res.string.table_pt_value, "%.0f".format(style.paddingPt)), Modifier.weight(1f),
                         onMinus = { update(s = style.copy(paddingPt = style.paddingPt - 1.0)) },
                         onPlus = { update(s = style.copy(paddingPt = style.paddingPt + 1.0)) },
                     )
                     Stepper(
-                        stringResource(R.string.table_lines), stringResource(R.string.table_pt_value, "%.2f".format(style.lineWidthPt)), Modifier.weight(1f),
+                        stringResource(Res.string.table_lines), stringResource(Res.string.table_pt_value, "%.2f".format(style.lineWidthPt)), Modifier.weight(1f),
                         onMinus = { update(s = style.copy(lineWidthPt = style.lineWidthPt - LINE_STEP)) },
                         onPlus = { update(s = style.copy(lineWidthPt = style.lineWidthPt + LINE_STEP)) },
                     )
                 }
             }
             add {
-                MenuRow(stringResource(R.string.table_line_colour)) {
+                MenuRow(stringResource(Res.string.table_line_colour)) {
                     TableColor(style.lineColor, editor.tableRuleColor(), editor) { update(s = style.copy(lineColor = it)) }
                 }
             }
         })
         MenuCard(buildList<MenuGroup> {
-            add { MenuSwitch(stringResource(R.string.table_header_row), style.headerRow) { update(s = style.copy(headerRow = it)) } }
-            add { MenuSwitch(stringResource(R.string.table_banded_rows), style.banded) { update(s = style.copy(banded = it)) } }
+            add { MenuSwitch(stringResource(Res.string.table_header_row), style.headerRow) { update(s = style.copy(headerRow = it)) } }
+            add { MenuSwitch(stringResource(Res.string.table_banded_rows), style.banded) { update(s = style.copy(banded = it)) } }
             if (style.headerRow || style.banded) {
-                add { MenuRow(stringResource(R.string.table_tint)) { TableColor(style.tint, palette.accent, editor) { update(s = style.copy(tint = it)) } } }
+                add { MenuRow(stringResource(Res.string.table_tint)) { TableColor(style.tint, palette.accent, editor) { update(s = style.copy(tint = it)) } } }
             }
         })
         if (showDefaultRow && !current().isFactory) {
-            PanelCheck(stringResource(R.string.default_for_new_tables), !saved.isFactory && current() == saved) { on ->
+            PanelCheck(stringResource(Res.string.default_for_new_tables), !saved.isFactory && current() == saved) { on ->
                 editor.saveNewTableDefaults(if (on) current() else TableDefaults())
             }
         }
@@ -255,14 +255,14 @@ private fun TablePreview(rows: Int, cols: Int, style: TableStyle, autoRule: com.
 private fun Stepper(label: String, value: String, modifier: Modifier = Modifier, onMinus: () -> Unit, onPlus: () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, color = LocalPalette.current.textDim.toComposeColor(), fontSize = 12.sp, maxLines = 1)
-        MenuStepper(value, stringResource(R.string.decrease), stringResource(R.string.increase), Modifier.fillMaxWidth(), onLess = onMinus, onMore = onPlus)
+        MenuStepper(value, stringResource(Res.string.decrease), stringResource(Res.string.increase), Modifier.fillMaxWidth(), onLess = onMinus, onMore = onPlus)
     }
 }
 
 /** Auto (null = follow the theme) or a colour of its own. */
 @Composable
 private fun TableColor(value: com.neddy.nnotes.core.model.Rgba?, auto: com.neddy.nnotes.core.model.Rgba, editor: Editor, onChange: (com.neddy.nnotes.core.model.Rgba?) -> Unit) {
-    ColorOrNone(stringResource(R.string.auto), value, auto, onChange) { d, p -> ColorPickerPopup(value ?: auto, editor.recentColors, d, p) }
+    ColorOrNone(stringResource(Res.string.auto), value, auto, onChange) { d, p -> ColorPickerPopup(value ?: auto, editor.recentColors, d, p) }
 }
 
 // --- edit mode ---
@@ -443,8 +443,8 @@ private fun TableEditOverlay(editor: Editor, table: FlowTable) {
 
             if (fi == 0) {
                 key("done") {
-                    Centered((p.vp.right + px(30.dp)).toFloat(), plusY, 30.dp, 30.dp, Modifier.clip(CircleShape).background(accent).clickable { editor.endTableEdit() }, tip = stringResource(R.string.done)) {
-                        Icon(Icons.Filled.Check, stringResource(R.string.done), tint = palette.bg.toComposeColor(), modifier = Modifier.size(18.dp))
+                    Centered((p.vp.right + px(30.dp)).toFloat(), plusY, 30.dp, 30.dp, Modifier.clip(CircleShape).background(accent).clickable { editor.endTableEdit() }, tip = stringResource(Res.string.done)) {
+                        Icon(Icons.Filled.Check, stringResource(Res.string.done), tint = palette.bg.toComposeColor(), modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -508,8 +508,8 @@ private fun Centered(
 @Composable
 private fun PlusButton(x: Float, y: Float, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    Centered(x, y, 22.dp, 22.dp, Modifier.clip(CircleShape).background(palette.accent.toComposeColor()).clickable(onClick = onClick), tip = stringResource(R.string.insert)) {
-        Icon(Icons.Filled.Add, stringResource(R.string.insert), tint = palette.bg.toComposeColor(), modifier = Modifier.size(16.dp))
+    Centered(x, y, 22.dp, 22.dp, Modifier.clip(CircleShape).background(palette.accent.toComposeColor()).clickable(onClick = onClick), tip = stringResource(Res.string.insert)) {
+        Icon(Icons.Filled.Add, stringResource(Res.string.insert), tint = palette.bg.toComposeColor(), modifier = Modifier.size(16.dp))
     }
 }
 
@@ -539,7 +539,7 @@ private fun Grip(
             .border(1.dp, palette.border.toComposeColor(), shape),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Tooltip(stringResource(R.string.move)) {
+            Tooltip(stringResource(Res.string.move)) {
                 Box(
                     Modifier
                         .size(28.dp, 22.dp)
@@ -557,15 +557,15 @@ private fun Grip(
                 ) {
                     Icon(
                         Icons.Filled.DragIndicator,
-                        stringResource(R.string.move),
+                        stringResource(Res.string.move),
                         tint = palette.textDim.toComposeColor(),
                         modifier = Modifier.size(16.dp).rotate(if (vertical) 0f else 90f),
                     )
                 }
             }
-            Tooltip(stringResource(R.string.delete)) {
+            Tooltip(stringResource(Res.string.delete)) {
                 Box(Modifier.size(24.dp, 22.dp).clickable(onClick = onDelete), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.delete), tint = palette.text.toComposeColor(), modifier = Modifier.size(14.dp))
+                    Icon(Icons.Filled.Close, stringResource(Res.string.delete), tint = palette.text.toComposeColor(), modifier = Modifier.size(14.dp))
                 }
             }
         }

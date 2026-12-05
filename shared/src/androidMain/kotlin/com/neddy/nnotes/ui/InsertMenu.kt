@@ -20,16 +20,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /** One row of the Insert menu; one with a [page] slides to it inside the menu, which it can close. */
 internal class InsertRow(
@@ -57,41 +56,33 @@ internal fun InsertButton(
     var expanded by remember { mutableStateOf(false) }
     val recording = AudioRecording.session
     Box {
-        ToolbarIcon(NnotesIcons.paperclip, stringResource(R.string.insert), active = expanded) { expanded = true }
-        if (expanded) ToolMenuSheet(onDismiss = { expanded = false }) {
-            var page by remember { mutableStateOf<String?>(null) }
-            PanelPages(page, depth = { if (it == null) 0 else 1 }) { shown ->
-                val sub = imageRows.firstOrNull { it.page != null && it.label == shown }
-                if (sub != null) ToolMenuPage(sub.label, onBack = { page = null }) {
-                    sub.page?.invoke(this) { expanded = false }
-                } else ToolMenuPage(stringResource(R.string.insert)) {
-                    InsertCard(stringResource(R.string.insert_group_image)) {
-                        imageRows.forEachIndexed { i, row ->
-                            if (i > 0) CardDivider(ROW_INSET)
-                            InsertCardRow(row.icon, row.label, row.page != null) { if (row.page != null) page = row.label else { expanded = false; row.onPick() } }
-                        }
-                    }
-                    InsertCard(stringResource(R.string.insert_group_audio)) {
-                        // One recording at a time, so while one runs, here or in the other pane, this says where.
-                        InsertCardRow(
-                            NnotesIcons.mic,
-                            stringResource(R.string.record_audio),
-                            enabled = recording == null,
-                            supporting = when {
-                                recording == null -> null
-                                recording.owner === owner || recording.owner == null -> stringResource(R.string.recording_in_progress)
-                                else -> stringResource(R.string.recording_other_pane)
-                            },
-                        ) { expanded = false; onRecord() }
-                        CardDivider(ROW_INSET)
-                        InsertCardRow(NnotesIcons.music, stringResource(R.string.audio_from_file)) { expanded = false; onAudioFromFile() }
-                    }
-                    if (linkRows.isNotEmpty()) InsertCard(stringResource(R.string.insert_group_link)) {
-                        linkRows.forEachIndexed { i, row ->
-                            if (i > 0) CardDivider(ROW_INSET)
-                            InsertCardRow(row.icon, row.label) { expanded = false; row.onPick() }
-                        }
-                    }
+        ToolbarIcon(NnotesIcons.paperclip, stringResource(Res.string.insert), active = expanded) { expanded = true }
+        if (expanded) ToolMenu(stringResource(Res.string.insert), onDismiss = { expanded = false }) {
+            InsertCard(stringResource(Res.string.insert_group_image)) {
+                imageRows.forEachIndexed { i, row ->
+                    if (i > 0) CardDivider(ROW_INSET)
+                    InsertCardRow(row.icon, row.label, row.more) { expanded = false; row.onPick() }
+                }
+            }
+            InsertCard(stringResource(Res.string.insert_group_audio)) {
+                // One recording at a time, so while one runs, here or in the other pane, this says where.
+                InsertCardRow(
+                    NnotesIcons.mic,
+                    stringResource(Res.string.record_audio),
+                    enabled = recording == null,
+                    supporting = when {
+                        recording == null -> null
+                        recording.owner === owner -> stringResource(Res.string.recording_in_progress)
+                        else -> stringResource(Res.string.recording_other_pane)
+                    },
+                ) { expanded = false; onRecord() }
+                CardDivider(ROW_INSET)
+                InsertCardRow(NnotesIcons.music, stringResource(Res.string.audio_from_file)) { expanded = false; onAudioFromFile() }
+            }
+            if (linkRows.isNotEmpty()) InsertCard(stringResource(Res.string.insert_group_link)) {
+                linkRows.forEachIndexed { i, row ->
+                    if (i > 0) CardDivider(ROW_INSET)
+                    InsertCardRow(row.icon, row.label, row.more) { expanded = false; row.onPick() }
                 }
             }
         }

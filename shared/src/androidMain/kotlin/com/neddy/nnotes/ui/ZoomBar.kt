@@ -29,16 +29,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /** Floating zoom pill: lock, the zoom (tap for saved zooms) and save. Long-press drags it, kept on screen. */
 @Composable
@@ -105,7 +105,7 @@ fun BoxScope.ZoomBar(
             Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 BarButton(
                     if (locked) NnotesIcons.lock else NnotesIcons.unlock,
-                    stringResource(if (locked) R.string.unlock_zoom else R.string.lock_zoom),
+                    stringResource(if (locked) Res.string.unlock_zoom else Res.string.lock_zoom),
                     locked,
                     onToggleLock,
                 )
@@ -126,7 +126,7 @@ fun BoxScope.ZoomBar(
                         }
                     }
                 }
-                BarButton(NnotesIcons.bookmark, stringResource(R.string.zoom_save, zoomPercent), saved) { onToggleFavorite(current) }
+                BarButton(NnotesIcons.bookmark, stringResource(Res.string.zoom_save, zoomPercent), saved) { onToggleFavorite(current) }
             }
         }
     }

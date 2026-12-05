@@ -1,6 +1,5 @@
 package com.neddy.nnotes
 
-import com.neddy.nnotes.ui.glass.glassSource
 import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
@@ -26,32 +25,33 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.exclude
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -73,19 +73,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -95,53 +88,58 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import com.neddy.nnotes.R
+import com.neddy.nnotes.canvas.StylusButtonLatch
 import com.neddy.nnotes.platform.PdfOpenError
+import com.neddy.nnotes.res.*
+import org.jetbrains.compose.resources.StringResource
 import com.neddy.nnotes.sync.SyncManager
 import com.neddy.nnotes.ui.CanvasToastPill
-import com.neddy.nnotes.ui.PillSnackbar
-import com.neddy.nnotes.canvas.StylusButtonLatch
 import com.neddy.nnotes.ui.DialogButton
 import com.neddy.nnotes.ui.Editor
+import com.neddy.nnotes.ui.Pencilcase
+import com.neddy.nnotes.ui.PinchZoomBar
+import com.neddy.nnotes.ui.ReadingIslands
+import com.neddy.nnotes.ui.Toolbar
+import com.neddy.nnotes.ui.ToolbarAround
+import com.neddy.nnotes.ui.colorTab
+import com.neddy.nnotes.ui.glass.glassSource
+import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.importIntoNoteFile
 import com.neddy.nnotes.ui.importIntoOpenNote
 import com.neddy.nnotes.ui.insertImagePage
-import com.neddy.nnotes.ui.colorTab
 import com.neddy.nnotes.ui.keepOnlyTabs
 import com.neddy.nnotes.ui.pinTab
 import com.neddy.nnotes.ui.dropPreviews
 import com.neddy.nnotes.ui.moveTab
 import com.neddy.nnotes.ui.moveTabFirst
 import com.neddy.nnotes.ui.openTabs
-import com.neddy.nnotes.ui.setTabs
-import com.neddy.nnotes.ui.tabIndex
 import com.neddy.nnotes.ui.pairTabs
 import com.neddy.nnotes.ui.setPairRatio
+import com.neddy.nnotes.ui.setTabs
 import com.neddy.nnotes.ui.swapTabPair
+import com.neddy.nnotes.ui.tabIndex
 import com.neddy.nnotes.ui.tabPair
 import com.neddy.nnotes.ui.tabPairSwapped
-import com.neddy.nnotes.ui.unpairTab
-import com.neddy.nnotes.ui.Toolbar
-import com.neddy.nnotes.ui.ReadingIslands
-import com.neddy.nnotes.ui.ToolbarAround
-import com.neddy.nnotes.ui.PinchZoomBar
-import com.neddy.nnotes.ui.icons.NnotesIcons
-import com.neddy.nnotes.ui.Pencilcase
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.NnotesTheme
 import com.neddy.nnotes.ui.theme.toComposeColor
+import com.neddy.nnotes.ui.unpairTab
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** How long the maths waits for the font bytes it measures with before going without. */
 private const val MATH_FONT_WAIT_MS = 1500L
@@ -491,7 +489,7 @@ private fun EditorScreen(
             val name = displayNameOf(resolver, it)
             runCatching { resolver.openOutputStream(it, "wt")?.use { o -> savePane.save(o, it.toString(), name) } }
                 .onSuccess { val p = pendingAfterSave; pendingAfterSave = null; p?.invoke() }
-                .onFailure { editor.message = context.getString(R.string.err_save_note); pendingAfterSave = null }
+                .onFailure { editor.message = str(Res.string.err_save_note); pendingAfterSave = null }
         }
     }
 
@@ -575,7 +573,7 @@ private fun EditorScreen(
         if (temp != null) {
             if (uri != null) {
                 val ok = runCatching { resolver.openOutputStream(uri)?.use { o -> temp.inputStream().use { it.copyTo(o) } } != null }.getOrDefault(false)
-                editor.message = if (ok) context.getString(R.string.exported_pdf) else context.getString(R.string.err_export_pdf)
+                editor.message = if (ok) str(Res.string.exported_pdf) else str(Res.string.err_export_pdf)
             }
             temp.delete() // discard the temp whether saved or the picker was dismissed
         }
@@ -597,11 +595,11 @@ private fun EditorScreen(
             val r = editor.exportPdfsAsync(root, pending.picked, uri.toString())
             when {
                 r.cancelled -> null
-                r.found == 0 -> context.getString(R.string.no_notes_to_export)
-                !r.kept -> context.getString(R.string.err_export_pdf)
-                com.neddy.nnotes.ui.lonePdf(pending.picked) != null -> context.getString(R.string.exported_pdf)
-                r.written < r.found -> context.getString(R.string.exported_some_pdfs, r.written, r.found)
-                else -> context.resources.getQuantityString(R.plurals.exported_pdfs, r.written, r.written)
+                r.found == 0 -> str(Res.string.no_notes_to_export)
+                !r.kept -> str(Res.string.err_export_pdf)
+                com.neddy.nnotes.ui.lonePdf(pending.picked) != null -> str(Res.string.exported_pdf)
+                r.written < r.found -> str(Res.string.exported_some_pdfs, r.written, r.found)
+                else -> plural(Res.plurals.exported_pdfs, r.written, r.written)
             }?.let { editor.message = it }
         }
     }
@@ -616,10 +614,8 @@ private fun EditorScreen(
     ) { uri ->
         val src = pendingSaveCopyUri; pendingSaveCopyUri = null
         if (uri != null && src != null) {
-            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching { resolver.openOutputStream(uri)?.use { o -> editor.shareFileTo(src, o) } }
-                    .onFailure { editor.message = context.getString(R.string.err_save_copy) }
-            }
+            runCatching { resolver.openOutputStream(uri)?.use { o -> editor.copyFileTo(src, o) } }
+                .onFailure { editor.message = str(Res.string.err_save_copy) }
         }
         if (uri == null) saveCopyQueue = emptyList()
         nextSaveCopy()
@@ -637,7 +633,7 @@ private fun EditorScreen(
                     val png = pending.editor.pageImagePng(index) ?: return@runCatching false
                     resolver.openOutputStream(uri)?.use { it.write(png) } != null
                 }.getOrDefault(false)
-                if (!ok) editor.message = context.getString(R.string.err_save_image)
+                if (!ok) editor.message = str(Res.string.err_save_image)
             }
         }
     }
@@ -664,7 +660,7 @@ private fun EditorScreen(
                     }
                     n
                 }.getOrDefault(0)
-                editor.message = if (saved > 0) context.resources.getQuantityString(R.plurals.saved_images, saved, saved) else context.getString(R.string.err_save_images)
+                editor.message = if (saved > 0) plural(Res.plurals.saved_images, saved, saved) else str(Res.string.err_save_images)
             }
         }
     }
@@ -674,7 +670,7 @@ private fun EditorScreen(
         if (pending != null) uris.forEachIndexed { i, uri ->
             runCatching {
                 resolver.openInputStream(uri)?.use { s -> pending.editor.insertImageAt(s.readBytes(), pending.at, i) }
-            }.onFailure { editor.message = context.getString(R.string.err_read_image) }
+            }.onFailure { editor.message = str(Res.string.err_read_image) }
         }
     }
 
@@ -704,7 +700,7 @@ private fun EditorScreen(
         } else {
             // Once Android stops asking, only Settings can grant it, so the message offers the way there.
             val asks = activity?.let { androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(it, android.Manifest.permission.RECORD_AUDIO) } == true
-            val settings = context.getString(R.string.mic_settings) to {
+            val settings = str(Res.string.mic_settings) to {
                 runCatching {
                     context.startActivity(
                         Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
@@ -713,7 +709,7 @@ private fun EditorScreen(
                 }
                 Unit
             }
-            pane.say(context.getString(R.string.err_mic_needed), if (asks) null else settings)
+            pane.say(str(Res.string.err_mic_needed), if (asks) null else settings)
         }
     }
 
@@ -729,7 +725,7 @@ private fun EditorScreen(
             val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } } != null }.getOrDefault(false)
             }
-            pane.say(context.getString(if (ok) R.string.audio_saved else R.string.err_save_audio))
+            pane.say(str(if (ok) Res.string.audio_saved else Res.string.err_save_audio))
         }
     }
 
@@ -749,8 +745,8 @@ private fun EditorScreen(
         val mime = runCatching { resolver.getType(uri) }.getOrNull() ?: ""
         scope.launch {
             if (!pending.editor.importIntoOpenNote(uri.toString(), name, mime, pending.at)) {
-                editor.message = context.getString(
-                    if (pending.editor.lastImportError == PdfOpenError.PASSWORD) R.string.err_pdf_password else R.string.err_read_file,
+                editor.message = str(
+                    if (pending.editor.lastImportError == PdfOpenError.PASSWORD) Res.string.err_pdf_password else Res.string.err_read_file,
                 )
             }
         }
@@ -763,11 +759,11 @@ private fun EditorScreen(
         val name = displayNameOf(resolver, uri) ?: "Document"
         val mime = runCatching { resolver.getType(uri) }.getOrNull() ?: ""
         scope.launch {
-            editor.message = context.getString(
+            editor.message = str(
                 when {
-                    editor.importIntoNoteFile(note, uri.toString(), name, mime) -> R.string.imported_into_note
-                    editor.lastImportError == PdfOpenError.PASSWORD -> R.string.err_pdf_password
-                    else -> R.string.err_read_file
+                    editor.importIntoNoteFile(note, uri.toString(), name, mime) -> Res.string.imported_into_note
+                    editor.lastImportError == PdfOpenError.PASSWORD -> Res.string.err_pdf_password
+                    else -> Res.string.err_read_file
                 },
             )
         }
@@ -780,7 +776,7 @@ private fun EditorScreen(
         scope.launch {
             uris.forEachIndexed { i, uri ->
                 val name = displayNameOf(resolver, uri) ?: "image"
-                if (!pending.editor.insertImagePage(uri, name, pending.at + i)) editor.message = resources.getString(R.string.err_read_image)
+                if (!pending.editor.insertImagePage(uri, name, pending.at + i)) editor.message = str(Res.string.err_read_image)
             }
         }
     }
@@ -803,7 +799,7 @@ private fun EditorScreen(
         runCatching { pagePhotoLauncher.launch(uri) }.onFailure {
             pendingPagePhoto = null
             file.delete()
-            editor.message = resources.getString(R.string.err_no_camera)
+            editor.message = str(Res.string.err_no_camera)
         }
     }
 
@@ -811,7 +807,7 @@ private fun EditorScreen(
     val addStickersLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         uris.forEach { uri ->
             runCatching { resolver.openInputStream(uri)?.use { s -> editor.addSticker(s.readBytes()) } }
-                .onFailure { editor.message = context.getString(R.string.err_read_image) }
+                .onFailure { editor.message = str(Res.string.err_read_image) }
         }
     }
 
@@ -821,7 +817,7 @@ private fun EditorScreen(
             runCatching { resolver.openInputStream(uri)?.use { it.readBytes() } }
                 .getOrNull()
                 ?.let { editor.importCodeTheme(it, displayNameOf(resolver, uri)) }
-                ?: run { editor.message = context.getString(R.string.err_read_file) }
+                ?: run { editor.message = str(Res.string.err_read_file) }
         }
     }
 
@@ -844,7 +840,7 @@ private fun EditorScreen(
             runCatching { resolver.openInputStream(uri)?.use { it.readBytes() } }
                 .getOrNull()
                 ?.let { editor.importFont(it, displayNameOf(resolver, uri)) }
-                ?: run { editor.message = context.getString(R.string.err_read_file) }
+                ?: run { editor.message = str(Res.string.err_read_file) }
         }
     }
 
@@ -908,7 +904,7 @@ private fun EditorScreen(
             val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { resolver.openOutputStream(uri, "wt")?.use { editor.exportSettings(it, withNotes) } != null }.getOrDefault(false)
             }
-            editor.message = context.getString(if (ok) R.string.settings_exported else R.string.err_export_settings)
+            editor.message = str(if (ok) Res.string.settings_exported else Res.string.err_export_settings)
         }
     }
     var pendingBackup by remember { mutableStateOf<Editor.SettingsBackup?>(null) }
@@ -920,7 +916,7 @@ private fun EditorScreen(
             val backup = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { resolver.openInputStream(uri)?.use { editor.readSettingsBackup(it) } }.getOrNull()
             }
-            if (backup == null) editor.message = context.getString(R.string.err_import_settings) else pendingBackup = backup
+            if (backup == null) editor.message = str(Res.string.err_import_settings) else pendingBackup = backup
         }
     }
 
@@ -949,7 +945,7 @@ private fun EditorScreen(
             takePhotoLauncher.launch(uri)
         } catch (_: android.content.ActivityNotFoundException) {
             pendingPhoto = null
-            pane.message = context.getString(R.string.err_no_camera)
+            pane.message = str(Res.string.err_no_camera)
         }
     }
 
@@ -976,17 +972,37 @@ private fun EditorScreen(
      *  types share the explorer but not much else. Reads off-thread behind the "Opening note…"
      *  spinner so a big embedded PDF doesn't freeze the UI. */
     suspend fun openInto(target: Editor, uriStr: String) {
-        opensRunning++
-        try {
-            // Off the main thread: the provider query cost a frame on every tab switch.
-            val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uriStr)) }
-            // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
-            if (name != null && com.neddy.nnotes.core.util.ReaderKind.isReadable(name)) {
-                readerStack.add(com.neddy.nnotes.ui.ReaderFile(uriStr, name))
-            } else if (com.neddy.nnotes.core.util.DocumentKind.ofName(name ?: "") == com.neddy.nnotes.core.util.DocumentKind.CANVAS) {
-                if (!target.openCanvasAsync(uriStr, name)) target.message = resources.getString(R.string.err_open_that_note)
-            } else {
-                target.openAsync(uriStr, name)
+        // Off the main thread: the provider query cost a frame on every tab switch.
+        val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uriStr)) }
+        // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
+        if (name != null && com.neddy.nnotes.core.util.ReaderKind.isReadable(name)) {
+            readerStack.add(com.neddy.nnotes.ui.ReaderFile(uriStr, name))
+        } else if (com.neddy.nnotes.core.util.DocumentKind.ofName(name ?: "") == com.neddy.nnotes.core.util.DocumentKind.CANVAS) {
+            target.openCanvasAsync(uriStr, name)
+        } else {
+            target.openAsync(uriStr, name)
+        }
+    }
+
+    /** Bring back the split tab [pair] as it was left, with the pane of [uri] focused. */
+    fun showPair(pair: Triple<String, String, Float>, uri: String, after: () -> Unit) {
+        val (first, second, ratio) = pair
+        val focus = if (editor.isSameDocument(uri, second)) com.neddy.nnotes.ui.Pane.SECONDARY else com.neddy.nnotes.ui.Pane.PRIMARY
+        val firstShown = editor.noteOpen && editor.shownUri?.let { editor.isSameDocument(it, first) } == true
+        val secondShown = editor.secondary?.takeIf { it.noteOpen }?.shownUri?.let { editor.isSameDocument(it, second) } == true
+        if (firstShown && secondShown) { editor.focusPane(focus); after(); return }
+        guardedAll {
+            readerSplit.clear()
+            editor.splitRatio = ratio
+            editor.splitSwapped = editor.tabPairSwapped(first)
+            scope.launch {
+                if (!firstShown) openInto(editor, first)
+                if (!editor.noteOpen) return@launch
+                val pane = editor.secondaryPane()
+                if (!secondShown) openInto(pane, second)
+                if (pane.noteOpen) editor.focusPane(focus)
+                else { editor.abandonSecondary(); editor.message = str(Res.string.err_open_second) }
+                after()
             }
         } finally {
             opensRunning--
@@ -1007,7 +1023,7 @@ private fun EditorScreen(
             if (second.noteOpen) editor.shownUri?.let { first -> second.shownUri?.let { editor.pairTabs(first, it, editor.splitRatio) } }
             if (!second.noteOpen) {
                 editor.abandonSecondary()
-                editor.message = context.getString(R.string.err_open_second)
+                editor.message = str(Res.string.err_open_second)
             }
         }
     }
@@ -1138,7 +1154,7 @@ private fun EditorScreen(
                 when {
                     cancel.get() -> temp.delete()
                     ok -> onReady(temp)
-                    else -> { temp.delete(); if (exportCancel === cancel) editor.message = context.getString(R.string.err_export_pdf) }
+                    else -> { temp.delete(); if (exportCancel === cancel) editor.message = str(Res.string.err_export_pdf) }
                 }
             }
         }
@@ -1167,7 +1183,7 @@ private fun EditorScreen(
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(send, context.getString(R.string.share_named, stem)))
+        context.startActivity(Intent.createChooser(send, str(Res.string.share_named, stem)))
     }
 
     /**
@@ -1198,7 +1214,7 @@ private fun EditorScreen(
             }
             when {
                 cancel.get() -> Unit
-                !level -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { editor.message = context.getString(R.string.err_share_note) }
+                !level -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { editor.message = str(Res.string.err_share_note) }
                 else -> then()
             }
         }.invokeOnCompletion { sharing.set(false) }
@@ -1218,17 +1234,29 @@ private fun EditorScreen(
                     java.io.File(dir, "$stem${kind.suffix}").also { f -> java.io.FileOutputStream(f).use { o -> editor.shareFileTo(uriStr, o) } }
                 }.getOrNull()
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    if (file == null || runCatching { launchShare(file, stem, if (pdf) "application/pdf" else "application/octet-stream") }.isFailure) {
-                        editor.message = context.getString(R.string.err_share_note)
+                    if (file == null || runCatching { launchShare(file, stem, "application/pdf") }.isFailure) {
+                        editor.message = str(Res.string.err_share_note)
                     }
                 }
             }
             return
         }
-        // Render with progress, then share the finished PDF (writes into cache/share for FileProvider).
-        runPdfExport(stem, shareDir = true, counting = countingOf(uriStr),
-            render = { o, prog, cancel -> editor.exportFileToPdf(uriStr, o, prog, cancel) },
-            onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = context.getString(R.string.err_share_note) } })
+        if (asPdf) {
+            // Render with progress, then share the finished PDF (writes into cache/share for FileProvider).
+            runPdfExport(stem, shareDir = true, counting = countingOf(uriStr),
+                render = { o, prog, cancel -> editor.exportFileToPdf(uriStr, o, prog, cancel) },
+                onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = str(Res.string.err_share_note) } })
+        } else {
+            // Sharing the bundle itself is just a fast byte copy — no render, no dialog needed. It
+            // keeps the source's own extension, so a canvas is shared as a canvas.
+            runCatching {
+                val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
+                dir.listFiles()?.forEach { it.delete() } // keep only the file we're about to share
+                val file = java.io.File(dir, "$stem${kindOf(uriStr).suffix}")
+                java.io.FileOutputStream(file).use { o -> editor.copyFileTo(uriStr, o) }
+                launchShare(file, stem, "application/octet-stream")
+            }.onFailure { editor.message = str(Res.string.err_share_note) }
+        }
     }
 
     // Share several stored files at once, each as the bundle it is (no PDF render for a batch).
@@ -1262,7 +1290,7 @@ private fun EditorScreen(
                 }
             }.getOrNull()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                if (intent != null) context.startActivity(Intent.createChooser(intent, context.resources.getQuantityString(R.plurals.share_n_notes, uris.size, uris.size))) else editor.message = context.getString(R.string.err_share_notes)
+                if (intent != null) context.startActivity(Intent.createChooser(intent, plural(Res.plurals.share_n_notes, uris.size, uris.size))) else editor.message = str(Res.string.err_share_notes)
             }
         }
     }
@@ -1274,7 +1302,7 @@ private fun EditorScreen(
         if (asPdf) {
             runPdfExport(stem, shareDir = true,
                 render = { o, prog, cancel -> from.exportPagesToPdf(pages, o, prog, cancel) },
-                onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = context.getString(R.string.err_share_pages) } })
+                onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = str(Res.string.err_share_pages) } })
             return
         }
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -1296,7 +1324,7 @@ private fun EditorScreen(
                 }
             }.getOrNull()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                if (intent != null) context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_named, stem))) else editor.message = context.getString(R.string.err_share_pages)
+                if (intent != null) context.startActivity(Intent.createChooser(intent, str(Res.string.share_named, stem))) else editor.message = str(Res.string.err_share_pages)
             }
         }
     }
@@ -1536,7 +1564,7 @@ private fun EditorScreen(
                 onTakePhoto = { pane -> takePhoto(pane) },
                 onShareImage = { file ->
                     runCatching { launchShare(file, file.nameWithoutExtension, "image/png") }
-                        .onFailure { editor.message = context.getString(R.string.err_share_image) }
+                        .onFailure { editor.message = str(Res.string.err_share_image) }
                 },
                 onOpenFile = { pane, uri ->
                     val reader = readerFileOf(uri)
@@ -1559,8 +1587,8 @@ private fun EditorScreen(
                                 java.io.File(dir, audioFileName(item)).also { item.audio.file.copyTo(it, overwrite = true) }
                             }.getOrNull()
                         }
-                        if (shared == null) pane.say(context.getString(R.string.err_share_audio))
-                        else runCatching { launchShare(shared, item.name, audioMime(item.audio.ext)) }.onFailure { pane.say(context.getString(R.string.err_share_audio)) }
+                        if (shared == null) pane.say(str(Res.string.err_share_audio))
+                        else runCatching { launchShare(shared, item.name, audioMime(item.audio.ext)) }.onFailure { pane.say(str(Res.string.err_share_audio)) }
                     }
                 },
                 onRecordAudio = { pane ->
@@ -1669,7 +1697,7 @@ private fun EditorScreen(
                 var renamingTab by remember { mutableStateOf<com.neddy.nnotes.settings.OpenTab?>(null) }
                 renamingTab?.let { tab ->
                     val readable = com.neddy.nnotes.core.util.ReaderKind.isReadable(tab.name)
-                    val failed = stringResource(R.string.err_rename_note)
+                    val failed = stringResource(Res.string.err_rename_note)
                     com.neddy.nnotes.ui.RenameDialog(
                         initial = if (readable) tab.name.substringBeforeLast('.') else com.neddy.nnotes.core.util.DocumentKind.stripSuffix(tab.name),
                         onDismiss = { renamingTab = null },
@@ -1790,17 +1818,17 @@ private fun EditorScreen(
     listOfNotNull(editor, editor.secondary).forEach { pane ->
         if (pane.pdfConflict != null) {
             com.neddy.nnotes.ui.SheetDialog(
-                title = stringResource(R.string.pdf_changed_title),
+                title = stringResource(Res.string.pdf_changed_title),
                 onDismiss = { pane.leavePdfConflict() },
                 width = 360.dp,
-                text = stringResource(R.string.pdf_changed_body),
+                text = stringResource(Res.string.pdf_changed_body),
                 gap = 8.dp,
-                foot = { com.neddy.nnotes.ui.SheetButton(stringResource(R.string.cancel), Modifier.fillMaxWidth()) { pane.leavePdfConflict() } },
+                foot = { com.neddy.nnotes.ui.SheetButton(stringResource(Res.string.cancel), Modifier.fillMaxWidth()) { pane.leavePdfConflict() } },
             ) {
-                com.neddy.nnotes.ui.DialogChoice(stringResource(R.string.pdf_changed_keep_theirs), stringResource(R.string.pdf_changed_keep_theirs_detail)) {
+                com.neddy.nnotes.ui.DialogChoice(stringResource(Res.string.pdf_changed_keep_theirs), stringResource(Res.string.pdf_changed_keep_theirs_detail)) {
                     scope.launch { pane.keepTheirPdf() }
                 }
-                com.neddy.nnotes.ui.DialogChoice(stringResource(R.string.pdf_changed_keep_ours), stringResource(R.string.pdf_changed_keep_ours_detail)) {
+                com.neddy.nnotes.ui.DialogChoice(stringResource(Res.string.pdf_changed_keep_ours), stringResource(Res.string.pdf_changed_keep_ours_detail)) {
                     scope.launch { pane.keepOurPdf() }
                 }
             }
@@ -1808,17 +1836,17 @@ private fun EditorScreen(
         // The same of a PDF being made into a note: which version the note is made from.
         pane.pdfVersionQuestion?.let { asked ->
             com.neddy.nnotes.ui.SheetDialog(
-                title = stringResource(if (asked.several) R.string.pdf_changed_some_title else R.string.pdf_changed_title),
+                title = stringResource(if (asked.several) Res.string.pdf_changed_some_title else Res.string.pdf_changed_title),
                 onDismiss = { pane.answerPdfVersion(null) },
                 width = 360.dp,
-                text = stringResource(if (asked.several) R.string.pdf_changed_notes_body else R.string.pdf_changed_note_body),
+                text = stringResource(if (asked.several) Res.string.pdf_changed_notes_body else Res.string.pdf_changed_note_body),
                 gap = 8.dp,
-                foot = { com.neddy.nnotes.ui.SheetButton(stringResource(R.string.cancel), Modifier.fillMaxWidth()) { pane.answerPdfVersion(null) } },
+                foot = { com.neddy.nnotes.ui.SheetButton(stringResource(Res.string.cancel), Modifier.fillMaxWidth()) { pane.answerPdfVersion(null) } },
             ) {
-                com.neddy.nnotes.ui.DialogChoice(stringResource(R.string.pdf_changed_keep_theirs), stringResource(R.string.pdf_changed_keep_theirs_detail)) {
+                com.neddy.nnotes.ui.DialogChoice(stringResource(Res.string.pdf_changed_keep_theirs), stringResource(Res.string.pdf_changed_keep_theirs_detail)) {
                     pane.answerPdfVersion(com.neddy.nnotes.ui.PdfVersion.THEIRS)
                 }
-                com.neddy.nnotes.ui.DialogChoice(stringResource(R.string.pdf_changed_note_ours), stringResource(R.string.pdf_changed_note_ours_detail)) {
+                com.neddy.nnotes.ui.DialogChoice(stringResource(Res.string.pdf_changed_note_ours), stringResource(Res.string.pdf_changed_note_ours_detail)) {
                     pane.answerPdfVersion(com.neddy.nnotes.ui.PdfVersion.OURS)
                 }
             }
@@ -1832,25 +1860,36 @@ private fun EditorScreen(
         }
         val share = { asPdf: Boolean -> showShareChooser = false; pendingShareUri = null; shareUri?.let { shareFile(it, asPdf) } }
         com.neddy.nnotes.ui.SheetDialog(
-            title = stringResource(R.string.share_note),
+            title = stringResource(Res.string.share_note),
             onDismiss = { showShareChooser = false; pendingShareUri = null },
-            text = stringResource(R.string.share_as, shareUri?.let { stemOf(it) } ?: ""),
+            text = stringResource(Res.string.share_as, shareUri?.let { stemOf(it) } ?: ""),
             foot = {
                 com.neddy.nnotes.ui.DialogButtons {
-                    DialogButton(stringResource(R.string.file_of_kind, shareSuffix), com.neddy.nnotes.ui.ButtonKind.CHOICE) { share(false) }
+                    DialogButton(stringResource(Res.string.file_of_kind, shareSuffix), com.neddy.nnotes.ui.ButtonKind.CHOICE) { share(false) }
                     DialogButton("PDF", com.neddy.nnotes.ui.ButtonKind.CHOICE) { share(true) }
                 }
-                com.neddy.nnotes.ui.SheetButton(stringResource(R.string.cancel), Modifier.fillMaxWidth()) { showShareChooser = false; pendingShareUri = null }
+                com.neddy.nnotes.ui.SheetButton(stringResource(Res.string.cancel), Modifier.fillMaxWidth()) { showShareChooser = false; pendingShareUri = null }
             },
         )
     }
     pendingBackup?.let { backup ->
-        com.neddy.nnotes.ui.ImportBackupDialog(backup.hasNotes, onDismiss = { pendingBackup = null }) { withSettings, withNotes ->
-            if (withSettings) editor.applySettingsBackup(backup)
-            val uri = pendingBackupUri
-            if (withNotes && uri != null) scope.launch {
-                val folder = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching { resolver.openInputStream(uri)?.use { editor.restoreNotes(it) } }.getOrNull()
+        val notes = if (backup.hasNotes) "\n\n" + stringResource(Res.string.import_settings_notes) else ""
+        com.neddy.nnotes.ui.SheetDialog(
+            title = stringResource(Res.string.import_settings_title),
+            onDismiss = { pendingBackup = null },
+            text = stringResource(Res.string.import_settings_confirm) + notes,
+            foot = {
+                com.neddy.nnotes.ui.ConfirmButtons(stringResource(Res.string.replace), { pendingBackup = null }) {
+                    pendingBackup = null
+                    editor.applySettingsBackup(backup)
+                    val uri = pendingBackupUri
+                    if (backup.hasNotes && uri != null) scope.launch {
+                        val folder = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching { resolver.openInputStream(uri)?.use { editor.restoreNotes(it) } }.getOrNull()
+                        }
+                        editor.relistTree()
+                        editor.message = if (folder != null) str(Res.string.notes_restored, folder) else str(Res.string.err_restore_notes)
+                    }
                 }
                 editor.relistTree()
                 editor.message = if (folder != null) resources.getString(R.string.notes_restored, folder) else resources.getString(R.string.err_restore_notes)
@@ -1859,24 +1898,24 @@ private fun EditorScreen(
     }
     unsupportedFile?.let { name ->
         com.neddy.nnotes.ui.SheetDialog(
-            title = stringResource(R.string.unsupported_file_title),
+            title = stringResource(Res.string.unsupported_file_title),
             onDismiss = { unsupportedFile = null },
-            text = stringResource(R.string.unsupported_file_body, name),
-            foot = { com.neddy.nnotes.ui.SheetButton(stringResource(R.string.close), Modifier.fillMaxWidth()) { unsupportedFile = null } },
+            text = stringResource(Res.string.unsupported_file_body, name),
+            foot = { com.neddy.nnotes.ui.SheetButton(stringResource(Res.string.close), Modifier.fillMaxWidth()) { unsupportedFile = null } },
         )
     }
     guardAction?.let { request ->
         val guarded = request.editor
         val action = request.action
         com.neddy.nnotes.ui.SheetDialog(
-            title = stringResource(R.string.unsaved_changes),
+            title = stringResource(Res.string.unsaved_changes),
             onDismiss = { guardAction = null },
-            text = stringResource(R.string.unsaved_changes_prompt, guarded.title),
+            text = stringResource(Res.string.unsaved_changes_prompt, guarded.title),
             foot = {
                 com.neddy.nnotes.ui.DialogButtons {
-                    DialogButton(stringResource(R.string.discard), com.neddy.nnotes.ui.ButtonKind.DISCARD) { guardAction = null; action() }
-                    DialogButton(stringResource(R.string.cancel)) { guardAction = null }
-                    DialogButton(stringResource(R.string.save), com.neddy.nnotes.ui.ButtonKind.CONFIRM) {
+                    DialogButton(stringResource(Res.string.discard), com.neddy.nnotes.ui.ButtonKind.DISCARD) { guardAction = null; action() }
+                    DialogButton(stringResource(Res.string.cancel)) { guardAction = null }
+                    DialogButton(stringResource(Res.string.save), com.neddy.nnotes.ui.ButtonKind.CONFIRM) {
                         guardAction = null
                         val uri = guarded.currentUri
                         if (uri != null && com.neddy.nnotes.ui.isPreviewUri(uri)) {
@@ -1908,7 +1947,7 @@ private fun EditorScreen(
         val batch = importer.importProgress
         if (batch != null) PdfImportBatchDialog(batch.done, batch.total) { importer.cancelImportInProgress() }
         else PdfImportDialog(
-            label = importer.busyWith ?: if (importer.pendingImport?.markdown == true) R.string.importing_markdown else R.string.importing_pdf,
+            label = importer.busyWith ?: if (importer.pendingImport?.markdown == true) Res.string.importing_markdown else Res.string.importing_pdf,
             onCancel = { importer.cancelImportInProgress() }, // the stream-copy stops at its next buffer
         )
     }
@@ -1920,7 +1959,7 @@ private fun EditorScreen(
         if (opening) { delay(160); showOpening = opening } else showOpening = false
     }
     if (showOpening && opening) {
-        SpinnerDialog(stringResource(R.string.opening_note), onCancel = {
+        SpinnerDialog(stringResource(Res.string.opening_note), onCancel = {
             // Discard whichever pane's note is still being read when it returns.
             editor.cancelOpenInProgress()
             editor.secondary?.cancelOpenInProgress()
@@ -2591,7 +2630,7 @@ private fun SplitDivider(
         // The menu opens where the line was held, not at the end of the line.
         Box(Modifier.align(Alignment.TopStart).offset { pressAt }) {
             com.neddy.nnotes.ui.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                com.neddy.nnotes.ui.MenuItem(stringResource(R.string.swap_sides), if (sideBySide) com.neddy.nnotes.ui.icons.NnotesIcons.flipHorizontal else com.neddy.nnotes.ui.icons.NnotesIcons.flipVertical) {
+                com.neddy.nnotes.ui.MenuItem(stringResource(Res.string.swap_sides), if (sideBySide) com.neddy.nnotes.ui.icons.NnotesIcons.flipHorizontal else com.neddy.nnotes.ui.icons.NnotesIcons.flipVertical) {
                     menu = false
                     swapNow.value?.invoke()
                 }
@@ -2651,12 +2690,12 @@ private fun PdfExportDialog(done: Int, total: Int, counting: String, onCancel: (
     val writing = total < 0
     val fraction = if (writing) (done / 1000f).coerceIn(0f, 1f) else 0f
     com.neddy.nnotes.ui.ProgressDialog(
-        title = stringResource(R.string.exporting_pdf),
+        title = stringResource(Res.string.exporting_pdf),
         detail = when {
-            writing -> stringResource(R.string.writing_pdf)
-            total == 0 -> stringResource(R.string.preparing)
-            done < total -> stringResource(if (counting == "item") R.string.export_item_progress else R.string.export_page_progress, done, total)
-            else -> pluralStringResource(if (counting == "item") R.plurals.export_writing_items else R.plurals.export_writing_pages, total, total)
+            writing -> stringResource(Res.string.writing_pdf)
+            total == 0 -> stringResource(Res.string.preparing)
+            done < total -> stringResource(if (counting == "item") Res.string.export_item_progress else Res.string.export_page_progress, done, total)
+            else -> pluralStringResource(if (counting == "item") Res.plurals.export_writing_items else Res.plurals.export_writing_pages, total, total)
         },
         fraction = fraction.takeIf { writing },
         inRing = "${(fraction * 100).roundToInt()}%",
@@ -2672,7 +2711,7 @@ private fun PdfExportDialog(done: Int, total: Int, counting: String, onCancel: (
  */
 @Composable
 internal fun SpinnerDialog(title: String, onCancel: () -> Unit) {
-    com.neddy.nnotes.ui.ProgressDialog(title, stringResource(R.string.may_take_moment), onCancel = onCancel)
+    com.neddy.nnotes.ui.ProgressDialog(title, stringResource(Res.string.may_take_moment), onCancel = onCancel)
 }
 
 /**
@@ -2681,7 +2720,7 @@ internal fun SpinnerDialog(title: String, onCancel: () -> Unit) {
  */
 @Composable
 private fun SavingDialog() {
-    com.neddy.nnotes.ui.ProgressDialog(stringResource(R.string.saving_notes), stringResource(R.string.may_take_moment), onCancel = null)
+    com.neddy.nnotes.ui.ProgressDialog(stringResource(Res.string.saving_notes), stringResource(Res.string.may_take_moment), onCancel = null)
 }
 
 /**
@@ -2690,7 +2729,7 @@ private fun SavingDialog() {
  * cost is copying the (possibly large) source bytes — so it shows an animated spinner.
  */
 @Composable
-private fun PdfImportDialog(label: Int, onCancel: () -> Unit) = SpinnerDialog(stringResource(label), onCancel)
+private fun PdfImportDialog(label: StringResource, onCancel: () -> Unit) = SpinnerDialog(stringResource(label), onCancel)
 
 /**
  * Determinate "Importing PDFs…" dialog for a multi-file import: a ring filled by files finished plus
@@ -2700,8 +2739,8 @@ private fun PdfImportDialog(label: Int, onCancel: () -> Unit) = SpinnerDialog(st
 @Composable
 private fun PdfImportBatchDialog(done: Int, total: Int, onCancel: () -> Unit) {
     com.neddy.nnotes.ui.ProgressDialog(
-        title = stringResource(R.string.importing_pdfs),
-        detail = stringResource(R.string.import_progress, done, total),
+        title = stringResource(Res.string.importing_pdfs),
+        detail = stringResource(Res.string.import_progress, done, total),
         fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f,
         inRing = "$done/$total",
         onCancel = onCancel,
@@ -2716,13 +2755,13 @@ private fun PdfImportBatchDialog(done: Int, total: Int, onCancel: () -> Unit) {
 private fun PdfBatchExportDialog(p: com.neddy.nnotes.platform.PdfBatch.Progress, onCancel: () -> Unit) {
     val canvas = com.neddy.nnotes.core.util.DocumentKind.ofName(p.name) == com.neddy.nnotes.core.util.DocumentKind.CANVAS
     val step = when {
-        p.total < 0 || (p.total > 0 && p.done >= p.total) -> stringResource(R.string.export_writing_short)
-        p.total > 0 -> stringResource(if (canvas) R.string.export_item_progress else R.string.export_page_progress, p.done + 1, p.total)
+        p.total < 0 || (p.total > 0 && p.done >= p.total) -> stringResource(Res.string.export_writing_short)
+        p.total > 0 -> stringResource(if (canvas) Res.string.export_item_progress else Res.string.export_page_progress, p.done + 1, p.total)
         else -> null
     }
     com.neddy.nnotes.ui.ProgressDialog(
-        title = stringResource(if (p.count == 1) R.string.exporting_pdf else R.string.exporting_pdfs),
-        detail = if (p.count == 0) stringResource(R.string.preparing)
+        title = stringResource(if (p.count == 1) Res.string.exporting_pdf else Res.string.exporting_pdfs),
+        detail = if (p.count == 0) stringResource(Res.string.preparing)
         else listOfNotNull(com.neddy.nnotes.core.util.DocumentKind.stripSuffix(p.name), step).joinToString(" · "),
         fraction = p.fraction.takeIf { p.count != 0 },
         inRing = if (p.count > 1) "${p.index + 1}/${p.count}" else "${(p.fraction * 100).roundToInt()}%",

@@ -4,23 +4,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import com.neddy.nnotes.R
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolbarItem
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /** Which tool a toolbar item arms, for the items that are simply a tool button. */
 private val CANVAS_TOOL_OF: Map<ToolbarItem, Tool> = mapOf(
@@ -103,9 +104,9 @@ fun InfiniteToolbar(
             for (entry in section.visibleEntries) {
                 when (val item = entry.item) {
                     ToolbarItem.HOME -> {
-                        ToolbarIcon(NnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
+                        ToolbarIcon(NnotesIcons.prev, stringResource(Res.string.toolbar_home)) { onOpenBackstage() }
                         val untitled = editor.document.displayName == null && editor.document.path == null
-                        ToolbarTitle(owner, if (untitled) stringResource(R.string.untitled) else editor.title) { name ->
+                        ToolbarTitle(owner, if (untitled) stringResource(Res.string.untitled) else editor.title) { name ->
                             val fileName = com.neddy.nnotes.core.util.DocumentKind.withSuffix(com.neddy.nnotes.core.util.DocumentKind.stripSuffix(name.trim()), com.neddy.nnotes.core.util.DocumentKind.CANVAS)
                             editor.document.path?.let { owner.renameDocument(it, fileName) } ?: false
                         }
@@ -127,8 +128,7 @@ fun InfiniteToolbar(
                                     icon,
                                     stringResource(tool.labelRes),
                                     active = armed,
-                                    glideKey = glideKeyOf(tool),
-                                    hint = if (armed && configurable) stringResource(R.string.tip_tap_for_settings) else null,
+                                    hint = if (armed && configurable) stringResource(Res.string.tip_tap_for_settings) else null,
                                 ) {
                                     when {
                                         tool == Tool.ERASER && editor.tool == tool -> eraserOpen = true
@@ -158,15 +158,15 @@ fun InfiniteToolbar(
 
                     ToolbarItem.WAND -> ToolbarIcon(
                         NnotesIcons.magicWand,
-                        stringResource(R.string.tool_wand),
+                        stringResource(Res.string.tool_wand),
                         active = editor.wandEnabled,
                     ) { editor.toggleWand() }
 
                     ToolbarItem.IMAGE -> InsertButton(
                         owner = editor,
                         imageRows = listOf(
-                            InsertRow(NnotesIcons.image, stringResource(R.string.insert_image_ellipsis)) { onInsertImage() },
-                            InsertRow(NnotesIcons.camera, stringResource(R.string.take_photo)) { onTakePhoto() },
+                            InsertRow(NnotesIcons.image, stringResource(Res.string.insert_image_ellipsis)) { onInsertImage() },
+                            InsertRow(NnotesIcons.camera, stringResource(Res.string.take_photo)) { onTakePhoto() },
                         ),
                         onAudioFromFile = onInsertAudio,
                         onRecord = onRecordAudio,
@@ -189,9 +189,9 @@ fun InfiniteToolbar(
                         TrayToolButton(owner.tray, item)
 
                     ToolbarItem.UNDO ->
-                        ToolbarIcon(NnotesIcons.undo, stringResource(R.string.undo), enabled = editor.canUndo, shortcut = Keys.UNDO) { editor.undo() }
+                        ToolbarIcon(NnotesIcons.undo, stringResource(Res.string.undo), enabled = editor.canUndo, shortcut = Keys.UNDO) { editor.undo() }
                     ToolbarItem.REDO ->
-                        ToolbarIcon(NnotesIcons.redo, stringResource(R.string.redo), enabled = editor.canRedo, shortcut = Keys.REDO) { editor.redo() }
+                        ToolbarIcon(NnotesIcons.redo, stringResource(Res.string.redo), enabled = editor.canRedo, shortcut = Keys.REDO) { editor.redo() }
 
                     // Everything else belongs to the paged bar; a canvas layout never holds one.
                     else -> Unit
@@ -203,11 +203,11 @@ fun InfiniteToolbar(
 
         if (!LocalBar.current.vertical) editor.renderFailure?.let {
             Separator()
-            Label(stringResource(R.string.gl_unavailable))
+            Label(stringResource(Res.string.gl_unavailable))
         }
         if (!LocalBar.current.vertical && editor.outOfMemory) {
             Separator()
-            Label(stringResource(R.string.canvas_out_of_memory))
+            Label(stringResource(Res.string.canvas_out_of_memory))
         }
         Spacer(Modifier.padding(horizontal = 2.dp))
     }

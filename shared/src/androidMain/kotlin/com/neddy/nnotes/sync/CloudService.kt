@@ -1,6 +1,7 @@
 package com.neddy.nnotes.sync
 
 import android.content.Context
+import org.jetbrains.compose.resources.StringResource
 import com.neddy.nnotes.sync.dropbox.DropboxService
 import com.neddy.nnotes.sync.filen.FilenService
 import com.neddy.nnotes.sync.nextcloud.NextcloudService
@@ -13,7 +14,7 @@ interface CloudService {
     val displayName: String
 
     /** A string res shown before sign-in, for what the user should know first. */
-    val setupNotice: Int? get() = null
+    val setupNotice: StringResource? get() = null
 
     /** The signed-in account's name, or null when signed out. */
     fun account(context: Context): String?

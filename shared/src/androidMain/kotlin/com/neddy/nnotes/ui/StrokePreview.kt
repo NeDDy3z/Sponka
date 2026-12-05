@@ -4,14 +4,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,17 +20,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.neddy.nnotes.R
 import com.neddy.nnotes.canvas.InteractionController
 import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.model.Rgba
@@ -44,6 +42,7 @@ import com.neddy.nnotes.core.stroke.Sample
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConfig
 import com.neddy.nnotes.platform.AndroidRasterSurface
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
@@ -55,6 +54,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The stroke [tool] draws with [config] as it stands: one canned pen gesture through the real
@@ -88,7 +88,7 @@ internal fun StrokePreview(tool: Tool, config: ToolConfig, host: ToolPopupHost, 
             val image = remember(tool, config, paper, zoom, size, density) {
                 StrokeSample.render(tool, config, paper, zoom, size.width, size.height, density.toDouble())
             }
-            Image(image, stringResource(R.string.stroke_preview), Modifier.fillMaxSize())
+            Image(image, stringResource(Res.string.stroke_preview), Modifier.fillMaxSize())
         }
         val mark = if (paper.luminance() > 0.5) Color.Black else Color.White
         Box(
@@ -101,7 +101,7 @@ internal fun StrokePreview(tool: Tool, config: ToolConfig, host: ToolPopupHost, 
                 .clickable(role = Role.Switch) { swapped = !swapped },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(NnotesIcons.contrast, stringResource(R.string.preview_background), tint = mark.copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
+            Icon(NnotesIcons.contrast, stringResource(Res.string.preview_background), tint = mark.copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
         }
     }
 }

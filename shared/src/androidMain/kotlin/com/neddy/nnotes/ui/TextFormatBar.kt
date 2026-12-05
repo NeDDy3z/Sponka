@@ -21,33 +21,32 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
 import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
 import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.DataObject
-import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatAlignJustify
-import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
-import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatClear
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.FormatStrikethrough
 import androidx.compose.material.icons.filled.FormatUnderlined
+import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,7 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -70,21 +68,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.settings.ToolbarPosition
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.pal.FontFace
 import com.neddy.nnotes.core.text.CalloutKind
 import com.neddy.nnotes.core.text.ListKind
 import com.neddy.nnotes.core.text.ParaAlign
-import com.neddy.nnotes.core.text.SlashCommands
 import com.neddy.nnotes.core.text.Paragraph
+import com.neddy.nnotes.core.text.SlashCommands
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.platform.FontCatalog
+import com.neddy.nnotes.res.*
+import com.neddy.nnotes.settings.ToolbarPosition
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The bottom text-format strip, shown while the inline text tool is armed, and for a
@@ -129,10 +128,10 @@ fun TextFormatBar(editor: Editor) {
             FontFaceButton(editor, style.face)
             SizeStepper(editor.flowShownSizePt()) { editor.flowAdjustSize(it) }
             BarDivider()
-            BarIcon(Icons.Filled.FormatBold, stringResource(R.string.bold), active = style.bold, shortcut = Keys.BOLD) { editor.flowToggleBold() }
-            BarIcon(Icons.Filled.FormatItalic, stringResource(R.string.italic), active = style.italic, shortcut = Keys.ITALIC) { editor.flowToggleItalic() }
-            BarIcon(Icons.Filled.FormatUnderlined, stringResource(R.string.underline), active = style.underline, shortcut = Keys.UNDERLINE) { editor.flowToggleUnderline() }
-            BarIcon(Icons.Filled.FormatStrikethrough, stringResource(R.string.strikethrough), active = style.strike, shortcut = Keys.STRIKE) { editor.flowToggleStrike() }
+            BarIcon(Icons.Filled.FormatBold, stringResource(Res.string.bold), active = style.bold, shortcut = Keys.BOLD) { editor.flowToggleBold() }
+            BarIcon(Icons.Filled.FormatItalic, stringResource(Res.string.italic), active = style.italic, shortcut = Keys.ITALIC) { editor.flowToggleItalic() }
+            BarIcon(Icons.Filled.FormatUnderlined, stringResource(Res.string.underline), active = style.underline, shortcut = Keys.UNDERLINE) { editor.flowToggleUnderline() }
+            BarIcon(Icons.Filled.FormatStrikethrough, stringResource(Res.string.strikethrough), active = style.strike, shortcut = Keys.STRIKE) { editor.flowToggleStrike() }
             FontColorButton(editor, style.color)
             HighlightButton(editor, style.highlight)
             BarIcon(Icons.Filled.FormatClear, stringResource(R.string.remove_formatting)) { editor.flowClearFormatting() }
@@ -140,37 +139,34 @@ fun TextFormatBar(editor: Editor) {
             if (!box) InsertButton(editor, enabled = editor.flowEditingActive && !inCell)
             LinkButton(editor, style.link)
             if (!box) CodeBlockButton(editor, para?.codeLang, enabled = !inCell)
-            BarIcon(Icons.Filled.DataObject, stringResource(R.string.inline_code), active = style.code, enabled = !style.math && para?.codeLang == null) {
-                editor.flowToggleInlineCode()
-            }
-            BarIcon(Icons.Filled.Functions, stringResource(R.string.equation), active = style.math, enabled = editor.flowEditingActive) {
+            BarIcon(Icons.Filled.Functions, stringResource(Res.string.equation), active = style.math, enabled = editor.flowEditingActive) {
                 editor.flowToggleMath()
             }
             if (style.math) {
-                BarIcon(Icons.Filled.OpenInFull, stringResource(R.string.equation_display), active = style.mathDisplay, enabled = editor.flowEditingActive) {
+                BarIcon(Icons.Filled.OpenInFull, stringResource(Res.string.equation_display), active = style.mathDisplay, enabled = editor.flowEditingActive) {
                     editor.flowToggleMathDisplay()
                 }
             }
             if (!box) {
-                BarIcon(Icons.Outlined.TableChart, stringResource(R.string.insert_table), enabled = editor.flowEditingActive && !inCell) {
+                BarIcon(Icons.Outlined.TableChart, stringResource(Res.string.insert_table), enabled = editor.flowEditingActive && !inCell) {
                     tableDialog = true
                 }
             }
             BarDivider()
-            BarIcon(alignIcon(para?.align ?: ParaAlign.LEFT), stringResource(R.string.alignment), active = para != null && para.align != ParaAlign.LEFT) {
+            BarIcon(alignIcon(para?.align ?: ParaAlign.LEFT), stringResource(Res.string.alignment), active = para != null && para.align != ParaAlign.LEFT) {
                 editor.flowCycleAlign()
             }
-            BarIcon(Icons.Filled.FormatListNumbered, stringResource(R.string.ordered_list), active = para?.list == ListKind.ORDERED, enabled = !inCell) {
+            BarIcon(Icons.Filled.FormatListNumbered, stringResource(Res.string.ordered_list), active = para?.list == ListKind.ORDERED, enabled = !inCell) {
                 editor.flowToggleList(ListKind.ORDERED)
             }
-            BarIcon(Icons.AutoMirrored.Filled.FormatListBulleted, stringResource(R.string.bullet_list), active = para?.list == ListKind.BULLET, enabled = !inCell) {
+            BarIcon(Icons.AutoMirrored.Filled.FormatListBulleted, stringResource(Res.string.bullet_list), active = para?.list == ListKind.BULLET, enabled = !inCell) {
                 editor.flowToggleList(ListKind.BULLET)
             }
-            BarIcon(Icons.Outlined.CheckBox, stringResource(R.string.checkbox_item), active = para?.list == ListKind.CHECK, enabled = !inCell) {
+            BarIcon(Icons.Outlined.CheckBox, stringResource(Res.string.checkbox_item), active = para?.list == ListKind.CHECK, enabled = !inCell) {
                 editor.flowToggleList(ListKind.CHECK)
             }
-            BarIcon(Icons.AutoMirrored.Filled.FormatIndentIncrease, stringResource(R.string.indent), enabled = !inCell, shortcut = Keys.INDENT) { editor.flowIndent(1) }
-            BarIcon(Icons.AutoMirrored.Filled.FormatIndentDecrease, stringResource(R.string.outdent), enabled = (para?.indent ?: 0) > 0, shortcut = Keys.OUTDENT) {
+            BarIcon(Icons.AutoMirrored.Filled.FormatIndentIncrease, stringResource(Res.string.indent), enabled = !inCell, shortcut = Keys.INDENT) { editor.flowIndent(1) }
+            BarIcon(Icons.AutoMirrored.Filled.FormatIndentDecrease, stringResource(Res.string.outdent), enabled = (para?.indent ?: 0) > 0, shortcut = Keys.OUTDENT) {
                 editor.flowIndent(-1)
             }
         }
@@ -209,7 +205,7 @@ private fun HeadingButton(editor: Editor, level: Int, enabled: Boolean) {
     val palette = LocalPalette.current
     var menuOpen by remember { mutableStateOf(false) }
     // The letter carries no meaning for a screen reader, so name the control instead.
-    val label = stringResource(R.string.heading)
+    val label = stringResource(Res.string.heading)
     Box {
         Tooltip(label) {
             Box(
@@ -239,7 +235,7 @@ private fun HeadingButton(editor: Editor, level: Int, enabled: Boolean) {
                     n == level,
                     text = { fg ->
                         Text(
-                            if (n == 0) stringResource(R.string.body_text) else stringResource(R.string.heading_n, n),
+                            if (n == 0) stringResource(Res.string.body_text) else stringResource(Res.string.heading_n, n),
                             color = fg,
                             fontSize = 14.sp,
                             fontWeight = if (n > 0) FontWeight.SemiBold else FontWeight.Normal,
@@ -276,7 +272,7 @@ private val INSERT_KINDS = setOf(
 private fun InsertButton(editor: Editor, enabled: Boolean) {
     val palette = LocalPalette.current
     var menuOpen by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.insert)
+    val label = stringResource(Res.string.insert)
     Box {
         Tooltip(label) {
             Box(
@@ -324,7 +320,7 @@ private fun CodeBlockButton(editor: Editor, lang: String?, enabled: Boolean) {
     val palette = LocalPalette.current
     var menuOpen by remember { mutableStateOf(false) }
     Box {
-        Tooltip(stringResource(R.string.code_block), hint = stringResource(R.string.tip_hold_for_language)) {
+        Tooltip(stringResource(Res.string.code_block), hint = stringResource(Res.string.tip_hold_for_language)) {
             Box(
                 Modifier
                     .size(44.dp)
@@ -346,7 +342,7 @@ private fun CodeBlockButton(editor: Editor, lang: String?, enabled: Boolean) {
                 } else {
                     Icon(
                         Icons.Filled.Code,
-                        contentDescription = stringResource(R.string.code_block),
+                        contentDescription = stringResource(Res.string.code_block),
                         tint = if (enabled) palette.textDim.toComposeColor() else palette.disabled.toComposeColor(),
                         modifier = Modifier.size(22.dp),
                     )
@@ -364,7 +360,7 @@ private fun CodeBlockButton(editor: Editor, lang: String?, enabled: Boolean) {
                     token == current,
                     text = { fg ->
                         Text(
-                            if (token == "plain") stringResource(R.string.code_plain) else token,
+                            if (token == "plain") stringResource(Res.string.code_plain) else token,
                             color = fg,
                             fontSize = 14.sp,
                         )
@@ -384,12 +380,12 @@ private fun CodeBlockButton(editor: Editor, lang: String?, enabled: Boolean) {
 @Composable
 private fun LinkButton(editor: Editor, current: String?) {
     var open by remember { mutableStateOf(false) }
-    BarIcon(Icons.Filled.Link, stringResource(R.string.insert_group_link), active = current != null) { open = true }
+    BarIcon(Icons.Filled.Link, stringResource(Res.string.insert_group_link), active = current != null) { open = true }
     if (open) {
         var text by remember { mutableStateOf(current ?: "") }
         AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text(stringResource(R.string.insert_group_link)) },
+            title = { Text(stringResource(Res.string.insert_group_link)) },
             text = {
                 OutlinedTextField(
                     value = text,
@@ -399,13 +395,13 @@ private fun LinkButton(editor: Editor, current: String?) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = { editor.flowSetCharLink(text.trim()); open = false }) { Text(stringResource(R.string.save)) }
+                TextButton(onClick = { editor.flowSetCharLink(text.trim()); open = false }) { Text(stringResource(Res.string.save)) }
             },
             dismissButton = {
                 if (current != null) {
-                    TextButton(onClick = { editor.flowSetCharLink(null); open = false }) { Text(stringResource(R.string.remove)) }
+                    TextButton(onClick = { editor.flowSetCharLink(null); open = false }) { Text(stringResource(Res.string.remove)) }
                 } else {
-                    TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = { open = false }) { Text(stringResource(Res.string.cancel)) }
                 }
             },
         )
@@ -452,7 +448,7 @@ private fun FontColorButton(editor: Editor, current: Rgba?) {
     var open by remember { mutableStateOf(false) }
     val shown = current ?: editor.flowDefaultColor()
     Box {
-        Tooltip(stringResource(R.string.text_colour)) {
+        Tooltip(stringResource(Res.string.text_colour)) {
             Box(
                 Modifier.size(44.dp).clip(CircleShape).clickable { open = true },
                 contentAlignment = Alignment.Center,
@@ -491,7 +487,7 @@ private fun HighlightButton(editor: Editor, current: Rgba?) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
     Box {
-        Tooltip(stringResource(if (current != null) R.string.remove_highlight else R.string.markup_highlight)) {
+        Tooltip(stringResource(if (current != null) Res.string.remove_highlight else Res.string.markup_highlight)) {
             Box(
                 Modifier
                     .size(44.dp)
@@ -539,7 +535,7 @@ private fun FontFaceButton(editor: Editor, current: FontFace?) {
     var open by remember { mutableStateOf(false) }
     val shown = current ?: editor.flowDefaultFace()
     Box {
-        Tooltip(stringResource(R.string.font)) {
+        Tooltip(stringResource(Res.string.font)) {
             Row(
                 modifier = Modifier
                     .fillMaxHeight()
@@ -571,9 +567,9 @@ private fun FontFaceButton(editor: Editor, current: FontFace?) {
 private fun SizeStepper(size: Double, onDelta: (Double) -> Unit) {
     val palette = LocalPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Tooltip(stringResource(R.string.smaller)) {
+        Tooltip(stringResource(Res.string.smaller)) {
             Box(Modifier.size(36.dp).clip(CircleShape).clickable { onDelta(-1.0) }, contentAlignment = Alignment.Center) {
-                Icon(NnotesIcons.minus, stringResource(R.string.smaller), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
+                Icon(NnotesIcons.minus, stringResource(Res.string.smaller), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
             }
         }
         Text(
@@ -583,9 +579,9 @@ private fun SizeStepper(size: Double, onDelta: (Double) -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.width(26.dp),
         )
-        Tooltip(stringResource(R.string.larger)) {
+        Tooltip(stringResource(Res.string.larger)) {
             Box(Modifier.size(36.dp).clip(CircleShape).clickable { onDelta(1.0) }, contentAlignment = Alignment.Center) {
-                Icon(NnotesIcons.plus, stringResource(R.string.larger), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
+                Icon(NnotesIcons.plus, stringResource(Res.string.larger), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
             }
         }
     }

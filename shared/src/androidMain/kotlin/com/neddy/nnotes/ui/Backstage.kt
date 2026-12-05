@@ -4,13 +4,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,8 +19,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
@@ -30,31 +32,37 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -62,15 +70,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -80,13 +90,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
@@ -98,6 +107,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -105,17 +119,13 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -134,38 +144,31 @@ import androidx.compose.ui.unit.sp
 import com.neddy.nnotes.R
 import com.neddy.nnotes.core.model.Orientation
 import com.neddy.nnotes.core.model.Rgba
-import com.neddy.nnotes.platform.PdfOpenError
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.runtime.mutableIntStateOf
-import com.neddy.nnotes.sync.SyncConflict
-import com.neddy.nnotes.sync.SyncManager
-import java.time.YearMonth
-import java.time.ZoneId
-import java.time.temporal.WeekFields
-import com.neddy.nnotes.settings.ExplorerView
-import com.neddy.nnotes.settings.ExplorerLayout
-import com.neddy.nnotes.settings.FolderPlacement
-import com.neddy.nnotes.settings.GroupBy
-import com.neddy.nnotes.settings.ThumbShape
-import com.neddy.nnotes.settings.TileSize
 import com.neddy.nnotes.core.util.DocumentKind
 import com.neddy.nnotes.core.util.ReaderKind
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.ScrollableState
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.ui.input.pointer.positionChanged
+import com.neddy.nnotes.platform.PdfOpenError
+import com.neddy.nnotes.res.*
+import org.jetbrains.compose.resources.StringResource
+import com.neddy.nnotes.settings.ExplorerLayout
 import com.neddy.nnotes.settings.ExplorerSortKey
+import com.neddy.nnotes.settings.ExplorerView
+import com.neddy.nnotes.settings.FolderPlacement
+import com.neddy.nnotes.settings.GroupBy
 import com.neddy.nnotes.settings.PinnedFolder
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sync
+import com.neddy.nnotes.settings.Preferences
+import com.neddy.nnotes.settings.ThumbShape
+import com.neddy.nnotes.settings.TileSize
+import com.neddy.nnotes.sync.SyncConflict
+import com.neddy.nnotes.sync.SyncManager
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.nested
 import com.neddy.nnotes.ui.theme.toComposeColor
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.temporal.WeekFields
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -173,9 +176,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import com.neddy.nnotes.settings.Preferences
-import kotlin.math.abs
-import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Which pane the backstage shows on the right. */
 enum class BackstageView { HOME, PREFERENCES, ABOUT, TRASH }
@@ -581,7 +583,7 @@ private fun BackstageSidebar(modifier: Modifier, editor: Editor, nav: SidebarNav
             // Inside a Preferences category it steps back out to Home's own items, and from any other view
             // back to the library; only on Home itself does it collapse.
             val away = nav.view != BackstageView.HOME
-            val label = stringResource(if (prefsNav != null || away) R.string.back else R.string.collapse_sidebar)
+            val label = stringResource(if (prefsNav != null || away) Res.string.back else Res.string.collapse_sidebar)
             Tooltip(label) {
                 IconButton(onClick = {
                     when {
@@ -600,46 +602,44 @@ private fun BackstageSidebar(modifier: Modifier, editor: Editor, nav: SidebarNav
         Box(Modifier.weight(1f)) { PanelPages(prefsNav != null, { if (it) 1 else 0 }) { inPrefs ->
         val p = lastPrefs.value
         if (inPrefs && p != null) PrefsNavItems(p) else Column(Modifier.verticalScroll(rememberScrollState())) {
-            nav.sections.forEachIndexed { at, section -> key(section) {
-                val above = nav.sections.getOrNull(at - 1)
-                if (above != null && (section == "files" || above == "colours" || (above == "files" && section != "colours"))) RailDivider()
-                when (section) {
-                    "recent" -> Command(NnotesIcons.clock, stringResource(R.string.recent), selected = nav.recent) { nav.onRecent() }
-                    "home" -> Command(NnotesIcons.home, stringResource(R.string.home), selected = nav.homeSelected) { nav.onHome() }
-                    "hidden" -> Command(NnotesIcons.eyeOff, stringResource(R.string.hidden), selected = nav.hidden) { nav.onHidden() }
-                    "templates" -> Command(NnotesIcons.pages, stringResource(R.string.note_templates), selected = nav.templates) { nav.onTemplates() }
-                    "trash" -> Command(NnotesIcons.trash, stringResource(R.string.trash), selected = nav.view == BackstageView.TRASH, count = nav.trashCount.takeIf { it > 0 }?.toString()) {
-                        nav.onSelectView(BackstageView.TRASH)
-                    }
-                    "pinned" -> {
-                        var pinsOpen by nav.pinsOpen
-                        Command(NnotesIcons.pin, stringResource(R.string.pinned), folded = !pinsOpen) { pinsOpen = !pinsOpen }
-                        if (pinsOpen) nav.pins.forEachIndexed { i, pin ->
-                            key(pin.uri) {
-                                PinnedCommand(pin.name, nav.pinColors[pin.uri], selected = i == nav.activePin, onClick = { nav.onOpenPin(pin) }, onUnpin = { nav.onUnpin(pin) })
-                            }
-                        }
-                    }
-                    "sync" -> SyncNowCommand(nav.onSyncSettings)
-                    "files" -> SidebarFileTree(editor, nav.onOpenFile, nav.onOpenFolder)
-                    "colours" -> {
-                        SidebarLabel(stringResource(R.string.toolbar_colours))
-                        nav.colors.forEach { (color, name) ->
-                            key(color) {
-                                ColorCommand(
-                                    color, name, selected = color == nav.activeColor,
-                                    onClick = { nav.onOpenColor(color) }, onRename = { nav.onRenameColor(color) }, onForget = { nav.onForgetColor(color) },
-                                )
-                            }
-                        }
+            nav.recent?.let { on -> Command(NnotesIcons.clock, stringResource(Res.string.recent), selected = on) { nav.onRecent() } }
+            Command(NnotesIcons.home, stringResource(Res.string.home), selected = nav.homeSelected) { nav.onHome() }
+            nav.hidden?.let { on -> Command(NnotesIcons.eyeOff, stringResource(Res.string.hidden), selected = on) { nav.onHidden() } }
+            nav.templates?.let { on -> Command(NnotesIcons.pages, stringResource(Res.string.note_templates), selected = on) { nav.onTemplates() } }
+            if (nav.trashCount >= 0) {
+                Command(NnotesIcons.trash, stringResource(Res.string.trash), selected = nav.view == BackstageView.TRASH, count = nav.trashCount.takeIf { it > 0 }?.toString()) {
+                    nav.onSelectView(BackstageView.TRASH)
+                }
+            }
+            if (nav.pins.isNotEmpty()) {
+                var pinsOpen by nav.pinsOpen
+                Command(NnotesIcons.pin, stringResource(Res.string.pinned), folded = !pinsOpen) { pinsOpen = !pinsOpen }
+                if (pinsOpen) nav.pins.forEachIndexed { i, pin ->
+                    key(pin.uri) {
+                        PinnedCommand(pin.name, nav.pinColors[pin.uri], selected = i == nav.activePin, onClick = { nav.onOpenPin(pin) }, onUnpin = { nav.onUnpin(pin) })
                     }
                 }
-            } }
+            }
+            if (nav.showFiles) {
+                if (editor.browseRoot != null) RailDivider()
+                SidebarFileTree(editor, nav.onOpenFile, nav.onOpenFolder)
+            }
+            if (nav.colors.isNotEmpty()) {
+                SidebarLabel(stringResource(Res.string.toolbar_colours))
+                nav.colors.forEach { (color, name) ->
+                    key(color) {
+                        ColorCommand(
+                            color, name, selected = color == nav.activeColor,
+                            onClick = { nav.onOpenColor(color) }, onRename = { nav.onRenameColor(color) }, onForget = { nav.onForgetColor(color) },
+                        )
+                    }
+                }
+            }
         }
         } }
         RailDivider()
-        if (nav.syncAtFoot) SyncNowCommand(nav.onSyncSettings)
-        Command(NnotesIcons.sliders, stringResource(R.string.preferences), selected = nav.view == BackstageView.PREFERENCES) { nav.onSelectView(BackstageView.PREFERENCES) }
+        if (nav.showSync) SyncNowCommand(nav.onSyncSettings)
+        Command(NnotesIcons.sliders, stringResource(Res.string.preferences), selected = nav.view == BackstageView.PREFERENCES) { nav.onSelectView(BackstageView.PREFERENCES) }
         SyncSidebarStatus()
     }
 }
@@ -660,40 +660,33 @@ private fun BackstageRail(modifier: Modifier, nav: SidebarNav, onExpand: () -> U
         modifier.fillMaxHeight().padding(vertical = if (LocalFloatingSidebar.current) 8.dp else 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Tooltip(stringResource(R.string.expand_sidebar), side = TipSide.RIGHT) {
+        Tooltip(stringResource(Res.string.expand_sidebar), side = TipSide.RIGHT) {
             IconButton(onClick = onExpand, modifier = Modifier.size(48.dp)) {
-                Icon(NnotesIcons.menu, stringResource(R.string.expand_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                Icon(NnotesIcons.menu, stringResource(Res.string.expand_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
             }
         }
         Spacer(Modifier.height(6.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            // Files and colours have no icon of their own, so the rail leaves them out.
-            val sections = nav.sections.filter { it != "files" && it != "colours" }
-            sections.forEachIndexed { at, section -> key(section) {
-                if (at > 0 && (section == "pinned" || sections[at - 1] == "pinned")) Spacer(Modifier.height(8.dp))
-                when (section) {
-                    "recent" -> RailItem(NnotesIcons.clock, stringResource(R.string.recent), selected = nav.recent) { nav.onRecent() }
-                    "home" -> RailItem(NnotesIcons.home, stringResource(R.string.home), selected = nav.homeSelected) { nav.onHome() }
-                    "hidden" -> RailItem(NnotesIcons.eyeOff, stringResource(R.string.hidden), selected = nav.hidden) { nav.onHidden() }
-                    "templates" -> RailItem(NnotesIcons.pages, stringResource(R.string.note_templates), selected = nav.templates) { nav.onTemplates() }
-                    "trash" -> RailItem(NnotesIcons.trash, stringResource(R.string.trash), selected = nav.view == BackstageView.TRASH) { nav.onSelectView(BackstageView.TRASH) }
-                    "sync" -> SyncRailItem(nav.onSyncSettings)
-                    "pinned" -> nav.pins.forEachIndexed { i, pin ->
-                        key(pin.uri) {
-                            var menuOpen by remember { mutableStateOf(false) }
-                            Box {
-                                RailItem(NnotesIcons.folder, pin.name, selected = i == nav.activePin, labelled = true, color = nav.pinColors[pin.uri], onLongClick = { menuOpen = true }) { nav.onOpenPin(pin) }
-                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                    MenuItem(stringResource(R.string.unpin_from_sidebar), NnotesIcons.pin, onClick = { menuOpen = false; nav.onUnpin(pin) })
-                                }
-                            }
+            nav.recent?.let { on -> RailItem(NnotesIcons.clock, stringResource(Res.string.recent), selected = on) { nav.onRecent() } }
+            RailItem(NnotesIcons.home, stringResource(Res.string.home), selected = nav.homeSelected) { nav.onHome() }
+            nav.hidden?.let { on -> RailItem(NnotesIcons.eyeOff, stringResource(Res.string.hidden), selected = on) { nav.onHidden() } }
+            nav.templates?.let { on -> RailItem(NnotesIcons.pages, stringResource(Res.string.note_templates), selected = on) { nav.onTemplates() } }
+            if (nav.trashCount >= 0) RailItem(NnotesIcons.trash, stringResource(Res.string.trash), selected = nav.view == BackstageView.TRASH) { nav.onSelectView(BackstageView.TRASH) }
+            if (nav.pins.isNotEmpty()) Spacer(Modifier.height(8.dp))
+            nav.pins.forEachIndexed { i, pin ->
+                key(pin.uri) {
+                    var menuOpen by remember { mutableStateOf(false) }
+                    Box {
+                        RailItem(NnotesIcons.folder, pin.name, selected = i == nav.activePin, labelled = true, color = nav.pinColors[pin.uri], onLongClick = { menuOpen = true }) { nav.onOpenPin(pin) }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            MenuItem(stringResource(Res.string.unpin_from_sidebar), NnotesIcons.pin, onClick = { menuOpen = false; nav.onUnpin(pin) })
                         }
                     }
                 }
             } }
         }
-        if (nav.syncAtFoot) SyncRailItem(nav.onSyncSettings)
-        RailItem(NnotesIcons.sliders, stringResource(R.string.preferences), selected = nav.view == BackstageView.PREFERENCES) { nav.onSelectView(BackstageView.PREFERENCES) }
+        if (nav.showSync) SyncRailItem(nav.onSyncSettings)
+        RailItem(NnotesIcons.sliders, stringResource(Res.string.preferences), selected = nav.view == BackstageView.PREFERENCES) { nav.onSelectView(BackstageView.PREFERENCES) }
     }
 }
 
@@ -736,15 +729,15 @@ private fun BackstageMain(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (compact) {
-                    Tooltip(stringResource(R.string.back_to_home)) {
+                    Tooltip(stringResource(Res.string.back_to_home)) {
                         IconButton(onClick = onBackToHome) {
-                            Icon(NnotesIcons.prev, stringResource(R.string.back_to_home), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                            Icon(NnotesIcons.prev, stringResource(Res.string.back_to_home), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                         }
                     }
                 } else if (!sidebarOpen) {
-                    Tooltip(stringResource(R.string.show_sidebar)) {
+                    Tooltip(stringResource(Res.string.show_sidebar)) {
                         IconButton(onClick = onShowSidebar) {
-                            Icon(NnotesIcons.menu, stringResource(R.string.show_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                            Icon(NnotesIcons.menu, stringResource(Res.string.show_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                         }
                     }
                 }
@@ -916,8 +909,8 @@ private fun ColorCommand(color: Rgba, name: String, selected: Boolean, onClick: 
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            MenuItem(stringResource(R.string.rename), NnotesIcons.edit, onClick = { menuOpen = false; onRename() })
-            MenuItem(stringResource(R.string.remove_name), NnotesIcons.close, onClick = { menuOpen = false; onForget() })
+            MenuItem(stringResource(Res.string.rename), NnotesIcons.edit, onClick = { menuOpen = false; onRename() })
+            MenuItem(stringResource(Res.string.remove_name), NnotesIcons.close, onClick = { menuOpen = false; onForget() })
         }
     }
 }
@@ -927,10 +920,10 @@ private fun ColorCommand(color: Rgba, name: String, selected: Boolean, onClick: 
 internal fun ColorNameDialog(editor: Editor, color: Rgba, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     NameDialog(
-        title = stringResource(R.string.name_this_colour),
+        title = stringResource(Res.string.name_this_colour),
         initial = editor.colorNames[color].orEmpty(),
-        confirmLabel = stringResource(R.string.save),
-        placeholder = stringResource(R.string.colour_name_placeholder),
+        confirmLabel = stringResource(Res.string.save),
+        placeholder = stringResource(Res.string.colour_name_placeholder),
         allowEmpty = true,
         onConfirm = { name -> scope.launch { withContext(Dispatchers.IO) { editor.setColorName(color, name) }; onDone() } },
         onDismiss = onDone,
@@ -966,7 +959,7 @@ private fun PinnedCommand(label: String, color: Rgba?, selected: Boolean, onClic
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            MenuItem(stringResource(R.string.unpin_from_sidebar), NnotesIcons.pin, onClick = { menuOpen = false; onUnpin() })
+            MenuItem(stringResource(Res.string.unpin_from_sidebar), NnotesIcons.pin, onClick = { menuOpen = false; onUnpin() })
         }
     }
 }
@@ -993,7 +986,7 @@ private fun SortOption(
             { fg ->
                 Icon(
                     if (descending) NnotesIcons.arrowDown else NnotesIcons.arrowUp,
-                    if (descending) stringResource(R.string.sort_descending) else stringResource(R.string.sort_ascending),
+                    if (descending) stringResource(Res.string.sort_descending) else stringResource(Res.string.sort_ascending),
                     tint = fg,
                     modifier = Modifier.size(18.dp),
                 )
@@ -1021,11 +1014,11 @@ private fun NewItemMenuItems(
         onClick = { onClose(); onPick() },
         modifier = Modifier.height(50.dp),
     )
-    item(NnotesIcons.edit, stringResource(R.string.new_note_menu)) { onCreateMode(CreateMode.FILE) }
-    item(NnotesIcons.canvas, stringResource(R.string.new_canvas_menu)) { onCreateMode(CreateMode.CANVAS) }
-    item(NnotesIcons.pages, stringResource(R.string.use_template)) { onCreateMode(CreateMode.TEMPLATE) }
-    item(NnotesIcons.importDoc, stringResource(R.string.import_file)) { onImportPdf() }
-    if (folders) item(NnotesIcons.newFolder, stringResource(R.string.new_folder_menu)) { onCreateMode(CreateMode.FOLDER) }
+    item(NnotesIcons.edit, stringResource(Res.string.new_note_menu)) { onCreateMode(CreateMode.FILE) }
+    item(NnotesIcons.canvas, stringResource(Res.string.new_canvas_menu)) { onCreateMode(CreateMode.CANVAS) }
+    item(NnotesIcons.pages, stringResource(Res.string.use_template)) { onCreateMode(CreateMode.TEMPLATE) }
+    item(NnotesIcons.importDoc, stringResource(Res.string.import_file)) { onImportPdf() }
+    if (folders) item(NnotesIcons.newFolder, stringResource(Res.string.new_folder_menu)) { onCreateMode(CreateMode.FOLDER) }
 }
 
 /** What the explorer hands back to the activity: opening, sharing and exporting files it can't do itself. */
@@ -1119,8 +1112,8 @@ private fun CreateButton(
     folders: Boolean = true,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val createLabel = stringResource(R.string.create_new)
-    val exportLabel = stringResource(R.string.export_pdf_action)
+    val createLabel = stringResource(Res.string.create_new)
+    val exportLabel = stringResource(Res.string.export_pdf_action)
     Box(modifier) {
         // One button throughout, so the pill grows out of the circle instead of replacing it.
         Tooltip(if (exporting) exportLabel else createLabel) {
@@ -1164,9 +1157,9 @@ private fun ExplorerSection(
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (!sidebarOpen) {
-                    Tooltip(stringResource(R.string.show_sidebar)) {
+                    Tooltip(stringResource(Res.string.show_sidebar)) {
                         IconButton(onClick = onShowSidebar) {
-                            Icon(NnotesIcons.menu, stringResource(R.string.show_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                            Icon(NnotesIcons.menu, stringResource(Res.string.show_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                         }
                     }
                     Spacer(Modifier.width(4.dp))
@@ -1177,11 +1170,11 @@ private fun ExplorerSection(
                 Spacer(Modifier.weight(1f))
                 EmptyIllustration(EmptyArt.PAGES)
                 Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.choose_folder_hint), color = palette.textDim.toComposeColor(), fontSize = 14.sp, textAlign = TextAlign.Center)
+                Text(stringResource(Res.string.choose_folder_hint), color = palette.textDim.toComposeColor(), fontSize = 14.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PrimaryButton(NnotesIcons.folder, stringResource(R.string.choose_folder), Modifier.fillMaxHeight(), onClick = calls.pickRoot)
-                    PrimaryButton(NnotesIcons.database, stringResource(R.string.use_app_storage), Modifier.fillMaxHeight()) { editor.useInternalStorage() }
+                    PrimaryButton(NnotesIcons.folder, stringResource(Res.string.choose_folder), Modifier.fillMaxHeight(), onClick = calls.pickRoot)
+                    PrimaryButton(NnotesIcons.database, stringResource(Res.string.use_app_storage), Modifier.fillMaxHeight()) { editor.useInternalStorage() }
                 }
                 Spacer(Modifier.weight(1f))
             }
@@ -1217,8 +1210,8 @@ private fun ExplorerSection(
                 selection.clear()
                 refreshKey++
                 editor.say(
-                    context.getString(R.string.merged_into, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(made.name)),
-                    context.getString(R.string.open) to { calls.openFile(made.uri) },
+                    str(Res.string.merged_into, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(made.name)),
+                    str(Res.string.open) to { calls.openFile(made.uri) },
                 )
             }
         }
@@ -1265,7 +1258,7 @@ private fun ExplorerSection(
             val folderUri = target.folderUri
             val chain = if (folderUri == null) emptyList() else withContext(Dispatchers.IO) { editor.folderChain(root, folderUri) }
             if (chain == null) {
-                opError = context.getString(R.string.err_open_folder)
+                opError = str(Res.string.err_open_folder)
             } else {
                 stack.clear()
                 stack.addAll(chain)
@@ -1514,7 +1507,7 @@ private fun ExplorerSection(
     fun openChain(folderUri: String) {
         scope.launch {
             val chain = withContext(Dispatchers.IO) { editor.folderChain(root, folderUri) }
-            if (chain == null) opError = context.getString(R.string.err_open_folder) else {
+            if (chain == null) opError = str(Res.string.err_open_folder) else {
                 stack.clear()
                 stack.addAll(chain)
                 colorFilter = null
@@ -1543,11 +1536,11 @@ private fun ExplorerSection(
             val (trashed, failed) = withContext(Dispatchers.IO) { editor.trashEntries(root, items) }
             refreshKey++
             if (trashed.isNotEmpty()) {
-                val what = if (trashed.size == 1) context.getString(R.string.moved_one_to_trash, entryLabel(trashed.first().entry)) else context.resources.getQuantityString(R.plurals.moved_items_to_trash, trashed.size, trashed.size)
-                editor.say(what, context.getString(R.string.undo) to { editor.undoTrash(root, trashed) })
+                val what = if (trashed.size == 1) str(Res.string.moved_one_to_trash, entryLabel(trashed.first().entry)) else plural(Res.plurals.moved_items_to_trash, trashed.size, trashed.size)
+                editor.say(what, str(Res.string.undo) to { editor.undoTrash(root, trashed) })
             }
             if (failed.isNotEmpty()) {
-                opError = context.resources.getQuantityString(R.plurals.err_move_items_to_trash, failed.size, failed.size)
+                opError = plural(Res.plurals.err_move_items_to_trash, failed.size, failed.size)
                 pendingDelete = failed
             }
         }
@@ -1555,18 +1548,18 @@ private fun ExplorerSection(
     // Images go in as they are; the other reader files are printed to PDF first so the note looks like the reader.
     fun convertToNote(file: ReaderFile, parentDocId: String?) {
         opError = null
-        val name = file.name.substringBeforeLast('.')
-        val title = resources.getString(R.string.convert_to_note)
-        if (ReaderKind.ofName(file.name) == ReaderKind.IMAGE) {
-            editor.requestImport(ImportKind.IMAGE, name, file.uri, file.name, "", parentDocId, title)
+        val name = e.name.substringBeforeLast('.')
+        val title = str(Res.string.convert_to_note)
+        if (ReaderKind.ofName(e.name) == ReaderKind.IMAGE) {
+            editor.requestImport(ImportKind.IMAGE, name, e.documentUri, e.name, "", e.parentDocId, title)
             return
         }
         converting?.cancel()
         converting = scope.launch {
             val pdf = readerFileToPdf(context, editor, file)
             converting = null
-            if (pdf == null) opError = resources.getString(R.string.err_convert_to_note)
-            else editor.requestImport(ImportKind.PDF, name, android.net.Uri.fromFile(pdf).toString(), pdf.name, "application/pdf", parentDocId, title)
+            if (pdf == null) opError = str(Res.string.err_convert_to_note)
+            else editor.requestImport(ImportKind.PDF, name, android.net.Uri.fromFile(pdf).toString(), pdf.name, "application/pdf", e.parentDocId, title)
         }
     }
     // The reader's gear hands its file down here, where the name prompt and the spinner live.
@@ -1638,7 +1631,7 @@ private fun ExplorerSection(
                 toggleNotePin = { e ->
                     scope.launch {
                         val ok = withContext(Dispatchers.IO) { editor.setNotePinned(e.documentUri, !editor.isNotePinned(e.documentUri)) }
-                        if (!ok) opError = context.getString(R.string.err_pin_note)
+                        if (!ok) opError = str(Res.string.err_pin_note)
                         refreshKey++
                     }
                 },
@@ -1651,14 +1644,20 @@ private fun ExplorerSection(
                 importInto = { callsNow.value.importInto(it.documentUri) },
                 syncConflict = { conflictOf = it },
                 toggleHidden = { e -> editor.setHidden(e.documentUri, !editor.isHidden(e.documentUri)); refreshKey++ },
-                saveAsTemplate = { e -> saveTemplates(listOf(e)) },
+                saveAsTemplate = { e ->
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { editor.saveAsNoteTemplate(root, e.documentUri) }
+                        if (ok) editor.message = str(Res.string.saved_as_template) else opError = str(Res.string.err_save_template)
+                        refreshKey++
+                    }
+                },
             ),
         )
     }
     val folderNames = timeline?.folderNames
     val clock24 = is24Hour(context, prefs.clock)
     // Kept while what it describes holds, so a drag (which recomposes this every frame) leaves the tiles be.
-    val restLabel = stringResource(R.string.in_folder, rootName ?: stringResource(R.string.folder))
+    val restLabel = stringResource(Res.string.in_folder, rootName ?: stringResource(Res.string.folder))
     val body = remember(view, folderRow, groups, metas, counts, now, clock24, prefs, host, showRecent, recentByUri, folderNames, layout, words, pinned, restLabel, shelves, rootDocId) { ExplorerBody(
         editor = editor,
         view = view,
@@ -1674,7 +1673,7 @@ private fun ExplorerSection(
         clock24 = clock24,
         dateStyle = prefs.dateStyle,
         showExtensions = prefs.showExtensions,
-        deleteLabel = if (prefs.trashDays == 0) context.getString(R.string.delete) else context.getString(R.string.move_to_trash),
+        deleteLabel = if (prefs.trashDays == 0) str(Res.string.delete) else str(Res.string.move_to_trash),
         host = host,
         words = words,
         whereOf = when {
@@ -1684,7 +1683,7 @@ private fun ExplorerSection(
         },
         metaOverride = if (showRecent) ({ e -> recentByUri[e.documentUri]?.let { openedLabel(words, it.opened, now) } }) else null,
     ) }
-    val pathText = (listOf(rootName ?: stringResource(R.string.folder)) + stack.map { it.second }).joinToString(" / ")
+    val pathText = (listOf(rootName ?: stringResource(Res.string.folder)) + stack.map { it.second }).joinToString(" / ")
     // The Timeline opens on the month of the newest note, until a month is picked.
     val newestMonth = remember(arranged, view.timelineByCreated) {
         arranged.orEmpty().maxOfOrNull { view.timelineTime(it) }?.takeIf { it > 0 }
@@ -1708,38 +1707,38 @@ private fun ExplorerSection(
                 done == clip.entries.size
             }
             refreshKey++
-            if (allOk) clipboard = null else opError = context.getString(R.string.err_paste_some)
+            if (allOk) clipboard = null else opError = str(Res.string.err_paste_some)
         }
     }
 
     // A failed operation shows in the app's snackbar, which stays in view however far the files are scrolled.
     LaunchedEffect(opError) { opError?.let { editor.say(it); opError = null } }
     val empty = when {
-        colorFilter != null && colorResults == null -> EmptyState(stringResource(R.string.finding))
-        colorFilter != null && colorResults!!.isEmpty() -> EmptyState(stringResource(R.string.nothing_this_colour), EmptyArt.SEARCH)
-        searching && results == null -> EmptyState(stringResource(R.string.searching))
-        searching && results!!.isEmpty() -> EmptyState(stringResource(R.string.no_notes_match, trimmed), EmptyArt.SEARCH)
-        showRecent && recents == null -> EmptyState(stringResource(R.string.loading))
-        showRecent && recents!!.isEmpty() -> EmptyState(stringResource(R.string.recent_empty), EmptyArt.RECENT)
-        showHiddenList && hiddenList == null -> EmptyState(stringResource(R.string.loading))
-        showHiddenList && hiddenList!!.isEmpty() -> EmptyState(stringResource(R.string.hidden_empty))
-        showTemplates && templateList == null -> EmptyState(stringResource(R.string.loading))
-        showTemplates && templateList!!.isEmpty() -> EmptyState(stringResource(R.string.note_templates_empty))
-        source == null -> EmptyState(stringResource(R.string.loading))
+        colorFilter != null && colorResults == null -> EmptyState(stringResource(Res.string.finding))
+        colorFilter != null && colorResults!!.isEmpty() -> EmptyState(stringResource(Res.string.nothing_this_colour), EmptyArt.SEARCH)
+        searching && results == null -> EmptyState(stringResource(Res.string.searching))
+        searching && results!!.isEmpty() -> EmptyState(stringResource(Res.string.no_notes_match, trimmed), EmptyArt.SEARCH)
+        showRecent && recents == null -> EmptyState(stringResource(Res.string.loading))
+        showRecent && recents!!.isEmpty() -> EmptyState(stringResource(Res.string.recent_empty), EmptyArt.RECENT)
+        showHiddenList && hiddenList == null -> EmptyState(stringResource(Res.string.loading))
+        showHiddenList && hiddenList!!.isEmpty() -> EmptyState(stringResource(Res.string.hidden_empty))
+        showTemplates && templateList == null -> EmptyState(stringResource(Res.string.loading))
+        showTemplates && templateList!!.isEmpty() -> EmptyState(stringResource(Res.string.note_templates_empty))
+        source == null -> EmptyState(stringResource(Res.string.loading))
         layout == ExplorerLayout.COLUMNS -> null
         pinned.isNotEmpty() -> null
         source.isEmpty() -> EmptyState(
-            if (layout == ExplorerLayout.TIMELINE) stringResource(R.string.nothing_here_yet) else stringResource(R.string.folder_empty),
+            if (layout == ExplorerLayout.TIMELINE) stringResource(Res.string.nothing_here_yet) else stringResource(Res.string.folder_empty),
             EmptyArt.PAGES, offersCreate = true,
         )
         arranged.isNullOrEmpty() -> EmptyState(
             when (kindFilter) {
-                null -> stringResource(R.string.nothing_to_show)
-                EntryKind.PDF -> stringResource(R.string.no_pdf_notes_here)
-                EntryKind.FOLDER -> stringResource(R.string.kind_no_folders)
-                EntryKind.NOTE -> stringResource(R.string.kind_no_notes)
-                EntryKind.CANVAS -> stringResource(R.string.kind_no_canvases)
-                EntryKind.FILE -> stringResource(R.string.kind_no_read_only_files)
+                null -> stringResource(Res.string.nothing_to_show)
+                EntryKind.PDF -> stringResource(Res.string.no_pdf_notes_here)
+                EntryKind.FOLDER -> stringResource(Res.string.kind_no_folders)
+                EntryKind.NOTE -> stringResource(Res.string.kind_no_notes)
+                EntryKind.CANVAS -> stringResource(Res.string.kind_no_canvases)
+                EntryKind.FILE -> stringResource(Res.string.kind_no_read_only_files)
             },
             EmptyArt.SEARCH,
         )
@@ -1763,16 +1762,16 @@ private fun ExplorerSection(
                         if (layout == ExplorerLayout.TIMELINE) {
                             var byOpen by remember { mutableStateOf(false) }
                             Box {
-                                ExplorerChip(if (view.timelineByCreated) stringResource(R.string.sort_created) else stringResource(R.string.sort_modified), true, icon = NnotesIcons.sort, trailing = NnotesIcons.chevronDown, labelled = labelled) { byOpen = true }
+                                ExplorerChip(if (view.timelineByCreated) stringResource(Res.string.sort_created) else stringResource(Res.string.sort_modified), true, icon = NnotesIcons.sort, trailing = NnotesIcons.chevronDown, labelled = labelled) { byOpen = true }
                                 DropdownMenu(expanded = byOpen, onDismissRequest = { byOpen = false }) {
-                                    listOf(true to stringResource(R.string.sort_created), false to stringResource(R.string.sort_modified)).forEach { (created, label) ->
+                                    listOf(true to stringResource(Res.string.sort_created), false to stringResource(Res.string.sort_modified)).forEach { (created, label) ->
                                         ChoiceMenuItem(created == view.timelineByCreated, onClick = { byOpen = false; setView(view.copy(timelineByCreated = created)) }) { fg ->
                                             Text(label, color = fg)
                                         }
                                     }
                                 }
                             }
-                            ExplorerChip(stringResource(R.string.include_subfolders), includeSubfolders, icon = NnotesIcons.folder) { includeSubfolders = !includeSubfolders }
+                            ExplorerChip(stringResource(Res.string.include_subfolders), includeSubfolders, icon = NnotesIcons.folder) { includeSubfolders = !includeSubfolders }
                         } else if (layout != ExplorerLayout.LIST && layout != ExplorerLayout.COLUMNS && !showRecent) {
                             var sortOpen by remember { mutableStateOf(false) }
                             Box {
@@ -1800,18 +1799,18 @@ private fun ExplorerSection(
                         var kindOpen by remember { mutableStateOf(false) }
                         Box {
                             val k = kindFilter
-                            ExplorerChip(k?.let { words.kinds(it) } ?: stringResource(R.string.all_kinds), k != null, icon = NnotesIcons.filter, trailing = NnotesIcons.chevronDown, labelled = labelled) { kindOpen = true }
+                            ExplorerChip(k?.let { words.kinds(it) } ?: stringResource(Res.string.all_kinds), k != null, icon = NnotesIcons.filter, trailing = NnotesIcons.chevronDown, labelled = labelled) { kindOpen = true }
                             DropdownMenu(expanded = kindOpen, onDismissRequest = { kindOpen = false }) {
                                 (listOf<EntryKind?>(null) + listOf(EntryKind.NOTE, EntryKind.PDF, EntryKind.CANVAS, EntryKind.FILE)).forEach { option ->
                                     ChoiceMenuItem(option == kindFilter, onClick = { kindOpen = false; kindFilter = option }) { fg ->
-                                        Text(option?.let { words.kinds(it) } ?: stringResource(R.string.all_kinds), color = fg)
+                                        Text(option?.let { words.kinds(it) } ?: stringResource(Res.string.all_kinds), color = fg)
                                     }
                                 }
                             }
                         }
                         clipboard?.let { clip ->
-                            ExplorerChip(pluralStringResource(R.plurals.paste_items, clip.entries.size, clip.entries.size), true, icon = NnotesIcons.paste) { paste(clip) }
-                            ExplorerIcon(NnotesIcons.close, stringResource(R.string.clear_clipboard), palette.textDim.toComposeColor()) { clipboard = null }
+                            ExplorerChip(pluralStringResource(Res.plurals.paste_items, clip.entries.size, clip.entries.size), true, icon = NnotesIcons.paste) { paste(clip) }
+                            ExplorerIcon(NnotesIcons.close, stringResource(Res.string.clear_clipboard), palette.textDim.toComposeColor()) { clipboard = null }
                         }
                     }
                     Spacer(Modifier.width(8.dp))
@@ -1820,7 +1819,7 @@ private fun ExplorerSection(
                     val label = if (layout == ExplorerLayout.TIMELINE) {
                         val m = shownMonth
                         val n = arranged.orEmpty().count { !it.isDir && view.timelineTime(it) > 0 && YearMonth.from(java.time.Instant.ofEpochMilli(view.timelineTime(it)).atZone(ZoneId.systemDefault())) == m }
-                        pluralStringResource(if (view.timelineByCreated) R.plurals.notes_created_in else R.plurals.notes_saved_in, n, n, words.month(m.month))
+                        pluralStringResource(if (view.timelineByCreated) Res.plurals.notes_created_in else Res.plurals.notes_saved_in, n, n, words.month(m.month))
                     } else {
                         val size = if (layout == ExplorerLayout.LIST) arranged.orEmpty().filterNot { it.isDir }.sumOf { it.size }.takeIf { it > 0 }?.let { formatSize(it) } else null
                         listOfNotNull(countsLabel(words, folders, files).ifEmpty { null }, size).joinToString(" · ")
@@ -1985,7 +1984,7 @@ private fun ExplorerSection(
                                     editor.moveEntriesInto(root, carried, targetDocId) == carried.size
                                 }
                                 selection.clear(); refreshKey++
-                                if (!ok) opError = context.getString(R.string.err_move_some)
+                                if (!ok) opError = str(Res.string.err_move_some)
                             }
                         }
                     }
@@ -1998,7 +1997,7 @@ private fun ExplorerSection(
             val shelfBlock: (@Composable () -> Unit)? = if (!shelves) null else ({
                 HomeShelves(
                     body, recents.orEmpty(), pinned, layout == ExplorerLayout.GALLERY || (layout == ExplorerLayout.GRID && view.thumb == ThumbShape.PAGE),
-                    editor.sidebarPins, rootName ?: stringResource(R.string.folder),
+                    editor.sidebarPins, rootName ?: stringResource(Res.string.folder),
                     counts = countsLabel(words, arranged.orEmpty().count { it.isDir }, arranged.orEmpty().count { !it.isDir }),
                     onSeeAll = { showRecent = true; selection.clear() },
                     onOpenRecent = { host.onClick(it) },
@@ -2011,9 +2010,9 @@ private fun ExplorerSection(
                     Spacer(Modifier.height(EXPLORER_HEADER))
                     chipRow(48.dp)
                     EmptyPane(empty.text, empty.art, if (!empty.offersCreate) null else { {
-                        PrimaryButton(NnotesIcons.edit, stringResource(R.string.new_note_menu)) { onCreateMode(CreateMode.FILE) }
-                        PrimaryButton(NnotesIcons.canvas, stringResource(R.string.new_canvas_menu)) { onCreateMode(CreateMode.CANVAS) }
-                        PrimaryButton(NnotesIcons.importDoc, stringResource(R.string.import_pdf), onClick = calls.importPdf)
+                        PrimaryButton(NnotesIcons.edit, stringResource(Res.string.new_note_menu)) { onCreateMode(CreateMode.FILE) }
+                        PrimaryButton(NnotesIcons.canvas, stringResource(Res.string.new_canvas_menu)) { onCreateMode(CreateMode.CANVAS) }
+                        PrimaryButton(NnotesIcons.importDoc, stringResource(Res.string.import_pdf), onClick = calls.importPdf)
                     } })
                 }
                 layout == ExplorerLayout.GRID -> GridBody(body, gridState, gridColumns(screenWidthDp, view.tileSize), chipRow, gridTop, Modifier.fillMaxSize())
@@ -2033,7 +2032,7 @@ private fun ExplorerSection(
                     chipRow(48.dp)
                     ColumnsBody(
                         body, root,
-                        levels = listOf(rootDocId to (rootName ?: stringResource(R.string.folder))) + stack,
+                        levels = listOf(rootDocId to (rootName ?: stringResource(Res.string.folder))) + stack,
                         refreshKey = refreshKey,
                         arrange = columnsArrange,
                         picked = columnsPick,
@@ -2074,13 +2073,13 @@ private fun ExplorerSection(
                 Row(Modifier.fillMaxWidth().height(EXPLORER_HEADER), verticalAlignment = Alignment.CenterVertically) {
                     if (!sidebarOpen) {
                         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                            Tooltip(stringResource(R.string.show_sidebar)) {
+                            Tooltip(stringResource(Res.string.show_sidebar)) {
                                 Box(
                                     Modifier.size(40.dp).floatingBacking(liftNow, CircleShape, floatFill, floatEdge)
                                         .clip(CircleShape).clickable(role = Role.Button, onClick = onShowSidebar),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(NnotesIcons.menu, stringResource(R.string.show_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                                    Icon(NnotesIcons.menu, stringResource(Res.string.show_sidebar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                                 }
                             }
                         }
@@ -2091,38 +2090,38 @@ private fun ExplorerSection(
                             if (showRecent) Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(NnotesIcons.clock, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.recent), color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                Text(stringResource(Res.string.recent), color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                                 Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.opened_on_device), color = palette.textDim.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                Text(stringResource(Res.string.opened_on_device), color = palette.textDim.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                 if (!recents.isNullOrEmpty()) {
                                     Text(
-                                        stringResource(R.string.clear), color = palette.accent.toComposeColor(), fontSize = 13.5.sp, fontWeight = FontWeight.Medium,
+                                        stringResource(Res.string.clear), color = palette.accent.toComposeColor(), fontSize = 13.5.sp, fontWeight = FontWeight.Medium,
                                         modifier = Modifier.padding(start = 6.dp).clip(MaterialTheme.shapes.extraSmall).clickable { editor.clearRecents() }.padding(horizontal = 6.dp, vertical = 4.dp),
                                     )
                                 }
                             } else if (showHiddenList) Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(NnotesIcons.eyeOff, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.hidden), color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                Text(stringResource(Res.string.hidden), color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                             } else if (showTemplates) Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(NnotesIcons.pages, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.note_templates), color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                Text(stringResource(Res.string.note_templates), color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                             } else if (filter != null) Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(12.dp).clip(CircleShape).background(codeTint(filter, palette)))
                                 Spacer(Modifier.width(8.dp))
                                 Text(editor.colorNames[filter] ?: hueName(words, filter), color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                                 Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.in_every_folder), color = palette.textDim.toComposeColor(), fontSize = 14.sp, maxLines = 1)
-                                ExplorerIcon(NnotesIcons.close, stringResource(R.string.clear_colour_filter), palette.textDim.toComposeColor()) { colorFilter = null; selection.clear() }
+                                Text(stringResource(Res.string.in_every_folder), color = palette.textDim.toComposeColor(), fontSize = 14.sp, maxLines = 1)
+                                ExplorerIcon(NnotesIcons.close, stringResource(Res.string.clear_colour_filter), palette.textDim.toComposeColor()) { colorFilter = null; selection.clear() }
                             } else Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    NnotesIcons.home, stringResource(R.string.top_folder),
+                                    NnotesIcons.home, stringResource(Res.string.top_folder),
                                     tint = (if (stack.isEmpty()) palette.accent else palette.textDim).toComposeColor(),
                                     modifier = Modifier.size(18.dp).clip(MaterialTheme.shapes.extraSmall).clickable { stack.clear(); clearUp() },
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Crumb(rootName ?: stringResource(R.string.folder), current = stack.isEmpty()) { stack.clear(); clearUp() }
+                                Crumb(rootName ?: stringResource(Res.string.folder), current = stack.isEmpty()) { stack.clear(); clearUp() }
                                 stack.forEachIndexed { i, (_, name) ->
                                     Text("/", color = palette.textDim.toComposeColor(), fontSize = 15.sp, modifier = Modifier.padding(horizontal = 4.dp))
                                     Crumb(name, current = i == stack.lastIndex) {
@@ -2142,7 +2141,7 @@ private fun ExplorerSection(
                     Spacer(Modifier.width(4.dp))
                     var optionsOpen by remember { mutableStateOf(false) }
                     Box(Modifier.floatingBacking(liftNow, CircleShape, floatFill, floatEdge)) {
-                        ExplorerIcon(NnotesIcons.sliders, stringResource(R.string.view_options)) { optionsOpen = true }
+                        ExplorerIcon(NnotesIcons.sliders, stringResource(Res.string.view_options)) { optionsOpen = true }
                         if (optionsOpen) {
                             ViewOptionsMenu(
                                 view = view.copy(layout = layout),
@@ -2167,14 +2166,14 @@ private fun ExplorerSection(
                     Spacer(Modifier.width(4.dp))
                     var moreOpen by remember { mutableStateOf(false) }
                     Box(Modifier.floatingBacking(liftNow, CircleShape, floatFill, floatEdge)) {
-                        ExplorerIcon(NnotesIcons.more, stringResource(R.string.more)) { moreOpen = true }
+                        ExplorerIcon(NnotesIcons.more, stringResource(Res.string.more)) { moreOpen = true }
                         DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
                             clipboard?.let { clip ->
-                                MenuItem(pluralStringResource(R.plurals.paste_items_here, clip.entries.size, clip.entries.size), NnotesIcons.paste, onClick = { moreOpen = false; paste(clip) })
+                                MenuItem(pluralStringResource(Res.plurals.paste_items_here, clip.entries.size, clip.entries.size), NnotesIcons.paste, onClick = { moreOpen = false; paste(clip) })
                             }
-                            MenuItem(stringResource(R.string.select_all), NnotesIcons.selectAll, onClick = { moreOpen = false; selection.clear(); selection.addAll(arranged.orEmpty()) })
-                            MenuItem(stringResource(R.string.change_folder), NnotesIcons.folder, onClick = { moreOpen = false; calls.pickRoot() })
-                            MenuItem(stringResource(R.string.forget_folder), NnotesIcons.close, onClick = { moreOpen = false; editor.clearBrowseRoot() })
+                            MenuItem(stringResource(Res.string.select_all), NnotesIcons.selectAll, onClick = { moreOpen = false; selection.clear(); selection.addAll(arranged.orEmpty()) })
+                            MenuItem(stringResource(Res.string.change_folder), NnotesIcons.folder, onClick = { moreOpen = false; calls.pickRoot() })
+                            MenuItem(stringResource(Res.string.forget_folder), NnotesIcons.close, onClick = { moreOpen = false; editor.clearBrowseRoot() })
                         }
                     }
                 }
@@ -2186,55 +2185,76 @@ private fun ExplorerSection(
                 SelectionBar(selection.size, onClear = { selection.clear() }, onSelectAll = { selection.clear(); selection.addAll(arranged.orEmpty()) }) {
                     val files = selection.filterNot { it.isDir }
                     val fg = palette.selectionForeground.toComposeColor()
-                    if (selection.size == 1) ExplorerIcon(NnotesIcons.edit, stringResource(R.string.rename), fg) { renaming = selection.first(); selection.clear() }
+                    if (selection.size == 1) ExplorerIcon(NnotesIcons.edit, stringResource(Res.string.rename), fg) { renaming = selection.first(); selection.clear() }
                     val pair = files.map { it.documentUri }.distinct().takeIf { it.size == 2 && files.size == selection.size }
-                    if (pair != null) ExplorerIcon(NnotesIcons.split, stringResource(R.string.open_side_by_side), fg) { selection.clear(); calls.openSplit(pair[0], pair[1]) }
-                    ExplorerIcon(NnotesIcons.moveToFolder, stringResource(R.string.move_to_folder), fg) { moving = selection.toList() }
+                    if (pair != null) ExplorerIcon(NnotesIcons.split, stringResource(Res.string.open_side_by_side), fg) { selection.clear(); calls.openSplit(pair[0], pair[1]) }
+                    ExplorerIcon(NnotesIcons.moveToFolder, stringResource(Res.string.move_to_folder), fg) { moving = selection.toList() }
                     // Only editable notes merge: canvases, reader files and folders have no pages to join.
                     val notes = selection.all { DocumentKind.ofName(it.name) == DocumentKind.NOTE }
-                    ExplorerIcon(NnotesIcons.copy, stringResource(R.string.copy), fg) { clipboard = ClipItem(selection.toList(), false); selection.clear() }
+                    ExplorerIcon(NnotesIcons.copy, stringResource(Res.string.copy), fg) { clipboard = ClipItem(selection.toList(), false); selection.clear() }
                     SelectionDivider()
-                    ExplorerIcon(NnotesIcons.trash, if (prefs.trashDays == 0) stringResource(R.string.delete) else stringResource(R.string.move_to_trash), fg) { remove(selection.toList()) }
-                    // The rest wait in a menu: a lone pick gets its own item menu, several get the parts of it that apply to all.
+                    ExplorerIcon(NnotesIcons.trash, if (prefs.trashDays == 0) stringResource(Res.string.delete) else stringResource(Res.string.move_to_trash), fg) { remove(selection.toList()) }
+                    // The rest wait in a menu, so the bar stays short enough to read at a glance.
                     var moreOpen by remember { mutableStateOf(false) }
                     Box {
-                        ExplorerIcon(NnotesIcons.more, stringResource(R.string.more), fg) { moreOpen = true }
-                        val one = selection.singleOrNull()
-                        if (one != null) {
-                            EntryMenuFor(body, one, moreOpen, onAction = { selection.clear() }) { moreOpen = false }
-                        } else {
-                            val picked = selection.toList()
-                            val hidden = picked.all { editor.isHidden(it.documentUri) }
-                            // Notes and PDFs merge: a canvas has no pages, a folder no one order.
-                            // An export row shows when it fits every pick, as it would for each one alone.
-                            val folderName = stringResource(R.string.folder)
-                            val editable = picked.all { !it.isDir && DocumentKind.ofName(it.name) != null }
-                            val convertAs = picked.map { convertLabel(it) }.distinct().singleOrNull()
-                            val templatable = picked.all { !it.isDir && DocumentKind.ofName(it.name).let { k -> k == DocumentKind.NOTE || k == DocumentKind.CANVAS } }
-                            val mergeable = picked.filter { !it.isDir && DocumentKind.ofName(it.name).let { k -> k == DocumentKind.NOTE || k == DocumentKind.PDF } }
-                                .takeIf { it.size >= 2 && it.size == picked.size }
-                            EntryMenu(
-                                moreOpen, { moreOpen = false },
-                                onRename = null,
-                                onCopy = { clipboard = ClipItem(picked, false) },
-                                onCut = { clipboard = ClipItem(picked, true) },
-                                onDelete = { remove(picked) },
-                                onShare = if (files.size == picked.size) ({ calls.shareFiles(files.map { it.documentUri }) }) else null,
-                                onSaveCopy = if (editable) ({ calls.saveCopyFile(picked.map { it.documentUri }) }) else null,
-                                onExportPdf = if (editable) ({ calls.exportFilePdf(picked.map { it.documentUri }) }) else null,
-                                // Folders or reader files in the pick: one zip under the folder on screen, as the floating Export button does.
-                                onExportZip = if (editable) null else ({ calls.exportPdfs(picked, stack.lastOrNull()?.second ?: rootName ?: folderName) { selection.clear() } }),
-                                convertLabel = convertAs,
-                                onConvert = { convertAll(picked) },
-                                onSaveAsTemplate = if (templatable) ({ saveTemplates(picked) }) else null,
-                                onColor = { c -> recolor(picked, c) },
-                                onMoveTo = { moving = picked },
-                                deleteLabel = if (prefs.trashDays == 0) stringResource(R.string.delete) else stringResource(R.string.move_to_trash),
-                                hidden = hidden,
-                                onToggleHidden = if (hidden || picked.none { editor.isHidden(it.documentUri) }) ({ picked.forEach(host.menu.toggleHidden) }) else null,
-                                onMerge = mergeable?.let { m -> { merging = m } },
-                                onAction = { selection.clear() },
-                            )
+                        ExplorerIcon(NnotesIcons.more, stringResource(Res.string.more), fg) { moreOpen = true }
+                        DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+                            if (colours) {
+                                ColorCodeMenuContent({ colours = false }) { c -> moreOpen = false; recolor(selection.toList(), c); selection.clear() }
+                            } else {
+                                // A lone item gets the rest of its own ⋮ here too, since the gallery, timeline and columns draw none.
+                                val one = selection.singleOrNull()
+                                if (one != null && !one.isDir) {
+                                    MenuItem(stringResource(Res.string.preview), NnotesIcons.eye, onClick = { moreOpen = false; selection.clear(); previewing = one })
+                                }
+                                MenuItem(stringResource(Res.string.cut), NnotesIcons.cut, onClick = {
+                                    moreOpen = false
+                                    clipboard = ClipItem(selection.toList(), true)
+                                    selection.clear()
+                                })
+                                MenuItem(stringResource(Res.string.colour_code), NnotesIcons.palette, more = true, onClick = { colours = true })
+                                if (one != null) {
+                                    one.color?.let { c ->
+                                        MenuItem(stringResource(Res.string.name_colour_ellipsis), NnotesIcons.text, onClick = { moreOpen = false; selection.clear(); namingColor = c })
+                                    }
+                                    val pinLabel = if (one.isDir) {
+                                        if (editor.isPinned(one.documentUri)) Res.string.unpin_from_sidebar else Res.string.pin_to_sidebar
+                                    } else {
+                                        if (editor.isNotePinned(one.documentUri)) Res.string.unpin_from_top else Res.string.pin_to_top
+                                    }
+                                    MenuItem(stringResource(pinLabel), NnotesIcons.pin, onClick = {
+                                        moreOpen = false
+                                        selection.clear()
+                                        if (one.isDir) host.menu.togglePin(one) else host.menu.toggleNotePin(one)
+                                    })
+                                    if (!one.isDir) MenuDivider()
+                                }
+                                MenuItem(stringResource(Res.string.share), NnotesIcons.share, enabled = files.size == selection.size, onClick = {
+                                    moreOpen = false
+                                    val uris = files.map { it.documentUri }
+                                    selection.clear()
+                                    if (uris.size == 1) calls.shareFile(uris[0]) else calls.shareFiles(uris)
+                                })
+                                if (one != null && !one.isDir) {
+                                    MenuItem(stringResource(Res.string.save_copy_ellipsis), NnotesIcons.save, onClick = { moreOpen = false; selection.clear(); calls.saveCopyFile(one.documentUri) })
+                                    MenuItem(stringResource(Res.string.export_pdf), NnotesIcons.pdfFile, onClick = { moreOpen = false; selection.clear(); calls.exportFilePdf(one.documentUri) })
+                                    convertLabel(one)?.let { label ->
+                                        MenuItem(stringResource(label), NnotesIcons.exportDoc, onClick = {
+                                            moreOpen = false
+                                            selection.clear()
+                                            editor.convertDocument(one.documentUri) { refreshKey++ }
+                                        })
+                                    }
+                                }
+                                // Notes and PDFs merge: a canvas has no pages, a folder no one order.
+                                val notes = selection.filter { !it.isDir && com.neddy.nnotes.core.util.DocumentKind.ofName(it.name).let { k -> k == com.neddy.nnotes.core.util.DocumentKind.NOTE || k == com.neddy.nnotes.core.util.DocumentKind.PDF } }
+                                if (notes.size >= 2 && notes.size == selection.size) {
+                                    MenuItem(stringResource(Res.string.merge_ellipsis), NnotesIcons.layers, onClick = {
+                                        moreOpen = false
+                                        merging = notes.toList()
+                                    })
+                                }
+                            }
                         }
                     }
                 }
@@ -2248,7 +2268,7 @@ private fun ExplorerSection(
             onExport = {
                 val picked = selection.toList()
                 // A lone folder zips under its own name, anything else under the folder it was picked in.
-                val name = picked.singleOrNull()?.takeIf { it.isDir }?.name ?: stack.lastOrNull()?.second ?: rootName ?: context.getString(R.string.folder)
+                val name = picked.singleOrNull()?.takeIf { it.isDir }?.name ?: stack.lastOrNull()?.second ?: rootName ?: str(Res.string.folder)
                 calls.exportPdfs(picked, name) { selection.clear() }
             },
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
@@ -2263,7 +2283,7 @@ private fun ExplorerSection(
         scope.launch {
             val n = editor.commitImportsAsync(root, createDocId, keepOriginal)
             refreshKey++
-            if (n > 0) editor.message = context.resources.getQuantityString(R.plurals.imported_pdfs, n, n)
+            if (n > 0) editor.message = plural(Res.plurals.imported_pdfs, n, n)
         }
     }
     val importsCanKeep = pendingImports.any { it.keepExt != null }
@@ -2278,14 +2298,14 @@ private fun ExplorerSection(
             LaunchedEffect(pendingImports) { landImports(keepOriginal = prefs.importPdfAs == "pdf") }
         } else {
             SheetDialog(
-                title = pluralStringResource(R.plurals.import_pdfs_title, pendingImports.size, pendingImports.size),
+                title = pluralStringResource(Res.plurals.import_pdfs_title, pendingImports.size, pendingImports.size),
                 onDismiss = { editor.requestImports(emptyList()) },
                 foot = {
                     DialogButtons {
-                        DialogButton(stringResource(R.string.keep_originals), ButtonKind.CHOICE) { landImports(keepOriginal = true) }
-                        DialogButton(stringResource(R.string.make_a_note), ButtonKind.CHOICE) { landImports(keepOriginal = false) }
+                        DialogButton(stringResource(Res.string.keep_originals), ButtonKind.CHOICE) { landImports(keepOriginal = true) }
+                        DialogButton(stringResource(Res.string.make_a_note), ButtonKind.CHOICE) { landImports(keepOriginal = false) }
                     }
-                    SheetButton(stringResource(R.string.cancel), Modifier.fillMaxWidth()) { editor.requestImports(emptyList()) }
+                    SheetButton(stringResource(Res.string.cancel), Modifier.fillMaxWidth()) { editor.requestImports(emptyList()) }
                 },
             )
         }
@@ -2322,7 +2342,7 @@ private fun ExplorerSection(
                         refreshKey++
                         openCreated(uri)
                     } else {
-                        fieldError = context.getString(R.string.err_create_note)
+                        fieldError = str(Res.string.err_create_note)
                     }
                 }
             },
@@ -2347,34 +2367,31 @@ private fun ExplorerSection(
         }
         NameDialog(
             title = when {
-                pendingImport != null -> pendingImport.title ?: stringResource(R.string.import_title)
-                isFolder -> stringResource(R.string.new_folder)
-                createMode == CreateMode.CANVAS -> stringResource(R.string.new_canvas)
-                else -> stringResource(R.string.new_note)
+                pendingImport != null -> pendingImport.title ?: stringResource(Res.string.import_title)
+                isFolder -> stringResource(Res.string.new_folder)
+                createMode == CreateMode.CANVAS -> stringResource(Res.string.new_canvas)
+                else -> stringResource(Res.string.new_note)
             },
             initial = default,
             confirmLabel = when {
-                pendingImport == null -> stringResource(R.string.create)
-                keepExt == null -> stringResource(R.string.save)
-                keepOriginal -> stringResource(R.string.keep_as_ext, keepExt)
-                else -> stringResource(R.string.make_a_note)
+                pendingImport == null -> stringResource(Res.string.create)
+                keepExt == null -> stringResource(Res.string.save)
+                keepOriginal -> stringResource(Res.string.keep_as_ext, keepExt)
+                else -> stringResource(Res.string.make_a_note)
             },
-            secondLabel = if (keepExt != null && prefs.importPdfAs == "ask") stringResource(R.string.keep_as_ext, keepExt) else null,
+            secondLabel = if (keepExt != null && prefs.importPdfAs == "ask") stringResource(Res.string.keep_as_ext, keepExt) else null,
             onSecond = { n ->
                 scope.launch {
                     val uri = editor.commitImportAsync(root, target, n, keepOriginal = true)
                     when {
                         uri != null -> refreshKey++
-                        editor.pendingImport != null -> fieldError = context.getString(
-                            if (editor.lastImportError == PdfOpenError.PASSWORD) R.string.err_pdf_password else R.string.err_save_that_note,
+                        editor.pendingImport != null -> fieldError = str(
+                            if (editor.lastImportError == PdfOpenError.PASSWORD) Res.string.err_pdf_password else Res.string.err_save_that_note,
                         )
                     }
                 }
             },
-            extra = if (pendingImport?.pickFolder == true) {
-                { FolderBrowser(editor, root, rootName ?: stringResource(R.string.folder), pickPath, height = 220.dp) }
-            } else null,
-            placeholder = if (isFolder) stringResource(R.string.folder_name) else null,
+            placeholder = if (isFolder) stringResource(Res.string.folder_name) else null,
             allowEmpty = !isFolder, // a folder needs a name; a blank note name becomes "untitled_N"
             error = fieldError,
             onConfirm = { n ->
@@ -2385,19 +2402,19 @@ private fun ExplorerSection(
                         val uri = editor.commitImportAsync(root, target, n, keepOriginal = keepOriginal)
                         when {
                             uri != null -> refreshKey++
-                            editor.pendingImport != null -> fieldError = context.getString( // genuine failure; keep the prompt
-                                if (editor.lastImportError == PdfOpenError.PASSWORD) R.string.err_pdf_password else R.string.err_save_that_note,
+                            editor.pendingImport != null -> fieldError = str( // genuine failure; keep the prompt
+                                if (editor.lastImportError == PdfOpenError.PASSWORD) Res.string.err_pdf_password else Res.string.err_save_that_note,
                             )
                             // else: cancelled — the prompt already dismissed (pendingImport cleared)
                         }
                     }
                     isFolder -> scope.launch {
                         val ok = withContext(Dispatchers.IO) { editor.createFolder(root, currentDocId, n) }
-                        if (ok) { onCreateMode(CreateMode.NONE); refreshKey++ } else fieldError = context.getString(R.string.err_create_folder)
+                        if (ok) { onCreateMode(CreateMode.NONE); refreshKey++ } else fieldError = str(Res.string.err_create_folder)
                     }
                     createMode == CreateMode.CANVAS -> scope.launch {
                         val uri = withContext(Dispatchers.IO) { editor.createBlankCanvasFile(root, createDocId, n) }
-                        if (uri != null) { onCreateMode(CreateMode.NONE); refreshKey++; openCreated(uri) } else fieldError = resources.getString(R.string.err_create_canvas)
+                        if (uri != null) { onCreateMode(CreateMode.NONE); refreshKey++; calls.openFile(uri) } else fieldError = str(Res.string.err_create_canvas)
                     }
                 }
             },
@@ -2410,7 +2427,7 @@ private fun ExplorerSection(
             scope.launch {
                 val uri = withContext(Dispatchers.IO) { editor.createFromNoteTemplate(root, createDocId, t) }
                 onCreateMode(CreateMode.NONE)
-                if (uri != null) { refreshKey++; openCreated(uri) } else opError = resources.getString(R.string.err_create_note)
+                if (uri != null) { refreshKey++; callsNow.value.openFile(uri) } else opError = str(Res.string.err_create_note)
             }
         }
     }
@@ -2420,28 +2437,28 @@ private fun ExplorerSection(
             describing = null
             scope.launch {
                 val ok = withContext(Dispatchers.IO) { editor.setItemDescriptions(root, entry.parentDocId, mapOf(entry.name to text)) }
-                if (!ok) opError = resources.getString(R.string.err_folder_description)
+                if (!ok) opError = str(Res.string.err_folder_description)
                 refreshKey++
             }
         }
         NameDialog(
-            title = stringResource(R.string.folder_description_title),
+            title = stringResource(Res.string.folder_description_title),
             initial = entry.description.orEmpty(),
-            confirmLabel = stringResource(R.string.save),
-            placeholder = stringResource(R.string.folder_description_placeholder),
+            confirmLabel = stringResource(Res.string.save),
+            placeholder = stringResource(Res.string.folder_description_placeholder),
             allowEmpty = true,
             onConfirm = { save(it) },
             onDismiss = { describing = null },
             onRemove = if (entry.description == null) null else ({ save(null) }),
         )
     }
-    if (converting != null) com.neddy.nnotes.SpinnerDialog(stringResource(R.string.converting_to_note)) { converting?.cancel(); converting = null }
+    if (converting != null) com.neddy.nnotes.SpinnerDialog(stringResource(Res.string.converting_to_note)) { converting?.cancel(); converting = null }
 
     renaming?.let { entry ->
         NameDialog(
-            title = if (entry.isDir) stringResource(R.string.rename_folder) else stringResource(R.string.rename_note),
+            title = if (entry.isDir) stringResource(Res.string.rename_folder) else stringResource(Res.string.rename_note),
             initial = entryLabel(entry),
-            confirmLabel = stringResource(R.string.rename),
+            confirmLabel = stringResource(Res.string.rename),
             allowEmpty = false,
             onConfirm = { raw ->
                 val kind = DocumentKind.ofName(entry.name)
@@ -2477,9 +2494,9 @@ private fun ExplorerSection(
     moving?.let { items ->
         val movingFolders = remember(items) { items.filter { it.isDir }.map { editor.browseDocId(it.documentUri) } }
         FolderPickerDialog(
-            editor, root, rootName ?: stringResource(R.string.folder),
-            title = if (items.size == 1) stringResource(R.string.move_one_to, entryLabel(items.first())) else pluralStringResource(R.plurals.move_items_to, items.size, items.size),
-            confirmLabel = stringResource(R.string.move_here),
+            editor, root, rootName ?: stringResource(Res.string.folder),
+            title = if (items.size == 1) stringResource(Res.string.move_one_to, entryLabel(items.first())) else pluralStringResource(Res.plurals.move_items_to, items.size, items.size),
+            confirmLabel = stringResource(Res.string.move_here),
             start = stack.toList(),
             blocked = { id -> movingFolders.any { com.neddy.nnotes.core.util.DocKeys.within(id, it) } },
             onPick = { target ->
@@ -2487,7 +2504,7 @@ private fun ExplorerSection(
                 scope.launch {
                     val moved = withContext(Dispatchers.IO) { editor.moveEntriesInto(root, items, target) }
                     selection.clear(); refreshKey++
-                    opError = if (moved < items.size) context.getString(R.string.err_move_some) else null
+                    opError = if (moved < items.size) str(Res.string.err_move_some) else null
                 }
             },
             onDismiss = { moving = null },
@@ -2499,12 +2516,12 @@ private fun ExplorerSection(
 
     pendingDelete?.let { targets ->
         SheetDialog(
-            title = stringResource(R.string.delete_confirm_title),
+            title = stringResource(Res.string.delete_confirm_title),
             onDismiss = { pendingDelete = null },
-            text = if (targets.size == 1) stringResource(R.string.delete_one_confirm, entryLabel(targets.first()))
-            else pluralStringResource(R.plurals.delete_items_confirm, targets.size, targets.size),
+            text = if (targets.size == 1) stringResource(Res.string.delete_one_confirm, entryLabel(targets.first()))
+            else pluralStringResource(Res.plurals.delete_items_confirm, targets.size, targets.size),
             foot = {
-                ConfirmButtons(stringResource(R.string.delete), { pendingDelete = null }, ButtonKind.DESTROY) {
+                ConfirmButtons(stringResource(Res.string.delete), { pendingDelete = null }, ButtonKind.DESTROY) {
                     val items = targets.toList()
                     pendingDelete = null; selection.clear(); opError = null
                     scope.launch {
@@ -2523,7 +2540,7 @@ private fun ExplorerSection(
                             ok
                         }
                         refreshKey++
-                        if (!allOk) opError = context.getString(R.string.err_delete_some)
+                        if (!allOk) opError = str(Res.string.err_delete_some)
                     }
                 }
             },
@@ -2574,7 +2591,7 @@ internal fun ExplorerSearchField(query: String, onQueryChange: (String) -> Unit,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            NnotesIcons.search, stringResource(R.string.search_notes),
+            NnotesIcons.search, stringResource(Res.string.search_notes),
             tint = lerp(palette.text.toComposeColor(), palette.textDim.toComposeColor(), open),
             modifier = Modifier.size(lerp(20.dp, 18.dp, open)),
         )
@@ -2602,7 +2619,7 @@ internal fun ExplorerSearchField(query: String, onQueryChange: (String) -> Unit,
             )
             if (query.isNotEmpty()) {
                 Icon(
-                    NnotesIcons.close, stringResource(R.string.clear_search),
+                    NnotesIcons.close, stringResource(Res.string.clear_search),
                     tint = palette.textDim.toComposeColor(),
                     modifier = Modifier.size(16.dp).clip(CircleShape)
                         .clickable { onQueryChange(""); focusManager.clearFocus() },
@@ -2649,8 +2666,7 @@ internal fun EntryMenu(
     onShare: (() -> Unit)? = null,
     onSaveCopy: (() -> Unit)? = null,
     onExportPdf: (() -> Unit)? = null,
-    onExportZip: (() -> Unit)? = null,
-    convertLabel: Int? = null,
+    convertLabel: StringResource? = null,
     onConvert: (() -> Unit)? = null,
     onColor: ((Rgba?) -> Unit)? = null,
     pinned: Boolean = false,
@@ -2663,7 +2679,7 @@ internal fun EntryMenu(
     onConvertToNote: (() -> Unit)? = null,
     onImportInto: (() -> Unit)? = null,
     onSyncConflict: (() -> Unit)? = null,
-    deleteLabel: String = stringResource(R.string.delete),
+    deleteLabel: String = stringResource(Res.string.delete),
     hidden: Boolean = false,
     onToggleHidden: (() -> Unit)? = null,
     onSaveAsTemplate: (() -> Unit)? = null,
@@ -2673,34 +2689,32 @@ internal fun EntryMenu(
 ) {
     // A submenu (and the colour swatches) swaps the menu's contents in place, with a back row on top;
     // closing the menu resets it so it always reopens on the main list.
-    var page by remember { mutableStateOf<Int?>(null) }
+    var page by remember { mutableStateOf<StringResource?>(null) }
     var showColors by remember { mutableStateOf(false) }
     LaunchedEffect(expanded) { if (!expanded) { page = null; showColors = false } }
     val run: (() -> Unit) -> () -> Unit = { f -> { onDismiss(); onAction(); f() } }
     val organize = listOfNotNull(
-        onMoveTo?.let { EntryMenuRow(stringResource(R.string.move_to_folder_ellipsis), NnotesIcons.moveToFolder, run(it)) },
-        onCopy?.let { EntryMenuRow(stringResource(R.string.copy), NnotesIcons.copy, run(it)) },
-        onCut?.let { EntryMenuRow(stringResource(R.string.cut), NnotesIcons.cut, run(it)) },
-        onToggleHidden?.let { EntryMenuRow(stringResource(if (hidden) R.string.unhide else R.string.hide_on_device), if (hidden) NnotesIcons.eye else NnotesIcons.eyeOff, run(it)) },
-        onMerge?.let { EntryMenuRow(stringResource(R.string.merge_ellipsis), NnotesIcons.layers, run(it)) },
+        onMoveTo?.let { EntryMenuRow(stringResource(Res.string.move_to_folder_ellipsis), NnotesIcons.moveToFolder, run(it)) },
+        onCopy?.let { EntryMenuRow(stringResource(Res.string.copy), NnotesIcons.copy, run(it)) },
+        onCut?.let { EntryMenuRow(stringResource(Res.string.cut), NnotesIcons.cut, run(it)) },
+        onToggleHidden?.let { EntryMenuRow(stringResource(if (hidden) Res.string.unhide else Res.string.hide_on_device), if (hidden) NnotesIcons.eye else NnotesIcons.eyeOff, run(it)) },
     )
     val colour = listOfNotNull(
-        onColor?.let { EntryMenuRow(stringResource(R.string.colour_code), NnotesIcons.palette) { showColors = true } },
-        onNameColor?.let { EntryMenuRow(stringResource(R.string.name_colour_ellipsis), NnotesIcons.tag, run(it)) },
+        onColor?.let { EntryMenuRow(stringResource(Res.string.colour_code), NnotesIcons.palette) { showColors = true } },
+        onNameColor?.let { EntryMenuRow(stringResource(Res.string.name_colour_ellipsis), NnotesIcons.tag, run(it)) },
     )
     val export = listOfNotNull(
-        onSaveCopy?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(R.string.save_copy_ellipsis), NnotesIcons.save, run(it)) },
-        onExportPdf?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(R.string.export_pdf), NnotesIcons.pdf, run(it)) },
-        onExportZip?.let { EntryMenuRow(stringResource(R.string.export_pdf), NnotesIcons.pdf, run(it)) },
+        onShare?.let { EntryMenuRow(stringResource(Res.string.save_copy_ellipsis), NnotesIcons.save, run { onSaveCopy?.invoke() }) },
+        onShare?.let { EntryMenuRow(stringResource(Res.string.export_pdf), NnotesIcons.pdf, run { onExportPdf?.invoke() }) },
         convertLabel?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(it), NnotesIcons.convertText, run { onConvert?.invoke() }) },
-        onConvertToNote?.let { EntryMenuRow(stringResource(R.string.convert_to_note), NnotesIcons.convertText, run(it)) },
-        onSaveAsTemplate?.let { EntryMenuRow(stringResource(R.string.save_as_template), NnotesIcons.layers, run(it)) },
-        onImportInto?.let { EntryMenuRow(stringResource(R.string.import_into_note), NnotesIcons.importDoc, run(it)) },
+        onConvertToNote?.let { EntryMenuRow(stringResource(Res.string.convert_to_note), NnotesIcons.convertText, run(it)) },
+        onSaveAsTemplate?.let { EntryMenuRow(stringResource(Res.string.save_as_template), NnotesIcons.layers, run(it)) },
+        onImportInto?.let { EntryMenuRow(stringResource(Res.string.import_into_note), NnotesIcons.importDoc, run(it)) },
     )
     val groups = listOf(
-        EntryMenuGroup(R.string.colour, NnotesIcons.palette, colour),
-        EntryMenuGroup(R.string.menu_organize, NnotesIcons.moveToFolder, organize),
-        EntryMenuGroup(R.string.menu_export, NnotesIcons.exportDoc, export),
+        EntryMenuGroup(Res.string.colour, NnotesIcons.palette, colour),
+        EntryMenuGroup(Res.string.menu_organize, NnotesIcons.moveToFolder, organize),
+        EntryMenuGroup(Res.string.menu_export, NnotesIcons.exportDoc, export),
     )
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         val open = groups.firstOrNull { it.title == page }
@@ -2711,16 +2725,16 @@ internal fun EntryMenu(
                 for (r in open.rows) MenuItem(r.label, r.icon, onClick = r.action)
             }
             else -> {
-                if (onSyncConflict != null) MenuItem(stringResource(R.string.sync_conflict), NnotesIcons.warning, onClick = run(onSyncConflict))
+                if (onSyncConflict != null) MenuItem(stringResource(Res.string.sync_conflict), NnotesIcons.warning, onClick = run(onSyncConflict))
                 // Reader files have no preview (its buttons share and export), so they keep the plain info dialog.
                 val details = onPreview ?: onInfo
-                if (details != null) MenuItem(stringResource(R.string.file_info), NnotesIcons.info, onClick = run(details))
-                if (onShare != null) MenuItem(stringResource(R.string.share), NnotesIcons.share, onClick = run(onShare))
+                if (details != null) MenuItem(stringResource(Res.string.file_info), NnotesIcons.info, onClick = run(details))
+                if (onShare != null) MenuItem(stringResource(Res.string.share), NnotesIcons.share, onClick = run(onShare))
                 if (onSyncConflict != null || details != null || onShare != null) MenuDivider()
-                if (onRename != null) MenuItem(stringResource(R.string.rename), NnotesIcons.rename, onClick = run(onRename))
-                if (onDescribe != null) MenuItem(stringResource(R.string.folder_description), NnotesIcons.text, onClick = run(onDescribe))
-                if (onTogglePin != null) MenuItem(stringResource(if (pinned) R.string.unpin_from_sidebar else R.string.pin_to_sidebar), NnotesIcons.pin, onClick = run(onTogglePin))
-                if (onToggleNotePin != null) MenuItem(stringResource(if (notePinned) R.string.unpin_from_top else R.string.pin_to_top), NnotesIcons.pin, onClick = run(onToggleNotePin))
+                MenuItem(stringResource(Res.string.rename), NnotesIcons.rename, onClick = run { onRename?.invoke() })
+                if (onDescribe != null) MenuItem(stringResource(Res.string.folder_description), NnotesIcons.text, onClick = run(onDescribe))
+                if (onTogglePin != null) MenuItem(stringResource(if (pinned) Res.string.unpin_from_sidebar else Res.string.pin_to_sidebar), NnotesIcons.pin, onClick = run(onTogglePin))
+                if (onToggleNotePin != null) MenuItem(stringResource(if (notePinned) Res.string.unpin_from_top else Res.string.pin_to_top), NnotesIcons.pin, onClick = run(onToggleNotePin))
                 // A group with a single entry shows that entry itself rather than a submenu of one.
                 for (g in groups) when (g.rows.size) {
                     0 -> Unit
@@ -2738,7 +2752,7 @@ internal fun EntryMenu(
 
 private class EntryMenuRow(val label: String, val icon: ImageVector, val action: () -> Unit)
 
-private class EntryMenuGroup(val title: Int, val icon: ImageVector, val rows: List<EntryMenuRow>)
+private class EntryMenuGroup(val title: StringResource, val icon: ImageVector, val rows: List<EntryMenuRow>)
 
 /** Slanted parallel lines that shade a colour-coded card without hiding what's on it. */
 internal fun Modifier.colorHatch(color: Color): Modifier = drawBehind {
@@ -2846,11 +2860,11 @@ internal fun NameDialog(
                     DialogButton(secondLabel, ButtonKind.CHOICE, ready) { onSecond(text.text.trim()) }
                     DialogButton(confirmLabel, ButtonKind.CHOICE, ready) { onConfirm(text.text.trim()) }
                 }
-                SheetButton(stringResource(R.string.cancel), Modifier.fillMaxWidth(), onClick = onDismiss)
+                SheetButton(stringResource(Res.string.cancel), Modifier.fillMaxWidth(), onClick = onDismiss)
             } else {
                 DialogButtons {
-                    if (onRemove != null) DialogButton(removeLabel ?: stringResource(R.string.delete), ButtonKind.DISCARD, onClick = onRemove)
-                    DialogButton(stringResource(R.string.cancel), onClick = onDismiss)
+                    if (onRemove != null) DialogButton(removeLabel ?: stringResource(Res.string.delete), ButtonKind.DISCARD, onClick = onRemove)
+                    DialogButton(stringResource(Res.string.cancel), onClick = onDismiss)
                     DialogButton(confirmLabel, ButtonKind.CONFIRM, ready) { onConfirm(text.text.trim()) }
                 }
             }
@@ -2954,7 +2968,7 @@ private fun SyncNowCommand(onOpenSettings: () -> Unit) {
     if (!SyncManager.isConfigured(ctx)) return
     val status by SyncManager.status.collectAsState()
     val scope = rememberCoroutineScope()
-    Command(Icons.Filled.Sync, if (status.running) stringResource(R.string.sync_syncing_progress, syncProgress(status)) else stringResource(R.string.sync_now), onLongClick = onOpenSettings) {
+    Command(Icons.Filled.Sync, if (status.running) stringResource(Res.string.sync_syncing_progress, syncProgress(status)) else stringResource(Res.string.sync_now), onLongClick = onOpenSettings) {
         if (!status.running) scope.launch { SyncManager.syncNow(ctx) }
     }
 }
@@ -2966,7 +2980,7 @@ private fun SyncRailItem(onOpenSettings: () -> Unit) {
     if (!SyncManager.isConfigured(ctx)) return
     val status by SyncManager.status.collectAsState()
     val scope = rememberCoroutineScope()
-    RailItem(Icons.Filled.Sync, if (status.running) stringResource(R.string.sync_syncing_progress, syncProgress(status)) else stringResource(R.string.sync_now), selected = status.running, onLongClick = onOpenSettings) {
+    RailItem(Icons.Filled.Sync, if (status.running) stringResource(Res.string.sync_syncing_progress, syncProgress(status)) else stringResource(Res.string.sync_now), selected = status.running, onLongClick = onOpenSettings) {
         if (!status.running) scope.launch { SyncManager.syncNow(ctx) }
     }
 }
@@ -2992,13 +3006,13 @@ private fun SyncSidebarStatus() {
         }
     }
     val synced = if (status.lastSyncMs == 0L) {
-        stringResource(R.string.sync_not_synced_yet, SyncManager.activeService(ctx)?.displayName.toString())
+        stringResource(Res.string.sync_not_synced_yet, SyncManager.activeService(ctx)?.displayName.toString())
     } else {
-        stringResource(R.string.sync_last_synced, android.text.format.DateUtils.getRelativeTimeSpanString(
+        stringResource(Res.string.sync_last_synced, android.text.format.DateUtils.getRelativeTimeSpanString(
             status.lastSyncMs, maxOf(now, status.lastSyncMs), android.text.format.DateUtils.MINUTE_IN_MILLIS,
         ))
     }
-    val files = stringResource(R.string.sync_files_progress, if (status.running) syncProgress(status) else "${status.fileCount}/${status.fileCount}")
+    val files = stringResource(Res.string.sync_files_progress, if (status.running) syncProgress(status) else "${status.fileCount}/${status.fileCount}")
     Column(Modifier.padding(start = 18.dp, end = 12.dp, top = 8.dp)) {
         Text(synced, color = palette.textDim.toComposeColor(), fontSize = 11.sp)
         Text(files, color = palette.textDim.toComposeColor(), fontSize = 11.sp)
@@ -3030,12 +3044,12 @@ private fun SyncConflictDialog(onSeeLog: () -> Unit) {
     val conflicts = status.conflicts
     if (conflicts.isEmpty()) return
     SheetDialog(
-        title = pluralStringResource(R.plurals.sync_conflicts_title, conflicts.size, conflicts.size),
+        title = pluralStringResource(Res.plurals.sync_conflicts_title, conflicts.size, conflicts.size),
         onDismiss = { SyncManager.clearConflicts(ctx) },
         foot = {
             DialogButtons {
-                DialogButton(stringResource(R.string.close)) { SyncManager.clearConflicts(ctx) }
-                DialogButton(stringResource(R.string.sync_see_log), ButtonKind.CONFIRM) { SyncManager.clearConflicts(ctx); onSeeLog() }
+                DialogButton(stringResource(Res.string.close)) { SyncManager.clearConflicts(ctx) }
+                DialogButton(stringResource(Res.string.sync_see_log), ButtonKind.CONFIRM) { SyncManager.clearConflicts(ctx); onSeeLog() }
             }
         },
     ) {
@@ -3044,7 +3058,7 @@ private fun SyncConflictDialog(onSeeLog: () -> Unit) {
                     Text("- $line", color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                 }
                 if (conflicts.size > 6) {
-                    Text(stringResource(R.string.sync_conflicts_more, conflicts.size - 6), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                    Text(stringResource(Res.string.sync_conflicts_more, conflicts.size - 6), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                 }
             }
     }
@@ -3062,15 +3076,15 @@ private fun ConflictCopyDialog(editor: Editor, e: BrowseEntry, onDismiss: () -> 
     }
     if (!loaded) return
     SheetDialog(
-        title = stringResource(R.string.sync_conflict),
+        title = stringResource(Res.string.sync_conflict),
         onDismiss = onDismiss,
-        foot = { DialogButtons { DialogButton(stringResource(R.string.close), ButtonKind.CONFIRM, onClick = onDismiss) } },
+        foot = { DialogButtons { DialogButton(stringResource(Res.string.close), ButtonKind.CONFIRM, onClick = onDismiss) } },
     ) {
             Column(Modifier.padding(horizontal = 10.dp)) {
                 Text(SyncConflict.explain(e.name, record), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
                 record?.let { r ->
                     val at = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(r.at))
-                    Text(stringResource(R.string.sync_found_by, r.device, at), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text(stringResource(Res.string.sync_found_by, r.device, at), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 }
             }
     }

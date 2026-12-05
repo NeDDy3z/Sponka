@@ -1,17 +1,20 @@
 package com.neddy.nnotes.ui
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,28 +45,23 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,17 +71,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.util.DocumentKind
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.settings.OpenTab
 import com.neddy.nnotes.settings.Preferences
 import com.neddy.nnotes.settings.TAB_FULL_NAME
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.ColumnScope
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
-import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 internal val STRIP_HEIGHT = 38.dp
 
@@ -163,7 +158,7 @@ internal fun TabDropZones(drop: TabDropOut, sideBySide: Boolean, ratio: Float) {
                 ) {
                     Icon(kindIcon(tab.name), contentDescription = null, tint = tab.color?.toComposeColor() ?: accent, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.tab_drop_open_here, DocumentKind.stripSuffix(tab.name)), color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(Res.string.tab_drop_open_here, DocumentKind.stripSuffix(tab.name)), color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -488,7 +483,7 @@ private fun Tab(
                     Modifier.size(24.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(NnotesIcons.close, contentDescription = stringResource(R.string.close_tab), tint = dim, modifier = Modifier.size(14.dp))
+                    Icon(NnotesIcons.close, contentDescription = stringResource(Res.string.close_tab), tint = dim, modifier = Modifier.size(14.dp))
                 }
             }
             tab.color?.let { c -> ColorEdge(c, Modifier.align(Alignment.TopCenter), if (fill) 10.dp else 13.dp, if (fill) 0.dp else 3.dp) }
@@ -497,11 +492,10 @@ private fun Tab(
                     if (page) ListPage { ColorCodeMenuContent({ colours = false }) { menu = false; onColor(it) } }
                     else ListPage {
                         ListTitle(DocumentKind.stripSuffix(tab.name))
-                        if (!first) ListRow(NnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { menu = false; onMoveFirst() }
-                        ListRow(NnotesIcons.split, stringResource(R.string.open_in_split), enabled = onSplitWith != null) { menu = false; onSplitWith?.invoke() }
-                        ListRow(NnotesIcons.edit, stringResource(R.string.rename)) { menu = false; onRename() }
-                        ListRow(NnotesIcons.pin, stringResource(if (tab.pinned) R.string.unpin_tab else R.string.pin_tab)) { menu = false; onPin() }
-                        ListRow(NnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
+                        if (!first) ListRow(NnotesIcons.arrowUp, stringResource(Res.string.move_to_first)) { menu = false; onMoveFirst() }
+                        ListRow(NnotesIcons.split, stringResource(Res.string.open_in_split), enabled = onSplitWith != null) { menu = false; onSplitWith?.invoke() }
+                        ListRow(NnotesIcons.edit, stringResource(Res.string.rename)) { menu = false; onRename() }
+                        ListRow(NnotesIcons.palette, stringResource(Res.string.colour_code), next = true) { colours = true }
                     }
                 }
             }
@@ -602,7 +596,7 @@ private fun SplitTab(
                     Modifier.size(24.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onUnsplit),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(NnotesIcons.close, contentDescription = stringResource(R.string.close_split), tint = dim, modifier = Modifier.size(14.dp))
+                    Icon(NnotesIcons.close, contentDescription = stringResource(Res.string.close_split), tint = dim, modifier = Modifier.size(14.dp))
                 }
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
@@ -635,11 +629,11 @@ private fun SplitActions(
     shareBar: Boolean?,
     onShareBar: (Boolean) -> Unit,
 ) {
-    if (!first) ListRow(NnotesIcons.arrowUp, stringResource(R.string.move_to_first), onClick = onMoveFirst)
-    ListRow(NnotesIcons.flipHorizontal, stringResource(R.string.swap_sides), onClick = onSwap)
-    ListRow(NnotesIcons.split, stringResource(R.string.unsplit_tab), onClick = onUnsplit)
-    if (shareBar != null) ListSwitch(NnotesIcons.toolbar, stringResource(R.string.split_one_toolbar), shareBar, onShareBar)
-    ListRow(NnotesIcons.palette, stringResource(R.string.colour_code), next = true, onClick = onColours)
+    if (!first) ListRow(NnotesIcons.arrowUp, stringResource(Res.string.move_to_first), onClick = onMoveFirst)
+    ListRow(NnotesIcons.flipHorizontal, stringResource(Res.string.swap_sides), onClick = onSwap)
+    ListRow(NnotesIcons.split, stringResource(Res.string.unsplit_tab), onClick = onUnsplit)
+    if (shareBar != null) ListSwitch(NnotesIcons.toolbar, stringResource(Res.string.split_one_toolbar), shareBar, onShareBar)
+    ListRow(NnotesIcons.palette, stringResource(Res.string.colour_code), next = true, onClick = onColours)
 }
 
 private fun splitName(first: OpenTab, second: OpenTab) =
@@ -692,11 +686,11 @@ private fun TabCounter(
     var confirmClose by remember { mutableStateOf(false) }
     if (confirmClose) {
         SheetDialog(
-            title = stringResource(R.string.close_all_tabs_title),
+            title = stringResource(Res.string.close_all_tabs_title),
             onDismiss = { confirmClose = false },
-            text = stringResource(R.string.close_all_tabs_text),
+            text = stringResource(Res.string.close_all_tabs_text),
             foot = {
-                ConfirmButtons(stringResource(R.string.close_all_tabs), { confirmClose = false }, ButtonKind.DESTROY) {
+                ConfirmButtons(stringResource(Res.string.close_all_tabs), { confirmClose = false }, ButtonKind.DESTROY) {
                     confirmClose = false
                     onCloseOthers()
                 }
@@ -716,7 +710,7 @@ private fun TabCounter(
     val toolOrder = remember { TabDrag(vertical = true) }
     val text = palette.text.toComposeColor()
     Box(Modifier.fillMaxHeight().padding(end = 6.dp), contentAlignment = Alignment.Center) {
-        Tooltip(stringResource(R.string.all_tabs)) {
+        Tooltip(stringResource(Res.string.all_tabs)) {
             Row(
                 Modifier.height(30.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { open = true }.padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -755,9 +749,13 @@ private fun TabCounter(
                 else -> CounterPage.LIST
             }
             PanelPages(page, depth = CounterPage::depth) { p ->
-                when (p) {
-                    CounterPage.TOOLS -> ListPage {
-                        MenuBack(stringResource(R.string.tools)) { tools = false }
+                // The page drawn, not the flags, says which tab: an outgoing page keeps its own while it slides away.
+                val tab = p.uri?.let { uri -> tabs.firstOrNull { it.uri == uri } }
+                // A split tab is acted on as one: its colour goes to both halves.
+                val partner = tab?.let { t -> slots.firstOrNull { it.count() == 2 && it.first == tabs.indexOf(t) }?.let { tabs[it.last] } }
+                when {
+                    p.kind == CounterPage.TOOLS -> ListPage {
+                        MenuBack(stringResource(Res.string.tools)) { tools = false }
                         val items = tray.ordered
                         val caret = toolOrder.caret(items.size)
                         val card = panelColors().card
@@ -771,31 +769,36 @@ private fun TabCounter(
                         }
                         if (caret == items.size) DropLine(vertical = true)
                     }
-                    CounterPage.NEW -> ListPage {
-                        MenuBack(stringResource(R.string.create_new)) { creating = false }
-                        ListRow(NnotesIcons.edit, stringResource(R.string.new_note_menu)) { open = false; onCreate(CreateMode.FILE) }
-                        ListRow(NnotesIcons.canvas, stringResource(R.string.new_canvas_menu)) { open = false; onCreate(CreateMode.CANVAS) }
-                        ListRow(NnotesIcons.pages, stringResource(R.string.use_template)) { open = false; onCreate(CreateMode.TEMPLATE) }
-                        ListRow(NnotesIcons.importDoc, stringResource(R.string.import_file)) { open = false; onImport() }
-                    }
-                    CounterPage.PREFERENCES -> ListPage {
-                        MenuBack(stringResource(R.string.preferences)) { preferences = false }
-                        ListRow(NnotesIcons.tabs, stringResource(R.string.tabs_settings), next = true) { settings = true }
-                        ListRow(NnotesIcons.sliders, stringResource(R.string.app_preferences)) { open = false; onOpenPreferences() }
-                    }
-                    CounterPage.SETTINGS -> ListPage {
-                        MenuBack(stringResource(R.string.tabs_settings)) { settings = false }
+                    p.kind == CounterPage.SETTINGS -> ListPage {
+                        MenuBack(stringResource(Res.string.tabs_settings)) { settings = false }
                         TabWidthSettings(prefs, onPrefs)
                     }
-                    CounterPage.LIST -> ListPage(listWidth.heightIn(max = listHeight)) {
-                        ListRow(NnotesIcons.plus, stringResource(R.string.create_new), next = true) { creating = true }
-                        ListRow(NnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
-                        ListRow(NnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; confirmClose = true }
-                        MenuDivider()
-                        ListRow(NnotesIcons.wrench, stringResource(R.string.tools), next = true) { tools = true }
-                        ListRow(NnotesIcons.settings, stringResource(R.string.preferences), next = true) { preferences = true }
-                        if (onCloseSplit != null) ListRow(NnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
-                        if (shareBar != null) ListSwitch(NnotesIcons.toolbar, stringResource(R.string.split_one_toolbar), shareBar, onShareBar)
+                    tab != null && p.kind == CounterPage.COLOURS -> ListPage {
+                        ColorCodeMenuContent({ colours = false }) { c ->
+                            open = false
+                            onColor(tab, c)
+                            partner?.let { onColor(it, c) }
+                        }
+                    }
+                    tab != null && partner != null -> ListPage {
+                        MenuBack(splitName(tab, partner)) { acting = null }
+                        SplitActions(tabs.firstOrNull() == tab, { open = false; onMoveFirst(tab) }, { onSwap(tab) }, { colours = true }, { open = false; onUnsplit(tab) })
+                    }
+                    tab != null -> ListPage {
+                        MenuBack(DocumentKind.stripSuffix(tab.name)) { acting = null }
+                        if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) ListRow(NnotesIcons.arrowUp, stringResource(Res.string.move_to_first)) { open = false; onMoveFirst(tab) }
+                        ListRow(NnotesIcons.split, stringResource(Res.string.open_in_split), enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
+                        ListRow(NnotesIcons.edit, stringResource(Res.string.rename)) { open = false; onRename(tab) }
+                        ListRow(NnotesIcons.palette, stringResource(Res.string.colour_code), next = true) { colours = true }
+                        ListRow(NnotesIcons.close, stringResource(Res.string.close_tab), danger = true) { open = false; onClose(tab) }
+                    }
+                    else -> ListPage(listWidth) {
+                        ListRow(NnotesIcons.folder, stringResource(Res.string.open_note)) { open = false; onOpenNote() }
+                        ListRow(NnotesIcons.close, stringResource(Res.string.close_all_tabs), danger = true) { open = false; confirmClose = true }
+                        ListRow(NnotesIcons.wrench, stringResource(Res.string.tools), next = true) { tools = true }
+                        ListRow(NnotesIcons.settings, stringResource(Res.string.tabs_settings), next = true) { settings = true }
+                        if (onCloseSplit != null) ListRow(NnotesIcons.split, stringResource(Res.string.close_split)) { open = false; onCloseSplit() }
+                        if (shareBar != null) ListSwitch(NnotesIcons.toolbar, stringResource(Res.string.split_one_toolbar), shareBar, onShareBar)
                         MenuDivider()
                         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             val caret = order.caret(slots.size)
@@ -894,19 +897,19 @@ internal fun TabWidthSettings(prefs: Preferences, onPrefs: (Preferences) -> Unit
     MenuCard(listOf(
         {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PanelCaption(stringResource(R.string.tab_width))
+                PanelCaption(stringResource(Res.string.tab_width))
                 val mode = when (prefs.tabWidth) { 0 -> 0; TAB_FULL_NAME -> 1; else -> 2 }
                 PanelSegmented(
-                    listOf(stringResource(R.string.tab_width_fit), stringResource(R.string.tab_width_full), stringResource(R.string.tab_width_fixed)),
+                    listOf(stringResource(Res.string.tab_width_fit), stringResource(Res.string.tab_width_full), stringResource(Res.string.tab_width_fixed)),
                     mode,
                     { onPrefs(prefs.copy(tabWidth = when (it) { 0 -> 0; 1 -> TAB_FULL_NAME; else -> TAB_FIXED_DEFAULT })) },
                 )
                 if (prefs.tabWidth > 0) {
                     val w = prefs.tabWidth
                     MenuStepper(
-                        stringResource(R.string.tab_width_dp, w),
-                        stringResource(R.string.narrower),
-                        stringResource(R.string.wider),
+                        stringResource(Res.string.tab_width_dp, w),
+                        stringResource(Res.string.narrower),
+                        stringResource(Res.string.wider),
                         Modifier.fillMaxWidth(),
                         canLess = w > TAB_FIXED_MIN,
                         canMore = w < TAB_FIXED_MAX,
@@ -916,8 +919,8 @@ internal fun TabWidthSettings(prefs: Preferences, onPrefs: (Preferences) -> Unit
                 }
             }
         },
-        { MenuSwitch(stringResource(R.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) } },
-        { MenuSwitch(stringResource(R.string.pref_tabs_fill_bar), prefs.tabsFillBar) { onPrefs(prefs.copy(tabsFillBar = it)) } },
+        { MenuSwitch(stringResource(Res.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) } },
+        { MenuSwitch(stringResource(Res.string.pref_tabs_fill_bar), prefs.tabsFillBar) { onPrefs(prefs.copy(tabsFillBar = it)) } },
     ))
 }
 
@@ -1026,14 +1029,13 @@ private fun ListRow(
         Spacer(Modifier.width(12.dp))
         Text(label, color = fg, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (next) Icon(NnotesIcons.next, contentDescription = null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
-        if (grip) Icon(NnotesIcons.grip, stringResource(R.string.drag_to_reorder), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
+        if (grip) Icon(NnotesIcons.grip, stringResource(Res.string.drag_to_reorder), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
         if (onMore != null) {
             Box(
                 Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onMore),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(NnotesIcons.more, contentDescription = stringResource(R.string.tab_options), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
-                menu()
+                Icon(NnotesIcons.more, contentDescription = stringResource(Res.string.tab_options), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
             }
         }
     }

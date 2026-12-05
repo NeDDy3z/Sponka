@@ -29,13 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.util.DocumentKind
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.settings.ExplorerSortKey
 import com.neddy.nnotes.settings.ThumbShape
 import com.neddy.nnotes.ui.icons.NnotesIcons
@@ -43,6 +42,7 @@ import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 /** Lists the notes saved as templates under [root], searchable by name and sortable; a tap picks one. */
 @Composable
@@ -57,22 +57,13 @@ internal fun NoteTemplateDialog(editor: Editor, root: String, onDismiss: () -> U
     var grid by remember { mutableStateOf(templatesAsGrid) }
     val keys = listOf(ExplorerSortKey.NAME, ExplorerSortKey.MODIFIED, ExplorerSortKey.CREATED)
     SheetDialog(
-        title = stringResource(R.string.use_template),
+        title = stringResource(Res.string.use_template),
         onDismiss = onDismiss,
         width = (with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } - 32.dp).coerceAtMost(640.dp),
         gap = 8.dp,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        action = {
-            Box(Modifier.width(96.dp)) {
-                PanelSegmented(2, if (grid) 0 else 1, { grid = it == 0; templatesAsGrid = grid }, height = 30.dp, sunken = false) { i, on ->
-                    val ink = (if (on) palette.selectionForeground else palette.textDim).toComposeColor()
-                    Icon(if (i == 0) NnotesIcons.layoutGrid else NnotesIcons.list, null, tint = ink, modifier = Modifier.size(18.dp))
-                }
-            }
-        },
-        foot = { DialogButtons { DialogButton(stringResource(R.string.cancel), onClick = onDismiss) } },
+        foot = { DialogButtons { DialogButton(stringResource(Res.string.cancel), onClick = onDismiss) } },
     ) {
-        DialogField(query, { query = it }, placeholder = stringResource(R.string.search))
+        DialogField(query, { query = it }, placeholder = stringResource(Res.string.search))
         PanelSegmented(keys.size, keys.indexOf(sortKey), { i ->
             val k = keys[i]
             if (k == sortKey) descending = !descending else { sortKey = k; descending = k != ExplorerSortKey.NAME }
@@ -87,14 +78,8 @@ internal fun NoteTemplateDialog(editor: Editor, root: String, onDismiss: () -> U
             ?.filter { it.name.contains(query.trim(), ignoreCase = true) }
             ?.sortedWith(explorerComparator(sortKey, descending) { it.created })
         when {
-            list == null -> EmptyNote(stringResource(R.string.loading))
-            list.isEmpty() -> EmptyNote(stringResource(R.string.note_templates_empty))
-            grid -> list.chunked(GRID_COLUMNS).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { t -> TemplateCard(editor, t, Modifier.weight(1f)) { onPick(t) } }
-                    repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
+            list == null -> EmptyNote(stringResource(Res.string.loading))
+            list.isEmpty() -> EmptyNote(stringResource(Res.string.note_templates_empty))
             else -> list.forEach { t ->
                 // Each template on a card of its own, as the new note screen's choices are.
                 Row(

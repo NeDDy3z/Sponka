@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import com.neddy.nnotes.R
 import com.neddy.nnotes.canvas.InteractionController
 import com.neddy.nnotes.canvas.ItemClipboard
 import com.neddy.nnotes.canvas.isBehindHighlighter
@@ -33,7 +32,12 @@ import com.neddy.nnotes.core.infinite.CanvasBackground
 import com.neddy.nnotes.core.infinite.CanvasSelection
 import com.neddy.nnotes.core.infinite.CanvasViewport
 import com.neddy.nnotes.core.infinite.EraseCanvasItems
+import com.neddy.nnotes.core.infinite.EraseSession
+import com.neddy.nnotes.core.infinite.GlowSpec
+import com.neddy.nnotes.core.infinite.InfiniteDocument
+import com.neddy.nnotes.core.infinite.InkPass
 import com.neddy.nnotes.core.infinite.InsertCanvasItem
+import com.neddy.nnotes.core.infinite.ItemMesher
 import com.neddy.nnotes.core.infinite.MeshPart
 import com.neddy.nnotes.core.infinite.MeshedItem
 import com.neddy.nnotes.core.infinite.Minimap
@@ -41,28 +45,23 @@ import com.neddy.nnotes.core.infinite.OnCanvas
 import com.neddy.nnotes.core.infinite.OverlayTessellator
 import com.neddy.nnotes.core.infinite.ReplaceCanvasItems
 import com.neddy.nnotes.core.infinite.StrokeTessellator
-import com.neddy.nnotes.core.infinite.EraseSession
-import com.neddy.nnotes.core.infinite.InfiniteDocument
-import com.neddy.nnotes.core.infinite.GlowSpec
-import com.neddy.nnotes.core.infinite.InkPass
-import com.neddy.nnotes.core.infinite.ItemMesher
 import com.neddy.nnotes.core.infinite.Waypoint
 import com.neddy.nnotes.core.model.CanvasItem
 import com.neddy.nnotes.core.model.DrawStyle
 import com.neddy.nnotes.core.model.FunctionSpec
 import com.neddy.nnotes.core.model.ImageData
 import com.neddy.nnotes.core.model.ImageItem
-import com.neddy.nnotes.core.model.PageLayers
-import com.neddy.nnotes.core.model.forExport
-import com.neddy.nnotes.core.model.deepCopyAll
-import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.model.Labelled
+import com.neddy.nnotes.core.model.PageLayers
+import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.model.ShapeItem
 import com.neddy.nnotes.core.model.ShapeLabel
 import com.neddy.nnotes.core.model.Stroke
 import com.neddy.nnotes.core.model.TapeItem
 import com.neddy.nnotes.core.model.TextItem
 import com.neddy.nnotes.core.model.TextStyle
+import com.neddy.nnotes.core.model.deepCopyAll
+import com.neddy.nnotes.core.model.forExport
 import com.neddy.nnotes.core.pal.FontFace
 import com.neddy.nnotes.core.pal.Renderer
 import com.neddy.nnotes.core.pal.TextMeasurer
@@ -75,6 +74,7 @@ import com.neddy.nnotes.core.tools.ToolDefaults
 import com.neddy.nnotes.core.vector.VectorMesher
 import com.neddy.nnotes.gl.CanvasScene
 import com.neddy.nnotes.gl.InfiniteCanvasView
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.theme.Palette
 
 /**
@@ -604,7 +604,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     override fun deleteSelection() {
         val items = selection.items
         if (items.isEmpty()) return
-        if (!suppressToast) showToast(appContext.getString(R.string.toast_deleted))
+        if (!suppressToast) showToast(str(Res.string.toast_deleted))
         val command = EraseCanvasItems.capture(document, items)
         document.removeAll(items)
         history.push(command)
@@ -617,7 +617,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     override fun copySelection() {
         if (selection.isEmpty) return
         copyToClipboard(cut = false)
-        showToast(appContext.getString(R.string.copied))
+        showToast(str(Res.string.copied))
         maybeSwitchBackAfterSelect()
     }
 
@@ -632,7 +632,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         suppressToast = true
         deleteSelection() // also runs the select tool's switch-back, once
         suppressToast = false
-        showToast(appContext.getString(R.string.toast_cut))
+        showToast(str(Res.string.toast_cut))
     }
 
     /** Clone the selection a nudge down and right, and leave the copies selected. */
@@ -709,7 +709,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         com.neddy.nnotes.core.audio.RecordingIds.adopt(clones, document.items, moves = clip.cut)
         document.addAll(clones)
         history.push(AddCanvasItems(document, clones))
-        showToast(appContext.getString(R.string.toast_inserted))
+        showToast(str(Res.string.toast_inserted))
         if (clip.cut && ItemClipboard.clip === clip) ItemClipboard.clip = null
         selection.select(clones)
         armTool(Tool.SELECT)
@@ -741,7 +741,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
             val bytes = com.neddy.nnotes.platform.SystemClipboard.imageBytes(appContext) ?: return@thread
             mainHandler.post {
                 insertImage(bytes, content)
-                showToast(appContext.getString(R.string.toast_inserted))
+                showToast(str(Res.string.toast_inserted))
             }
         }
     }
@@ -781,7 +781,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
             else com.neddy.nnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, dir)
             mainHandler.post {
                 if (cut == null || item.image !== image) {
-                    if (cut == null) onMessage?.invoke(appContext.getString(R.string.err_crop), null)
+                    if (cut == null) onMessage?.invoke(str(Res.string.err_crop), null)
                     return@post
                 }
                 val cmd = com.neddy.nnotes.core.infinite.OnCanvas(
@@ -801,7 +801,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     override fun copySelectionAsImage() {
         val bmp = renderSelectionBitmap()
         val ok = bmp != null && com.neddy.nnotes.platform.SystemClipboard.putImage(appContext, bmp, "nnotes selection")
-        onMessage?.invoke(appContext.getString(if (ok) R.string.image_copied else R.string.err_copy_image), null)
+        onMessage?.invoke(str(if (ok) Res.string.image_copied else Res.string.err_copy_image), null)
     }
 
     /** Hands a saved selection to the sticker library the paged editor owns. */
@@ -814,7 +814,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
 
     override fun selectionImageForShare(): java.io.File? {
         val file = renderSelectionBitmap()?.let { com.neddy.nnotes.platform.ShareFiles.png(appContext, it, document.title) }
-        if (file == null) onMessage?.invoke(appContext.getString(R.string.err_share_image), null)
+        if (file == null) onMessage?.invoke(str(Res.string.err_share_image), null)
         return file
     }
 
@@ -1638,7 +1638,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
                 if (gone.isEmpty()) insert else CompositeCommand(listOf(EraseCanvasItems.capture(document, gone), insert))
             }
             DropAction.NotClosed -> {
-                onSay?.invoke(appContext.getString(R.string.colour_drop_not_closed))
+                onSay?.invoke(str(Res.string.colour_drop_not_closed))
                 return
             }
             // The canvas has no markups; the surface never hands this in, but the when is exhaustive.
@@ -2211,11 +2211,11 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     override fun audioPositionKey(rid: Int): String? = document.path?.let { "$it#$rid" }
 
     override fun audioFailed() {
-        onMessage?.invoke(appContext.getString(com.neddy.nnotes.R.string.err_audio_unplayable), null)
+        onMessage?.invoke(str(Res.string.err_audio_unplayable), null)
     }
 
     override fun audioBusy() {
-        onMessage?.invoke(appContext.getString(com.neddy.nnotes.R.string.audio_off_while_recording), null)
+        onMessage?.invoke(str(Res.string.audio_off_while_recording), null)
     }
 
     override fun freshRecordingId(): Int = com.neddy.nnotes.core.audio.RecordingIds.next(document.items)
@@ -2382,7 +2382,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         val item = selectedAudio() ?: return
         val marks = document.items.mapNotNull { it.sync?.takeIf { m -> m.rid == item.rid }?.let { m -> it to m } }
         if (marks.isEmpty()) {
-            onMessage?.invoke(appContext.getString(com.neddy.nnotes.R.string.audio_nothing_linked), null)
+            onMessage?.invoke(str(Res.string.audio_nothing_linked), null)
             return
         }
         val command = com.neddy.nnotes.core.history.UnlinkSync(marks)
@@ -2392,7 +2392,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         markDirty()
         refresh()
         view.publish()
-        onMessage?.invoke(appContext.getString(com.neddy.nnotes.R.string.audio_unlinked), appContext.getString(com.neddy.nnotes.R.string.undo) to { undo() })
+        onMessage?.invoke(str(Res.string.audio_unlinked), str(Res.string.undo) to { undo() })
     }
 
     /** [item] changed how it looks (its waveform arrived, or playback moved): mesh it again and keep the change. */

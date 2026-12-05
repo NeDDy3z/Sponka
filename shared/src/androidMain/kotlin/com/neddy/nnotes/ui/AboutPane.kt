@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import androidx.core.content.pm.PackageInfoCompat
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -35,15 +34,17 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.pm.PackageInfoCompat
 import com.neddy.nnotes.R
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 // The project's links.
 private const val N_REPO_URL = "https://github.com/NeDDy3z/Sponka"
@@ -104,17 +105,17 @@ fun AboutPane() {
                     Column(Modifier.weight(1f)) {
                         Text("Sponka", color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Spacer(Modifier.height(2.dp))
-                        PrefHelp(stringResource(R.string.about_fork_tagline))
+                        PrefHelp(stringResource(Res.string.about_fork_tagline))
                         if (version.isNotEmpty()) {
                             // Tap to copy, so a version string is easy to paste into a report.
-                            Tooltip(stringResource(R.string.copy_version)) {
+                            Tooltip(stringResource(Res.string.copy_version)) {
                                 Row(
                                     Modifier.clip(MaterialTheme.shapes.small).clickable { copyVersion(ctx, version) }.padding(vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(stringResource(R.string.version_n, version), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                                    Text(stringResource(Res.string.version_n, version), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
                                     Spacer(Modifier.width(6.dp))
-                                    Icon(NnotesIcons.copy, stringResource(R.string.copy_version), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(12.dp))
+                                    Icon(NnotesIcons.copy, stringResource(Res.string.copy_version), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(12.dp))
                                 }
                             }
                         }
@@ -123,31 +124,23 @@ fun AboutPane() {
             }
 
             LinkCard(
-                stringResource(R.string.about_help_docs),
-                AboutLink(NnotesIcons.bookOpen, stringResource(R.string.about_wiki)) { open(N_WIKI_URL) },
-                AboutLink(NnotesIcons.info, stringResource(R.string.about_faq)) { open("$N_WIKI_URL/FAQ") },
-                AboutLink(NnotesIcons.magicWand, stringResource(R.string.about_tips)) { open("$N_WIKI_URL/Tips-and-hidden-features") },
-                AboutLink(NnotesIcons.map, stringResource(R.string.about_roadmap)) { open(N_ROADMAP_URL) },
+                stringResource(Res.string.about_help_docs),
+                AboutLink(NnotesIcons.bookOpen, stringResource(Res.string.about_wiki)) { open(N_WIKI_URL) },
+                AboutLink(NnotesIcons.info, stringResource(Res.string.about_faq)) { open("$N_WIKI_URL/FAQ") },
+                AboutLink(NnotesIcons.magicWand, stringResource(Res.string.about_tips)) { open("$N_WIKI_URL/Tips-and-hidden-features") },
+                AboutLink(NnotesIcons.map, stringResource(Res.string.about_roadmap)) { open(N_ROADMAP_URL) },
             )
             // The fork's own feedback channel: issues land on the n-notes repo.
             LinkCard(
-                stringResource(R.string.help_make_n_notes_better),
-                AboutLink(NnotesIcons.star, stringResource(R.string.star_on_github)) { open(N_REPO_URL) },
-                AboutLink(NnotesIcons.bug, stringResource(R.string.report_bug)) { open(bugReportUrl(N_ISSUES_URL, version)) },
-                AboutLink(NnotesIcons.idea, stringResource(R.string.request_feature)) { open(featureRequestUrl(N_ISSUES_URL)) },
+                stringResource(Res.string.help_make_n_notes_better),
+                AboutLink(NnotesIcons.github, stringResource(Res.string.star_on_github)) { open(N_REPO_URL) },
+                AboutLink(NnotesIcons.bug, stringResource(Res.string.report_bug)) { open(bugReportUrl(N_ISSUES_URL, version)) },
+                AboutLink(NnotesIcons.idea, stringResource(Res.string.request_feature)) { open(featureRequestUrl(N_ISSUES_URL)) },
             )
-            for ((title, people) in listOf(R.string.about_team to TEAM, R.string.about_special_thanks to THANKS)) {
-                LinkCard(
-                    stringResource(title),
-                    *people.map { (login, role) -> AboutLink(NnotesIcons.github, "@$login", stringResource(role)) { open("https://github.com/$login") } }.toTypedArray(),
-                )
+            for ((title, people) in listOf(Res.string.about_team to TEAM, Res.string.about_special_thanks to THANKS)) {
+                LinkCard(stringResource(title), *people.map { login -> AboutLink(NnotesIcons.github, "@$login") { open("https://github.com/$login") } }.toTypedArray())
             }
-            LinkCard(
-                stringResource(R.string.about_legal),
-                AboutLink(NnotesIcons.info, stringResource(R.string.about_license)) { open("$N_REPO_URL/blob/master/LICENSE") },
-                AboutLink(NnotesIcons.info, stringResource(R.string.about_privacy)) { open("$SITE_URL/privacy-policy") },
-                AboutLink(NnotesIcons.info, stringResource(R.string.about_terms)) { open("$SITE_URL/tos") },
-            )
+            LinkCard(null, AboutLink(NnotesIcons.github, stringResource(Res.string.about_based_on) + "xnotes") { open(XNOTES_REPO_URL) })
         }
     }
 }
@@ -181,7 +174,7 @@ private fun copyVersion(ctx: Context, version: String) {
     runCatching {
         val clip = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clip.setPrimaryClip(ClipData.newPlainText("sponka version", "Sponka $version"))
-        Toast.makeText(ctx, ctx.getString(R.string.version_copied), Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, str(Res.string.version_copied), Toast.LENGTH_SHORT).show()
     }
 }
 

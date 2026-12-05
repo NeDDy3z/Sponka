@@ -10,10 +10,6 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
-import com.neddy.nnotes.R
-import java.util.IdentityHashMap
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.model.CanvasItem
@@ -24,6 +20,9 @@ import com.neddy.nnotes.core.model.TapeItem
 import com.neddy.nnotes.core.pal.BlendMode
 import com.neddy.nnotes.platform.AndroidRenderer
 import com.neddy.nnotes.platform.MathRendering
+import com.neddy.nnotes.res.*
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -138,8 +137,8 @@ class CanvasView @JvmOverloads constructor(
     // Reused paints for the elastic "pull to add page" badge, so onDraw allocates nothing.
     private val overscrollStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val overscrollText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-    private val pullLabel = context.getString(R.string.pull_to_add_page)
-    private val releaseLabel = context.getString(R.string.release_to_add_page)
+    private val pullLabel = str(Res.string.pull_to_add_page)
+    private val releaseLabel = str(Res.string.release_to_add_page)
     private val overscrollArc = RectF()
     private val pageNumberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.RIGHT; color = android.graphics.Color.GRAY }
     private var pageNumberScrollX = 0.0

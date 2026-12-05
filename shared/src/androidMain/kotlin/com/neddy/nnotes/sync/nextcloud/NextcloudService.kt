@@ -1,13 +1,14 @@
 package com.neddy.nnotes.sync.nextcloud
 
 import android.content.Context
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.sync.CloudService
 import com.neddy.nnotes.sync.CloudStorage
 import com.neddy.nnotes.sync.SecureBlob
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.net.URL
 
 /** Nextcloud over WebDAV, signed in with an app password kept in a [SecureBlob]. */
 object NextcloudService : CloudService {
@@ -33,7 +34,7 @@ object NextcloudService : CloudService {
         withContext(Dispatchers.IO) {
             runCatching {
                 val base = server.trim().trimEnd('/').let { if ("://" in it) it else "https://$it" }
-                require(schemeAllowed(base, httpsOnly)) { context.getString(com.neddy.nnotes.R.string.nextcloud_https_required) }
+                require(schemeAllowed(base, httpsOnly)) { str(Res.string.nextcloud_https_required) }
                 val userId = NextcloudDav(base, user.trim(), appPassword.trim()).userId()
                 val json = JSONObject().put("server", base).put("user", user.trim()).put("userId", userId).put("appPassword", appPassword.trim())
                 blob(context).save(json.toString())

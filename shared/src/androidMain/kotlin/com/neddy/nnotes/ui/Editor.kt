@@ -1,10 +1,7 @@
 package com.neddy.nnotes.ui
 
-import com.neddy.nnotes.sync.OpenNotes
-import com.neddy.nnotes.sync.SyncManager
-import com.neddy.nnotes.ui.theme.audioLook
-import com.neddy.nnotes.core.model.forExport
 import android.content.Context
+import org.jetbrains.compose.resources.StringResource
 import android.util.LruCache
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -14,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import com.neddy.nnotes.R
 import com.neddy.nnotes.canvas.CanvasState
 import com.neddy.nnotes.canvas.CanvasView
 import com.neddy.nnotes.canvas.EditingField
@@ -42,11 +38,9 @@ import com.neddy.nnotes.core.fill.FillGrid
 import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.history.AddItem
+import com.neddy.nnotes.core.history.AddMarkups
 import com.neddy.nnotes.core.history.AddPage
 import com.neddy.nnotes.core.history.Command
-import com.neddy.nnotes.core.history.AddMarkups
-import com.neddy.nnotes.core.history.RemoveMarkup
-import com.neddy.nnotes.core.history.ReplaceMarkup
 import com.neddy.nnotes.core.history.CompositeCommand
 import com.neddy.nnotes.core.history.DeletePage
 import com.neddy.nnotes.core.history.RestorePage
@@ -54,15 +48,16 @@ import com.neddy.nnotes.core.history.EraseItems
 import com.neddy.nnotes.core.history.History
 import com.neddy.nnotes.core.history.InsertItem
 import com.neddy.nnotes.core.history.MovePages
-import com.neddy.nnotes.core.history.ReshapePages
 import com.neddy.nnotes.core.history.RefillShapes
+import com.neddy.nnotes.core.history.RemoveMarkup
+import com.neddy.nnotes.core.history.ReplaceMarkup
+import com.neddy.nnotes.core.history.ReshapePages
 import com.neddy.nnotes.core.history.RestyleItems
 import com.neddy.nnotes.core.model.Bookmark
 import com.neddy.nnotes.core.model.CanvasItem
-import com.neddy.nnotes.core.model.FunctionSpec
-import com.neddy.nnotes.core.model.DeletedPage
 import com.neddy.nnotes.core.model.Document
 import com.neddy.nnotes.core.model.DrawStyle
+import com.neddy.nnotes.core.model.FunctionSpec
 import com.neddy.nnotes.core.model.ImageData
 import com.neddy.nnotes.core.model.ImageItem
 import com.neddy.nnotes.core.model.MarkupType
@@ -70,18 +65,31 @@ import com.neddy.nnotes.core.model.Orientation
 import com.neddy.nnotes.core.model.Page
 import com.neddy.nnotes.core.model.PageLayers
 import com.neddy.nnotes.core.model.PageMargins
-import com.neddy.nnotes.core.model.PageShape
-import com.neddy.nnotes.core.model.PageTurn
-import com.neddy.nnotes.core.model.PageSizeChoice
 import com.neddy.nnotes.core.model.PagePattern
+import com.neddy.nnotes.core.model.PageShape
 import com.neddy.nnotes.core.model.PageSize
+import com.neddy.nnotes.core.model.PageSizeChoice
 import com.neddy.nnotes.core.model.PageStyle
 import com.neddy.nnotes.core.model.PageTemplates
-import com.neddy.nnotes.core.model.TemplateMemory
+import com.neddy.nnotes.core.model.PageTurn
 import com.neddy.nnotes.core.model.Rgba
+import com.neddy.nnotes.core.model.TemplateMemory
 import com.neddy.nnotes.core.model.TextItem
 import com.neddy.nnotes.core.model.TextMarkup
 import com.neddy.nnotes.core.model.TextStyle
+import com.neddy.nnotes.core.model.deepCopy
+import com.neddy.nnotes.core.model.deepCopyAll
+import com.neddy.nnotes.core.model.displayMarkup
+import com.neddy.nnotes.core.model.displayRects
+import com.neddy.nnotes.core.model.forExport
+import com.neddy.nnotes.core.model.insets
+import com.neddy.nnotes.core.model.paintPaperStrips
+import com.neddy.nnotes.core.model.paperStrips
+import com.neddy.nnotes.core.model.resolvedPageColor
+import com.neddy.nnotes.core.model.snapshot
+import com.neddy.nnotes.core.model.sourceHeight
+import com.neddy.nnotes.core.model.sourcePoint
+import com.neddy.nnotes.core.model.sourceWidth
 import com.neddy.nnotes.core.pal.FontFace
 import com.neddy.nnotes.core.pal.Renderer
 import com.neddy.nnotes.core.pal.TextMeasurer
@@ -94,15 +102,6 @@ import com.neddy.nnotes.core.search.SearchSession
 import com.neddy.nnotes.core.search.SearchText
 import com.neddy.nnotes.core.search.TypedText
 import com.neddy.nnotes.core.search.TypedTexts
-import com.neddy.nnotes.core.model.deepCopy
-import com.neddy.nnotes.core.model.deepCopyAll
-import com.neddy.nnotes.core.model.snapshot
-import com.neddy.nnotes.core.model.insets
-import com.neddy.nnotes.core.model.sourceHeight
-import com.neddy.nnotes.core.model.sourceWidth
-import com.neddy.nnotes.core.model.paintPaperStrips
-import com.neddy.nnotes.core.model.paperStrips
-import com.neddy.nnotes.core.model.resolvedPageColor
 import com.neddy.nnotes.core.text.CellIndex
 import com.neddy.nnotes.core.text.CharStyle
 import com.neddy.nnotes.core.text.DeadKeyLatch
@@ -112,18 +111,17 @@ import com.neddy.nnotes.core.text.FlowFrame
 import com.neddy.nnotes.core.text.FlowLayout
 import com.neddy.nnotes.core.text.FlowMargins
 import com.neddy.nnotes.core.text.FlowPainter
-import com.neddy.nnotes.platform.TemplateLibrary
 import com.neddy.nnotes.core.text.FlowPos
 import com.neddy.nnotes.core.text.FlowRange
+import com.neddy.nnotes.core.text.FlowTable
 import com.neddy.nnotes.core.text.InputRules
 import com.neddy.nnotes.core.text.ListKind
-import com.neddy.nnotes.core.text.MarkdownParser
+import com.neddy.nnotes.core.text.MathCaret
 import com.neddy.nnotes.core.text.PageBox
 import com.neddy.nnotes.core.text.ParaAlign
 import com.neddy.nnotes.core.text.Paragraph
 import com.neddy.nnotes.core.text.PlainMath
 import com.neddy.nnotes.core.text.SlashCommands
-import com.neddy.nnotes.core.text.FlowTable
 import com.neddy.nnotes.core.text.TableDefaults
 import com.neddy.nnotes.core.text.TableEditor
 import com.neddy.nnotes.core.text.TableSnapshot
@@ -131,7 +129,6 @@ import com.neddy.nnotes.core.text.TableStyle
 import com.neddy.nnotes.core.text.joinLatexLines
 import com.neddy.nnotes.core.text.withTableSeparators
 import com.neddy.nnotes.core.text.wordBoundary
-import com.neddy.nnotes.core.text.MathCaret
 import com.neddy.nnotes.core.tools.InkPalette
 import com.neddy.nnotes.core.tools.ShapeConfig
 import com.neddy.nnotes.core.tools.Tool
@@ -148,20 +145,25 @@ import com.neddy.nnotes.format.NnotesPdf
 import com.neddy.nnotes.platform.AndroidImageCodec
 import com.neddy.nnotes.platform.AndroidSurfaceFactory
 import com.neddy.nnotes.platform.AndroidTextMeasurer
+import com.neddy.nnotes.platform.TemplateLibrary
 import com.neddy.nnotes.platform.asZipRead
+import com.neddy.nnotes.res.*
+import com.neddy.nnotes.settings.CornerStyle
 import com.neddy.nnotes.settings.ExplorerSortKey
 import com.neddy.nnotes.settings.ExplorerView
-import com.neddy.nnotes.sync.LocalNoteStore
 import com.neddy.nnotes.settings.LiveSettings
-import com.neddy.nnotes.settings.SwatchRole
-import com.neddy.nnotes.settings.Preferences
-import com.neddy.nnotes.settings.CornerStyle
-import com.neddy.nnotes.settings.ToolbarLook
 import com.neddy.nnotes.settings.MaterialColourMode
+import com.neddy.nnotes.settings.Preferences
 import com.neddy.nnotes.settings.Settings
 import com.neddy.nnotes.settings.SettingsRepository
+import com.neddy.nnotes.settings.SwatchRole
+import com.neddy.nnotes.settings.ToolbarLook
+import com.neddy.nnotes.sync.LocalNoteStore
+import com.neddy.nnotes.sync.OpenNotes
+import com.neddy.nnotes.sync.SyncManager
 import com.neddy.nnotes.ui.theme.MaterialColors
 import com.neddy.nnotes.ui.theme.Palette
+import com.neddy.nnotes.ui.theme.audioLook
 import com.neddy.nnotes.ui.theme.dynamicMaterialColors
 import java.io.InputStream
 import java.io.OutputStream
@@ -173,9 +175,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import com.neddy.nnotes.core.model.sourcePoint
-import com.neddy.nnotes.core.model.displayRects
-import com.neddy.nnotes.core.model.displayMarkup
 
 /**
  * The app-side glue between the imperative canvas (CanvasView + CanvasState +
@@ -1678,7 +1677,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val menu = markupMenu ?: return
         markupMenu = null
         val cm = appContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        cm.setPrimaryClip(android.content.ClipData.newPlainText(appContext.getString(R.string.copy), menu.markup.text))
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(str(Res.string.copy), menu.markup.text))
     }
 
     fun openMarkupLink() {
@@ -2186,11 +2185,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     override fun audioPositionKey(rid: Int): String? = state.document.path?.let { "${documentKey(it)}#$rid" }
 
     override fun audioFailed() {
-        message = appContext.getString(R.string.err_audio_unplayable)
+        message = str(Res.string.err_audio_unplayable)
     }
 
     override fun audioBusy() {
-        message = appContext.getString(R.string.audio_off_while_recording)
+        message = str(Res.string.audio_off_while_recording)
     }
 
     /** Start recording in this pane, on the canvas when one is open; the microphone is already granted. */
@@ -2348,7 +2347,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             if (any) pages.add(page)
         }
         if (marks.isEmpty()) {
-            message = appContext.getString(R.string.audio_nothing_linked)
+            message = str(Res.string.audio_nothing_linked)
             return
         }
         val command = com.neddy.nnotes.core.history.UnlinkSync(marks)
@@ -2359,7 +2358,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         state.document.dirty = true
         refreshContent()
         view.requestRender()
-        say(appContext.getString(R.string.audio_unlinked), appContext.getString(R.string.undo) to { undo() })
+        say(str(Res.string.audio_unlinked), str(Res.string.undo) to { undo() })
     }
 
     // --- selection menu / clipboard ---
@@ -2368,11 +2367,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     override val clipboardHasImage: Boolean get() = com.neddy.nnotes.platform.SystemClipboard.hasImage(appContext)
 
     override fun copySelection() {
-        if (hasSelection) showToast(appContext.getString(R.string.copied))
+        if (hasSelection) showToast(str(Res.string.copied))
         controller.copySelection()
     }
     override fun cutSelection() {
-        if (hasSelection) showToast(appContext.getString(R.string.toast_cut))
+        if (hasSelection) showToast(str(Res.string.toast_cut))
         controller.cutSelection()
     }
     override fun duplicateSelection() = controller.duplicateSelection()
@@ -2389,7 +2388,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val ok = bmp != null && com.neddy.nnotes.platform.SystemClipboard.putImage(appContext, bmp, "nnotes capture")
         controller.clearScreenshot()
         controller.switchBackAfterScreenshot() // return to the previous pen, like the eraser
-        message = if (ok) appContext.getString(R.string.image_copied) else appContext.getString(R.string.err_copy_image)
+        message = if (ok) str(Res.string.image_copied) else str(Res.string.err_copy_image)
     }
 
     /** The screenshot tool's capture placed beside it as a picture, selected, as one undo step. */
@@ -2409,7 +2408,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val page = state.document.pages.getOrNull(index)
         if (file == null || bmp == null || page == null) {
             file?.delete()
-            message = appContext.getString(R.string.err_copy_image)
+            message = str(Res.string.err_copy_image)
             return
         }
         val cover = state.footprint(page)
@@ -2445,7 +2444,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val file = renderRegionBitmap(rect)?.let { com.neddy.nnotes.platform.ShareFiles.png(appContext, it, state.document.title) }
         controller.clearScreenshot()
         controller.switchBackAfterScreenshot()
-        if (file == null) message = appContext.getString(R.string.err_share_image)
+        if (file == null) message = str(Res.string.err_share_image)
         return file
     }
 
@@ -2484,7 +2483,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 else com.neddy.nnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, imageDir)
             }
             if (cut == null || item.image !== image) {
-                if (cut == null) message = appContext.getString(R.string.err_crop)
+                if (cut == null) message = str(Res.string.err_crop)
                 return@launch
             }
             val cmd = com.neddy.nnotes.core.history.ReplaceImage(item, image to item.rect, cut to com.neddy.nnotes.core.model.ImageCrop.croppedRect(item, part), if (cut === image) com.neddy.nnotes.core.model.ImageCrop.partOf(item, part) else null)
@@ -2501,12 +2500,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     override fun copySelectionAsImage() {
         val bmp = renderSelectionBitmap()
         val ok = bmp != null && com.neddy.nnotes.platform.SystemClipboard.putImage(appContext, bmp, "nnotes selection")
-        message = appContext.getString(if (ok) R.string.image_copied else R.string.err_copy_image)
+        message = str(if (ok) Res.string.image_copied else Res.string.err_copy_image)
     }
 
     override fun selectionImageForShare(): java.io.File? {
         val file = renderSelectionBitmap()?.let { com.neddy.nnotes.platform.ShareFiles.png(appContext, it, state.document.title) }
-        if (file == null) message = appContext.getString(R.string.err_share_image)
+        if (file == null) message = str(Res.string.err_share_image)
         return file
     }
 
@@ -2576,7 +2575,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     override fun pasteItemsAt(content: com.neddy.nnotes.core.geometry.Pt) {
-        if (hasClipboardItems) showToast(appContext.getString(R.string.toast_inserted))
+        if (hasClipboardItems) showToast(str(Res.string.toast_inserted))
         controller.pasteItemsAt(content)
     }
 
@@ -2588,9 +2587,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val bytes = withContext(Dispatchers.IO) { com.neddy.nnotes.platform.SystemClipboard.imageBytes(appContext) }
             if (bytes != null) {
                 insertImageAt(bytes, at)
-                showToast(appContext.getString(R.string.toast_inserted))
+                showToast(str(Res.string.toast_inserted))
             } else {
-                message = appContext.getString(R.string.err_clipboard_no_image)
+                message = str(Res.string.err_clipboard_no_image)
             }
         }
     }
@@ -2828,8 +2827,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         flowLayout.accentColor = { palette.accent }
         flowLayout.ruleColor = { tableRuleColor() }
         flowLayout.revealedMath = { revealedMathIn(it) }
-        flowLayout.pageBreakLabel = appContext.getString(R.string.page_break)
-        val callouts = com.neddy.nnotes.core.text.CalloutKind.entries.associateWith { appContext.getString(calloutLabelRes(it)) }
+        flowLayout.pageBreakLabel = str(Res.string.page_break)
+        val callouts = com.neddy.nnotes.core.text.CalloutKind.entries.associateWith { str(calloutLabelRes(it)) }
         flowLayout.calloutLabel = { if (settings.prefs.translateCallouts) callouts.getValue(it) else it.title }
     }
 
@@ -3017,7 +3016,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val size = file?.let { imageCodec.probeFile(it.path) }
         if (file == null || size == null || size.width <= 0 || size.height <= 0) {
             file?.delete()
-            message = appContext.getString(R.string.err_read_image)
+            message = str(Res.string.err_read_image)
             return null
         }
         // With no spot given it lands in the middle of what's on screen, so a zoomed-in page gets it in view.
@@ -3092,7 +3091,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         autosaveScope.launch {
             val hit = withContext(Dispatchers.IO) { runCatching { findLinkedFile(root, path) }.getOrNull() }
             if (hit == null) {
-                message = appContext.getString(R.string.reader_link_missing, path)
+                message = str(Res.string.reader_link_missing, path)
             } else {
                 val from = currentUri
                 if (from != null) linkBack = LinkBack(from, state.document.displayName?.let { com.neddy.nnotes.core.util.Paths.stem(it) } ?: title, hit.documentUri)
@@ -3135,13 +3134,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             when (result) {
                 is com.neddy.nnotes.platform.AudioFiles.Result.Ok -> {
                     val data = com.neddy.nnotes.core.model.AudioData(result.file, result.ext, result.durationMs, ByteArray(0))
-                    val name = result.name.ifBlank { appContext.getString(R.string.insert_group_audio) }
+                    val name = result.name.ifBlank { str(Res.string.insert_group_audio) }
                     val item = if (canvasOpen) infinite.placeAudio(data, name) else placeAudio(data, name)
                     readPeaks(item)
                 }
-                com.neddy.nnotes.platform.AudioFiles.Result.TooBig -> message = appContext.getString(R.string.err_audio_too_big)
-                com.neddy.nnotes.platform.AudioFiles.Result.Unplayable -> message = appContext.getString(R.string.err_audio_unplayable)
-                com.neddy.nnotes.platform.AudioFiles.Result.Unreadable -> message = appContext.getString(R.string.err_read_audio)
+                com.neddy.nnotes.platform.AudioFiles.Result.TooBig -> message = str(Res.string.err_audio_too_big)
+                com.neddy.nnotes.platform.AudioFiles.Result.Unplayable -> message = str(Res.string.err_audio_unplayable)
+                com.neddy.nnotes.platform.AudioFiles.Result.Unreadable -> message = str(Res.string.err_read_audio)
             }
         }
     }
@@ -3204,7 +3203,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val size = file?.let { imageCodec.probeFile(it.path) }
         if (file == null || size == null || size.width <= 0 || size.height <= 0) {
             file?.delete()
-            message = appContext.getString(R.string.err_read_image)
+            message = str(Res.string.err_read_image)
             return
         }
         refreshStickers()
@@ -3234,7 +3233,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                     thumb?.let { b -> java.io.File(stickerDir, "$base.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
                 }.onFailure { note.delete() }.isSuccess
             }
-            message = appContext.getString(if (ok) R.string.sticker_saved else R.string.err_save_sticker)
+            message = str(if (ok) Res.string.sticker_saved else Res.string.err_save_sticker)
             refreshStickers()
         }
     }
@@ -3251,7 +3250,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val doc = runCatching { java.io.FileInputStream(file).use { codec.read(it, null, imageDir) } }.getOrNull()
             val items = doc?.pages?.firstOrNull()?.items
             if (items.isNullOrEmpty()) {
-                message = appContext.getString(R.string.err_read_sticker)
+                message = str(Res.string.err_read_sticker)
                 refreshStickers()
             } else {
                 controller.pasteItemsAtViewCentre(items, doc.dpi)
@@ -3260,7 +3259,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
         val bytes = runCatching { file.takeIf { it.isFile }?.readBytes() }.getOrNull()
         if (bytes == null) {
-            message = appContext.getString(R.string.err_read_sticker)
+            message = str(Res.string.err_read_sticker)
             refreshStickers()
             return
         }
@@ -4509,10 +4508,10 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val marks = state.document.bookmarks
         val taken = marks.withIndex().filter { it.value.page == index }
         if (taken.isEmpty()) {
-            marks.add(Bookmark(index, appContext.getString(R.string.page_n, index + 1)))
+            marks.add(Bookmark(index, str(Res.string.page_n, index + 1)))
         } else {
             for ((slot, _) in taken.asReversed()) marks.removeAt(slot)
-            say(appContext.getString(R.string.bookmark_removed), appContext.getString(R.string.undo) to {
+            say(str(Res.string.bookmark_removed), str(Res.string.undo) to {
                 for ((slot, mark) in taken) marks.add(slot.coerceAtMost(marks.size), mark)
                 bookmarksChanged()
             })
@@ -4646,7 +4645,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 "open read ${readMs}ms = inflate ${timing.inflateMs} + parse ${timing.parseMs}" +
                     " + assets ${timing.assetsMs} + compact ${timing.compactMs}, $fileBytes bytes",
             )
-            if (doc == null) { message = appContext.getString(R.string.err_open_that_note); return }
+            if (doc == null) { message = str(Res.string.err_open_that_note); return }
             if (openCancelled.get()) { doc.pdfFile?.delete(); deleteImageTemps(doc); return } // tapped Cancel mid-read; stay put
             doc.path = uri
             doc.displayName = name
@@ -4669,12 +4668,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             // Not opened yet: which version it opens as is the user's to say.
             pdfConflict = PdfConflict(uri, name, e.staged)
         } catch (e: SpknFormatException) {
-            message = appContext.getString(R.string.err_not_sponka)
+            message = str(Res.string.err_not_sponka)
         } catch (e: PdfUnreadable) {
             val locked = e.error == com.neddy.nnotes.platform.PdfOpenError.PASSWORD
-            message = appContext.getString(if (locked) R.string.err_pdf_password else R.string.err_open_note)
+            message = str(if (locked) Res.string.err_pdf_password else Res.string.err_open_note)
         } catch (e: Exception) {
-            message = appContext.getString(R.string.err_open_note)
+            message = str(Res.string.err_open_note)
         } finally {
             // Record the timings for the debug overlay, so a genuinely fast open (read < 160ms, no
             // spinner) can be told apart from a bug where the spinner is wrongly skipped.
@@ -4905,7 +4904,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         } finally {
             opening = false
         }
-        if (plain) openAsync(conflict.uri, conflict.name) else message = appContext.getString(R.string.err_open_note)
+        if (plain) openAsync(conflict.uri, conflict.name) else message = str(Res.string.err_open_note)
     }
 
     /** A note being made of a PDF changed in another app, waiting for the user to say which version; [several] in a batch. */
@@ -4963,7 +4962,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             invalidateThumb(uri) // content changed; re-render its tile next time it's shown
         } catch (e: Throwable) {
             // Throwable, not Exception: an OutOfMemoryError mid-encode must surface a message, not crash.
-            message = appContext.getString(R.string.err_save_note)
+            message = str(Res.string.err_save_note)
         }
     }
 
@@ -5006,7 +5005,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 invalidateThumb(uri)
             } else {
                 if (wasDirty && state.document === doc) { doc.dirty = true; dirty = true }
-                message = appContext.getString(R.string.err_save_note)
+                message = str(Res.string.err_save_note)
             }
             state.lastSaveTotalMs = msSince(startNs)
             onDone(ok)
@@ -5086,7 +5085,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 }
             } else {
                 if (wasDirty && state.document === doc) { doc.dirty = true; dirty = true }
-                message = appContext.getString(R.string.err_save_note)
+                message = str(Res.string.err_save_note)
             }
             onDone(ok)
         }
@@ -6359,7 +6358,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 else -> return@launch onDone(null)
             }
             noteWriteJob?.join() // a save of this very file may still be going out
-            busyWith = if (toPdf) R.string.converting_to_pdf else R.string.converting_to_note
+            busyWith = if (toPdf) Res.string.converting_to_pdf else Res.string.converting_to_note
             importing = true
             val made = try {
                 // The question is asked between two runs of the work, since the first holds the file's lock.
@@ -6368,7 +6367,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 importing = false
                 busyWith = null
             }
-            if (made == null && !importCancelled.get()) message = appContext.getString(R.string.err_convert)
+            if (made == null && !importCancelled.get()) message = str(Res.string.err_convert)
             onDone(made)
         }
     }
@@ -7092,7 +7091,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         shownUri = fork.uri
         autosaveUri = fork.uri
         refreshContent()
-        message = appContext.getString(R.string.note_forked, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(fork.name))
+        message = str(Res.string.note_forked, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(fork.name))
     }
 
     /** The ink written during a recording went into [fork], so the recording follows it there. */
@@ -7107,7 +7106,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         shownUri = fork.uri
         canvasAutosaveUri = fork.uri
         refreshContent()
-        message = appContext.getString(R.string.canvas_forked, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(fork.name))
+        message = str(Res.string.canvas_forked, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(fork.name))
     }
 
     private fun maybeBindAutosave(uri: String?) {
@@ -9194,7 +9193,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 if (gone.isEmpty()) insert else CompositeCommand(listOf(EraseItems(gone.map { page to it }), insert))
             }
             DropAction.NotClosed -> {
-                say(appContext.getString(R.string.colour_drop_not_closed))
+                say(str(Res.string.colour_drop_not_closed))
                 return
             }
             // Ruled earlier, before this when: the point sat on a markup and its colour is done.
@@ -9622,7 +9621,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     fun deleteCurrentPage() {
         if (state.document.pages.size <= 1) {
-            message = appContext.getString(R.string.err_keep_one_page)
+            message = str(Res.string.err_keep_one_page)
             return
         }
         val index = state.currentPageIndex()
@@ -9676,7 +9675,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             joined?.file?.delete()
             if (joined == null && !importCancelled.get()) {
                 val password = lastImportError == com.neddy.nnotes.platform.PdfOpenError.PASSWORD
-                message = appContext.getString(if (password) R.string.err_pdf_password else R.string.err_insert_pdf)
+                message = str(if (password) Res.string.err_pdf_password else Res.string.err_insert_pdf)
             }
             return
         }
@@ -9762,7 +9761,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val pages = indices.distinct().sorted().mapNotNull { pageAt(it) }
         val removals = pages.flatMap { page -> page.items.map { page to it } }
         if (removals.isEmpty()) {
-            message = appContext.getString(if (pages.size > 1) R.string.pages_already_empty else R.string.page_already_empty)
+            message = str(if (pages.size > 1) Res.string.pages_already_empty else Res.string.page_already_empty)
             return
         }
         for (page in pages) {
@@ -9780,7 +9779,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun cutPages(indices: List<Int>) {
         if (indices.isEmpty()) return
         if (indices.distinct().size >= state.document.pages.size) {
-            message = appContext.getString(R.string.err_keep_one_page)
+            message = str(Res.string.err_keep_one_page)
             return
         }
         putPagesBy(indices, cut = true)
@@ -9824,7 +9823,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val base = doc.pdfFile
         val baseSource = pdfSource
         importCancelled.set(false)
-        busyWith = R.string.pasting_pages
+        busyWith = Res.string.pasting_pages
         importing = true
         PageClipboard.use(clip)
         val joined = try {
@@ -9841,7 +9840,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
         if (joined == null || importCancelled.get() || state.document !== doc || doc.pdfFile != base) {
             joined?.file?.delete()
-            if (joined == null && !importCancelled.get()) message = appContext.getString(R.string.err_paste_pages)
+            if (joined == null && !importCancelled.get()) message = str(Res.string.err_paste_pages)
             return
         }
         doc.pdfFile = joined.file
@@ -9907,7 +9906,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     /** What the progress dialog says while [importing] is not an import: a paste of pages, a note being made. */
-    var busyWith by mutableStateOf<Int?>(null)
+    var busyWith by mutableStateOf<StringResource?>(null)
         private set
 
     /** Opens a stored note in this pane, guarded like a tap in the explorer; the screen around it installs it. */
@@ -9921,12 +9920,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * then leave this note as one undo step. A message names the new note with a button to open it.
      */
     fun extractPages(indices: List<Int>, name: String, move: Boolean) {
-        val root = browseRoot ?: run { message = appContext.getString(R.string.err_extract_pages); return }
+        val root = browseRoot ?: run { message = str(Res.string.err_extract_pages); return }
         val doc = state.document
         val picked = indices.filter { it in doc.pages.indices }.distinct().sorted()
         if (picked.isEmpty()) return
         if (move && picked.size >= doc.pages.size) {
-            message = appContext.getString(R.string.err_keep_one_page)
+            message = str(Res.string.err_keep_one_page)
             return
         }
         val leaving = picked.map { doc.pages[it] }
@@ -9944,7 +9943,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val parentId = currentUri?.takeIf { isUnderTree(it, root) }?.let { parentDocIdOf(it) } ?: browseRootDocId(root)
         autosaveScope.launch {
             importCancelled.set(false)
-            busyWith = R.string.making_note
+            busyWith = Res.string.making_note
             importing = true
             val made = try {
                 withContext(Dispatchers.IO) {
@@ -9962,7 +9961,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             }
             if (importCancelled.get()) return@launch
             if (made == null) {
-                message = appContext.getString(R.string.err_extract_pages)
+                message = str(Res.string.err_extract_pages)
                 return@launch
             }
             if (move && state.document === doc) {
@@ -9978,8 +9977,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 queryDisplayName(android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(root), parentId))
             } ?: ""
             say(
-                appContext.getString(R.string.pages_now_in, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(made.name), folder),
-                appContext.getString(R.string.open) to { openInPane?.invoke(made.uri) },
+                str(Res.string.pages_now_in, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(made.name), folder),
+                str(Res.string.open) to { openInPane?.invoke(made.uri) },
             )
         }
     }
@@ -10027,7 +10026,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val parentId = parentDocIdOf(uris.first()) ?: browseRootDocId(root)
         autosaveScope.launch {
             importCancelled.set(false)
-            busyWith = R.string.merging_notes
+            busyWith = Res.string.merging_notes
             importing = true
             val made = try {
                 withContext(Dispatchers.IO) {
@@ -10042,7 +10041,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 busyWith = null
             }
             if (importCancelled.get()) return@launch onDone(null)
-            if (made == null) message = appContext.getString(R.string.err_merge_notes)
+            if (made == null) message = str(Res.string.err_merge_notes)
             else viewStates.get(documentKey(uris.first()))?.let { v -> viewStates.put(documentKey(made.uri), v.zoom, v.scrollX, v.scrollY, v.overrides, v.tool, v.pen, v.selection) }
             onDone(made)
         }
@@ -10168,9 +10167,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val title = state.document.title
         val run = picked.isNotEmpty() && picked.last() - picked.first() == picked.size - 1
         return when {
-            picked.size == 1 -> appContext.getString(R.string.extract_name_page, title, picked[0] + 1)
-            run -> appContext.getString(R.string.extract_name_run, title, picked.first() + 1, picked.last() + 1)
-            else -> appContext.getString(R.string.extract_name_count, title, picked.size)
+            picked.size == 1 -> str(Res.string.extract_name_page, title, picked[0] + 1)
+            run -> str(Res.string.extract_name_run, title, picked.first() + 1, picked.last() + 1)
+            else -> str(Res.string.extract_name_count, title, picked.size)
         }
     }
 
@@ -10223,7 +10222,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun resizePages(indices: List<Int>, choice: PageSizeChoice) {
         val all = indices.distinct().sorted().mapNotNull { pageAt(it) }
         val plain = all.filter { it.pdfPage == null }
-        if (plain.size < all.size) message = appContext.getString(R.string.pdf_pages_keep_size)
+        if (plain.size < all.size) message = str(Res.string.pdf_pages_keep_size)
         val (w, h) = choice.pixels(state.document.dpi)
         val pages = plain.filter { it.width != w || it.height != h || it.rooms.isNotEmpty() }
         if (pages.isEmpty()) return
@@ -10262,7 +10261,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val targets = indices.filter { it in pages.indices }.distinct().sortedDescending()
         if (targets.isEmpty()) return
         if (targets.size >= pages.size) {
-            message = appContext.getString(R.string.err_keep_one_page)
+            message = str(Res.string.err_keep_one_page)
             return
         }
         val cmds = ArrayList<Command>(along)
@@ -10421,7 +10420,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     // --- selection edits ---
 
     override fun deleteSelection() {
-        if (hasSelection) showToast(appContext.getString(R.string.toast_deleted))
+        if (hasSelection) showToast(str(Res.string.toast_deleted))
         controller.deleteSelection()
     }
     fun selectAll() = controller.selectAll()
@@ -11551,18 +11550,18 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun importCodeTheme(bytes: ByteArray, sourceName: String? = null) {
         val parsed = com.neddy.nnotes.format.HelixTheme.parse(String(bytes, Charsets.UTF_8))
         if (parsed == null) {
-            message = appContext.getString(R.string.err_helix_theme)
+            message = str(Res.string.err_helix_theme)
             return
         }
         val file = java.io.File(java.io.File(appContext.filesDir, "theme").apply { mkdirs() }, "code.toml")
         runCatching { file.writeBytes(bytes) }.onFailure {
-            message = appContext.getString(R.string.err_store_theme)
+            message = str(Res.string.err_store_theme)
             return
         }
         customCodeTheme = parsed
         applyPreferences(settings.prefs.copy(codeThemePath = file.path, codeThemeName = sourceName))
         retheme()
-        message = appContext.getString(R.string.code_theme_imported)
+        message = str(Res.string.code_theme_imported)
     }
 
     // --- settings backup: how the app is set up, as one zip to carry to another device ---
@@ -11626,8 +11625,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Write the notes in the backup [input] into a new folder in the notes folder; its name, or null when nothing could be restored. IO. */
     fun restoreNotes(input: InputStream): String? {
         val root = browseRoot ?: return null
-        val folder = appContext.getString(
-            R.string.restored_folder,
+        val folder = str(
+            Res.string.restored_folder,
             java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm")),
         )
         val temp = java.io.File.createTempFile("restore", null, appContext.cacheDir)
@@ -11699,7 +11698,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun applySettingsBackup(backup: SettingsBackup) {
         val merged = com.neddy.nnotes.settings.SettingsBackup.merged(settings.toJson(), backup.settings)
         val next = runCatching { Settings.fromJson(merged) }.getOrNull() ?: run {
-            message = appContext.getString(R.string.err_import_settings)
+            message = str(Res.string.err_import_settings)
             return
         }
         backup.mathTraining?.let { runCatching { com.neddy.nnotes.platform.MathTraining.merge(appContext, it) } }
@@ -11727,7 +11726,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         for ((name, bytes) in backup.fonts) com.neddy.nnotes.platform.FontCatalog.importFont(appContext, bytes, name)
         fontsChanged()
         backup.codeTheme?.let { (name, bytes) -> importCodeTheme(bytes, name) } ?: run { if (backup.keepsBuiltInCodeTheme) resetCodeTheme() }
-        message = appContext.getString(R.string.settings_imported)
+        message = str(Res.string.settings_imported)
     }
 
     /** Back to the built-in dark/light code colours. */
@@ -11753,8 +11752,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Adopt a font file for the pickers; reports via [message]. */
     fun importFont(bytes: ByteArray, sourceName: String?) {
         com.neddy.nnotes.platform.FontCatalog.importFont(appContext, bytes, sourceName)
-            .onSuccess { message = appContext.getString(R.string.font_imported, it.id) }
-            .onFailure { message = it.message ?: appContext.getString(R.string.err_import_font) }
+            .onSuccess { message = str(Res.string.font_imported, it.id) }
+            .onFailure { message = it.message ?: str(Res.string.err_import_font) }
         fontsChanged()
     }
 
@@ -11772,7 +11771,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val tmp = java.io.File.createTempFile("imp", ".xtemplate", appContext.cacheDir)
             try {
                 val input = appContext.contentResolver.openInputStream(uri)
-                    ?: throw com.neddy.nnotes.format.TemplateFormatException(appContext.getString(R.string.err_read_file))
+                    ?: throw com.neddy.nnotes.format.TemplateFormatException(str(Res.string.err_read_file))
                 input.use { src ->
                     java.io.FileOutputStream(tmp).use { out ->
                         val buf = ByteArray(64 * 1024)
@@ -11847,8 +11846,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val image = java.io.File.createTempFile("img", null, appContext.cacheDir)
             try {
                 appContext.contentResolver.openInputStream(uri)?.use { src -> java.io.FileOutputStream(image).use { src.copyTo(it) } }
-                    ?: throw com.neddy.nnotes.format.TemplateFormatException(appContext.getString(R.string.err_read_file))
-                importPictureTemplate(image, kind, name)
+                    ?: throw com.neddy.nnotes.format.TemplateFormatException(str(Res.string.err_read_file))
+                val pkg = TemplateLibrary.packageFromImage(image, kind, name)
+                try {
+                    TemplateLibrary.import(pkg, name)
+                } finally {
+                    pkg.delete()
+                }
             } finally {
                 image.delete()
             }
@@ -11865,11 +11869,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching(work) }
             result
                 .onSuccess {
-                    message = appContext.getString(R.string.template_imported, label(it))
+                    message = str(Res.string.template_imported, it.template.name)
                     TemplateLibraryUi.version++
                     adoptedTemplate = it.key
                 }
-                .onFailure { message = appContext.getString(R.string.err_import_template, it.message ?: "") }
+                .onFailure { message = str(Res.string.err_import_template, it.message ?: "") }
         }
     }
 

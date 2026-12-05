@@ -35,23 +35,23 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.infinite.CanvasBackground
 import com.neddy.nnotes.core.infinite.Waypoint
 import com.neddy.nnotes.core.model.PagePattern
 import com.neddy.nnotes.core.model.PageStyle
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.settings.SwatchRole
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /*
  * The canvas bar's gear and its panel, built like the note's: zoom, Fit all and the toggles on the
@@ -79,7 +79,7 @@ internal fun CanvasSettingsButton(editor: InfiniteEditor, owner: Editor, fullscr
 @Composable
 private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolean, onToggleFullscreen: () -> Unit, go: (CanvasPage) -> Unit) {
     PanelCard {
-        PanelCaption(stringResource(R.string.title_zoom))
+        PanelCaption(stringResource(Res.string.title_zoom))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ZoomStepper(
                 editor.zoomPercent,
@@ -91,17 +91,17 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
             ZoomLockButton(editor.zoomLocked) { editor.toggleZoomLock() }
         }
         Spacer(Modifier.height(8.dp))
-        FitTile(stringResource(R.string.fit_all), NnotesIcons.fitAll, Modifier.fillMaxWidth(), enabled = !editor.zoomLocked, shortcut = Keys.FIT_ALL) { editor.zoomToFit() }
+        FitTile(stringResource(Res.string.fit_all), NnotesIcons.fitAll, Modifier.fillMaxWidth(), enabled = !editor.zoomLocked, shortcut = Keys.FIT_ALL) { editor.zoomToFit() }
         SavedZooms(owner, editor.zoomPercent, editor.zoomLocked, onPick = editor::setZoom)
     }
     PanelGap()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickTile(NnotesIcons.fullscreen, stringResource(R.string.toolbar_fullscreen), fullscreenState(fullscreen), fullscreen, Modifier.weight(1f)) { onToggleFullscreen() }
+        QuickTile(NnotesIcons.fullscreen, stringResource(Res.string.toolbar_fullscreen), fullscreenState(fullscreen), fullscreen, Modifier.weight(1f)) { onToggleFullscreen() }
         TabsTile(owner, Modifier.weight(1f))
         QuickTile(
             NnotesIcons.map,
-            stringResource(R.string.toolbar_minimap),
-            stringResource(if (editor.minimapVisible) R.string.on else R.string.off),
+            stringResource(Res.string.toolbar_minimap),
+            stringResource(if (editor.minimapVisible) Res.string.on else Res.string.off),
             editor.minimapVisible,
             Modifier.weight(1f),
         ) { editor.toggleMinimap() }
@@ -109,7 +109,7 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
     PanelGap()
     PanelCard(padding = PaddingValues(0.dp)) {
         val bg = editor.document.background
-        NavRow(stringResource(R.string.title_styles), stringResource(patternLabel(bg.pattern)), onClick = { go(CanvasPage.STYLES) }) {
+        NavRow(stringResource(Res.string.title_styles), stringResource(patternLabel(bg.pattern)), onClick = { go(CanvasPage.STYLES) }) {
             val paper = (bg.paperColor?.toComposeColor() ?: LocalPalette.current.paper.toComposeColor())
             val ink = bg.patternColor.toComposeColor()
             val edge = LocalPalette.current.border.toComposeColor()
@@ -130,8 +130,8 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
         CardDivider(60.dp)
         val count = editor.waypoints.size
         NavRow(
-            stringResource(R.string.title_waypoints),
-            if (count == 0) stringResource(R.string.none) else pluralStringResource(R.plurals.waypoints_saved, count, count),
+            stringResource(Res.string.title_waypoints),
+            if (count == 0) stringResource(Res.string.none) else pluralStringResource(Res.plurals.waypoints_saved, count, count),
             onClick = { go(CanvasPage.WAYPOINTS) },
         ) {
             Icon(NnotesIcons.bookmark, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
@@ -177,10 +177,10 @@ internal fun minimapSlider(s: Double): Float {
 }
 
 private fun patternLabel(p: PagePattern) = when (p) {
-    PagePattern.NONE -> R.string.none
-    PagePattern.LINES -> R.string.pattern_lines
-    PagePattern.DOTS -> R.string.pattern_dots
-    PagePattern.GRID -> R.string.pattern_grid
+    PagePattern.NONE -> Res.string.none
+    PagePattern.LINES -> Res.string.pattern_lines
+    PagePattern.DOTS -> Res.string.pattern_dots
+    PagePattern.GRID -> Res.string.pattern_grid
 }
 
 /** [p] over the whole canvas at a period of [step] px. */
@@ -232,8 +232,8 @@ private fun CanvasStylesPage(editor: InfiniteEditor, onBack: () -> Unit) {
     val patterned = background.pattern != PagePattern.NONE
 
     // A stock background hides the checkbox, so Reset is also how the saved default is forgotten.
-    PanelHeader(stringResource(R.string.title_styles), onBack, onReset = { apply(CanvasBackground()); editor.saveNewCanvasBackground(null) })
-    PanelCaption(stringResource(R.string.caption_pattern))
+    PanelHeader(stringResource(Res.string.title_styles), onBack, onReset = { apply(CanvasBackground()); editor.saveNewCanvasBackground(null) })
+    PanelCaption(stringResource(Res.string.caption_pattern))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (p in PagePattern.entries) {
             PatternCard(p, background, p == background.pattern, Modifier.weight(1f)) { apply(background.copy(pattern = p)) }
@@ -241,14 +241,14 @@ private fun CanvasStylesPage(editor: InfiniteEditor, onBack: () -> Unit) {
     }
     Spacer(Modifier.height(16.dp))
     val spacing = background.clampedSpacing.toFloat()
-    PanelSlider(stringResource(R.string.caption_spacing), "${spacing.roundToInt()}", spacing, PageStyle.MIN_SPACING.toFloat()..PageStyle.MAX_SPACING.toFloat(), enabled = patterned) {
+    PanelSlider(stringResource(Res.string.caption_spacing), "${spacing.roundToInt()}", spacing, PageStyle.MIN_SPACING.toFloat()..PageStyle.MAX_SPACING.toFloat(), enabled = patterned) {
         apply(background.copy(spacing = it.toDouble()))
     }
-    PanelSwitch(stringResource(R.string.caption_limited_grid), background.limitedGrid, enabled = patterned) {
+    PanelSwitch(stringResource(Res.string.caption_limited_grid), background.limitedGrid, enabled = patterned) {
         apply(background.copy(limitedGrid = it))
     }
     Spacer(Modifier.height(12.dp))
-    PanelCaption(stringResource(R.string.caption_pattern_colour))
+    PanelCaption(stringResource(Res.string.caption_pattern_colour))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // The hue at full strength; opacity is its own control.
         SwatchCircles(editor.swatchStore, SwatchRole.LINES, background.patternColor.copy(a = 255)) {
@@ -257,18 +257,18 @@ private fun CanvasStylesPage(editor: InfiniteEditor, onBack: () -> Unit) {
     }
     Spacer(Modifier.height(12.dp))
     val opacity = background.patternColor.a / 255f * 100f
-    PanelSlider(stringResource(R.string.caption_opacity), "${opacity.roundToInt()}%", opacity, 5f..100f, enabled = patterned) { pct ->
+    PanelSlider(stringResource(Res.string.caption_opacity), "${opacity.roundToInt()}%", opacity, 5f..100f, enabled = patterned) { pct ->
         apply(background.copy(patternColor = background.patternColor.copy(a = (pct / 100f * 255f).roundToInt().coerceIn(0, 255))))
     }
     Spacer(Modifier.height(12.dp))
-    PanelCaption(stringResource(R.string.caption_paper))
+    PanelCaption(stringResource(Res.string.caption_paper))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        PanelChip(stringResource(R.string.paper_theme), background.paperColor == null) { apply(background.copy(paperColor = null)) }
+        PanelChip(stringResource(Res.string.paper_theme), background.paperColor == null) { apply(background.copy(paperColor = null)) }
         SwatchCircles(editor.swatchStore, SwatchRole.PAPER, background.paperColor) { apply(background.copy(paperColor = it)) }
     }
     if (showNewCanvasRow && background != CanvasBackground()) {
         Spacer(Modifier.height(6.dp))
-        PanelCheck(stringResource(R.string.default_for_new_canvases), background == editor.newCanvasBackground) { on ->
+        PanelCheck(stringResource(Res.string.default_for_new_canvases), background == editor.newCanvasBackground) { on ->
             editor.saveNewCanvasBackground(if (on) background else null)
         }
     }
@@ -326,9 +326,9 @@ private fun WaypointsPage(editor: InfiniteEditor, onJumped: () -> Unit, onBack: 
         saves++
     }
 
-    PanelHeader(stringResource(R.string.title_waypoints), onBack)
+    PanelHeader(stringResource(Res.string.title_waypoints), onBack)
     if (editor.waypoints.isEmpty()) {
-        Text(stringResource(R.string.no_waypoints), color = palette.textDim.toComposeColor(), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+        Text(stringResource(Res.string.no_waypoints), color = palette.textDim.toComposeColor(), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
     } else {
         PanelCard(padding = PaddingValues(vertical = 2.dp)) {
             editor.waypoints.forEachIndexed { i, w ->
@@ -338,7 +338,7 @@ private fun WaypointsPage(editor: InfiniteEditor, onJumped: () -> Unit, onBack: 
         }
     }
     Spacer(Modifier.height(16.dp))
-    PanelCaption(stringResource(R.string.caption_save_view))
+    PanelCaption(stringResource(Res.string.caption_save_view))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val shape = MaterialTheme.shapes.small
         Box(
@@ -355,7 +355,7 @@ private fun WaypointsPage(editor: InfiniteEditor, onJumped: () -> Unit, onBack: 
                 NativeField(value = name, onText = { name = it }, modifier = Modifier.fillMaxWidth(), maxLen = Waypoint.MAX_NAME_LENGTH, textSp = 14f, onDone = ::save)
             }
         }
-        PanelChip(stringResource(R.string.save), enabled = name.isNotBlank(), onClick = ::save)
+        PanelChip(stringResource(Res.string.save), enabled = name.isNotBlank(), onClick = ::save)
     }
 }
 
@@ -370,7 +370,7 @@ private fun WaypointRow(w: Waypoint, onJump: () -> Unit, onRemove: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Text(w.name, color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text("${Math.round(w.zoom * 100)}%", color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-        val remove = stringResource(R.string.remove)
+        val remove = stringResource(Res.string.remove)
         Tooltip(remove) {
             Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onRemove), contentAlignment = Alignment.Center) {
                 Icon(NnotesIcons.close, remove, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))

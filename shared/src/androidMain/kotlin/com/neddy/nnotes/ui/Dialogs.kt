@@ -49,7 +49,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -67,10 +66,11 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.neddy.nnotes.R
+import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
+import org.jetbrains.compose.resources.stringResource
 
 /*
  * The pieces of a dialog: the settings panel's sheet and cards, with buttons across the foot, so a
@@ -241,7 +241,7 @@ fun ConfirmButtons(
     onConfirm: () -> Unit,
 ) {
     DialogButtons {
-        DialogButton(stringResource(R.string.cancel), onClick = onCancel)
+        DialogButton(stringResource(Res.string.cancel), onClick = onCancel)
         DialogButton(confirm, kind, enabled, onConfirm)
     }
 }
@@ -450,7 +450,7 @@ internal fun ProgressDialog(
                 Spacer(Modifier.height(4.dp))
                 Text(detail, color = palette.textDim.toComposeColor(), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (onCancel != null) SheetButton(stringResource(R.string.cancel), Modifier.fillMaxWidth(), onClick = onCancel)
+            if (onCancel != null) SheetButton(stringResource(Res.string.cancel), Modifier.fillMaxWidth(), onClick = onCancel)
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.neddy.nnotes.platform
 
-import com.neddy.nnotes.core.model.forExport
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -15,7 +14,6 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.geometry.Affine
 import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.geometry.Rect
@@ -29,6 +27,7 @@ import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.model.Rooms
 import com.neddy.nnotes.core.model.ShapeItem
 import com.neddy.nnotes.core.model.displayMarkup
+import com.neddy.nnotes.core.model.forExport
 import com.neddy.nnotes.core.model.insets
 import com.neddy.nnotes.core.model.sourceHeight
 import com.neddy.nnotes.core.model.sourceWidth
@@ -49,6 +48,7 @@ import com.neddy.nnotes.core.text.FlowPainter
 import com.neddy.nnotes.core.text.TextFlow
 import com.neddy.nnotes.core.vector.VectorContour
 import com.neddy.nnotes.core.vector.VectorSeg
+import com.neddy.nnotes.res.*
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -282,8 +282,8 @@ object PdfExporter {
     internal fun tagSetup(context: Context, title: String): PdfTags.Setup = PdfTags.Setup(
         title = title,
         lang = Locale.getDefault().toLanguageTag().takeIf { it != "und" }.orEmpty(),
-        altDrawing = context.getString(R.string.pdf_alt_drawing),
-        altImage = context.getString(R.string.pdf_alt_image),
+        altDrawing = str(Res.string.pdf_alt_drawing),
+        altImage = str(Res.string.pdf_alt_image),
     )
 
     internal fun loadSource(file: File, mem: MemoryUsageSetting): PDDocument? = try {

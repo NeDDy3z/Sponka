@@ -1,6 +1,5 @@
 package com.neddy.nnotes.ui
 
-import com.neddy.nnotes.R
 import com.neddy.nnotes.canvas.inkSelection
 import com.neddy.nnotes.canvas.mathInkSelection
 import com.neddy.nnotes.canvas.replaceInkWithMath
@@ -10,6 +9,7 @@ import com.neddy.nnotes.canvas.singleSelectedText
 import com.neddy.nnotes.core.text.FlowEditor
 import com.neddy.nnotes.core.text.FlowPos
 import com.neddy.nnotes.core.text.FlowRange
+import com.neddy.nnotes.res.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -18,16 +18,16 @@ import kotlinx.coroutines.withContext
 fun Editor.recognizeInkAsText() {
     val sel = controller.inkSelection() ?: return
     val lang = settings.prefs.ocrLanguage
-    say(appContext.getString(R.string.ocr_recognizing_handwriting))
+    android.widget.Toast.makeText(appContext, str(Res.string.ocr_recognizing_handwriting), android.widget.Toast.LENGTH_SHORT).show()
     autosaveScope.launch {
         val text = try {
             withContext(Dispatchers.IO) { com.neddy.nnotes.Flavor.handwriting!!.recognize(sel.strokes, lang) }
         } catch (e: Exception) {
-            say(appContext.getString(R.string.ocr_handwriting_failed, e.message))
+            android.widget.Toast.makeText(appContext, str(Res.string.ocr_handwriting_failed, e.message.toString()), android.widget.Toast.LENGTH_LONG).show()
             return@launch
         }
         if (text.isBlank()) {
-            say(appContext.getString(R.string.ocr_no_text))
+            android.widget.Toast.makeText(appContext, str(Res.string.ocr_no_text), android.widget.Toast.LENGTH_SHORT).show()
             return@launch
         }
         controller.replaceInkWithText(sel, text)
@@ -71,12 +71,12 @@ fun Editor.recognizeInkAsMath() {
                 // The runtime's own message runs to paragraphs; its first line says enough.
                 val reason = (e.message ?: e.javaClass.simpleName).lineSequence().first().take(160)
                 val name = com.neddy.nnotes.platform.MathOcr.catalog.value.firstOrNull { it.id == model }?.name
-                    ?: if (model == com.neddy.nnotes.platform.MathOcr.CUSTOM_LLM) appContext.getString(R.string.math_llm_option) else model
-                showMathError(appContext.getString(R.string.math_convert_failed, name, reason))
+                    ?: if (model == com.neddy.nnotes.platform.MathOcr.CUSTOM_LLM) str(Res.string.math_llm_option) else model
+                showMathError(str(Res.string.math_convert_failed, name, reason))
                 return@launch
             }
             if (suggestion == null) {
-                showMathError(appContext.getString(R.string.ocr_no_math))
+                showMathError(str(Res.string.ocr_no_math))
                 return@launch
             }
             val box = controller.replaceInkWithMath(sel, suggestion.best, com.neddy.nnotes.core.model.MathOrigin(model, suggestion.raw)) ?: return@launch
