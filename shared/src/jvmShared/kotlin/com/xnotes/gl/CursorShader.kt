@@ -1,6 +1,5 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
 import com.xnotes.core.model.Rgba
 
 /**
@@ -34,9 +33,9 @@ class CursorShader(contextGen: Int) {
         program.set("uWidth", RING_WIDTH_PX.toFloat())
         program.set("uViewportH", viewportH.toFloat())
         program.set("uColor", color.r / 255f, color.g / 255f, color.b / 255f, color.a / 255f)
-        GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        Gl.glEnable(GLES30.GL_BLEND)
+        Gl.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        Gl.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
     }
 
     companion object {

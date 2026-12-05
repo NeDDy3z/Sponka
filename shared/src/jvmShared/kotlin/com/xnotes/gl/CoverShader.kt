@@ -1,6 +1,5 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
 import com.xnotes.core.model.Rgba
 
 /**
@@ -27,7 +26,7 @@ class CoverShader(contextGen: Int) {
         program.use()
         program.set("uRect", x0, y0, x1, y1)
         program.set("uColor", color.r / 255f, color.g / 255f, color.b / 255f, (alpha.coerceIn(0.0, 1.0)).toFloat())
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        Gl.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
     }
 
     companion object {

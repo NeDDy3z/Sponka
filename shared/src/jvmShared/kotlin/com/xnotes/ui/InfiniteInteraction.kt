@@ -60,6 +60,7 @@ import com.xnotes.core.tools.ToolConfig
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.sin
 
 /** What the current gesture is doing. */
@@ -159,6 +160,8 @@ class InfiniteInteraction(
     private val choreographer = choreographer()
 
     companion object {
+        private const val WHEEL_STEP_PX = 48.0
+        private const val WHEEL_ZOOM = 1.1
         /** How near a handle a press has to land to grab it, in device pixels. */
         const val HANDLE_TOUCH_PX = 33.0
 
@@ -2212,6 +2215,19 @@ class InfiniteInteraction(
 
     fun stopFling() {
         flinging = false
+    }
+
+    /** A mouse wheel turned by [dx]/[dy] notches: scrolls the view, or with [zoom] zooms about [at]. */
+    fun wheel(dx: Double, dy: Double, at: Pt, zoom: Boolean) {
+        stopFling()
+        onUserMovedView()
+        if (zoom) {
+            viewport.zoomAround(at.x, at.y, (viewport.zoom * WHEEL_ZOOM.pow(-dy)).coerceIn(viewport.minZoom, viewport.maxZoom))
+        } else {
+            viewport.panByViewport(-dx * WHEEL_STEP_PX, -dy * WHEEL_STEP_PX)
+        }
+        onViewChanged()
+        requestRender()
     }
 
     private fun stepFling(frameTimeNanos: Long) {

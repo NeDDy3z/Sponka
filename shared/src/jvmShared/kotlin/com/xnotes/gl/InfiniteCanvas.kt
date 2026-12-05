@@ -26,6 +26,9 @@ expect class InfiniteCanvasView(context: PlatformContext) {
     var input: ((MotionEvent) -> Boolean)?
     var hover: ((MotionEvent) -> Boolean)?
     var genericMotion: ((MotionEvent) -> Unit)?
+
+    /** A mouse wheel turned: notches across and down, where, and whether to zoom. Desktop only. */
+    var onWheel: ((dx: Double, dy: Double, at: Pt, zoom: Boolean) -> Unit)?
     var afterLayout: (() -> Unit)?
     var onContextReady: ((Int) -> Unit)?
     val msaaSamples: Int
@@ -48,26 +51,6 @@ expect class InfiniteCanvasView(context: PlatformContext) {
     fun setUnbufferedStylus(on: Boolean)
     fun longPressHaptic()
     fun inWindow(): androidx.compose.ui.geometry.Rect
-}
-
-/** The canvas's retained GPU content: item meshes, images, text, and the wet stroke. */
-expect class CanvasScene() {
-    var decodeOn: (Runnable) -> Unit
-    var fade: InkFade?
-    var onOutOfMemory: ((Boolean) -> Unit)?
-
-    fun upsert(item: CanvasItem, parts: List<MeshPart>, bounds: Rect, clearsWet: Boolean = false)
-    fun upsertImage(item: ImageItem, bounds: Rect)
-    fun upsertText(item: TextItem)
-    fun remove(item: CanvasItem)
-    fun setOrder(items: List<CanvasItem>)
-    fun setWet(mesh: MeshData?, color: Rgba, pass: InkPass, bounds: Rect)
-    fun setWetParts(parts: List<MeshPart>, bounds: Rect)
-    fun appendWetRun(parts: List<MeshPart>, bounds: Rect)
-    fun setWetTail(parts: List<MeshPart>, bounds: Rect)
-    fun setLift(items: List<CanvasItem>, at: LiftTransform)
-    fun reset()
-    fun batch(block: () -> Unit)
 }
 
 /** A front buffer wet ink is drawn into straight away, above the canvas, while a pen is down. */

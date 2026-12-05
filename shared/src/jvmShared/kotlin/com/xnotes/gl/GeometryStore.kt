@@ -1,10 +1,5 @@
 package com.xnotes.gl
 
-import com.xnotes.platform.VersionCodes
-import com.xnotes.platform.sdkInt
-import android.opengl.GLES30
-import android.os.SharedMemory
-import android.system.ErrnoException
 import com.xnotes.core.infinite.CanvasProjection
 import com.xnotes.core.infinite.MeshData
 import com.xnotes.core.infinite.SlotAllocator
@@ -190,7 +185,7 @@ class GeometryStore {
         uploadedGen = gen
         fullUpload = true
         val names = IntArray(2)
-        GLES30.glGenBuffers(2, names, 0)
+        Gl.glGenBuffers(2, names, 0)
         vbo = names[0]
         ibo = names[1]
     }
@@ -198,7 +193,7 @@ class GeometryStore {
     /** Hand the GPU buffers back. Only a store that outlives nothing needs this; the scene's dies
      *  with its context instead. */
     fun release() {
-        if (vbo != 0 || ibo != 0) GLES30.glDeleteBuffers(2, intArrayOf(vbo, ibo), 0)
+        if (vbo != 0 || ibo != 0) Gl.glDeleteBuffers(2, intArrayOf(vbo, ibo), 0)
         vbo = 0
         ibo = 0
         uploadedGen = -1
@@ -207,14 +202,14 @@ class GeometryStore {
     /** Push pending changes to the GPU and bind the buffers. Returns false when there is nothing. */
     fun bindForDraw(gen: Int): Boolean {
         if (gen != uploadedGen || vbo == 0 || ibo == 0) return false
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
-        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, ibo)
+        Gl.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
+        Gl.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, ibo)
         if (fullUpload) {
             // Upload only the part in use: reading a shared mirror's untouched pages would commit them.
             val vertexBytes = vertexAllocator.capacity * VERTEX_STRIDE
-            GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, vertexBytes, null, GLES30.GL_DYNAMIC_DRAW)
+            Gl.glBufferData(GLES30.GL_ARRAY_BUFFER, vertexBytes, null, GLES30.GL_DYNAMIC_DRAW)
             val indexBytes = indexAllocator.capacity * INDEX_STRIDE
-            GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, indexBytes, null, GLES30.GL_DYNAMIC_DRAW)
+            Gl.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, indexBytes, null, GLES30.GL_DYNAMIC_DRAW)
             fullUpload = false
             clearDirty()
             markVertexDirty(0, vertexAllocator.end)
@@ -223,7 +218,7 @@ class GeometryStore {
         if (vertexDirtyLo < vertexDirtyHi) {
             vertexMirror.position(vertexDirtyLo)
             vertexMirror.limit(vertexDirtyHi)
-            GLES30.glBufferSubData(
+            Gl.glBufferSubData(
                 GLES30.GL_ARRAY_BUFFER, vertexDirtyLo, vertexDirtyHi - vertexDirtyLo, vertexMirror.slice(),
             )
             vertexMirror.clear()
@@ -231,7 +226,7 @@ class GeometryStore {
         if (indexDirtyLo < indexDirtyHi) {
             indexMirror.position(indexDirtyLo)
             indexMirror.limit(indexDirtyHi)
-            GLES30.glBufferSubData(
+            Gl.glBufferSubData(
                 GLES30.GL_ELEMENT_ARRAY_BUFFER, indexDirtyLo, indexDirtyHi - indexDirtyLo, indexMirror.slice(),
             )
             indexMirror.clear()
@@ -246,28 +241,28 @@ class GeometryStore {
         val chunk = program.attribChunk
         val color = program.attribColor
         if (pos >= 0) {
-            GLES30.glEnableVertexAttribArray(pos)
-            GLES30.glVertexAttribPointer(pos, 2, GLES30.GL_FLOAT, false, VERTEX_STRIDE, 0)
+            Gl.glEnableVertexAttribArray(pos)
+            Gl.glVertexAttribPointer(pos, 2, GLES30.GL_FLOAT, false, VERTEX_STRIDE, 0)
         }
         if (chunk >= 0) {
-            GLES30.glEnableVertexAttribArray(chunk)
-            GLES30.glVertexAttribPointer(chunk, 2, GLES30.GL_SHORT, false, VERTEX_STRIDE, 8)
+            Gl.glEnableVertexAttribArray(chunk)
+            Gl.glVertexAttribPointer(chunk, 2, GLES30.GL_SHORT, false, VERTEX_STRIDE, 8)
         }
         if (color >= 0) {
-            GLES30.glEnableVertexAttribArray(color)
-            GLES30.glVertexAttribPointer(color, 4, GLES30.GL_UNSIGNED_BYTE, true, VERTEX_STRIDE, 12)
+            Gl.glEnableVertexAttribArray(color)
+            Gl.glVertexAttribPointer(color, 4, GLES30.GL_UNSIGNED_BYTE, true, VERTEX_STRIDE, 12)
         }
         val offset = program.attribOffset
         if (offset >= 0) {
-            GLES30.glEnableVertexAttribArray(offset)
-            GLES30.glVertexAttribPointer(offset, 2, GLES30.GL_SHORT, false, VERTEX_STRIDE, 16)
+            Gl.glEnableVertexAttribArray(offset)
+            Gl.glVertexAttribPointer(offset, 2, GLES30.GL_SHORT, false, VERTEX_STRIDE, 16)
         }
     }
 
     /** Draw [indexCount] indices starting at [indexOffset]; the buffers must already be bound. */
     fun drawRange(indexOffset: Int, indexCount: Int) {
         if (indexCount <= 0) return
-        GLES30.glDrawElements(
+        Gl.glDrawElements(
             GLES30.GL_TRIANGLES, indexCount, GLES30.GL_UNSIGNED_INT, indexOffset * INDEX_STRIDE,
         )
     }
@@ -331,21 +326,15 @@ class GeometryStore {
 
     /** Mirror memory, mapped outside the Java heap where it can be: a direct buffer is heap on Android. */
     private fun allocate(bytes: Int): ByteBuffer {
-        if (sdkInt >= VersionCodes.O_MR1) {
-            try {
-                val buffer = SharedMemory.create(SHARED_NAME, bytes).use { it.mapReadWrite() }
-                mapped.add(buffer)
-                return buffer.order(ByteOrder.nativeOrder())
-            } catch (e: ErrnoException) {
-                // No shared memory to be had, so the heap it is.
-            }
+        mapSharedMemory(bytes)?.let { buffer ->
+            mapped.add(buffer)
+            return buffer.order(ByteOrder.nativeOrder())
         }
         return ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder())
     }
 
     private fun free(buffer: ByteBuffer) {
-        if (!mapped.remove(buffer)) return
-        if (sdkInt >= VersionCodes.O_MR1) SharedMemory.unmap(buffer)
+        if (mapped.remove(buffer)) unmapSharedMemory(buffer)
     }
 
     companion object {
@@ -367,9 +356,13 @@ class GeometryStore {
         private const val INITIAL_VERTICES = 8192
         private const val INITIAL_INDICES = 24576
 
-        private const val SHARED_NAME = "xnotes-geometry"
 
         /** Chunk index a content coordinate falls in, clamped to what a short can hold. */
         fun chunkIndex(v: Double): Double = CanvasProjection.chunkIndex(v)
     }
 }
+
+/** Shared memory for a geometry mirror, or null where there is none and a direct buffer will do. */
+internal expect fun mapSharedMemory(bytes: Int): ByteBuffer?
+
+internal expect fun unmapSharedMemory(buffer: ByteBuffer)

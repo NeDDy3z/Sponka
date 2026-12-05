@@ -1,6 +1,5 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
 import com.xnotes.platform.Log
 import com.xnotes.core.infinite.CanvasProjection
 import com.xnotes.core.infinite.MeshData
@@ -63,32 +62,32 @@ class GlSelfCheck {
             glowTarget.resize(SIZE * GlowTarget.DOWNSCALE, SIZE * GlowTarget.DOWNSCALE, contextGen)
 
             val names = IntArray(1)
-            GLES30.glGenFramebuffers(1, names, 0)
+            Gl.glGenFramebuffers(1, names, 0)
             framebuffer = names[0]
-            GLES30.glGenTextures(1, names, 0)
+            Gl.glGenTextures(1, names, 0)
             texture = names[0]
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
-            GLES30.glTexImage2D(
+            Gl.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
+            Gl.glTexImage2D(
                 GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, SIZE, SIZE, 0,
                 GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null,
             )
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST)
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST)
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST)
             bindSelf()
-            GLES30.glFramebufferTexture2D(
+            Gl.glFramebufferTexture2D(
                 GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, texture, 0,
             )
-            val status = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER)
+            val status = Gl.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER)
             if (status != GLES30.GL_FRAMEBUFFER_COMPLETE) {
                 failures += "offscreen buffer incomplete (0x${Integer.toHexString(status)})"
                 return Result(failures, notes)
             }
             // The readback has to be the shader's own answer, so nothing may round or drop it.
-            GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
-            GLES30.glDisable(GLES30.GL_DEPTH_TEST)
-            GLES30.glDisable(GLES30.GL_CULL_FACE)
-            GLES30.glDisable(GLES30.GL_DITHER)
-            GLES30.glDepthMask(false)
+            Gl.glDisable(GLES30.GL_SCISSOR_TEST)
+            Gl.glDisable(GLES30.GL_DEPTH_TEST)
+            Gl.glDisable(GLES30.GL_CULL_FACE)
+            Gl.glDisable(GLES30.GL_DITHER)
+            Gl.glDepthMask(false)
 
             checkProjection(ink, store, contextGen, failures)
             checkColor(ink, store, contextGen, failures)
@@ -99,18 +98,18 @@ class GlSelfCheck {
         } catch (e: RuntimeException) {
             failures += "self check aborted: $e"
         } finally {
-            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            Gl.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             ink?.disableAttributes()
             ink?.release()
             glow?.release()
             store.release()
             glowTarget.release()
-            if (framebuffer != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(framebuffer), 0)
-            if (texture != 0) GLES30.glDeleteTextures(1, intArrayOf(texture), 0)
+            if (framebuffer != 0) Gl.glDeleteFramebuffers(1, intArrayOf(framebuffer), 0)
+            if (texture != 0) Gl.glDeleteTextures(1, intArrayOf(texture), 0)
             framebuffer = 0
-            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
-            GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0)
-            GLES30.glDisable(GLES30.GL_BLEND)
+            Gl.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+            Gl.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0)
+            Gl.glDisable(GLES30.GL_BLEND)
             drainErrors()
         }
 
@@ -128,13 +127,13 @@ class GlSelfCheck {
      */
     private fun checkCapabilities(failures: MutableList<String>, notes: MutableList<String>) {
         drainErrors()
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        Gl.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         val v = IntArray(1)
-        GLES30.glGetIntegerv(GLES30.GL_STENCIL_BITS, v, 0)
+        Gl.glGetIntegerv(GLES30.GL_STENCIL_BITS, v, 0)
         // Translucent ink and the highlighter are stencilled and then covered, so without a stencil
         // buffer a self-crossing highlighter darkens at every crossing instead of compositing once.
         if (v[0] < 8) failures += "stencil ${v[0]} bits, translucent ink cannot mask"
-        GLES30.glGetIntegerv(GLES30.GL_MAX_TEXTURE_SIZE, v, 0)
+        Gl.glGetIntegerv(GLES30.GL_MAX_TEXTURE_SIZE, v, 0)
         if (v[0] < MIN_TEXTURE_SIZE) failures += "max texture ${v[0]}, below the ES 3.0 floor"
         notes += "tex ${v[0]}"
         drainErrors()?.let { failures += "GL error before the first frame: $it" }
@@ -171,7 +170,7 @@ class GlSelfCheck {
         bindSelf()
         clear(0f, 0f, 0f, 1f)
         beginInk(ink, store, contextGen, scrollX, scrollY, zoom)
-        GLES30.glDisable(GLES30.GL_BLEND)
+        Gl.glDisable(GLES30.GL_BLEND)
         store.drawRange(slice.indexOffset, slice.indexCount)
         readPixels()
 
@@ -219,12 +218,12 @@ class GlSelfCheck {
             failures += "geometry would not upload"
             return
         }
-        GLES30.glDisable(GLES30.GL_BLEND)
+        Gl.glDisable(GLES30.GL_BLEND)
         bindSelf()
         clear(0f, 0f, 0f, 1f)
         beginInk(ink, store, contextGen, 0.0, 0.0, 1.0)
 
-        GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+        Gl.glEnable(GLES30.GL_SCISSOR_TEST)
         scissorBand(0)
         store.drawRange(slice.indexOffset, slice.indexCount)
         scissorBand(1)
@@ -233,7 +232,7 @@ class GlSelfCheck {
         scissorBand(2)
         ink.clearOverride()
         store.drawRange(slice.indexOffset, slice.indexCount)
-        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+        Gl.glDisable(GLES30.GL_SCISSOR_TEST)
 
         readPixels()
         compare("vertex colour", bandCentre(0), MARK, failures)
@@ -245,7 +244,7 @@ class GlSelfCheck {
     /** Restrict drawing to one of the three horizontal bands the colour cases share. */
     private fun scissorBand(index: Int) {
         val height = SIZE / 3
-        GLES30.glScissor(0, SIZE - (index + 1) * height, SIZE, height)
+        Gl.glScissor(0, SIZE - (index + 1) * height, SIZE, height)
     }
 
     /** The readback row at the middle of band [index]; rows arrive bottom up. */
@@ -284,9 +283,9 @@ class GlSelfCheck {
         }
 
         target.bind(0)
-        GLES30.glDisable(GLES30.GL_BLEND)
-        GLES30.glClearColor(0f, 0f, 0f, 0f)
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+        Gl.glDisable(GLES30.GL_BLEND)
+        Gl.glClearColor(0f, 0f, 0f, 0f)
+        Gl.glClear(GLES30.GL_COLOR_BUFFER_BIT)
         beginInk(ink, store, contextGen, 0.0, 0.0, 1.0)
         store.drawRange(slice.indexOffset, slice.indexCount)
         ink.disableAttributes()
@@ -343,18 +342,18 @@ class GlSelfCheck {
 
     /** Point drawing back at the check's own 64x64 buffer after a glow pass took it away. */
     private fun bindSelf() {
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffer)
-        GLES30.glViewport(0, 0, SIZE, SIZE)
+        Gl.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffer)
+        Gl.glViewport(0, 0, SIZE, SIZE)
     }
 
     private fun clear(r: Float, g: Float, b: Float, a: Float) {
-        GLES30.glClearColor(r, g, b, a)
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+        Gl.glClearColor(r, g, b, a)
+        Gl.glClear(GLES30.GL_COLOR_BUFFER_BIT)
     }
 
     private fun readPixels() {
         pixels.position(0)
-        GLES30.glReadPixels(0, 0, SIZE, SIZE, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
+        Gl.glReadPixels(0, 0, SIZE, SIZE, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
     }
 
     /**
@@ -443,10 +442,10 @@ class GlSelfCheck {
     /** Drain and report any pending GL error, so the next check starts from a clean slate. */
     private fun drainErrors(): String? {
         var seen: String? = null
-        var err = GLES30.glGetError()
+        var err = Gl.glGetError()
         while (err != GLES30.GL_NO_ERROR) {
             if (seen == null) seen = "0x${Integer.toHexString(err)}"
-            err = GLES30.glGetError()
+            err = Gl.glGetError()
         }
         return seen
     }

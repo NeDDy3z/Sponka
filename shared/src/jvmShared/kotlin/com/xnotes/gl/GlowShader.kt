@@ -1,6 +1,5 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
 
 /**
  * The two halves of a bloom: a separable Gaussian, then a composite of the blurred result over the
@@ -28,8 +27,8 @@ class GlowShader(contextGen: Int) {
      */
     fun blur(texture: Int, radiusPx: Double, horizontal: Boolean, bufferW: Int, bufferH: Int) {
         blur.use()
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
+        Gl.glActiveTexture(GLES30.GL_TEXTURE0)
+        Gl.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
         blur.set("uTexture", 0)
         val taps = tapsFor(radiusPx)
         blur.set("uTaps", taps)
@@ -42,8 +41,8 @@ class GlowShader(contextGen: Int) {
             if (horizontal) 1f / bufferW else 0f,
             if (horizontal) 0f else 1f / bufferH,
         )
-        GLES30.glDisable(GLES30.GL_BLEND)
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
+        Gl.glDisable(GLES30.GL_BLEND)
+        Gl.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
     }
 
     /**
@@ -77,8 +76,8 @@ class GlowShader(contextGen: Int) {
         uvSizeY: Float = 1f,
     ) {
         composite.use()
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
+        Gl.glActiveTexture(GLES30.GL_TEXTURE0)
+        Gl.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
         composite.set("uTexture", 0)
         composite.set("uAlpha", alpha.coerceIn(0.0, 1.0).toFloat())
         // Sample only the part of the buffer the viewport occupied, so rounding the buffer up
@@ -94,9 +93,9 @@ class GlowShader(contextGen: Int) {
         composite.setMat2("uUvMap", uvMapA, uvMapB, uvMapC, uvMapD)
         composite.set("uUvPivot", uvPivotX, uvPivotY)
         composite.set("uUvSize", uvSizeX, uvSizeY)
-        GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
+        Gl.glEnable(GLES30.GL_BLEND)
+        Gl.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        Gl.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
     }
 
     private fun tapsFor(radiusPx: Double): Int =

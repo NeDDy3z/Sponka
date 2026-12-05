@@ -1,6 +1,5 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
 import com.xnotes.core.infinite.BackgroundPattern
 import com.xnotes.core.infinite.CanvasBackground
 import com.xnotes.core.model.PagePattern
@@ -51,13 +50,13 @@ class BackgroundShader(contextGen: Int) {
         program.set("uLineWidth", BackgroundPattern.LINE_WIDTH_PX.toFloat())
         program.set("uDotRadius", BackgroundPattern.DOT_RADIUS_PX.toFloat())
 
-        GLES30.glDisable(GLES30.GL_DEPTH_TEST)
-        GLES30.glDepthMask(false)
-        GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        Gl.glDisable(GLES30.GL_DEPTH_TEST)
+        Gl.glDepthMask(false)
+        Gl.glEnable(GLES30.GL_BLEND)
+        Gl.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         // A single oversized triangle covers the viewport with no vertex buffer at all: the
         // positions come from gl_VertexID, so there is nothing to allocate or rebuild.
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
+        Gl.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
     }
 
     private fun modeOf(pattern: PagePattern): Int = when (pattern) {

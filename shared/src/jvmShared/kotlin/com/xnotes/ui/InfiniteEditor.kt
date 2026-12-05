@@ -356,6 +356,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
 
     init {
         view.input = { interaction.onTouch(it) }
+        view.onWheel = interaction::wheel
         view.genericMotion = { interaction.onGenericMotion(it) }
         view.hover = { interaction.onHover(it) }
         view.afterLayout = { applyInitialView() }

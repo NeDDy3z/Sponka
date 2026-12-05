@@ -1,6 +1,5 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
 
 /**
  * A placed image: one textured quad, its corners computed on the CPU in doubles and handed over in
@@ -36,12 +35,12 @@ class ImageShader(contextGen: Int) {
         program.set("uPartFrom", (part?.left ?: 0.0).toFloat(), (part?.top ?: 0.0).toFloat())
         program.set("uPartTo", (part?.right ?: 1.0).toFloat(), (part?.bottom ?: 1.0).toFloat())
         program.set("uAlpha", alpha.coerceIn(0.0, 1.0).toFloat())
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
+        Gl.glActiveTexture(GLES30.GL_TEXTURE0)
+        Gl.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
         program.set("uTexture", 0)
-        GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        Gl.glEnable(GLES30.GL_BLEND)
+        Gl.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        Gl.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
     }
 
     companion object {

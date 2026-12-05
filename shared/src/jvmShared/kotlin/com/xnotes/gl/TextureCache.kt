@@ -1,8 +1,9 @@
 package com.xnotes.gl
 
-import android.graphics.Bitmap
-import android.opengl.GLES30
-import android.opengl.GLUtils
+import com.xnotes.platform.Bitmap
+import com.xnotes.platform.height
+import com.xnotes.platform.isRecycled
+import com.xnotes.platform.width
 import com.xnotes.core.model.ImageData
 import com.xnotes.platform.ImageDecoder
 import java.util.IdentityHashMap
@@ -69,16 +70,16 @@ class TextureCache(private val budgetBytes: Long = DEFAULT_BUDGET_BYTES) {
             val existing = entries.remove(next.key)
             if (existing != null) {
                 residentBytes -= existing.bytes
-                GLES30.glDeleteTextures(1, intArrayOf(existing.texture), 0)
+                Gl.glDeleteTextures(1, intArrayOf(existing.texture), 0)
             }
             val name = IntArray(1)
-            GLES30.glGenTextures(1, name, 0)
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, name[0])
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
-            GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, next.bitmap, 0)
+            Gl.glGenTextures(1, name, 0)
+            Gl.glBindTexture(GLES30.GL_TEXTURE_2D, name[0])
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+            Gl.texImage2D(GLES30.GL_TEXTURE_2D, 0, next.bitmap)
             val entry = Entry(name[0], next.bitmap.width, next.bitmap.height, next.decodedFor, frame, next.version)
             entries[next.key] = entry
             residentBytes += entry.bytes
@@ -127,7 +128,7 @@ class TextureCache(private val budgetBytes: Long = DEFAULT_BUDGET_BYTES) {
         for ((image, entry) in ordered) {
             if (residentBytes <= budgetBytes) break
             if (entry.lastUsedFrame == frame) continue // in this very frame, so still needed
-            GLES30.glDeleteTextures(1, intArrayOf(entry.texture), 0)
+            Gl.glDeleteTextures(1, intArrayOf(entry.texture), 0)
             residentBytes -= entry.bytes
             entries.remove(image)
         }
@@ -135,7 +136,7 @@ class TextureCache(private val budgetBytes: Long = DEFAULT_BUDGET_BYTES) {
 
     /** Drop everything, deleting the textures. Call with the context current. */
     fun release() {
-        for (entry in entries.values) GLES30.glDeleteTextures(1, intArrayOf(entry.texture), 0)
+        for (entry in entries.values) Gl.glDeleteTextures(1, intArrayOf(entry.texture), 0)
         entries.clear()
         residentBytes = 0
     }

@@ -80,6 +80,7 @@ actual class InfiniteCanvasView(
 
     /** Stylus side-button presses on the generic-motion stream, for pens that omit them from touch. */
     actual var genericMotion: ((MotionEvent) -> Unit)? = null
+    actual var onWheel: ((dx: Double, dy: Double, at: com.xnotes.core.geometry.Pt, zoom: Boolean) -> Unit)? = null
 
     /** Hardware keys arriving while this view holds focus. */
     var onKey: ((KeyEvent) -> Boolean)? = null
@@ -116,7 +117,14 @@ actual class InfiniteCanvasView(
         setEGLContextClientVersion(3)
         setEGLConfigChooser(configChooser)
         glRenderer.msaaSamples = { configChooser.chosenSamples }
-        setRenderer(glRenderer)
+        setRenderer(object : Renderer {
+            override fun onSurfaceCreated(gl: javax.microedition.khronos.opengles.GL10?, config: javax.microedition.khronos.egl.EGLConfig?) {
+                FrontBufferProbe.log()
+                glRenderer.onSurfaceCreated()
+            }
+            override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) = glRenderer.onSurfaceChanged(width, height)
+            override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) = glRenderer.onDrawFrame()
+        })
         renderMode = RENDERMODE_WHEN_DIRTY
         // Only a hint, and routinely ignored: onSurfaceCreated still has to rebuild everything.
         preserveEGLContextOnPause = true

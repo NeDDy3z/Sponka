@@ -1,6 +1,5 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
 import com.xnotes.core.infinite.CanvasProjection
 import com.xnotes.core.model.Rgba
 
@@ -109,10 +108,10 @@ class InkShader(contextGen: Int) {
     }
 
     fun disableAttributes() {
-        if (attribLocal >= 0) GLES30.glDisableVertexAttribArray(attribLocal)
-        if (attribChunk >= 0) GLES30.glDisableVertexAttribArray(attribChunk)
-        if (attribColor >= 0) GLES30.glDisableVertexAttribArray(attribColor)
-        if (attribOffset >= 0) GLES30.glDisableVertexAttribArray(attribOffset)
+        if (attribLocal >= 0) Gl.glDisableVertexAttribArray(attribLocal)
+        if (attribChunk >= 0) Gl.glDisableVertexAttribArray(attribChunk)
+        if (attribColor >= 0) Gl.glDisableVertexAttribArray(attribColor)
+        if (attribOffset >= 0) Gl.glDisableVertexAttribArray(attribOffset)
     }
 
     companion object {

@@ -1,6 +1,5 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
 import com.xnotes.platform.Log
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.infinite.InkPass
@@ -36,9 +35,9 @@ enum class WetKind {
  * Edits arrive as messages, already tessellated on the thread that made them, so a frame never
  * races an edit and tessellation never blocks the render thread.
  */
-actual class CanvasScene(private val store: GeometryStore) : GlScene {
+class CanvasScene(private val store: GeometryStore) : GlScene {
 
-    actual constructor() : this(GeometryStore())
+    constructor() : this(GeometryStore())
 
 
     /** One run of triangles in one colour. An item is one or more, drawn in order. */
@@ -169,7 +168,7 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
     val textures = TextureCache()
 
     /** Runs a decode off the render thread; installed by the host. */
-    actual var decodeOn: (Runnable) -> Unit = { it.run() }
+    var decodeOn: (Runnable) -> Unit = { it.run() }
 
     /**
      * The ink a playback fades, set from the main thread and read each frame. A faded item draws
@@ -177,10 +176,10 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
      * triangles and never darkens where it crosses itself; its neon halo is left out.
      */
     @Volatile
-    actual var fade: com.xnotes.core.audio.InkFade? = null
+    var fade: com.xnotes.core.audio.InkFade? = null
 
     /** Told on the render thread when committed items start or stop being left out for memory. */
-    actual var onOutOfMemory: ((Boolean) -> Unit)? = null
+    var onOutOfMemory: ((Boolean) -> Unit)? = null
     private var reportedOutOfMemory = false
 
     private var contextGen = -1
@@ -210,32 +209,32 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
 
     // --- main-thread API ---
 
-    actual fun upsert(item: CanvasItem, parts: List<MeshPart>, bounds: Rect, clearsWet: Boolean) {
+    fun upsert(item: CanvasItem, parts: List<MeshPart>, bounds: Rect, clearsWet: Boolean = false) {
         post(Edit.Upsert(item, parts, bounds, null, null, clearsWet))
     }
 
     /** File a placed image. It carries no geometry: the renderer draws it as a textured quad. */
-    actual fun upsertImage(item: ImageItem, bounds: Rect) {
+    fun upsertImage(item: ImageItem, bounds: Rect) {
         post(Edit.Upsert(item, emptyList(), bounds, item))
     }
 
     /** File a text box, drawn as a texture so colour emoji show; the copy keeps the painting off the main thread. */
-    actual fun upsertText(item: TextItem) {
+    fun upsertText(item: TextItem) {
         val look = item.copy().also { it.link = item.link }
         post(Edit.Upsert(item, emptyList(), look.paintBounds(), text = TextQuad(look, item.content)))
     }
 
-    actual fun remove(item: CanvasItem) {
+    fun remove(item: CanvasItem) {
         post(Edit.Remove(item))
     }
 
     /** Publish the document's z order; the scene draws back to front by it. */
-    actual fun setOrder(items: List<CanvasItem>) {
+    fun setOrder(items: List<CanvasItem>) {
         post(Edit.Order(ArrayList(items)))
     }
 
     /** Publish the in-progress stroke's triangles, or clear it when [mesh] is null. */
-    actual fun setWet(mesh: MeshData?, color: Rgba, pass: InkPass, bounds: Rect) {
+    fun setWet(mesh: MeshData?, color: Rgba, pass: InkPass, bounds: Rect) {
         post(
             Edit.Wet(
                 if (mesh == null) emptyList() else listOf(MeshPart(mesh, color, pass)),
@@ -247,31 +246,31 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
 
     /** Publish an in-progress item made of several runs, which is what a filled shape is. An empty
      *  list clears the whole wet buffer, settled runs included. */
-    actual fun setWetParts(parts: List<MeshPart>, bounds: Rect) {
+    fun setWetParts(parts: List<MeshPart>, bounds: Rect) {
         post(Edit.Wet(parts, bounds, WetKind.WHOLE))
     }
 
     /** Add a run of the stroke under the pen that has stopped moving; it is never rewritten. */
-    actual fun appendWetRun(parts: List<MeshPart>, bounds: Rect) {
+    fun appendWetRun(parts: List<MeshPart>, bounds: Rect) {
         post(Edit.Wet(parts, bounds, WetKind.SETTLED))
     }
 
     /** Replace the run still moving under the nib, leaving the settled ones where they are. */
-    actual fun setWetTail(parts: List<MeshPart>, bounds: Rect) {
+    fun setWetTail(parts: List<MeshPart>, bounds: Rect) {
         post(Edit.Wet(parts, bounds, WetKind.TAIL))
     }
 
     /** Draw [items] displaced by [at] until this is called again with an empty list. */
-    actual fun setLift(items: List<CanvasItem>, at: LiftTransform) {
+    fun setLift(items: List<CanvasItem>, at: LiftTransform) {
         post(Edit.Lift(ArrayList(items), at))
     }
 
-    actual fun reset() {
+    fun reset() {
         post(Edit.Reset)
     }
 
     /** Queue what [block] publishes behind one reservation, so a whole load grows the buffers once. */
-    actual fun batch(block: () -> Unit) {
+    fun batch(block: () -> Unit) {
         if (staged != null) return block()
         val edits = ArrayList<Edit>()
         staged = edits
@@ -349,10 +348,10 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
         store.bindAttributes(program)
 
 
-        GLES30.glDisable(GLES30.GL_DEPTH_TEST)
-        GLES30.glDepthMask(false)
-        GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        Gl.glDisable(GLES30.GL_DEPTH_TEST)
+        Gl.glDepthMask(false)
+        Gl.glEnable(GLES30.GL_BLEND)
+        Gl.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
 
         collectVisible(frame)
         lastVisibleItems = visible.size
@@ -453,7 +452,7 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
         drawWet(program, frame, camChunkX, camChunkY)
         if (frame.minimapVisible) drawMinimap(frame)
 
-        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        Gl.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         program.disableAttributes()
     }
 
@@ -575,9 +574,9 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
         ) {
             liftHaloAt = liftAt
             glowTarget.bind(glowTarget.liftLayerIndex)
-            GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
-            GLES30.glClearColor(0f, 0f, 0f, 0f)
-            GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            Gl.glDisable(GLES30.GL_SCISSOR_TEST)
+            Gl.glClearColor(0f, 0f, 0f, 0f)
+            Gl.glClear(GLES30.GL_COLOR_BUFFER_BIT)
             for (record in glowing) {
                 for (part in record.parts) {
                     if (part.pass != InkPass.GLOW) continue
@@ -822,9 +821,9 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
         camChunkY: Double,
     ) {
         glowTarget.bind(glowTarget.layerIndex)
-        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
-        GLES30.glClearColor(0f, 0f, 0f, 0f)
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+        Gl.glDisable(GLES30.GL_SCISSOR_TEST)
+        Gl.glClearColor(0f, 0f, 0f, 0f)
+        Gl.glClear(GLES30.GL_COLOR_BUFFER_BIT)
         for (record in glowing) {
             for (part in record.parts) {
                 if (part.pass != InkPass.GLOW) continue
@@ -840,8 +839,8 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
     /** Neon's lit body and white core, both from the same triangles the halo came from. */
     private fun drawGlowBody(program: InkShader, from: GeometryStore, part: Part) {
         val spec = part.glow ?: return
-        GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        Gl.glEnable(GLES30.GL_BLEND)
+        Gl.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         program.setOverride(spec.bodyColor)
         from.drawRange(part.slice.indexOffset, part.slice.indexCount)
         program.setOverride(spec.coreColor)
@@ -883,12 +882,12 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
             // is a small thing on a large display, and clearing and blurring the whole buffer for
             // each one is what made inking with neon crawl.
             val patch = glowPatch(bounds, radiusPx / bufferRatioX(frame), frame) ?: continue
-            GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+            Gl.glEnable(GLES30.GL_SCISSOR_TEST)
 
             scissorInBuffer(patch, frame)
             glowTarget.bind(0)
-            GLES30.glClearColor(0f, 0f, 0f, 0f)
-            GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            Gl.glClearColor(0f, 0f, 0f, 0f)
+            Gl.glClear(GLES30.GL_COLOR_BUFFER_BIT)
             // Exactly the projection the screen pass uses, with nothing divided by anything. The
             // downscale is already done: glViewport maps clip space onto the smaller buffer, so
             // rendering the same picture into it renders it smaller. Shrinking the zoom as well
@@ -898,7 +897,7 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
             applyView(program, frame, camChunkX, camChunkY, lift)
             from.bindForDraw(contextGen)
             from.bindAttributes(program)
-            GLES30.glDisable(GLES30.GL_BLEND)
+            Gl.glDisable(GLES30.GL_BLEND)
             from.drawRange(part.slice.indexOffset, part.slice.indexCount)
             program.disableAttributes()
 
@@ -913,10 +912,10 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
                 scissorInBuffer(patch, frame)
             } else {
                 glowTarget.unbind(frame.widthPx, frame.heightPx)
-                GLES30.glScissor(patch[0], frame.heightPx - patch[1] - patch[3], patch[2], patch[3])
+                Gl.glScissor(patch[0], frame.heightPx - patch[1] - patch[3], patch[2], patch[3])
             }
             shader.compositeOver(glowTarget.texture(0), alpha)
-            GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+            Gl.glDisable(GLES30.GL_SCISSOR_TEST)
             lastDrawCalls += 4
         }
         if (targetLayer >= 0) return
@@ -962,7 +961,7 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
         // The buffer shares the framebuffer's y-up convention, so the patch flips into it.
         val y = (glowTarget.bufferHeight - yTop - h).coerceAtLeast(0)
         if (w <= 0 || h <= 0) return
-        GLES30.glScissor(x, y, w, h)
+        Gl.glScissor(x, y, w, h)
     }
 
     private fun flushRun(start: Int, count: Int) {
@@ -1021,35 +1020,35 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
         // was covered is the fill rule itself: a hole cancels, a self-crossing cancels, and the
         // cover then paints exactly what the outline encloses without a single triangle of setup.
         val invert = pass == InkPass.EVEN_ODD
-        GLES30.glEnable(GLES30.GL_STENCIL_TEST)
-        GLES30.glStencilFunc(GLES30.GL_ALWAYS, if (invert) 0 else 1, 0xFF)
-        GLES30.glStencilOp(
+        Gl.glEnable(GLES30.GL_STENCIL_TEST)
+        Gl.glStencilFunc(GLES30.GL_ALWAYS, if (invert) 0 else 1, 0xFF)
+        Gl.glStencilOp(
             GLES30.GL_KEEP, GLES30.GL_KEEP,
             if (invert) GLES30.GL_INVERT else GLES30.GL_REPLACE,
         )
-        GLES30.glStencilMask(0xFF)
-        GLES30.glColorMask(false, false, false, false)
+        Gl.glStencilMask(0xFF)
+        Gl.glColorMask(false, false, false, false)
         from.drawRange(slice.indexOffset, slice.indexCount)
         lastDrawCalls++
         // Covered tape over the highlight takes its body back out of the mask, so the cover skips it.
         if (under != null) {
-            GLES30.glStencilFunc(GLES30.GL_ALWAYS, 0, 0xFF)
-            GLES30.glStencilOp(GLES30.GL_KEEP, GLES30.GL_KEEP, GLES30.GL_REPLACE)
+            Gl.glStencilFunc(GLES30.GL_ALWAYS, 0, 0xFF)
+            Gl.glStencilOp(GLES30.GL_KEEP, GLES30.GL_KEEP, GLES30.GL_REPLACE)
             for (p in under) {
                 from.drawRange(p.slice.indexOffset, p.slice.indexCount)
                 lastDrawCalls++
             }
         }
 
-        GLES30.glColorMask(true, true, true, true)
-        GLES30.glStencilFunc(if (invert) GLES30.GL_NOTEQUAL else GLES30.GL_EQUAL, if (invert) 0 else 1, 0xFF)
-        GLES30.glStencilOp(GLES30.GL_KEEP, GLES30.GL_KEEP, GLES30.GL_ZERO)
+        Gl.glColorMask(true, true, true, true)
+        Gl.glStencilFunc(if (invert) GLES30.GL_NOTEQUAL else GLES30.GL_EQUAL, if (invert) 0 else 1, 0xFF)
+        Gl.glStencilOp(GLES30.GL_KEEP, GLES30.GL_KEEP, GLES30.GL_ZERO)
         when (pass) {
             // Exact multiply: the destination is scaled by the source and nothing is added.
-            InkPass.MULTIPLY -> GLES30.glBlendFunc(GLES30.GL_DST_COLOR, GLES30.GL_ZERO)
+            InkPass.MULTIPLY -> Gl.glBlendFunc(GLES30.GL_DST_COLOR, GLES30.GL_ZERO)
             // Exact screen: src + dst - src*dst, the multiply reflected about white.
-            InkPass.SCREEN -> GLES30.glBlendFunc(GLES30.GL_ONE_MINUS_DST_COLOR, GLES30.GL_ONE)
-            else -> GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+            InkPass.SCREEN -> Gl.glBlendFunc(GLES30.GL_ONE_MINUS_DST_COLOR, GLES30.GL_ONE)
+            else -> Gl.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         }
         val r = clipRect(bounds, frame)
         // A multiply/screen cover must present the ink already faded by its own alpha (toward white
@@ -1063,8 +1062,8 @@ actual class CanvasScene(private val store: GeometryStore) : GlScene {
         quad.draw(r[0], r[1], r[2], r[3], color, alpha)
         lastDrawCalls++
 
-        GLES30.glDisable(GLES30.GL_STENCIL_TEST)
-        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        Gl.glDisable(GLES30.GL_STENCIL_TEST)
+        Gl.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
     }
 
     /** Content bounds to clip space, grown a couple of pixels so the mask is never clipped short. */

@@ -1,73 +1,219 @@
 package com.xnotes.gl
 
-import com.xnotes.core.audio.InkFade
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import com.xnotes.core.geometry.Pt
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.infinite.CanvasBackground
 import com.xnotes.core.infinite.CanvasViewport
-import com.xnotes.core.infinite.InkPass
-import com.xnotes.core.infinite.LiftTransform
-import com.xnotes.core.infinite.MeshData
 import com.xnotes.core.infinite.MeshPart
 import com.xnotes.core.infinite.Minimap
 import com.xnotes.core.infinite.PixelRect
-import com.xnotes.core.model.CanvasItem
-import com.xnotes.core.model.ImageItem
 import com.xnotes.core.model.Rgba
-import com.xnotes.core.model.TextItem
 import com.xnotes.platform.Handler
 import com.xnotes.platform.MotionEvent
+import com.xnotes.platform.MotionEvents
 import com.xnotes.platform.PlatformContext
+import com.xnotes.platform.mainLooper
+import com.xnotes.platform.motionEvents
+import org.jetbrains.skia.Image
 
-// shortcut: the infinite canvas does not draw on desktop until the LWJGL renderer lands (M4).
+/** The infinite canvas on desktop: [GlRenderer] drawn offscreen by [OffscreenGl], shown by [Host]. */
 actual class InfiniteCanvasView actual constructor(context: PlatformContext) {
+    private val renderer = GlRenderer()
+    private val shown = mutableStateOf<Image?>(null)
+    private val gl = OffscreenGl(renderer) { shown.value = it }
+    private val mainHandler = Handler(mainLooper())
+    private var bounds = androidx.compose.ui.geometry.Rect.Zero
+
     actual val viewport = CanvasViewport()
     actual var paperColor = Rgba(255, 255, 255, 255)
+        set(value) {
+            field = value
+            publish()
+        }
     actual var background = CanvasBackground()
+        set(value) {
+            field = value
+            publish()
+        }
     actual var input: ((MotionEvent) -> Boolean)? = null
     actual var hover: ((MotionEvent) -> Boolean)? = null
     actual var genericMotion: ((MotionEvent) -> Unit)? = null
+    actual var onWheel: ((dx: Double, dy: Double, at: Pt, zoom: Boolean) -> Unit)? = null
     actual var afterLayout: (() -> Unit)? = null
-    actual var onContextReady: ((Int) -> Unit)? = null
-    actual val msaaSamples: Int = 0
-    actual val stats: GlStats get() = GlStats()
-    actual val failure: String? = "The infinite canvas is not available on desktop yet"
+    actual var onContextReady: ((Int) -> Unit)?
+        get() = renderer.onContextReady
+        set(value) {
+            renderer.onContextReady = value
+        }
+    actual val msaaSamples: Int get() = gl.samples
+    actual val stats: GlStats get() = renderer.stats
+    actual val failure: String? get() = gl.failure ?: renderer.failure
     actual var minimapVisible = false
+        set(value) {
+            field = value
+            publish()
+        }
     actual var minimapAt: Pt = Minimap.CORNER
+        set(value) {
+            field = value
+            publish()
+        }
     actual var contentBounds: Rect? = null
+        set(value) {
+            field = value
+            publish()
+        }
     actual var accent = Rgba(0, 230, 118, 255)
+        set(value) {
+            field = value
+            publish()
+        }
+
+    // shortcut: no multi-finger taps on desktop; wire MultiFingerTap here if touch screens need them.
     actual var onTwoFingerTap: (() -> Unit)? = null
     actual var onThreeFingerTap: (() -> Unit)? = null
     actual var onFourFingerTap: (() -> Unit)? = null
 
-    actual fun show(scene: CanvasScene) = Unit
-    actual fun setEraserCursor(at: Pt?, radiusPx: Double) = Unit
-    actual fun publish() = Unit
-    actual fun publishThen(action: () -> Unit) = action()
-    actual fun requestFrame() = Unit
-    actual fun setInteractive(active: Boolean, linger: Boolean) = Unit
+    private var cursorAt: Pt? = null
+    private var cursorRadius = 0.0
+    private var interactive = false
+    private val idle = Runnable { stopInteractive() }
+
+    actual fun show(scene: CanvasScene) {
+        renderer.scene = scene
+        gl.requestFrame()
+    }
+
+    actual fun setEraserCursor(at: Pt?, radiusPx: Double) {
+        cursorAt = at
+        cursorRadius = radiusPx
+        publish()
+    }
+
+    actual fun publish() {
+        renderer.frame = FrameState(
+            zoom = viewport.zoom,
+            scrollX = viewport.scrollX,
+            scrollY = viewport.scrollY,
+            widthPx = viewport.widthPx,
+            heightPx = viewport.heightPx,
+            background = background,
+            paper = paperColor,
+            cursorX = cursorAt?.x ?: 0.0,
+            cursorY = cursorAt?.y ?: 0.0,
+            cursorRadius = cursorRadius,
+            cursorVisible = cursorAt != null && cursorRadius > 0.0,
+            minimapVisible = minimapVisible,
+            contentBounds = contentBounds,
+            accent = accent,
+            insetRight = viewport.insetRight,
+            insetBottom = viewport.insetBottom,
+            minimapAt = minimapAt,
+        )
+        gl.requestFrame()
+    }
+
+    // Runs on the GL thread once the frame is read back, as Android's queueEvent after the frame does.
+    actual fun publishThen(action: () -> Unit) {
+        // With no context no frame ever comes, so there is nothing to wait for.
+        if (gl.failure != null) return action()
+        renderer.runAfterFrame { gl.post(action) }
+        publish()
+    }
+
+    actual fun requestFrame() = gl.requestFrame()
+
+    actual fun setInteractive(active: Boolean, linger: Boolean) {
+        mainHandler.removeCallbacks(idle)
+        if (active) {
+            if (!interactive) {
+                interactive = true
+                gl.continuous = true
+            }
+            return
+        }
+        if (linger) mainHandler.postDelayed(idle, IDLE_LINGER_MS) else stopInteractive()
+    }
+
+    private fun stopInteractive() {
+        if (!interactive) return
+        interactive = false
+        gl.continuous = false
+        gl.requestFrame()
+    }
+
     actual fun setUnbufferedStylus(on: Boolean) = Unit
+
     actual fun longPressHaptic() = Unit
-    actual fun inWindow(): androidx.compose.ui.geometry.Rect = androidx.compose.ui.geometry.Rect.Zero
-}
 
-actual class CanvasScene actual constructor() {
-    actual var decodeOn: (Runnable) -> Unit = { it.run() }
-    actual var fade: InkFade? = null
-    actual var onOutOfMemory: ((Boolean) -> Unit)? = null
+    actual fun inWindow(): androidx.compose.ui.geometry.Rect = bounds
 
-    actual fun upsert(item: CanvasItem, parts: List<MeshPart>, bounds: Rect, clearsWet: Boolean) = Unit
-    actual fun upsertImage(item: ImageItem, bounds: Rect) = Unit
-    actual fun upsertText(item: TextItem) = Unit
-    actual fun remove(item: CanvasItem) = Unit
-    actual fun setOrder(items: List<CanvasItem>) = Unit
-    actual fun setWet(mesh: MeshData?, color: Rgba, pass: InkPass, bounds: Rect) = Unit
-    actual fun setWetParts(parts: List<MeshPart>, bounds: Rect) = Unit
-    actual fun appendWetRun(parts: List<MeshPart>, bounds: Rect) = Unit
-    actual fun setWetTail(parts: List<MeshPart>, bounds: Rect) = Unit
-    actual fun setLift(items: List<CanvasItem>, at: LiftTransform) = Unit
-    actual fun reset() = Unit
-    actual fun batch(block: () -> Unit) = block()
+    private fun dispatch(e: MotionEvent): Boolean {
+        val action = e.getActionMasked()
+        if (action == MotionEvents.ACTION_HOVER_MOVE || action == MotionEvents.ACTION_HOVER_ENTER || action == MotionEvents.ACTION_HOVER_EXIT) {
+            return hover?.invoke(e) == true
+        }
+        return input?.invoke(e) == true
+    }
+
+    /** The canvas as a composable; [modifier] sizes it. */
+    @Composable
+    fun Host(modifier: Modifier = Modifier) {
+        Canvas(
+            modifier
+                .onSizeChanged {
+                    viewport.widthPx = it.width
+                    viewport.heightPx = it.height
+                    afterLayout?.invoke()
+                    publish()
+                }
+                .onGloballyPositioned { bounds = it.boundsInWindow() }
+                .motionEvents { dispatch(it) }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val e = awaitPointerEvent()
+                            if (e.type != PointerEventType.Scroll) continue
+                            val c = e.changes.firstOrNull() ?: continue
+                            val sideways = e.keyboardModifiers.isShiftPressed
+                            val dx = if (sideways) c.scrollDelta.y + c.scrollDelta.x else c.scrollDelta.x
+                            val dy = if (sideways) 0f else c.scrollDelta.y
+                            onWheel?.invoke(dx.toDouble(), dy.toDouble(), Pt(c.position.x.toDouble(), c.position.y.toDouble()), e.keyboardModifiers.isCtrlPressed)
+                            c.consume()
+                        }
+                    }
+                }
+                .focusable(),
+        ) {
+            val image = shown.value ?: return@Canvas
+            drawIntoCanvas { canvas ->
+                val c = canvas.nativeCanvas
+                c.save()
+                c.translate(0f, image.height.toFloat())
+                c.scale(1f, -1f)
+                c.drawImage(image, 0f, 0f)
+                c.restore()
+            }
+        }
+    }
+
+    private companion object {
+        const val IDLE_LINGER_MS = 250L
+    }
 }
 
 /** Desktop has no front buffer: every stroke is refused, so it takes the canvas path. */

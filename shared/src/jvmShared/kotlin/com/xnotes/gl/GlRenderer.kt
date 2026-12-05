@@ -1,13 +1,9 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
-import android.opengl.GLSurfaceView
 import com.xnotes.platform.Log
 import com.xnotes.core.infinite.BackgroundPattern
 import com.xnotes.core.infinite.CanvasBackground
 import com.xnotes.core.model.Rgba
-import javax.microedition.khronos.egl.EGLConfig
-import javax.microedition.khronos.opengles.GL10
 
 /**
  * Everything the GL thread needs for one frame, snapshotted on the main thread. The model and the
@@ -70,7 +66,7 @@ interface GlScene {
  * was holding, and rebuilds. Anything GPU-resident records the generation it was born under, and
  * a stale generation means rebuild rather than bind a dangling name.
  */
-class GlRenderer : GLSurfaceView.Renderer {
+class GlRenderer {
 
     /** Snapshot the next frame will draw; replaced wholesale by the main thread. */
     @Volatile
@@ -127,14 +123,14 @@ class GlRenderer : GLSurfaceView.Renderer {
     /** Invoked on the GL thread right after a context is (re)built, for host-side bookkeeping. */
     var onContextReady: ((Int) -> Unit)? = null
 
-    override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
+    /** A new context is current on this thread. */
+    fun onSurfaceCreated() {
         // The old context is already gone: its objects cannot and must not be deleted, only dropped.
         background = null
         contextGen++
         failure = null
-        FrontBufferProbe.log()
-        val rendererName = GLES30.glGetString(GLES30.GL_RENDERER) ?: ""
-        val glVersionName = GLES30.glGetString(GLES30.GL_VERSION) ?: ""
+        val rendererName = Gl.glGetString(GLES30.GL_RENDERER) ?: ""
+        val glVersionName = Gl.glGetString(GLES30.GL_VERSION) ?: ""
         frameCount = 0
         frameHead = 0
         Log.i(TAG, "context $contextGen on $rendererName, $glVersionName, ${msaaSamples()}x MSAA")
@@ -146,8 +142,8 @@ class GlRenderer : GLSurfaceView.Renderer {
             failure = e.message
             Log.e(TAG, "background shader unavailable", e)
         }
-        GLES30.glDisable(GLES30.GL_DITHER)
-        GLES30.glDisable(GLES30.GL_CULL_FACE)
+        Gl.glDisable(GLES30.GL_DITHER)
+        Gl.glDisable(GLES30.GL_CULL_FACE)
         // Before the scene rebuilds anything, so a driver that gets the arithmetic or the blending
         // wrong is reported as that rather than as a canvas that looks a bit off.
         val checked = GlSelfCheck().run(contextGen)
@@ -156,11 +152,11 @@ class GlRenderer : GLSurfaceView.Renderer {
         onContextReady?.invoke(contextGen)
     }
 
-    override fun onSurfaceChanged(unused: GL10?, width: Int, height: Int) {
-        GLES30.glViewport(0, 0, width, height)
+    fun onSurfaceChanged(width: Int, height: Int) {
+        Gl.glViewport(0, 0, width, height)
     }
 
-    override fun onDrawFrame(unused: GL10?) {
+    fun onDrawFrame() {
         val f = frame
         if (f.widthPx <= 0 || f.heightPx <= 0) return
         // Taken before the frame, not after: something added while this one draws is waiting on
@@ -169,10 +165,10 @@ class GlRenderer : GLSurfaceView.Renderer {
         while (true) after.add(afterFrame.poll() ?: break)
         val started = System.nanoTime()
         val paper = f.paper
-        GLES30.glClearColor(paper.r / 255f, paper.g / 255f, paper.b / 255f, 1f)
-        GLES30.glClearStencil(0)
-        GLES30.glDepthMask(true)
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT or GLES30.GL_STENCIL_BUFFER_BIT)
+        Gl.glClearColor(paper.r / 255f, paper.g / 255f, paper.b / 255f, 1f)
+        Gl.glClearStencil(0)
+        Gl.glDepthMask(true)
+        Gl.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT or GLES30.GL_STENCIL_BUFFER_BIT)
 
         background?.let { shader ->
             val resolved = BackgroundPattern.resolve(f.background, f.zoom, f.scrollX, f.scrollY)

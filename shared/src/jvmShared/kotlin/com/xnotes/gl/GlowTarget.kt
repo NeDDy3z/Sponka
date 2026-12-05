@@ -1,6 +1,5 @@
 package com.xnotes.gl
 
-import android.opengl.GLES30
 
 /**
  * The two offscreen buffers a neon bloom is built in: geometry into one, blurred across into the
@@ -60,31 +59,31 @@ class GlowTarget {
         release()
         width = w
         height = h
-        GLES30.glGenFramebuffers(framebuffers.size, framebuffers, 0)
-        GLES30.glGenTextures(textures.size, textures, 0)
+        Gl.glGenFramebuffers(framebuffers.size, framebuffers, 0)
+        Gl.glGenTextures(textures.size, textures, 0)
         for (i in textures.indices) {
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textures[i])
-            GLES30.glTexImage2D(
+            Gl.glBindTexture(GLES30.GL_TEXTURE_2D, textures[i])
+            Gl.glTexImage2D(
                 GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, w, h, 0,
                 GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null,
             )
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
-            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffers[i])
-            GLES30.glFramebufferTexture2D(
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+            Gl.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+            Gl.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffers[i])
+            Gl.glFramebufferTexture2D(
                 GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0,
                 GLES30.GL_TEXTURE_2D, textures[i], 0,
             )
         }
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        Gl.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
     }
 
     /** Bind buffer [index] for drawing. The caller clears whatever region it is about to touch. */
     fun bind(index: Int) {
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffers[index])
-        GLES30.glViewport(0, 0, width, height)
+        Gl.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffers[index])
+        Gl.glViewport(0, 0, width, height)
     }
 
     fun texture(index: Int): Int = textures[index]
@@ -94,13 +93,13 @@ class GlowTarget {
 
     /** Go back to drawing on screen at [viewportW] by [viewportH]. */
     fun unbind(viewportW: Int, viewportH: Int) {
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-        GLES30.glViewport(0, 0, viewportW, viewportH)
+        Gl.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        Gl.glViewport(0, 0, viewportW, viewportH)
     }
 
     fun release() {
-        if (framebuffers[0] != 0) GLES30.glDeleteFramebuffers(framebuffers.size, framebuffers, 0)
-        if (textures[0] != 0) GLES30.glDeleteTextures(textures.size, textures, 0)
+        if (framebuffers[0] != 0) Gl.glDeleteFramebuffers(framebuffers.size, framebuffers, 0)
+        if (textures[0] != 0) Gl.glDeleteTextures(textures.size, textures, 0)
         framebuffers[0] = 0
         textures[0] = 0
         width = 0
