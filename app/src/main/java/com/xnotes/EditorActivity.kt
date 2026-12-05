@@ -2089,6 +2089,7 @@ private fun EditorPane(
         }
     }
     // The colour a swatch drag carries rides over the whole pane, toolbar and page alike.
+    val hostView = androidx.compose.ui.platform.LocalView.current
     Box(modifier) {
         Column(
             modifier = Modifier
@@ -2098,7 +2099,9 @@ private fun EditorPane(
                 .focusRequester(focusRequester)
                 .focusable()
                 .onPreviewKeyEvent { ke ->
-                    ke.type == KeyEventType.KeyDown && editor.handleKeyDown(ke.nativeKeyEvent)
+                    // A field in an in-window menu (e.g. the hex colour) gets its own keys, Backspace included.
+                    val menuField = editor.editingField == null && hostView.findFocus() is android.widget.EditText
+                    ke.type == KeyEventType.KeyDown && !menuField && editor.handleKeyDown(ke.nativeKeyEvent)
                 },
         ) {
             val onClose = if (closable) ({ actions.onClosePane(editor) }) else null
