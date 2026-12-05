@@ -29,4 +29,5 @@ keystore.properties
 # --- Misc ---
 .DS_Store
 *.log
-/fastlane/
+/fastlane/*
+!/fastlane/metadata/
