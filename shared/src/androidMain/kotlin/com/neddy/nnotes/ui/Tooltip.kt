@@ -1,7 +1,7 @@
 package com.neddy.nnotes.ui
 
 import android.content.res.Configuration
-import android.os.SystemClock
+import com.neddy.nnotes.platform.SystemClock
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing

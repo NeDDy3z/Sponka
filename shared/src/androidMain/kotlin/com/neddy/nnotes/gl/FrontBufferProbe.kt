@@ -1,7 +1,7 @@
 package com.neddy.nnotes.gl
 
 import android.opengl.EGL14
-import android.util.Log
+import com.neddy.nnotes.platform.Log
 
 /**
  * What this device will give an ordinary app that wants to draw into the buffer being scanned out.

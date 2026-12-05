@@ -1,7 +1,7 @@
 package com.neddy.nnotes.gl
 
 import android.opengl.GLES30
-import android.util.Log
+import com.neddy.nnotes.platform.Log
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.infinite.InkPass
 import com.neddy.nnotes.core.infinite.MeshPart

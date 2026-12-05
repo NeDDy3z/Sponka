@@ -1,7 +1,7 @@
 package com.neddy.nnotes.gl
 
 import android.opengl.GLES30
-import android.util.Log
+import com.neddy.nnotes.platform.Log
 import com.neddy.nnotes.core.infinite.CanvasProjection
 import com.neddy.nnotes.core.infinite.MeshData
 import com.neddy.nnotes.core.model.Rgba

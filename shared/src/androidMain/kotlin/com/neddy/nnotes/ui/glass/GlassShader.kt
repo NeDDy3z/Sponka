@@ -2,7 +2,7 @@ package com.neddy.nnotes.ui.glass
 
 import android.graphics.RuntimeShader
 import android.os.Build
-import android.util.Log
+import com.neddy.nnotes.platform.Log
 import androidx.annotation.RequiresApi
 import com.neddy.nnotes.core.glass.GlassOptics
 

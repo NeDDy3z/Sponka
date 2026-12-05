@@ -50,7 +50,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import com.neddy.nnotes.platform.LocalPlatformContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -331,7 +331,7 @@ private fun StopwatchCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismi
 @Composable
 private fun ClockCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val is24 = remember { android.text.format.DateFormat.is24HourFormat(context) }
     val format = remember(is24) { java.time.format.DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm") }
     val time = java.time.Instant.ofEpochMilli(tray.now).atZone(java.time.ZoneId.systemDefault()).format(format)
@@ -359,7 +359,7 @@ private class BatteryState(val level: Int, val charging: Boolean)
 /** The battery's charge and whether a charger is plugged in, updated the moment either changes. */
 @Composable
 private fun batteryState(): BatteryState? {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val state by produceState<BatteryState?>(null) {
         // Plugged rather than charging: the system reports charging only seconds after the cable goes in.
         fun read(i: Intent?) {

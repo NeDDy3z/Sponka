@@ -2,7 +2,7 @@ package com.neddy.nnotes.ui
 
 import android.os.Build
 import org.jetbrains.compose.resources.StringResource
-import androidx.activity.compose.BackHandler
+import com.neddy.nnotes.platform.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

@@ -1,6 +1,6 @@
 package com.neddy.nnotes.gl
 
-import android.content.Context
+import com.neddy.nnotes.platform.PlatformContext
 import android.opengl.GLSurfaceView
 import android.util.AttributeSet
 import android.view.KeyEvent
@@ -24,7 +24,7 @@ import com.neddy.nnotes.core.model.Rgba
  * same hard-won device-specific stylus handling drive either canvas.
  */
 class InfiniteCanvasView @JvmOverloads constructor(
-    context: Context,
+    context: PlatformContext,
     attrs: AttributeSet? = null,
 ) : GLSurfaceView(context, attrs) {
 

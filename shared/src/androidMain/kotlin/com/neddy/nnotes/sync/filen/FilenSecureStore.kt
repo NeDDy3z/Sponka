@@ -1,12 +1,12 @@
 package com.neddy.nnotes.sync.filen
 
-import android.content.Context
+import com.neddy.nnotes.platform.PlatformContext
 import com.neddy.nnotes.sync.SecureBlob
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Stores the Filen session (apiKey + master keys) encrypted in a [SecureBlob]. */
-class FilenSecureStore(context: Context) {
+class FilenSecureStore(context: PlatformContext) {
     private val blob = SecureBlob(context, "filen_secure", "n_notes_filen_key")
 
     fun save(session: FilenSession) {

@@ -2,7 +2,7 @@ package com.neddy.nnotes.gl
 
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
-import android.util.Log
+import com.neddy.nnotes.platform.Log
 import com.neddy.nnotes.core.infinite.BackgroundPattern
 import com.neddy.nnotes.core.infinite.CanvasBackground
 import com.neddy.nnotes.core.model.Rgba

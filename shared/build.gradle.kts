@@ -30,6 +30,8 @@ kotlin {
             dependencies {
                 // Android ships org.json in the platform, so only desktop packages the jar.
                 compileOnly(libs.json)
+                // Android ships the XmlPull API (kxml2) in the platform too.
+                compileOnly(libs.kxml2)
                 implementation(libs.bundles.commonmark)
                 implementation(libs.commonmark.autolink)
                 implementation(libs.kotlinx.coroutines.core)
@@ -46,6 +48,7 @@ kotlin {
             dependsOn(jvmShared)
             dependencies {
                 implementation(libs.json)
+                implementation(libs.kxml2)
                 implementation(compose.desktop.common)
             }
         }

@@ -1,6 +1,5 @@
 package com.neddy.nnotes.platform
 
-import android.content.Context
 import com.neddy.nnotes.core.text.CodeHighlighter
 import com.neddy.nnotes.core.text.HighlightSpan
 import java.io.File
@@ -11,7 +10,7 @@ import java.io.File
  * and capture names cache per language. [highlight] parses the whole block per
  * call (blocks are small) and is meant for background threads.
  */
-class TreeSitterHighlighter(private val context: Context) : CodeHighlighter {
+class TreeSitterHighlighter(private val context: PlatformContext) : CodeHighlighter {
 
     private class LangData(val scm: ByteArray, val names: Array<String>)
 

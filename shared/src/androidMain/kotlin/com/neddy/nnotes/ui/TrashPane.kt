@@ -43,7 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
+import com.neddy.nnotes.platform.LocalPlatformContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,8 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -> Unit, onOpenPreferences: () -> Unit) {
     val palette = LocalPalette.current
-    val context = LocalContext.current
-    val resources = LocalResources.current
+    val context = LocalPlatformContext.current
     val root = editor.browseRoot
     val prefs = remember(editor.prefsVersion) { editor.preferences }
     val scope = rememberCoroutineScope()

@@ -1,6 +1,5 @@
 package com.neddy.nnotes.platform
 
-import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -106,7 +105,7 @@ object TemplateLibrary {
     private val eval = TemplateEval(AndroidGlyphOutliner())
     val layouts = TemplateLayoutCache(eval)
 
-    fun init(context: Context) {
+    fun init(context: PlatformContext) {
         val app = context.applicationContext
         legacyDir = File(app.filesDir, "templates")
         cacheDir = File(app.cacheDir, "template-library").apply { mkdirs() }

@@ -1,10 +1,10 @@
 package com.neddy.nnotes.settings
 
-import android.content.Context
+import com.neddy.nnotes.platform.PlatformContext
 import com.neddy.nnotes.platform.JsonStore
 
 /** Loads/saves [Settings] via the atomic, failure-tolerant [JsonStore]. */
-class SettingsRepository(context: Context) {
+class SettingsRepository(context: PlatformContext) {
     private val store = JsonStore.settings(context.applicationContext)
 
     fun load(): Settings = Settings.fromJson(store.read())

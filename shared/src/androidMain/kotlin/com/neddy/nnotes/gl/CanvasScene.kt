@@ -2,7 +2,7 @@ package com.neddy.nnotes.gl
 
 import com.neddy.nnotes.canvas.isBehindHighlighter
 import android.opengl.GLES30
-import android.util.Log
+import com.neddy.nnotes.platform.Log
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.infinite.InkPass
 import com.neddy.nnotes.core.infinite.ItemMesher

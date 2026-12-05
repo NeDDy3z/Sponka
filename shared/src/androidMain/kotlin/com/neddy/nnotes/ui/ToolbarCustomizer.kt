@@ -43,7 +43,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.vectorResource
+import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -458,8 +458,8 @@ private fun SectionCaret() {
 private fun itemIcon(item: ToolbarItem): ImageVector = when (item) {
     ToolbarItem.HOME -> NnotesIcons.home
     ToolbarItem.SIDEBAR -> NnotesIcons.sidebar
-    ToolbarItem.PEN -> ImageVector.vectorResource(R.drawable.ic_stroke_regular)
-    ToolbarItem.HIGHLIGHTER -> ImageVector.vectorResource(R.drawable.ic_stroke_highlighter)
+    ToolbarItem.PEN -> vectorResource(Res.drawable.ic_stroke_regular)
+    ToolbarItem.HIGHLIGHTER -> vectorResource(Res.drawable.ic_stroke_highlighter)
     ToolbarItem.ERASER -> NnotesIcons.eraser
     ToolbarItem.PAN -> NnotesIcons.pan
     ToolbarItem.READER -> Icons.Outlined.AutoStories

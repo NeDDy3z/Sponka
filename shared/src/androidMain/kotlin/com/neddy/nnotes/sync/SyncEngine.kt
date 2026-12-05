@@ -1,6 +1,6 @@
 package com.neddy.nnotes.sync
 
-import android.content.Context
+import com.neddy.nnotes.platform.PlatformContext
 import com.neddy.nnotes.core.util.DocumentKind
 import com.neddy.nnotes.platform.PdfExports
 import com.neddy.nnotes.sync.SyncConflict.Reason
@@ -9,7 +9,7 @@ import java.io.File
 
 /** Two-way sync of the local tree and a [CloudService] folder, against each side's baseline. Conflicts keep both copies; deletes propagate unless the other side changed. */
 class SyncEngine(
-    private val context: Context,
+    private val context: PlatformContext,
     private val treeUri: String,
     private val storage: CloudStorage,
     private val remoteRootId: String,

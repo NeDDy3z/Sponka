@@ -57,7 +57,7 @@ object FilenCrypto {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv.toByteArray(Charsets.UTF_8)))
         val out = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
-        return "002" + iv + android.util.Base64.encodeToString(out, android.util.Base64.NO_WRAP)
+        return "002" + iv + java.util.Base64.getEncoder().encodeToString(out)
     }
 
     /** Metadata decryption. Tries the given master keys until one succeeds. Returns null if none work. */
@@ -65,7 +65,7 @@ object FilenCrypto {
         if (metadata.length < 15 || !metadata.startsWith("002")) return null
         val iv = metadata.substring(3, 15).toByteArray(Charsets.UTF_8)
         val body = try {
-            android.util.Base64.decode(metadata.substring(15), android.util.Base64.NO_WRAP)
+            java.util.Base64.getMimeDecoder().decode(metadata.substring(15))
         } catch (e: IllegalArgumentException) {
             return null
         }

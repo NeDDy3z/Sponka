@@ -4,7 +4,7 @@ package com.neddy.nnotes.canvas
 
 import android.graphics.Canvas
 import android.graphics.Movie
-import android.os.SystemClock
+import com.neddy.nnotes.platform.SystemClock
 import com.neddy.nnotes.core.model.ImageData
 import com.neddy.nnotes.core.model.ImageItem
 import java.util.WeakHashMap

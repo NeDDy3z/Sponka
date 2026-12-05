@@ -1,6 +1,6 @@
 package com.neddy.nnotes.ui
 
-import androidx.activity.compose.BackHandler
+import com.neddy.nnotes.platform.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
