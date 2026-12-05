@@ -268,6 +268,21 @@ object OverlayTessellator {
     }
 
     /**
+     * Insert space on the canvas: dashed lines where the room starts and ends, across the view
+     * ([span]) for each axis [rect] opens along.
+     */
+    fun spaceLines(rect: Rect, span: Rect, zoom: Double, accent: Rgba, tolerance: Double, devicePxPerDp: Double = 1.0): List<MeshPart> {
+        if (zoom <= 0.0) return emptyList()
+        val b = MeshBuilder()
+        val half = MARQUEE_PX / zoom / 2.0
+        fun line(a: Pt, c: Pt) = dashInto(b, listOf(a, c), half, closed = false, zoom = zoom, devicePxPerDp = devicePxPerDp, tolerance = tolerance)
+        if (rect.w > 0.0) for (x in listOf(rect.left, rect.right)) line(Pt(x, span.top), Pt(x, span.bottom))
+        if (rect.h > 0.0) for (y in listOf(rect.top, rect.bottom)) line(Pt(span.left, y), Pt(span.right, y))
+        if (b.isEmpty) return emptyList()
+        return listOf(MeshPart(b.build(), accent, InkPass.OPAQUE))
+    }
+
+    /**
      * The lasso as drawn so far: a dashed, open line that stays where the pen put it.
      *
      * Open because the loop is the pen's, not a shape: drawing a chord back to the start would

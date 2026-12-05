@@ -80,6 +80,7 @@ fun InfiniteToolbar(
     var penOpen by remember { mutableStateOf<Tool?>(null) }
     var selectOpen by remember { mutableStateOf<Tool?>(null) }
     var tapeOpen by remember { mutableStateOf(false) }
+    var insertOpen by remember { mutableStateOf(false) }
     var textBoxOpen by remember { mutableStateOf(false) }
     var panOpen by remember { mutableStateOf(false) }
     // Which swatch has the colour picker open, as on the paged bar: tapping the armed swatch again
@@ -120,7 +121,7 @@ fun InfiniteToolbar(
                             Box {
                                 // Tapping the armed tool again opens its settings, as the paged bar does.
                                 val armed = editor.tool == tool
-                                val configurable = tool.isStroke || tool == Tool.ERASER || tool == Tool.SHAPE || tool == Tool.SELECT || tool == Tool.LASSO || tool == Tool.TAPE || tool == Tool.PAN || tool == Tool.TEXT_BOX
+                                val configurable = tool.isStroke || tool == Tool.ERASER || tool == Tool.SHAPE || tool == Tool.SELECT || tool == Tool.LASSO || tool == Tool.TAPE || tool == Tool.PAN || tool == Tool.TEXT_BOX || tool == Tool.INSERT_SPACE
                                 ToolbarIcon(
                                     icon,
                                     stringResource(tool.labelRes),
@@ -133,6 +134,7 @@ fun InfiniteToolbar(
                                         (tool == Tool.SELECT || tool == Tool.LASSO) && editor.tool == tool -> selectOpen = tool
                                         tool == Tool.PAN && editor.tool == tool -> panOpen = true
                                         tool == Tool.TAPE && editor.tool == tool -> tapeOpen = true
+                                        tool == Tool.INSERT_SPACE && editor.tool == tool -> insertOpen = true
                                         tool == Tool.TEXT_BOX && editor.tool == tool -> textBoxOpen = true
                                         tool.isStroke && editor.tool == tool -> penOpen = tool
                                         else -> editor.armTool(tool)
@@ -145,6 +147,7 @@ fun InfiniteToolbar(
                                 if (selectOpen == tool) SelectConfigPopup(editor, tool, onPick = { editor.armTool(it); selectOpen = it }) { selectOpen = null }
                                 if (tool == Tool.PAN && panOpen) PanConfigPopup(editor) { panOpen = false }
                                 if (tool == Tool.TAPE && tapeOpen) TapeConfigPopup(editor) { tapeOpen = false }
+                                if (tool == Tool.INSERT_SPACE && insertOpen) InsertSpaceConfigPopup(editor, rooms = null) { insertOpen = false }
                                 if (tool == Tool.TEXT_BOX && textBoxOpen) TextBoxConfigPopup(owner) { textBoxOpen = false }
                                 if (penOpen == tool) ToolConfigPopup(editor, tool, onPick = { editor.armTool(it); penOpen = it }) { penOpen = null }
                             }

@@ -40,7 +40,8 @@ internal class InsertSpaceGesture(
     /** What stays put across the cut, or is placed afresh while it moves: out of the page's cache, drawn live. */
     val lifted: MutableSet<CanvasItem> = Collections.newSetFromMap(IdentityHashMap())
 
-    private enum class Kind { WAITING, OPEN, CLOSE, NOTHING }
+    /** OPEN_UP: room opened by dragging up, between the pen and the press, shown as lines until the pen lifts. */
+    private enum class Kind { WAITING, OPEN, OPEN_UP, CLOSE, NOTHING }
 
     private var kind: Kind? = null
     private var pageIndex = -1
@@ -163,6 +164,10 @@ internal class InsertSpaceGesture(
                 // Held near the top or bottom edge the page scrolls on, so room can open further than the screen shows.
                 if (state.verticalScroll) autoscroll.autoscroll(viewport) { v -> drag(state.viewportToContent(v), v) }
             }
+            Kind.OPEN_UP -> {
+                requestRender()
+                if (state.verticalScroll) autoscroll.autoscroll(viewport) { v -> drag(state.viewportToContent(v), v) }
+            }
             else -> Unit
         }
     }
@@ -177,6 +182,7 @@ internal class InsertSpaceGesture(
         unshift()
         val keep = lifted.toList()
         kind = null
+        if (page != null && k == Kind.OPEN_UP) return openUp(page)
         if (page == null || (k != Kind.OPEN && k != Kind.CLOSE) || view == null) {
             drop(page)
             return false
@@ -194,6 +200,27 @@ internal class InsertSpaceGesture(
         lifted.clear()
         follow = GlueFollow.NONE
         state.settleRoom(RoomView(page, view.sideways, view.split, view.resume, view.shift, keep, view.cover))
+        state.clampScroll()
+        requestRender()
+        return true
+    }
+
+    /** The room an upward drag opened: from the pen, no higher than the page's top, down to the press. */
+    private fun upRoom(): Pair<Double, Double> {
+        val page = state.document.pages.getOrNull(pageIndex) ?: return press.y to 0.0
+        val size = (press.y - pen.y.coerceAtLeast(0.0)).coerceIn(0.0, RoomCut.maxOpen(page, state.document))
+        return press.y - size to size
+    }
+
+    private fun openUp(page: Page): Boolean {
+        val (at, size) = upRoom()
+        val command = if (size >= minRoom()) RoomCut.open(page, at, size, roomColor(), wholeStrokes()) else null
+        drop(page)
+        if (command == null) return false
+        history.push(command)
+        state.document.dirty = true
+        state.relayout()
+        state.invalidatePage(page)
         state.clampScroll()
         requestRender()
         return true
@@ -238,6 +265,7 @@ internal class InsertSpaceGesture(
         kind = when {
             kotlin.math.abs(dy) >= kotlin.math.abs(dx) && dy > 0 -> Kind.OPEN
             kotlin.math.abs(dy) >= kotlin.math.abs(dx) && down != null -> { room = down; Kind.CLOSE }
+            kotlin.math.abs(dy) >= kotlin.math.abs(dx) -> Kind.OPEN_UP
             kotlin.math.abs(dx) > kotlin.math.abs(dy) && dx < 0 && across != null -> { room = across; Kind.CLOSE }
             else -> Kind.NOTHING
         }
@@ -309,12 +337,11 @@ internal class InsertSpaceGesture(
     private fun minRoom(): Double = MIN_ROOM_MM * mm()
 
     /**
-     * In content space: the room on the pages in view as tinted bands with dashed edges, the line a
+     * In content space: the room on the pages in view as dashed lines where it starts and ends, the line a
      * hovering pen would cut along, and the cut under the pen while it drags.
      */
     fun drawOverlay(r: Renderer, visible: Rect) {
         val accent = state.palette.accent
-        val tint = accent.withAlpha(BAND_ALPHA)
         val edge = Pen(
             accent, 1.2, cosmetic = true, dashed = true,
             dashOn = com.xnotes.core.infinite.OverlayTessellator.DASH_ON_DP * state.devicePxPerDp,
@@ -336,12 +363,20 @@ internal class InsertSpaceGesture(
             }
             for (room in rooms) {
                 val band = if (room.sideways) Rect(room.at, cover.top, room.size, cover.h) else Rect(cover.left, room.at, cover.w, room.size)
-                val box = state.fromPageSpaceRect(i, band).let { b -> intersect(b, pr) } ?: continue
-                r.fillRect(box, tint)
+                if (intersect(state.fromPageSpaceRect(i, band), pr) == null) continue
                 val a = state.fromPageSpaceRect(i, if (room.sideways) Rect(room.at, cover.top, 0.0, cover.h) else Rect(cover.left, room.at, cover.w, 0.0))
                 val b = state.fromPageSpaceRect(i, if (room.sideways) Rect(room.end, cover.top, 0.0, cover.h) else Rect(cover.left, room.end, cover.w, 0.0))
                 for (line in listOf(a, b)) r.strokePolyline(listOf(line.topLeft, Pt(line.right, line.bottom)), edge)
             }
+        }
+        if (kind == Kind.OPEN_UP) {
+            val f = state.footprint(state.document.pages.getOrNull(pageIndex) ?: return)
+            val (at, size) = upRoom()
+            for (y in listOf(at, at + size)) {
+                val line = state.fromPageSpaceRect(pageIndex, Rect(f.left, y, f.w, 0.0))
+                r.strokePolyline(listOf(line.topLeft, Pt(line.right, line.bottom)), edge)
+            }
+            return
         }
         val solid = Pen(accent, 1.6, cosmetic = true)
         val at = when {
@@ -389,10 +424,10 @@ internal class InsertSpaceGesture(
     /** The room's height beside the pen while it drags. */
     private fun drawLabel(r: Renderer) {
         val k = kind
-        if (k != Kind.OPEN && k != Kind.CLOSE) return
+        if (k != Kind.OPEN && k != Kind.OPEN_UP && k != Kind.CLOSE) return
         val v = penViewport ?: return
         val page = state.document.pages.getOrNull(pageIndex) ?: return
-        val height = liveRooms(page).firstOrNull { room ->
+        val height = if (k == Kind.OPEN_UP) upRoom().second else liveRooms(page).firstOrNull { room ->
             when (k) {
                 Kind.OPEN -> !room.sideways && press.y >= room.at - 1e-6 && press.y <= room.end + 1e-6
                 else -> this.room?.let { it.sideways == room.sideways && kotlin.math.abs(it.at - room.at) < 1e-6 } == true
@@ -432,9 +467,6 @@ internal class InsertSpaceGesture(
 
         /** Closing less than this closes nothing. */
         const val MIN_CLOSE_MM = 0.1
-
-        /** The tint room shows in while the tool is armed. */
-        const val BAND_ALPHA = 36
 
         /** How far from the pen its label sits, in dp. */
         const val LABEL_OFFSET_DP = 18.0

@@ -148,6 +148,24 @@ object RoomCut {
         return CompositeCommand(commands)
     }
 
+    /**
+     * [item] cut in two across the line at [at] on its axis, neither piece moved: the item itself
+     * keeps the part before the line and the new piece the part after it. Null when it cannot be cut
+     * there, which the caller checks first by its [reach] lying on both sides of [at].
+     */
+    fun split(item: CanvasItem, sideways: Boolean, at: Double): Pair<CanvasItem, CanvasItem>? {
+        if (!cuttable(item, sideways)) return null
+        val kept = when (item) {
+            is Stroke -> cutStroke(item, sideways, at, at, 0.0, 0.0)
+            is ImageItem -> cutPicture(item, sideways, at, at, 0.0, 0.0)
+            else -> return null
+        }
+        return (kept.self ?: return null) to (kept.piece ?: return null)
+    }
+
+    /** How far along its axis what [item] shows reaches, cut ink measured by what still shows. */
+    fun reach(item: CanvasItem, sideways: Boolean): Pair<Double, Double> = extent(listOf(item), sideways)
+
     /** What a cut left of an item: the item itself, changed, if any of it still shows, and a new piece on the far side, moved on. */
     private class Kept(val self: CanvasItem?, val piece: CanvasItem?)
 

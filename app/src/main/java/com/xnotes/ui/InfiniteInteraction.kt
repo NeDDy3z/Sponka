@@ -651,7 +651,7 @@ class InfiniteInteraction(
         textDragStart = at
         bandRect = Rect(at.x, at.y, 0.0, 0.0)
         mode = dragMode
-        requestRender()
+        onSelectionChanged()
     }
 
     // --- long press: grab an item, or the paste menu on empty canvas ---
@@ -748,7 +748,10 @@ class InfiniteInteraction(
             if (mode == CanvasPointerMode.TAPE) abandonTape()
             // A finger erase yields to a pinch: commit what it already removed rather than lose it.
             if (mode == CanvasPointerMode.ERASE) endErase()
-            if (mode == CanvasPointerMode.TEXT_DRAG || mode == CanvasPointerMode.INSERT_SPACE) bandRect = null
+            if (mode == CanvasPointerMode.TEXT_DRAG || mode == CanvasPointerMode.INSERT_SPACE) {
+                bandRect = null
+                onSelectionChanged()
+            }
             beginPinch(e)
             // The tool waits for the drag to leave tap range, so a two-finger tap leaves no mark.
             twoFingerPendingAt = if (twoFingerTool != null && e.pointerCount == 2) Pt(e.getX(0).toDouble(), e.getY(0).toDouble()) else null
@@ -795,7 +798,8 @@ class InfiniteInteraction(
             CanvasPointerMode.BAND -> extendBand(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.TEXT_DRAG, CanvasPointerMode.INSERT_SPACE -> {
                 bandRect = Rect.fromPoints(textDragStart, viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
-                requestRender()
+                // The band is overlay chrome, so the overlay is rebuilt, as a select band's is.
+                onSelectionChanged()
             }
             CanvasPointerMode.LASSO -> extendLasso(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.MOVE -> extendMove(e.getX(0).toDouble(), e.getY(0).toDouble())
@@ -904,7 +908,10 @@ class InfiniteInteraction(
         if (mode == CanvasPointerMode.SHAPE) abandonShape()
         if (mode == CanvasPointerMode.TAPE) abandonTape()
         if (mode == CanvasPointerMode.CONNECT) abandonConnector()
-        if (mode == CanvasPointerMode.TEXT_DRAG || mode == CanvasPointerMode.INSERT_SPACE) bandRect = null
+        if (mode == CanvasPointerMode.TEXT_DRAG || mode == CanvasPointerMode.INSERT_SPACE) {
+            bandRect = null
+            onSelectionChanged()
+        }
         // A cancelled drag never happened: the model was never touched, so putting the box back and
         // dropping the lift is the whole undo.
         if (mode == CanvasPointerMode.MOVE) {
