@@ -16,6 +16,7 @@ import com.neddy.nnotes.core.model.AudioItem
 import com.neddy.nnotes.platform.AudioFiles
 import com.neddy.nnotes.platform.AudioRecorder
 import com.neddy.nnotes.platform.AudioRemux
+import com.neddy.nnotes.platform.recordingExt
 import com.neddy.nnotes.platform.RecordingKeepAlive
 import com.neddy.nnotes.platform.RecordingNotice
 import com.neddy.nnotes.res.*
@@ -157,7 +158,7 @@ object AudioRecording {
         AudioPlayback.close()
         dropDiscarded()
         val now = System.currentTimeMillis()
-        val file = File(dir(ctx), "rec-$now.aac")
+        val file = File(dir(ctx), "rec-$now.$recordingExt")
         val r = AudioRecorder(ctx, file)
         if (!r.start()) {
             file.delete()
@@ -356,13 +357,13 @@ object AudioRecording {
         if (!s.file.exists() || s.file.length() == 0L || duration <= 0) return dropFile(s)
         val adts = moveOut(s.file, owner.recordingDir) ?: return
         sidecarOf(s.file).delete()
-        val item = owner.placeRecording(AudioData(adts, "aac", duration, peaksOf(s)), s.name, s.rid) ?: return
-        toM4a(owner, item, adts)
+        val item = s.owner.placeRecording(AudioData(adts, recordingExt, duration, peaksOf(s)), s.name, s.rid) ?: return
+        if (recordingExt == "aac") toM4a(s.owner, item, adts)
     }
 
     /** Moved beside the note's other assets, so the recordings folder only ever holds ones in progress. */
     private fun moveOut(file: File, dir: File): File? {
-        val adts = runCatching { File.createTempFile("aud", ".aac", dir) }.getOrNull() ?: return null
+        val adts = runCatching { File.createTempFile("aud", ".$recordingExt", dir) }.getOrNull() ?: return null
         if (!file.renameTo(adts)) {
             if (runCatching { file.copyTo(adts, overwrite = true) }.isFailure) {
                 adts.delete()
@@ -415,9 +416,20 @@ object AudioRecording {
             worker.execute {
                 val duration = AudioFiles.durationOf(file)
                 main.post {
-                    if (!screens.doneReading(file, owner)) return@post
-                    if (duration != null && duration > 0) placeLeft(owner, file, side, name, rid, duration)
-                    else owner.recordingMessage(ctx.getString(R.string.err_audio_unplayable))
+                    if (duration == null || duration <= 0) {
+                        adts.delete()
+                        return@post
+                    }
+                    val audio = AudioData(adts, recordingExt, duration, ByteArray(0))
+                    val item = owner.placeRecording(audio, name, rid) ?: return@post
+                    com.neddy.nnotes.platform.AudioPeaks.readLater(adts, duration) { peaks ->
+                        main.post {
+                            if (item.audio.file === adts || item.audio.peaks.isEmpty()) {
+                                owner.recordingMoved(item, item.audio.withPeaks(peaks ?: ByteArray(AudioData.PEAK_BINS) { 40 }))
+                            }
+                        }
+                    }
+                    if (recordingExt == "aac") toM4a(owner, item, adts)
                 }
             }
         }

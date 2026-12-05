@@ -14,6 +14,9 @@ expect object AudioRemux {
     fun toM4a(adts: File, out: File): Boolean
 }
 
+/** The file type [AudioRecorder] writes: "aac" frames that get rewrapped as .m4a, or a format kept as it is. */
+expect val recordingExt: String
+
 /** The microphone into [file] as AAC frames that each stand alone, so a cut-short recording still plays. */
 expect class AudioRecorder(context: PlatformContext, file: File) {
     val file: File
