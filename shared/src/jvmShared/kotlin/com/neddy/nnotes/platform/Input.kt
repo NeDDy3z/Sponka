@@ -86,3 +86,6 @@ val KeyEvent.metaState: Int get() = getMetaState()
 val KeyEvent.isCanceled: Boolean get() = isCanceled()
 val KeyEvent.deviceId: Int get() = getDeviceId()
 val KeyEvent.source: Int get() = getSource()
+
+/** This element's pointer input as platform motion events; taking a down keeps the gesture from scrolling parents. */
+expect fun androidx.compose.ui.Modifier.motionEvents(onEvent: (MotionEvent) -> Boolean): androidx.compose.ui.Modifier

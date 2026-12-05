@@ -1,5 +1,6 @@
 package com.neddy.nnotes
 
+import com.neddy.nnotes.platform.deviceHasDisplayCutout
 import com.neddy.nnotes.platform.cacheDir
 import com.neddy.nnotes.platform.VersionCodes
 import com.neddy.nnotes.platform.sdkInt
@@ -145,30 +146,6 @@ import org.jetbrains.compose.resources.stringResource
 
 /** How long the maths waits for the font bytes it measures with before going without. */
 private const val MATH_FONT_WAIT_MS = 1500L
-
-/** Whether the display has a camera cutout (notch/hole-punch). False below API 29, which has no
- *  cutout API; such devices fall back to fullscreen by default. Also false for a context with no
- *  display of its own, which cannot answer the question. */
-internal fun deviceHasDisplayCutout(context: PlatformContext): Boolean {
-    if (sdkInt < VersionCodes.Q) return false
-    val display = runCatching {
-        if (sdkInt >= VersionCodes.R) context.display
-        else @Suppress("DEPRECATION")
-            (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay
-    }.getOrNull()
-    return display?.cutout != null
-}
-
-/** The whole screen's shorter side in dp, the same in any orientation, window or split; 0 if unknown. */
-internal fun deviceShortSideDp(context: PlatformContext): Double {
-    val metrics = runCatching {
-        DisplayMetrics().also {
-            @Suppress("DEPRECATION")
-            context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(it)
-        }
-    }.getOrNull() ?: return 0.0
-    return minOf(metrics.widthPixels, metrics.heightPixels) / metrics.density.toDouble()
-}
 
 /** The standard touch action an old One UI S-Pen-button code stands in for, or -1 for anything else. */
 private fun standardPenAction(action: Int): Int = when (action) {
@@ -2396,7 +2373,7 @@ private fun EditorPane(
                     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
                         AndroidView(
                             factory = {
-                                detached(canvas.surfaces).acceptImageDrops(activity) { bytes, x, y ->
+                                detached(canvas.surfaces.root).acceptImageDrops(activity) { bytes, x, y ->
                                     canvas.insertImage(bytes, canvas.viewport.viewportToContent(com.neddy.nnotes.core.geometry.Pt(x, y)))
                                 }
                             },
@@ -2490,7 +2467,7 @@ private fun EditorPane(
                             Box(Modifier.fillMaxSize().then(if (glassShown) Modifier.glassSource(backdrop) else Modifier)) {
                                 AndroidView(
                                     factory = {
-                                        detached(editor.surfaces).acceptImageDrops(activity) { bytes, x, y ->
+                                        detached(editor.surfaces.root).acceptImageDrops(activity) { bytes, x, y ->
                                             editor.insertImageAt(bytes, editor.state.viewportToContent(com.neddy.nnotes.core.geometry.Pt(x, y)))
                                         }
                                     },
@@ -2702,17 +2679,6 @@ private fun PdfExportDialog(done: Int, total: Int, counting: String, onCancel: (
         inRing = "${(fraction * 100).roundToInt()}%",
         onCancel = onCancel,
     )
-}
-
-/**
- * Indeterminate spinner dialog: a turning ring, a [title], a "This may take a moment." line, and a
- * Cancel button. Shared by the "Importing…" (PDF/note copy) and "Opening note…" (off-thread read)
- * flows, neither of which has a meaningful percentage. Dismissing it (Cancel, back, or tapping
- * outside) calls [onCancel].
- */
-@Composable
-internal fun SpinnerDialog(title: String, onCancel: () -> Unit) {
-    com.neddy.nnotes.ui.ProgressDialog(title, stringResource(Res.string.may_take_moment), onCancel = onCancel)
 }
 
 /**

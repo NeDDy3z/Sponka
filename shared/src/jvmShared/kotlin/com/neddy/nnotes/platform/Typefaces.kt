@@ -19,3 +19,9 @@ internal expect fun fileTypeface(file: File): Typeface?
 
 /** Whether every probe character of [tf] is as wide as the others. */
 internal expect fun looksMonospace(tf: Typeface): Boolean
+
+/** A one-file font as a Compose family; Compose synthesizes its bold and italic. */
+expect fun composeFontFamily(file: java.io.File): androidx.compose.ui.text.font.FontFamily
+
+/** [typeface] as a Compose family. */
+expect fun composeFontFamily(typeface: Typeface): androidx.compose.ui.text.font.FontFamily

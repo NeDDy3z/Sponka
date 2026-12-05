@@ -68,3 +68,5 @@ class ReaderPdf private constructor(
         }
     }
 }
+
+actual fun readerPdfFirstPage(context: PlatformContext, uri: Uri, heightPx: Int): Bitmap? = ReaderPdf.renderFirstPage(context, uri, heightPx)

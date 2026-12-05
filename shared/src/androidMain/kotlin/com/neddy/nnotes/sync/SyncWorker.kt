@@ -19,7 +19,9 @@ class SyncWorker(context: PlatformContext, params: WorkerParameters) : Coroutine
         )
     }
 
-    override suspend fun getForegroundInfo(): ForegroundInfo = SyncManager.foregroundInfo(applicationContext)
+    // The notification an expedited sync shows on Android 11 and older, where it runs as a foreground service.
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        ForegroundInfo(SyncNotifications.PROGRESS_ID, SyncNotifications.progress(applicationContext, 0, 0))
 
     companion object {
         const val TRIGGER = "trigger"
