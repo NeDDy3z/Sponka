@@ -2111,6 +2111,7 @@ private fun ExplorerSection(
                             } else {
                                 // A lone item gets the rest of its own ⋮ here too, since the gallery, timeline and columns draw none.
                                 val one = selection.singleOrNull()
+                                fun act(f: (BrowseEntry) -> Unit): () -> Unit = { moreOpen = false; selection.clear(); one?.let(f) }
                                 if (one != null && !one.isDir) {
                                     MenuItem(stringResource(R.string.preview), XnotesIcons.eye, onClick = { moreOpen = false; selection.clear(); previewing = one })
                                 }
@@ -2134,6 +2135,10 @@ private fun ExplorerSection(
                                         selection.clear()
                                         if (one.isDir) host.menu.togglePin(one) else host.menu.toggleNotePin(one)
                                     })
+                                    if (one.isDir) MenuItem(stringResource(R.string.folder_description), XnotesIcons.text, onClick = act(host.menu.describe))
+                                    val hidden = editor.isHidden(one.documentUri)
+                                    MenuItem(stringResource(if (hidden) R.string.unhide else R.string.hide_on_device), if (hidden) XnotesIcons.eye else XnotesIcons.eyeOff, onClick = act(host.menu.toggleHidden))
+                                    if (!one.isDir && SyncConflict.isCopy(one.name)) MenuItem(stringResource(R.string.sync_conflict), XnotesIcons.warning, onClick = act(host.menu.syncConflict))
                                     if (!one.isDir) MenuDivider()
                                 }
                                 MenuItem(stringResource(R.string.share), XnotesIcons.share, enabled = files.size == selection.size, onClick = {
@@ -2152,6 +2157,10 @@ private fun ExplorerSection(
                                             editor.convertDocument(one.documentUri) { refreshKey++ }
                                         })
                                     }
+                                    val kind = DocumentKind.ofName(one.name)
+                                    if (ReaderKind.isReadable(one.name)) MenuItem(stringResource(R.string.convert_to_note), XnotesIcons.convertText, onClick = act(host.menu.convertToNote))
+                                    if (kind == DocumentKind.NOTE || kind == DocumentKind.CANVAS) MenuItem(stringResource(R.string.save_as_template), XnotesIcons.layers, onClick = act(host.menu.saveAsTemplate))
+                                    if (kind == DocumentKind.NOTE) MenuItem(stringResource(R.string.import_into_note), XnotesIcons.importDoc, onClick = act(host.menu.importInto))
                                 }
                                 // Notes and PDFs merge: a canvas has no pages, a folder no one order.
                                 val notes = selection.filter { !it.isDir && com.xnotes.core.util.DocumentKind.ofName(it.name).let { k -> k == com.xnotes.core.util.DocumentKind.NOTE || k == com.xnotes.core.util.DocumentKind.PDF } }
