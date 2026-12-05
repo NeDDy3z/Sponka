@@ -109,6 +109,7 @@
     <string name="caption_scale">Échelle</string>
     <string name="caption_snap_to_shapes">Aimanter aux formes</string>
     <string name="caption_select_whole_items">Uniquement les éléments entièrement entourés</string>
+    <string name="caption_circle_lasso">Entourer pour sélectionner</string>
     <string name="caption_snap_to_margins">Aimanter aux marges et au centre</string>
     <string name="caption_dash">Tiret</string>
     <string name="caption_gap">Espacement</string>

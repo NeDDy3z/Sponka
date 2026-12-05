@@ -107,6 +107,8 @@ data class ToolConfig(
     val switchBackAfterSelect: Boolean = false,
     /** Select/lasso: take only items lying fully inside the band or loop, not ones it merely touches. */
     val selectWholeItems: Boolean = false,
+    /** Lasso: a loop drawn with a pen, then tapped inside, selects what it holds. Only used by [Tool.LASSO]. */
+    val circleLasso: Boolean = false,
     /** Select/lasso: the kinds of item a band or loop picks up. Kept on [Tool.SELECT] for both. */
     val selectKinds: Set<SelectKind> = SelectKind.ALL,
     /** Select: a moved selection snaps to the page's text margins and centre lines. Only [Tool.SELECT]. */

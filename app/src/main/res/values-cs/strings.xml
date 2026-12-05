@@ -112,6 +112,7 @@
     <string name="caption_scale">Měřítko</string>
     <string name="caption_snap_to_shapes">Přichytit k tvarům</string>
     <string name="caption_select_whole_items">Jen zcela ohraničené prvky</string>
+    <string name="caption_circle_lasso">Zakroužkovat pro výběr</string>
     <string name="caption_snap_to_margins">Přichytit k okrajům a středu</string>
     <string name="caption_dash">Čárka</string>
     <string name="caption_gap">Mezera</string>

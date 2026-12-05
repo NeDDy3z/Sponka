@@ -112,6 +112,7 @@
     <string name="caption_scale">Escala</string>
     <string name="caption_snap_to_shapes">Ajustar a formas</string>
     <string name="caption_select_whole_items">Solo elementos totalmente encerrados</string>
+    <string name="caption_circle_lasso">Rodear para seleccionar</string>
     <string name="caption_snap_to_margins">Ajustar a márgenes y centro</string>
     <string name="caption_dash">Guion</string>
     <string name="caption_gap">Espacio</string>

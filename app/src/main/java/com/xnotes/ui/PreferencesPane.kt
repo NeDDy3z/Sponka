@@ -477,7 +477,10 @@ fun PreferencesPane(
             if (shown(PrefCategory.INPUT)) {
                 header(PrefCategory.INPUT)
                 PrefCard(stringResource(R.string.pref_card_touch)) { TouchControls(prefs, ::update) }
-                PrefCard(stringResource(R.string.pref_card_stylus)) { StylusControls(prefs, ::update) }
+                PrefCard(stringResource(R.string.pref_card_stylus)) {
+                    StylusControls(prefs, ::update)
+                    PenGestureControls(editor)
+                }
                 PrefCard(stringResource(R.string.pref_card_gestures)) { GestureControls(prefs, ::update) }
             }
             if (shown(PrefCategory.OCR)) {

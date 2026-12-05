@@ -36,6 +36,7 @@ import com.xnotes.core.model.TapeItem
 import com.xnotes.core.model.TapeMode
 import com.xnotes.core.model.TextItem
 import com.xnotes.core.shapes.ShapeKind
+import com.xnotes.core.stroke.CircleLasso
 import com.xnotes.core.stroke.Sample
 import com.xnotes.core.stroke.Scribble
 import com.xnotes.core.stroke.HighlighterShape
@@ -86,6 +87,7 @@ class InfiniteInteraction(
     private val onCommitStroke: (Stroke) -> Unit = {},
     /** Pen up on a scribble over ink: take what it touched off, the scribble with it. */
     private val onScribbleErase: (Stroke, List<CanvasItem>) -> Unit = { _, _ -> },
+    /** Circle to lasso: take this loop back off the canvas, as an undoable edit. */
     /** Begin an eraser drag; the host owns the document and the undo stack. */
     private val onEraseBegin: () -> EraseSession? = { null },
     /** The eraser drag ended: push its single undo command. */
@@ -1060,8 +1062,24 @@ class InfiniteInteraction(
         // frame can land between the two and blink.
         stroke.finished = true
         simplifyForCommit(stroke)
+        if (circleSelect(stroke)) return
         if (scribbleErase(stroke)) return
         onCommitStroke(stroke)
+    }
+
+    /** Circle to select: a pen loop around something selects what it holds, and the loop never lands as ink. */
+    private fun circleSelect(stroke: Stroke): Boolean {
+        if (!configFor(Tool.LASSO).circleLasso || wandEnabled || !stroke.tool.isStroke || stroke.tool == Tool.HIGHLIGHTER) return false
+        val sel = selection() ?: return false
+        val dpPerUnit = viewport.zoom / devicePxPerDp().coerceAtLeast(1e-9)
+        val ring = CircleLasso.loop(List(stroke.sampleCount) { Pt(stroke.xAt(it), stroke.yAt(it)) }, dpPerUnit) ?: return false
+        val members = SelectionMath.lassoMembers(itemsIn(Rect.bounding(ring)), ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds)
+        if (members.isEmpty()) return false
+        onWetStroke(null)
+        sel.select(members)
+        onSelectionChanged()
+        requestRender()
+        return true
     }
 
     /** Scribble to erase: when [stroke] reads as a scribble over ink, erase that instead of committing it. */

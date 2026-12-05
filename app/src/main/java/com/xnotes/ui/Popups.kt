@@ -171,6 +171,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     var crossover by remember(tool) { mutableStateOf(ToolConversions.dpPerSToCrossover(base.stabilizeCrossover).toFloat()) }
     var snapShapes by remember(tool) { mutableStateOf(editor.snapHeldToShapes) }
     var scribble by remember { mutableStateOf(editor.toolConfig(Tool.ERASER).scribbleErase) }
+    var circle by remember { mutableStateOf(editor.toolConfig(Tool.LASSO).circleLasso) }
 
     fun current(): ToolConfig {
         val m = ToolConversions.sensitivityToMinFactor(sensitivity.toDouble())
@@ -307,6 +308,13 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
                 MenuSwitch(stringResource(R.string.caption_scribble_erase), scribble) {
                     scribble = it
                     editor.updateToolConfig(Tool.ERASER, editor.toolConfig(Tool.ERASER).copy(scribbleErase = it))
+                }
+            }
+            // Stored on the lasso, whose selection rules a loop follows.
+            if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
+                MenuSwitch(stringResource(R.string.caption_circle_lasso), circle) {
+                    circle = it
+                    editor.updateToolConfig(Tool.LASSO, editor.toolConfig(Tool.LASSO).copy(circleLasso = it))
                 }
             }
         })

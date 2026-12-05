@@ -79,6 +79,7 @@ import com.xnotes.core.pal.Pen
 import com.xnotes.core.pal.Renderer
 import com.xnotes.core.pal.TextMeasurer
 import com.xnotes.core.pdf.MarkupPainter
+import com.xnotes.core.stroke.CircleLasso
 import com.xnotes.core.stroke.RecognizedShape
 import com.xnotes.core.stroke.Scribble
 import com.xnotes.core.stroke.Sample
@@ -1735,6 +1736,7 @@ class InteractionController(
                     fadeAlpha = 1.0
                     scheduleFade()
                 }
+                circleSelect(stroke, pi) -> Unit
                 scribbleErase(stroke, pi) -> Unit
                 else -> pushStrokeEdit(fileStroke(stroke, pi))
             }
@@ -1841,6 +1843,20 @@ class InteractionController(
         onContentChanged()
         onHaptic()
         requestRender()
+    }
+
+    /** Circle to select: a pen loop around something selects what it holds, and the loop never lands as ink. */
+    private fun circleSelect(stroke: Stroke, pageIndex: Int): Boolean {
+        if (!configFor(Tool.LASSO).circleLasso || !stroke.tool.isStroke || stroke.tool == Tool.HIGHLIGHTER) return false
+        if (crossedSegments.isNotEmpty()) return false
+        val page = state.document.pages.getOrNull(pageIndex) ?: return false
+        val dpPerUnit = state.zoom / state.devicePxPerDp
+        val ring = CircleLasso.loop(List(stroke.sampleCount) { Pt(stroke.xAt(it), stroke.yAt(it)) }, dpPerUnit) ?: return false
+        val members = SelectionMath.lassoMembers(page.items, ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds)
+        if (members.isEmpty()) return false
+        setSelection(members.map { Selected(pageIndex, it) })
+        refreshSelectionMenu()
+        return true
     }
 
     /**

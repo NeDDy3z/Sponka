@@ -618,6 +618,7 @@ data class Settings(
             .put("pan_glide", c.panGlide)
             .put("switch_back_after_select", c.switchBackAfterSelect)
             .put("select_whole_items", c.selectWholeItems)
+            .put("circle_lasso", c.circleLasso)
             .put("select_kinds_off", kindsJson(SelectKind.ALL - c.selectKinds))
             .put("snap_to_margins", c.snapToMargins)
             .put("straight_line", c.straightLine)
@@ -670,6 +671,7 @@ data class Settings(
                 erasableKinds = (kindsOff(o, "erasable_kinds_off") ?: kinds(o, "erasable_kinds"))?.takeIf { it.isNotEmpty() } ?: d.erasableKinds,
                 switchBackAfterSelect = o.optBoolean("switch_back_after_select", d.switchBackAfterSelect),
                 selectWholeItems = o.optBoolean("select_whole_items", d.selectWholeItems),
+                circleLasso = o.optBoolean("circle_lasso", d.circleLasso),
                 selectKinds = (kindsOff(o, "select_kinds_off") ?: kinds(o, "select_kinds")
                     // Saved before highlighter strokes had a kind of their own, they were lines.
                     ?.let { if (!o.has("select_kinds_v2") && SelectKind.INK in it) it + SelectKind.HIGHLIGHTER else it })
