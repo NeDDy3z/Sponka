@@ -185,6 +185,16 @@ done
 # defines exactly the same symbols.
 python3 "$TOOLS/pdfium_vendor.py" vendor "$SRC" "$WORK" "$DEST" "$CMAKE_DIR/ninja" \
     "$PDFIUM_REV" "$PDFIUM_BRANCH" ${PATCHES[@]+"${PATCHES[@]}"}
+# The desktop builds (app/src/main/cpp/pdfium-desktop.cmake) also compile these
+# platform files, which no Android link reaches.
+for f in core/fxge/linux core/fxge/win32 core/fxcrt/win \
+        core/fxcrt/cfx_fileaccess_windows.cpp core/fxcrt/cfx_fileaccess_windows.h \
+        core/fxcrt/fx_folder_windows.cpp core/fxcrt/code_point_view.cpp \
+        core/fpdfapi/render/cpdf_scaledrenderbuffer.cpp core/fpdfapi/render/cpdf_scaledrenderbuffer.h; do
+    mkdir -p "$DEST/pdfium/$(dirname "$f")"
+    cp -r "$SRC/$f" "$DEST/pdfium/$(dirname "$f")/"
+done
+rm -f "$DEST"/pdfium/core/fxge/win32/*_unittest.cpp
 # A vendored file that git ignores would be missing from every clone.
 ignored=$(git -C "$ROOT" ls-files --others --ignored --exclude-standard "$DEST/pdfium")
 [ -z "$ignored" ] || { printf "git ignores vendored files:\n%s\n" "$ignored" >&2; exit 1; }

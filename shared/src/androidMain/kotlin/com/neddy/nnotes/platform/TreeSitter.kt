@@ -5,15 +5,6 @@ import com.neddy.nnotes.core.text.CodeHighlighter
 import com.neddy.nnotes.core.text.HighlightSpan
 import java.io.File
 
-/** The thin JNI surface over the vendored tree-sitter (see cpp/ts_jni.c). Stateless calls only. */
-object TreeSitterNative {
-    val loaded: Boolean = runCatching { System.loadLibrary("nnotests") }.isSuccess
-
-    @JvmStatic external fun nativeHighlight(lang: String, textUtf8: ByteArray, scm: ByteArray): IntArray?
-
-    @JvmStatic external fun nativeCaptureNames(lang: String, scm: ByteArray): Array<String>?
-}
-
 /**
  * Highlights code blocks with the bundled tree-sitter grammars and their bundled
  * .scm queries (colours come from the theme layer, not from here). Query bytes

@@ -2,7 +2,9 @@
 // code block, run a highlight query (.scm) and return flat capture spans, so
 // no native handles ever cross the boundary and there are no lifetimes to leak.
 #include <jni.h>
+#ifndef _WIN32
 #include <regex.h>
+#endif
 #include <stdbool.h>
 
 #include <stdlib.h>
@@ -81,6 +83,10 @@ static bool match_capture_text(const TSQueryMatch *m, uint32_t value_id,
     return false;
 }
 
+#ifdef _WIN32
+// ts_regex_win.cpp: Windows has no regex.h.
+bool regex_matches(const char *pattern, uint32_t plen, const char *s, uint32_t slen);
+#else
 static bool regex_matches(const char *pattern, uint32_t plen, const char *s, uint32_t slen) {
     char *pat = malloc(plen + 1);
     char *str = malloc(slen + 1);
@@ -100,6 +106,7 @@ static bool regex_matches(const char *pattern, uint32_t plen, const char *s, uin
     free(str);
     return result;
 }
+#endif
 
 static bool pattern_predicates_pass(const TSQuery *query, const TSQueryMatch *m, const char *text) {
     uint32_t step_count;
