@@ -2,7 +2,6 @@ package com.xnotes.ui.theme
 
 import com.xnotes.core.model.AudioLook
 import com.xnotes.core.model.Rgba
-import com.xnotes.settings.Preferences
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -52,8 +51,10 @@ data class Palette(
     val danger: Rgba get() = materialColors.error
 
     companion object {
+        val DEFAULT_ACCENT = Rgba(255, 107, 154, 255)
+
         /** Stands in wherever no theme is provided yet (and in tests). */
-        val DEFAULT: Palette by lazy { materialDark(MaterialColors.seeded(Preferences.DEFAULT_MATERIAL_ACCENT, dark = true)) }
+        val DEFAULT: Palette by lazy { materialDark(MaterialColors.seeded(DEFAULT_ACCENT, dark = true)) }
 
         /** Build the full chrome from a Material 3 scheme's tonal surfaces. */
         fun material(appearance: String, m: MaterialColors, backgroundBrightness: Double = 0.0): Palette = when (appearance) {

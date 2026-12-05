@@ -416,7 +416,7 @@ data class Preferences(
         /** The accent a two-tone setting saved without a seed of its own has always loaded as. */
         val LEGACY_ACCENT = Rgba(0, 230, 118, 255)
         /** Bubblegum, the default theme: the launcher icon's pink over its violet. */
-        val DEFAULT_MATERIAL_ACCENT = Rgba(255, 107, 154, 255)
+        val DEFAULT_MATERIAL_ACCENT = com.xnotes.ui.theme.Palette.DEFAULT_ACCENT
         val DEFAULT_MATERIAL_SURFACE = Rgba(122, 92, 255, 255)
 
         /** The accent a single-tone setting saved without a seed of its own loads as. */
