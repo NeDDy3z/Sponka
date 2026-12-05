@@ -1,6 +1,8 @@
 package com.neddy.nnotes.ui
 
-import android.graphics.Bitmap
+import com.neddy.nnotes.platform.BitmapConfig
+import com.neddy.nnotes.platform.createBitmap
+import com.neddy.nnotes.platform.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -36,7 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import com.neddy.nnotes.platform.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -293,7 +295,7 @@ internal object TemplateThumbs {
         val (w, h) = s.pageMm
         val hPx = (s.wPx * h / w).toInt().coerceAtLeast(8)
         val img = runCatching {
-            val bmp = Bitmap.createBitmap(s.wPx, hPx, Bitmap.Config.ARGB_8888)
+            val bmp = createBitmap(s.wPx, hPx, BitmapConfig.ARGB_8888)
             val c = Canvas(bmp)
             c.drawColor(s.paper.toArgb())
             val values = TemplateValues(s.numbers, s.colors)

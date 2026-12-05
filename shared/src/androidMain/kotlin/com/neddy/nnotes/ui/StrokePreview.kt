@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import com.neddy.nnotes.platform.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -41,7 +41,7 @@ import com.neddy.nnotes.core.pal.Renderer
 import com.neddy.nnotes.core.stroke.Sample
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConfig
-import com.neddy.nnotes.platform.AndroidRasterSurface
+import com.neddy.nnotes.platform.BitmapSurface
 import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
@@ -124,7 +124,7 @@ private object StrokeSample {
     private const val FAST = 0.7
 
     fun render(tool: Tool, config: ToolConfig, paper: Rgba, zoom: Double, w: Int, h: Int, density: Double): ImageBitmap {
-        val surface = AndroidRasterSurface.create(w, h)
+        val surface = BitmapSurface.create(w, h)
         surface.fill(paper)
         val r = surface.renderer()
         if (tool == Tool.TAPE) {

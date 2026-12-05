@@ -1,6 +1,5 @@
 package com.neddy.nnotes.platform
 
-import android.graphics.Bitmap
 import android.graphics.RectF
 import com.neddy.nnotes.core.model.PdfKey
 import com.neddy.nnotes.core.pdf.PageText

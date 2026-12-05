@@ -44,3 +44,18 @@ actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {}
 actual fun newXmlPullParser(): XmlPullParser = KXmlParser().apply {
     setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
 }
+
+private fun assetUrl(path: String) = DesktopContext::class.java.classLoader.getResource(path)
+
+actual fun PlatformContext.openAsset(path: String): java.io.InputStream =
+    assetUrl(path)?.openStream() ?: throw java.io.FileNotFoundException(path)
+
+actual fun PlatformContext.listAssets(path: String): List<String>? {
+    val url = assetUrl(path) ?: return null
+    if (url.protocol == "file") return java.io.File(url.toURI()).list()?.toList()
+    // Inside the jar: the entries one level below the folder.
+    val jar = (url.openConnection() as java.net.JarURLConnection).jarFile
+    val prefix = path.trimEnd('/') + "/"
+    return jar.entries().asSequence().map { it.name }.filter { it.startsWith(prefix) && it.length > prefix.length }
+        .map { it.substring(prefix.length).substringBefore('/') }.distinct().toList()
+}

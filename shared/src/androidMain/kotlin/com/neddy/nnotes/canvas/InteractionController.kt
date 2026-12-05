@@ -4121,7 +4121,7 @@ class InteractionController(
             y = topLeft.y,
             width = r.w,
             height = r.h,
-            fontPx = l.style.pointSize * com.neddy.nnotes.platform.AndroidText.POINTS_TO_PX,
+            fontPx = l.style.pointSize * com.neddy.nnotes.platform.POINTS_TO_PX,
             zoom = state.zoom,
             face = l.style.face,
             rgba = l.style.rgba,

@@ -176,7 +176,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
     )
 
     private val devicePxPerDp = appContext.resources.displayMetrics.density.toDouble()
-    private val imageCodec = com.neddy.nnotes.platform.AndroidImageCodec()
+    private val imageCodec = com.neddy.nnotes.platform.FileImageCodec()
 
     /** Per-tool style, with the toolbar's active ink colour folded in at draw time. */
     private val toolConfigs = HashMap<Tool, ToolConfig>()
@@ -582,10 +582,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
      * them to.
      */
     /** Only text needs a measurer to clone, and the canvas has none; this satisfies the signature. */
-    // Boxes following the theme take the dark or light text that reads on this paper, as on a note.
-    init {
-        textMeasurer.autoTextColor = { if (view.paperColor.luminance() < 0.5) com.neddy.nnotes.core.text.TextFlow.DEFAULT_COLOR else Rgba(28, 28, 28, 255) }
-    }
+    private val textMeasurer = com.neddy.nnotes.platform.SystemTextMeasurer()
 
     /** Where the floating menu sits, or null while a gesture is running or nothing is selected. */
     override var selectionMenuRect: Rect? by mutableStateOf(null)
@@ -817,7 +814,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
     }
 
     /** Hands a saved selection to the sticker library the paged editor owns. */
-    var onSaveSticker: ((List<CanvasItem>, Int, android.graphics.Bitmap?) -> Unit)? = null
+    var onSaveSticker: ((List<CanvasItem>, Int, com.neddy.nnotes.platform.Bitmap?) -> Unit)? = null
 
     override fun saveSelectionAsSticker() {
         if (selection.isEmpty) return
@@ -834,7 +831,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
      * The selected items alone over the canvas's paper and ruling, cut to their bounds, at twice
      * content size with the longest side capped, like the paged Screenshot tool's capture.
      */
-    private fun renderSelectionBitmap(): android.graphics.Bitmap? {
+    private fun renderSelectionBitmap(): com.neddy.nnotes.platform.Bitmap? {
         if (selection.isEmpty) return null
         val picked = HashSet(selection.items)
         val items = document.items.filter { it in picked }.forExport()
@@ -842,7 +839,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         if (bounds.w <= 0.0 || bounds.h <= 0.0) return null
         val maxDim = 4096.0
         val res = minOf(2.0, maxDim / bounds.w, maxDim / bounds.h).coerceAtLeast(0.05)
-        val surface = com.neddy.nnotes.platform.AndroidRasterSurface.create(
+        val surface = com.neddy.nnotes.platform.BitmapSurface.create(
             kotlin.math.ceil(bounds.w * res).toInt().coerceIn(1, maxDim.toInt()),
             kotlin.math.ceil(bounds.h * res).toInt().coerceIn(1, maxDim.toInt()),
         )
@@ -1323,7 +1320,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
                 y = topLeft.y,
                 width = r.w,
                 height = r.h,
-                fontPx = box.pointSize * com.neddy.nnotes.platform.AndroidText.POINTS_TO_PX,
+                fontPx = box.pointSize * com.neddy.nnotes.platform.POINTS_TO_PX,
                 zoom = viewport.zoom,
                 face = box.face,
                 rgba = box.rgba,
@@ -1347,7 +1344,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
             y = topLeft.y,
             width = r.w,
             height = r.h,
-            fontPx = l.style.pointSize * com.neddy.nnotes.platform.AndroidText.POINTS_TO_PX,
+            fontPx = l.style.pointSize * com.neddy.nnotes.platform.POINTS_TO_PX,
             zoom = viewport.zoom,
             face = l.style.face,
             rgba = l.style.rgba,
@@ -2488,9 +2485,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         val box = pad.strokeBox()
         if (box == null || box.width() <= 0 || box.height() <= 0) return handOffStroke()
         val capture = try {
-            android.graphics.Bitmap.createBitmap(
-                box.width(), box.height(), android.graphics.Bitmap.Config.ARGB_8888,
-            )
+            com.neddy.nnotes.platform.createBitmap(box.width(), box.height())
         } catch (e: OutOfMemoryError) {
             return handOffStroke()
         }
