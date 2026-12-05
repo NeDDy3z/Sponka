@@ -4,6 +4,8 @@ import android.media.MediaRecorder
 import java.io.File
 import java.io.FileOutputStream
 
+actual val recordingExt: String = "aac"
+
 /**
  * The microphone into [file] as AAC in ADTS: every frame stands alone, so a recording cut short by
  * a crash still plays up to its last frame, and a later run can append to the same file and simply

@@ -16,6 +16,7 @@ import com.xnotes.core.model.AudioItem
 import com.xnotes.platform.AudioFiles
 import com.xnotes.platform.AudioRecorder
 import com.xnotes.platform.AudioRemux
+import com.xnotes.platform.recordingExt
 import com.xnotes.platform.RecordingKeepAlive
 import com.xnotes.platform.RecordingNotice
 import com.xnotes.res.*
@@ -139,7 +140,7 @@ object AudioRecording {
         AudioPlayback.close()
         dropDiscarded()
         val now = System.currentTimeMillis()
-        val file = File(dir(ctx), "rec-$now.aac")
+        val file = File(dir(ctx), "rec-$now.$recordingExt")
         val r = AudioRecorder(ctx, file)
         if (!r.start()) {
             file.delete()
@@ -266,13 +267,13 @@ object AudioRecording {
         if (!s.file.exists() || s.file.length() == 0L || duration <= 0) return dropFile(s)
         val adts = moveOut(s.file, s.owner.recordingDir) ?: return
         sidecarOf(s.file).delete()
-        val item = s.owner.placeRecording(AudioData(adts, "aac", duration, peaksOf(s)), s.name, s.rid) ?: return
-        toM4a(s.owner, item, adts)
+        val item = s.owner.placeRecording(AudioData(adts, recordingExt, duration, peaksOf(s)), s.name, s.rid) ?: return
+        if (recordingExt == "aac") toM4a(s.owner, item, adts)
     }
 
     /** Moved beside the note's other assets, so the recordings folder only ever holds ones in progress. */
     private fun moveOut(file: File, dir: File): File? {
-        val adts = runCatching { File.createTempFile("aud", ".aac", dir) }.getOrNull() ?: return null
+        val adts = runCatching { File.createTempFile("aud", ".$recordingExt", dir) }.getOrNull() ?: return null
         if (!file.renameTo(adts)) {
             if (runCatching { file.copyTo(adts, overwrite = true) }.isFailure) {
                 adts.delete()
@@ -333,7 +334,7 @@ object AudioRecording {
                         adts.delete()
                         return@post
                     }
-                    val audio = AudioData(adts, "aac", duration, ByteArray(0))
+                    val audio = AudioData(adts, recordingExt, duration, ByteArray(0))
                     val item = owner.placeRecording(audio, name, rid) ?: return@post
                     com.xnotes.platform.AudioPeaks.readLater(adts, duration) { peaks ->
                         main.post {
@@ -342,7 +343,7 @@ object AudioRecording {
                             }
                         }
                     }
-                    toM4a(owner, item, adts)
+                    if (recordingExt == "aac") toM4a(owner, item, adts)
                 }
             }
         }
