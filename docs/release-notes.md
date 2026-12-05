@@ -1,9 +1,5 @@
-- Text boxes on the canvas
-- Keep grid squares fixed option for the canvas
-- Tabs for read-only files
-- Movable selection bar, placed lower below a selection
-- Multi-line LaTeX turns into one equation
-- Back swipe no longer fights the page curl at screen edges
-- Fixed lasso eraser not erasing PDF markups
-- Fixed Excel sheet links
-- Fixed hold to shape thickness when zoomed with scale off
+- Pin tabs so they stay open when closing all tabs
+- Canvas text boxes now work like the ones in notes
+- Faster switching to read-only file tabs and converting them to notes
+- Fixed Backspace in the hex colour field in notes (#274)
+- Fixed opening read-only files in split from tabs
