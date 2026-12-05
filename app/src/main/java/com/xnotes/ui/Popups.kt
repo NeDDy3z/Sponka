@@ -801,7 +801,7 @@ fun MarkupToolPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
     }
 }
 
-private fun markupIcon(mode: MarkupMode): ImageVector = when (mode) {
+internal fun markupIcon(mode: MarkupMode): ImageVector = when (mode) {
     MarkupMode.SELECT -> XnotesIcons.textSelect
     MarkupMode.HIGHLIGHT -> XnotesIcons.highlight
     MarkupMode.UNDERLINE -> XnotesIcons.underline

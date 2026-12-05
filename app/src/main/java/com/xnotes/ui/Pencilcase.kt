@@ -638,6 +638,7 @@ private fun pencilcaseIcon(item: PencilcaseItem): ImageVector = when (val tool =
     Tool.ERASER -> XnotesIcons.eraser
     Tool.TAPE -> XnotesIcons.tape
     Tool.TABLE -> XnotesIcons.table
+    Tool.MARKUP -> markupIcon(item.config.markupMode)
     Tool.SHAPE -> ShapePresets.byKey(item.shape.preset)?.let(ShapeIcons::of)
         ?: ConnectorPresets.byKey(item.shape.preset)?.let(ShapeIcons::connector)
         ?: XnotesIcons.shape

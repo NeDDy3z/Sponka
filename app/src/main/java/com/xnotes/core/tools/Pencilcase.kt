@@ -19,7 +19,7 @@ data class PencilcaseItem(
 
     companion object {
         /** Tools that can go in the pencilcase. */
-        val TOOLS: Set<Tool> = (Tool.PENS + listOf(Tool.HIGHLIGHTER, Tool.ERASER, Tool.TAPE, Tool.SHAPE, Tool.TABLE)).toSet()
+        val TOOLS: Set<Tool> = (Tool.PENS + listOf(Tool.HIGHLIGHTER, Tool.ERASER, Tool.TAPE, Tool.SHAPE, Tool.TABLE, Tool.MARKUP)).toSet()
 
         /** Keeps only what [tool] uses and settings store, so the same tool saved twice compares equal. */
         val DEFAULT_TABLE = TableToolDefaults(cols = 3, rows = 3, look = com.xnotes.core.model.TableLook(2.0, com.xnotes.core.model.BoxStyle.NONE, com.xnotes.core.model.TableLines()))
