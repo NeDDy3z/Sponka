@@ -1,5 +1,4 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -34,6 +33,12 @@ kotlin {
                 implementation(libs.bundles.commonmark)
                 implementation(libs.commonmark.autolink)
                 implementation(libs.kotlinx.coroutines.core)
+                // On Android these resolve to the androidx artifacts the BOM pins.
+                implementation(compose.runtime)
+                implementation(compose.foundation)
+                implementation(compose.ui)
+                implementation(compose.material3)
+                implementation(compose.materialIconsExtended)
             }
         }
         androidMain.get().dependsOn(jvmShared)
@@ -41,6 +46,7 @@ kotlin {
             dependsOn(jvmShared)
             dependencies {
                 implementation(libs.json)
+                implementation(compose.desktop.common)
             }
         }
 
@@ -123,7 +129,8 @@ val desktopNatives by tasks.registering(Sync::class) {
     includeEmptyDirs = false
     into(layout.buildDirectory.dir("natives-res/$hostNatives"))
 }
-kotlin.sourceSets.getByName("desktopMain").resources.srcDir(
+// Only the test and app runtime classpaths carry them, so compiling needs no C toolchain.
+kotlin.sourceSets.getByName("desktopTest").resources.srcDir(
     files(layout.buildDirectory.dir("natives-res")).builtBy(desktopNatives)
 )
 
@@ -132,11 +139,6 @@ compose.resources {
     publicResClass = true
     packageOfResClass = "com.xnotes.res"
     generateResClass = always
-}
-
-// shortcut: desktop has no Compose code until the desktop UI milestone; enable it there.
-composeCompiler {
-    targetKotlinPlatforms.set(setOf(KotlinPlatformType.androidJvm))
 }
 
 android {
