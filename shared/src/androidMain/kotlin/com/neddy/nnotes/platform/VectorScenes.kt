@@ -1,6 +1,5 @@
 package com.neddy.nnotes.platform
 
-import android.util.LruCache
 import com.neddy.nnotes.core.vector.VectorScene
 import com.neddy.nnotes.format.SvgReader
 import java.io.File

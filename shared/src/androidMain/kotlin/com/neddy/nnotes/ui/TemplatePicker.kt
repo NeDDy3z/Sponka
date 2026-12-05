@@ -2,8 +2,8 @@ package com.neddy.nnotes.ui
 
 import com.neddy.nnotes.platform.BitmapConfig
 import com.neddy.nnotes.platform.createBitmap
+import com.neddy.nnotes.platform.renderer
 import com.neddy.nnotes.platform.Bitmap
-import android.graphics.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
@@ -296,11 +296,10 @@ internal object TemplateThumbs {
         val hPx = (s.wPx * h / w).toInt().coerceAtLeast(8)
         val img = runCatching {
             val bmp = createBitmap(s.wPx, hPx, BitmapConfig.ARGB_8888)
-            val c = Canvas(bmp)
-            c.drawColor(s.paper.toArgb())
+            bmp.eraseColor(s.paper.toArgb())
             val values = TemplateValues(s.numbers, s.colors)
             val out = TemplateLibrary.layouts.layout(t, TemplatePage(w, h, Rect(0.0, 0.0, w, h), s.ink, s.accent, values))
-            TemplatePainter.paint(AndroidRenderer(c), out, s.wPx / w, Rect(0.0, 0.0, s.wPx.toDouble(), hPx.toDouble()), minLine = 1.0, picture = TemplateLibrary.pictures(null, s.key))
+            TemplatePainter.paint(bmp.renderer(), out, s.wPx / w, Rect(0.0, 0.0, s.wPx.toDouble(), hPx.toDouble()), minLine = 1.0, picture = TemplateLibrary.pictures(null, s.key))
             bmp.asImageBitmap()
         }.getOrNull() ?: return null
         if (keep) synchronized(cache) { cache[s] = img }

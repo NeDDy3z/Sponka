@@ -5,8 +5,6 @@ import com.neddy.nnotes.platform.createBitmap
 import com.neddy.nnotes.platform.Handler
 import com.neddy.nnotes.platform.mainLooper
 import com.neddy.nnotes.platform.Bitmap
-import android.graphics.Paint
-import android.graphics.RectF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -23,7 +21,6 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.drawscope.Stroke as RingStroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -46,10 +43,11 @@ import com.neddy.nnotes.core.model.deepCopy
 import com.neddy.nnotes.core.pal.Pen
 import com.neddy.nnotes.core.pal.Renderer
 import com.neddy.nnotes.core.pal.TextMeasurer
-import com.neddy.nnotes.platform.AndroidRenderer
+import com.neddy.nnotes.platform.alphaBitmap
+import com.neddy.nnotes.platform.drawMask
+import com.neddy.nnotes.platform.renderer
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
-import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
@@ -277,8 +275,7 @@ internal class ColorDropper(private val surface: DropSurface) {
         val step = max(1, ceil(sqrt(area.w.toDouble() * area.h / PREVIEW_CELLS)).toInt())
         val bw = (area.w + step - 1) / step
         val bh = (area.h + step - 1) / step
-        val bmp = createBitmap(bw, bh, BitmapConfig.ALPHA_8)
-        val stride = bmp.rowBytes
+        val stride = bw
         val px = ByteArray(stride * bh)
         for (y in 0 until bh) {
             val cy = min(area.h - 1, y * step + step / 2)
@@ -287,7 +284,7 @@ internal class ColorDropper(private val surface: DropSurface) {
                 if (area.cells[cy * area.w + cx].toInt() and FillMap.MARK != 0) px[y * stride + x] = 0xFF.toByte()
             }
         }
-        bmp.copyPixelsFromBuffer(ByteBuffer.wrap(px))
+        val bmp = alphaBitmap(bw, bh, px)
         val tl = grid.toContent(area.x0.toDouble(), area.y0.toDouble())
         val br = grid.toContent((area.x0 + bw * step).toDouble(), (area.y0 + bh * step).toDouble())
         return DropPreview.Area(frame, bmp, Rect.fromPoints(tl, br))
@@ -313,22 +310,19 @@ fun ColorDropOverlay(host: ColorDropHost) {
     val drag = host.colorDrag ?: return
     val ring = LocalPalette.current.text
     val origin = remember { arrayOf(Offset.Zero) }
-    val tint = remember { Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG) }
     Canvas(Modifier.fillMaxSize().onGloballyPositioned { origin[0] = it.positionInWindow() }) {
         val canvas = host.canvasInWindow().translate(-origin[0])
         drag.preview?.let { p ->
             clipRect(canvas.left, canvas.top, canvas.right, canvas.bottom) {
                 drawIntoCanvas { c ->
-                    val r = AndroidRenderer(c.nativeCanvas)
+                    val r = c.renderer()
                     r.save()
                     r.translate(canvas.left.toDouble(), canvas.top.toDouble())
                     host.enterDropFrame(r, p.frame)
                     when (p) {
                         is DropPreview.Line -> p.item.paint(r)
                         is DropPreview.Area -> {
-                            tint.color = drag.color.withAlpha(PREVIEW_ALPHA).toArgb()
-                            val d = p.rect
-                            c.nativeCanvas.drawBitmap(p.mask, null, RectF(d.left.toFloat(), d.top.toFloat(), d.right.toFloat(), d.bottom.toFloat()), tint)
+                            r.drawMask(p.mask, p.rect, drag.color.withAlpha(PREVIEW_ALPHA).toArgb())
                         }
                         is DropPreview.Box -> r.strokeRect(p.rect, Pen(drag.color, SELECTION_RING_PX))
                     }

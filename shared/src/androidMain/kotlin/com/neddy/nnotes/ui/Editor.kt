@@ -34,7 +34,7 @@ import com.neddy.nnotes.platform.x
 import com.neddy.nnotes.platform.y
 import com.neddy.nnotes.platform.PlatformContext
 import org.jetbrains.compose.resources.StringResource
-import android.util.LruCache
+import com.neddy.nnotes.platform.LruCache
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -4447,9 +4447,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val under = PageLayers.underText(items)
         for (i in 0 until under) items[i].paint(r)
         state.paintFlow?.invoke(page, r, cover)
-        (r as? com.neddy.nnotes.platform.AndroidRenderer)?.let { ar ->
+        (r as? com.neddy.nnotes.platform.MathPacing)?.let { ar ->
             ar.mathPace = com.neddy.nnotes.platform.MathRendering.Pace.STILL
-            state.paintMath?.invoke(page, ar, cover)
+            state.paintMath?.invoke(page, r, cover)
             if (ar.standIns > 0) thumbsAwaitMath = true
         }
         for (i in under until items.size) {

@@ -37,7 +37,7 @@ import org.jetbrains.skia.Rect as SkRect
  * A [Renderer] over a Skia [Canvas]: the desktop twin of AndroidRenderer, drawing the screen, page
  * caches and thumbnails.
  */
-class SkiaRenderer(private val canvas: Canvas) : Renderer {
+class SkiaRenderer(private val canvas: Canvas) : Renderer, MathPacing {
 
     private val fillPaint = Paint().apply { isAntiAlias = true; mode = PaintMode.FILL }
     private val strokePaint = Paint().apply {
@@ -278,6 +278,9 @@ class SkiaRenderer(private val canvas: Canvas) : Renderer {
         blit(bmp, src, dest, p)
     }
 
+    /** Fills [dest] with [argb] through the alpha of [mask], an ALPHA_8 bitmap. */
+    fun drawMask(mask: Bitmap, dest: Rect, argb: Int) = blit(mask, null, dest, Paint().apply { color = argb })
+
     /** Draws [bmp] into [dest], scaled; for callers holding a bitmap rather than a surface. */
     fun drawBitmap(bmp: Bitmap, dest: Rect) = blit(bmp, null, dest, bitmapPaint)
 
@@ -332,7 +335,28 @@ class SkiaRenderer(private val canvas: Canvas) : Renderer {
         canvas.drawString(text, x.toFloat(), baseline.toFloat(), SkiaText.font(font), p)
     }
 
-    // shortcut: formulas are not drawn on desktop until MathRendering has a Skia backend.
+    /** What drawing a formula that is not set yet does; the live canvas queues it rather than waits. */
+    override var mathPace = MathRendering.Pace.WAIT
+
+    /** How many stand-ins were drawn for formulas still being set. */
+    override var standIns = 0
+        private set
+
+    override fun drawMath(latex: String, x: Double, baseline: Double, sizePt: Double, color: Rgba, display: Boolean): Boolean =
+        MathRendering.draw({ bmp, box ->
+            // An alpha-only raster is tinted by the paint; a coloured one carries its own colours.
+            val p = Paint().apply { this.color = if (bmp.config == BitmapConfig.ALPHA_8) color.toArgb() else -0x1000000 }
+            blit(bmp, null, Rect(x, baseline - box.ascent, x + box.width, baseline + box.descent), p)
+        }, latex, sizePt, color, display, avgScale, mathPace)
+
+    // shortcut: the stand-in is a flat tint, without Android's sweeping sheen.
+    override fun drawMathPending(latex: String, sizePt: Double, display: Boolean, box: Rect, color: Rgba) {
+        if (mathPace != MathRendering.Pace.WAIT) MathRendering.want(latex, sizePt, display, color, avgScale)
+        val radius = (minOf(box.w, box.h) * MathRendering.CORNER).toFloat()
+        val p = Paint().apply { isAntiAlias = true; this.color = MathRendering.tint(color, MathRendering.STAND_IN_ALPHA) }
+        canvas.drawRRect(org.jetbrains.skia.RRect.makeLTRB(box.left.toFloat(), box.top.toFloat(), box.right.toFloat(), box.bottom.toFloat(), radius), p)
+        standIns++
+    }
 
     private fun applyPen(pen: Pen) {
         strokePaint.color = pen.color.toArgb()

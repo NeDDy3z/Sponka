@@ -10,7 +10,9 @@ private val awtLooper = Looper()
 
 actual fun mainLooper(): Looper = awtLooper
 
-/** Runs work on the AWT event thread; call it from that thread. */
+actual fun onMainThread(): Boolean = EventQueue.isDispatchThread()
+
+/** Runs work on the AWT event thread; callable from any thread. */
 actual class Handler actual constructor(looper: Looper) {
     private val timers = HashMap<Runnable, MutableList<Timer>>()
 
@@ -19,17 +21,19 @@ actual class Handler actual constructor(looper: Looper) {
     actual fun postDelayed(r: Runnable, delayMillis: Long): Boolean {
         lateinit var timer: Timer
         timer = Timer(delayMillis.coerceIn(0, Int.MAX_VALUE.toLong()).toInt()) {
-            timers[r]?.let { it.remove(timer); if (it.isEmpty()) timers.remove(r) }
-            r.run()
+            val live = synchronized(timers) { timers[r]?.let { it.remove(timer).also { _ -> if (it.isEmpty()) timers.remove(r) } } ?: false }
+            if (live) r.run()
         }
         timer.isRepeats = false
-        timers.getOrPut(r) { ArrayList(1) }.add(timer)
+        synchronized(timers) { timers.getOrPut(r) { ArrayList(1) }.add(timer) }
         timer.start()
         return true
     }
 
+    actual fun postAtTime(r: Runnable, uptimeMillis: Long): Boolean = postDelayed(r, uptimeMillis - SystemClock.uptimeMillis())
+
     actual fun removeCallbacks(r: Runnable) {
-        timers.remove(r)?.forEach { it.stop() }
+        synchronized(timers) { timers.remove(r) }?.forEach { it.stop() }
     }
 }
 
