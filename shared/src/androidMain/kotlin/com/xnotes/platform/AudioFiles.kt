@@ -3,8 +3,6 @@ package com.xnotes.platform
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
-import android.net.Uri
-import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileOutputStream
 

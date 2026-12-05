@@ -1,5 +1,9 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.Uri
+import com.xnotes.platform.contentResolver
+import com.xnotes.platform.parseUri
+import com.xnotes.platform.path
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.history.AddPage
 import com.xnotes.core.history.Command
@@ -159,7 +163,7 @@ private fun Editor.pdfPageSizes(file: java.io.File): FloatArray? {
 }
 
 /** Add the image read from [uri] (named [name]) as a page of its own before page [at], undoably. */
-suspend fun Editor.insertImagePage(uri: android.net.Uri, name: String, at: Int): Boolean {
+suspend fun Editor.insertImagePage(uri: Uri, name: String, at: Int): Boolean {
     val doc = state.document
     val width = doc.pages.getOrNull((at - 1).coerceAtLeast(0))?.width ?: settings.prefs.newPagePixels().first
     val page = withContext(Dispatchers.IO) {
@@ -181,7 +185,7 @@ suspend fun Editor.insertImagePage(uri: android.net.Uri, name: String, at: Int):
 private fun Editor.readImport(uri: String, name: String, mime: String): Document? {
     lastImportError = null
     val staged = runCatching {
-        appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.let { stageImport(it) }
+        appContext.contentResolver.openInputStream(parseUri(uri))?.let { stageImport(it) }
     }.getOrNull() ?: return null
     return try {
         buildImportedDocument(ImportKind.classify(name, mime), staged, name, mime)
@@ -253,7 +257,7 @@ fun Editor.hasOpen(uri: String): Boolean {
 }
 
 private fun Editor.readNote(uri: String): Document? = runCatching {
-    appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { codec.read(it, pdfDir, imageDir) }
+    appContext.contentResolver.openInputStream(parseUri(uri))?.use { codec.read(it, pdfDir, imageDir) }
 }.getOrNull()
 
 /** Encode [doc] in full first, then replace the file at [uri], so a failed encode never truncates it. IO. */
@@ -261,7 +265,7 @@ private fun Editor.writeDocument(uri: String, doc: Document): Boolean = runCatch
     val tmp = java.io.File.createTempFile("merge", ".xnote", saveTmpDir)
     try {
         java.io.FileOutputStream(tmp).use { codec.write(doc, it) }
-        appContext.contentResolver.openOutputStream(android.net.Uri.parse(uri), "wt")?.use { out ->
+        appContext.contentResolver.openOutputStream(parseUri(uri), "wt")?.use { out ->
             java.io.FileInputStream(tmp).use { it.copyTo(out) }
         } ?: return@runCatching false
         true

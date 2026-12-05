@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.net.Uri
 import com.xnotes.core.infinite.InfiniteDocument
 import com.xnotes.core.model.CanvasItem
 import com.xnotes.core.model.Document
@@ -133,10 +132,10 @@ class NotePorter(
     }
 
     private fun writeTo(uri: String, from: File): Boolean = runCatching {
-        context.contentResolver.openOutputStream(Uri.parse(uri), "wt")?.use { out -> from.inputStream().use { it.copyTo(out) } } != null
+        context.contentResolver.openOutputStream(parseUri(uri), "wt")?.use { out -> from.inputStream().use { it.copyTo(out) } } != null
     }.getOrDefault(false)
 
-    private fun open(uri: String) = context.contentResolver.openInputStream(Uri.parse(uri))
+    private fun open(uri: String) = context.contentResolver.openInputStream(parseUri(uri))
 
     private fun isCanvas(entry: LocalNoteStore.LocalEntry) = entry.relativePath.endsWith(".xcanvas", ignoreCase = true)
 

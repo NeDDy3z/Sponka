@@ -5,9 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
-import android.net.Uri
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.xnotes.R
@@ -123,7 +120,7 @@ object PdfExports {
 
     /** A document's identity: its provider and document id, so one file reached by two uris is one document. */
     fun keyOf(uri: String): String = runCatching {
-        val u = Uri.parse(uri)
+        val u = parseUri(uri)
         "${u.authority}|${DocumentsContract.getDocumentId(u)}"
     }.getOrDefault(uri)
 
@@ -324,7 +321,7 @@ object PdfExports {
      */
     private fun takeNote(entry: PdfExportStore.Entry, to: File): Taken? {
         val result = runCatching {
-            app.contentResolver.openFileDescriptor(Uri.parse(entry.uri), "r")?.use { pfd ->
+            app.contentResolver.openFileDescriptor(parseUri(entry.uri), "r")?.use { pfd ->
                 val ch = FileInputStream(pfd.fileDescriptor).channel
                 val note = when (val found = XnotesPdf.inspect(ch)) {
                     is XnotesPdf.Inspection.Ours -> if (found.stale) XnotesPdf.embedded(ch, found) else null
@@ -353,7 +350,7 @@ object PdfExports {
     }
 
     private fun isStill(uri: String, taken: Taken): Boolean = runCatching {
-        app.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { pfd ->
+        app.contentResolver.openFileDescriptor(parseUri(uri), "r")?.use { pfd ->
             val ch = FileInputStream(pfd.fileDescriptor).channel
             ch.size() == taken.size && StagedCopy.endHash(ch) == taken.end
         }
@@ -373,7 +370,7 @@ object PdfExports {
         val key = keyOf(uri)
         val before = stampOf(uri)
         val oldEnd = runCatching {
-            app.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { StagedCopy.endHash(FileInputStream(it.fileDescriptor).channel) }
+            app.contentResolver.openFileDescriptor(parseUri(uri), "r")?.use { StagedCopy.endHash(FileInputStream(it.fileDescriptor).channel) }
         }.getOrNull().orEmpty()
         val staged = File(commitDir(), MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }.take(32) + ".pdf")
         staged.delete()
@@ -390,8 +387,8 @@ object PdfExports {
     }
 
     private fun copyIn(uri: String, staged: File): Boolean = runCatching {
-        copyOver(staged, COPY_BUFFER) { app.contentResolver.openOutputStream(Uri.parse(uri), "wt") } &&
-            app.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { FileInputStream(it.fileDescriptor).channel.size() } == staged.length()
+        copyOver(staged, COPY_BUFFER) { app.contentResolver.openOutputStream(parseUri(uri), "wt") } &&
+            app.contentResolver.openFileDescriptor(parseUri(uri), "r")?.use { FileInputStream(it.fileDescriptor).channel.size() } == staged.length()
     }.getOrDefault(false)
 
     private fun replaced(uri: String, name: String, before: Long) {
@@ -402,7 +399,7 @@ object PdfExports {
     /** The size and modified time the provider reports for [uri], -1 for either it will not say. */
     private fun stampOf(uri: String): Pair<Long, Long> = runCatching {
         app.contentResolver.query(
-            Uri.parse(uri),
+            parseUri(uri),
             arrayOf(OpenableColumns.SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED),
             null, null, null,
         )?.use { c ->
@@ -422,7 +419,7 @@ object PdfExports {
             }
             locked(entry.uri) {
                 val state = runCatching {
-                    app.contentResolver.openFileDescriptor(Uri.parse(entry.uri), "r")?.use { pfd ->
+                    app.contentResolver.openFileDescriptor(parseUri(entry.uri), "r")?.use { pfd ->
                         FileInputStream(file).use { StagedCopy.of(FileInputStream(pfd.fileDescriptor).channel, it.channel, staged.oldSize, staged.oldEnd) }
                     }
                 }.getOrNull()

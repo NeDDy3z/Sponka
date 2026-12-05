@@ -1,8 +1,10 @@
 package com.xnotes.sync
 
+import com.xnotes.platform.DocumentsContract
+import com.xnotes.platform.Uri
+import com.xnotes.platform.contentResolver
+import com.xnotes.platform.parseUri
 import com.xnotes.platform.PlatformContext
-import android.net.Uri
-import android.provider.DocumentsContract
 import com.xnotes.core.util.ReaderKind
 
 /** Reads and writes note files under the explorer browse root, a SAF tree uri.
@@ -68,7 +70,7 @@ object LocalNoteStore {
 
     /** With [recover], swaps that [writeNote] left half done in a crash are finished first; only sync passes it. */
     fun listTree(context: PlatformContext, treeUri: String, recover: Boolean = false): LocalTree {
-        val tree = Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val rootId = DocumentsContract.getTreeDocumentId(tree)
         val out = ArrayList<LocalEntry>()
         val folders = HashSet<String>()
@@ -94,7 +96,7 @@ object LocalNoteStore {
 
     /** Resolves (creating as needed) the folder at [relativePath]; returns its document id, or null. */
     fun ensureDir(context: PlatformContext, treeUri: String, relativePath: String): String? {
-        val tree = Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         var parentId = DocumentsContract.getTreeDocumentId(tree)
         for (seg in relativePath.split("/")) {
             parentId = findChild(context, tree, parentId, seg, dir = true) ?: createDir(context, tree, parentId, seg) ?: return null
@@ -105,7 +107,7 @@ object LocalNoteStore {
     /** Deletes [relativePath] when only the app's hidden colour sidecar is left in it.
      * Returns true when the folder is gone; it never empties a folder. */
     fun deleteDirIfEmpty(context: PlatformContext, treeUri: String, relativePath: String): Boolean {
-        val tree = Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         var id = DocumentsContract.getTreeDocumentId(tree)
         for (seg in relativePath.split("/")) id = findChild(context, tree, id, seg, dir = true) ?: return true
         if (children(context, tree, id).any { !(it.isDir && it.name == SIDECAR_DIR) }) return false
@@ -115,18 +117,18 @@ object LocalNoteStore {
 
     /** Copy the document at [documentUri] into [to]. False when it cannot be read. */
     fun copyTo(context: PlatformContext, documentUri: String, to: java.io.File): Boolean = runCatching {
-        context.contentResolver.openInputStream(Uri.parse(documentUri))?.use { input -> to.outputStream().use { input.copyTo(it) } } != null
+        context.contentResolver.openInputStream(parseUri(documentUri))?.use { input -> to.outputStream().use { input.copyTo(it) } } != null
     }.getOrDefault(false)
 
     fun modifiedOf(context: PlatformContext, documentUri: String): Long = runCatching {
         context.contentResolver.query(
-            Uri.parse(documentUri), arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null,
+            parseUri(documentUri), arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null,
         )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L } ?: 0L
     }.getOrDefault(0L)
 
     /** Create or overwrite a note at [relativePath] (folders created as needed). Returns the document uri; throws saying which step failed. */
     fun writeNote(context: PlatformContext, treeUri: String, relativePath: String, from: java.io.File): String {
-        val tree = Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val segments = relativePath.split("/")
         var parentId = DocumentsContract.getTreeDocumentId(tree)
         for (i in 0 until segments.size - 1) {
@@ -218,7 +220,7 @@ object LocalNoteStore {
         val resolver = context.contentResolver
         val fixes = swapFixes(kids.filter { !it.isDir }.map { it.name })
         for (fix in fixes) {
-            val uri = Uri.parse(kids.first { it.name == fix.name }.uri)
+            val uri = parseUri(kids.first { it.name == fix.name }.uri)
             if (fix.to == null || rename(context, uri, fix.to) != null) {
                 if (fix.to == null) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
                 continue
@@ -242,14 +244,14 @@ object LocalNoteStore {
     /** The path of [documentUri] under [treeUri], when the provider's ids are paths (this app, shared storage).
      * Null for other providers, which then wait for the full sync. */
     fun relativePathOf(treeUri: String, documentUri: String): String? {
-        val root = DocumentsContract.getTreeDocumentId(Uri.parse(treeUri))
-        val id = runCatching { DocumentsContract.getDocumentId(Uri.parse(documentUri)) }.getOrNull() ?: return null
+        val root = DocumentsContract.getTreeDocumentId(parseUri(treeUri))
+        val id = runCatching { DocumentsContract.getDocumentId(parseUri(documentUri)) }.getOrNull() ?: return null
         return id.removePrefix("$root/").takeIf { id.startsWith("$root/") && it.isNotEmpty() && syncsFile(it) }
     }
 
     /** The file at [relativePath] as it is now, or null when it has gone. */
     fun entryAt(context: PlatformContext, treeUri: String, relativePath: String): LocalEntry? = runCatching {
-        val tree = Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, "${DocumentsContract.getTreeDocumentId(tree)}/$relativePath")
         context.contentResolver.query(
             uri, arrayOf(DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null,
@@ -262,7 +264,7 @@ object LocalNoteStore {
     /** Permanently delete the note at [relativePath] (applying a deletion that came from sync). True
      *  when the file is gone afterwards (already-absent counts as success). */
     fun deleteLocal(context: PlatformContext, treeUri: String, relativePath: String): Boolean {
-        val tree = Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         var parentId = DocumentsContract.getTreeDocumentId(tree)
         val segments = relativePath.split("/")
         for (i in 0 until segments.size - 1) {

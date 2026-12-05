@@ -1,5 +1,15 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.DocumentsContract
+import com.xnotes.platform.OpenableColumns
+import com.xnotes.platform.Uri
+import com.xnotes.platform.authority
+import com.xnotes.platform.contentResolver
+import com.xnotes.platform.fileDescriptor
+import com.xnotes.platform.lastPathSegment
+import com.xnotes.platform.parseUri
+import com.xnotes.platform.path
+import com.xnotes.platform.uriFromFile
 import com.xnotes.platform.applicationContext
 import com.xnotes.platform.cacheDir
 import com.xnotes.platform.filesDir
@@ -1116,7 +1126,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     suspend fun openCanvasAsync(uri: String, name: String?): Boolean {
         val doc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
-                appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {
+                appContext.contentResolver.openInputStream(parseUri(uri))?.use {
                     canvasCodec.read(it, imageDir)
                 }?.also { it.created = settleCreated(uri, it.created) }
             }.getOrNull()
@@ -1166,7 +1176,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                     java.io.FileOutputStream(tmp).use { canvasCodec.write(doc, it) }
                     // Opening the canvas truncates it, so the temp is opened first; see [copyOver].
                     val copied = com.xnotes.core.util.copyOver(tmp, copyBuffer) {
-                        appContext.contentResolver.openOutputStream(android.net.Uri.parse(uri), "wt")
+                        appContext.contentResolver.openOutputStream(parseUri(uri), "wt")
                     }
                     if (!copied) return@runCatching false
                     rememberStamp(uri, entriesIn(tmp))
@@ -2939,14 +2949,14 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         if (u.startsWith(DOCUMENT_LINK)) return openDocumentLink(u.removePrefix(DOCUMENT_LINK))
         // A [[link]] in a Markdown file, as its printed pages carry it.
         val wiki = "${com.xnotes.platform.ReaderHtml.WIKI_SCHEME}:"
-        if (u.startsWith(wiki, ignoreCase = true)) return openDocumentLink(android.net.Uri.decode(u.substring(wiki.length)))
+        if (u.startsWith(wiki, ignoreCase = true)) return openDocumentLink(Uri.decode(u.substring(wiki.length)))
         val ok = u.startsWith("http://", ignoreCase = true) ||
             u.startsWith("https://", ignoreCase = true) ||
             u.startsWith("mailto:", ignoreCase = true)
         if (!ok) return
         runCatching {
             appContext.startActivity(
-                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))
+                android.content.Intent(android.content.Intent.ACTION_VIEW, parseUri(u))
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
@@ -3075,7 +3085,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * Attach the audio file at [uri] as a pill where the view is, on the canvas when one is open.
      * The file is copied and checked off the main thread, and its waveform is read after it lands.
      */
-    fun attachAudio(uri: android.net.Uri) {
+    fun attachAudio(uri: Uri) {
         autosaveScope.launch {
             val result = withContext(Dispatchers.IO) { com.xnotes.platform.AudioFiles.attach(appContext, uri, imageDir) }
             when (result) {
@@ -4623,7 +4633,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * [PdfChangedElsewhere] is thrown, for the user to be asked which version to keep.
      */
     private fun readStoredNote(uri: String, name: String? = null, timing: DocumentCodec.ReadTiming? = null, ask: Boolean = false): Document? {
-        val u = android.net.Uri.parse(uri)
+        val u = parseUri(uri)
         if (DocumentKind.ofName(name ?: queryDisplayName(u).orEmpty()) != DocumentKind.PDF) {
             return appContext.contentResolver.openInputStream(u)?.use { codec.read(it, pdfDir, imageDir, timing) }
         }
@@ -4642,7 +4652,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * Hand [read] the note inside the PDF at [uri], as a window of the open file; null when it holds
      * none of ours. A PDF another app has appended to still holds ours underneath, and gives that.
      */
-    private fun <T> withNoteInside(uri: android.net.Uri, read: (FileWindow) -> T): T? =
+    private fun <T> withNoteInside(uri: Uri, read: (FileWindow) -> T): T? =
         appContext.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
             // As in [entriesOf], the stream built on the descriptor is never closed.
             val ch = java.io.FileInputStream(pfd.fileDescriptor).channel
@@ -4670,7 +4680,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      */
     fun freshenPdf(uri: String, onProgress: (Float) -> Unit = {}, isCancelled: () -> Boolean = { false }): Boolean {
         if (!pagesBehind(uri)) return true
-        val name = queryDisplayName(android.net.Uri.parse(uri)) ?: return false
+        val name = queryDisplayName(parseUri(uri)) ?: return false
         return com.xnotes.platform.PdfExports.exportNow(uri, name, onProgress, isCancelled)
     }
 
@@ -4679,14 +4689,14 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Whether the PDF at [uri] holds a note of ours. IO. */
     private fun holdsNote(uri: String): Boolean =
-        runCatching { withNoteInside(android.net.Uri.parse(uri)) { true } }.getOrNull() == true
+        runCatching { withNoteInside(parseUri(uri)) { true } }.getOrNull() == true
 
     /**
      * A note of the plain PDF at [uri]: its pages, on the new-note defaults, with nothing drawn yet.
      * PDFium opens a path, not a provider's file, so the pages are read from a private copy, which
      * becomes the note's [Document.pdfFile]. The user's file is only read.
      */
-    private fun pagesOfPdf(uri: android.net.Uri, ask: Boolean = false): Document? {
+    private fun pagesOfPdf(uri: Uri, ask: Boolean = false): Document? {
         val staged = java.io.File.createTempFile("src", ".pdf", pdfDir)
         var kept = false
         try {
@@ -4766,14 +4776,14 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                 runCatching {
                     com.xnotes.platform.PdfExports.locked(conflict.uri) {
                         val current = conflict.staged ?: java.io.File.createTempFile("theirs", ".pdf", saveTmpDir).also { copy ->
-                            appContext.contentResolver.openInputStream(android.net.Uri.parse(conflict.uri))!!.use { input ->
+                            appContext.contentResolver.openInputStream(parseUri(conflict.uri))!!.use { input ->
                                 java.io.FileOutputStream(copy).use { input.copyTo(it, 64 * 1024) }
                             }
                         }
                         val stripped = java.io.File.createTempFile("plain", ".pdf", saveTmpDir)
                         try {
                             com.xnotes.platform.PdfNote.strip(current, stripped, exportMemory())
-                            val name = conflict.name ?: queryDisplayName(android.net.Uri.parse(conflict.uri)).orEmpty()
+                            val name = conflict.name ?: queryDisplayName(parseUri(conflict.uri)).orEmpty()
                             com.xnotes.platform.PdfExports.replace(conflict.uri, name, stripped).also {
                                 if (it) com.xnotes.platform.PdfExports.fresh(conflict.uri)
                             }
@@ -4985,10 +4995,10 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     internal fun documentKey(uri: String): String = com.xnotes.platform.PdfExports.keyOf(uri)
 
     /** The storage display name for a document/tree URI (no extension stripped), or null. */
-    private fun queryDisplayName(uri: android.net.Uri): String? = runCatching {
-        appContext.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+    private fun queryDisplayName(uri: Uri): String? = runCatching {
+        appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) {
-                val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (i >= 0) c.getString(i) else null
             } else null
         }
@@ -5127,7 +5137,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             synchronized(noteThumbs) { noteThumbs.get(uri)?.let { return@withContext it } }
             val bmp = thumbCache.load(uri, generation) ?: run {
                 val doc = runCatching {
-                    appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {
+                    appContext.contentResolver.openInputStream(parseUri(uri))?.use {
                         canvasCodec.read(it, imageDir)
                     }
                 }.getOrNull() ?: return@withContext null
@@ -5188,7 +5198,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                 val pdf = java.io.File.createTempFile("preview", ".pdf", appContext.cacheDir)
                 try {
                     readerFileToPdf(appContext, this@Editor, ReaderFile(uri, name), pdf, preview = true)
-                        ?.let { com.xnotes.platform.ReaderPdf.renderFirstPage(appContext, android.net.Uri.fromFile(it), pageThumbPx) }
+                        ?.let { com.xnotes.platform.ReaderPdf.renderFirstPage(appContext, uriFromFile(it), pageThumbPx) }
                 } finally {
                     pdf.delete()
                 }
@@ -5200,7 +5210,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** A book's cover image, decoded down to about a page thumbnail's height; null when it has none. IO. */
     private fun bookCover(uri: String, kind: com.xnotes.core.util.ReaderKind?): android.graphics.Bitmap? {
-        val u = android.net.Uri.parse(uri)
+        val u = parseUri(uri)
         fun bytes() = appContext.contentResolver.openInputStream(u)?.use { it.readBytes() }
         val cover = when (kind) {
             com.xnotes.core.util.ReaderKind.EPUB -> {
@@ -5319,7 +5329,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             if (!isActive || !isCurrentThumbnail(generation)) return@withContext null
             synchronized(noteThumbs) { noteThumbs.get(key)?.let { return@withContext it } }
             val bmp = thumbCache.load(key, generation) ?: run {
-                val u = android.net.Uri.parse(uri)
+                val u = parseUri(uri)
                 val rendered = if (DocumentKind.ofName(name) == DocumentKind.CANVAS) {
                     val doc = runCatching { appContext.contentResolver.openInputStream(u)?.use { canvasCodec.read(it, imageDir) } }.getOrNull()
                         ?: return@withContext null
@@ -5465,19 +5475,19 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val resolver = appContext.contentResolver
         var copied = 0
         var failed = 0
-        fun copyChildren(fromDocId: String, toParent: android.net.Uri) {
-            val taken = childDocumentUris(toTree, android.provider.DocumentsContract.getDocumentId(toParent))
+        fun copyChildren(fromDocId: String, toParent: Uri) {
+            val taken = childDocumentUris(toTree, DocumentsContract.getDocumentId(toParent))
                 .mapNotNullTo(HashSet()) { queryDisplayName(it)?.lowercase() }
             for (src in childDocumentUris(fromTree, fromDocId)) {
                 val ok = runCatching {
                     val name = queryDisplayName(src) ?: return@runCatching false
-                    val isDir = resolver.getType(src) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+                    val isDir = resolver.getType(src) == DocumentsContract.Document.MIME_TYPE_DIR
                     val newName = uniqueCopyName(name, taken, splitExtension = !isDir).also { taken += it.lowercase() }
-                    val mime = if (isDir) android.provider.DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream"
-                    val dest = android.provider.DocumentsContract.createDocument(resolver, toParent, mime, newName)
+                    val mime = if (isDir) DocumentsContract.Document.MIME_TYPE_DIR else "application/octet-stream"
+                    val dest = DocumentsContract.createDocument(resolver, toParent, mime, newName)
                         ?: return@runCatching false
                     if (isDir) {
-                        copyChildren(android.provider.DocumentsContract.getDocumentId(src), dest)
+                        copyChildren(DocumentsContract.getDocumentId(src), dest)
                         true
                     } else {
                         resolver.openInputStream(src)?.use { input ->
@@ -5488,11 +5498,11 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                 if (ok) copied++ else failed++
             }
         }
-        val from = android.net.Uri.parse(fromTree)
-        val to = android.net.Uri.parse(toTree)
+        val from = parseUri(fromTree)
+        val to = parseUri(toTree)
         copyChildren(
-            android.provider.DocumentsContract.getTreeDocumentId(from),
-            android.provider.DocumentsContract.buildDocumentUriUsingTree(to, android.provider.DocumentsContract.getTreeDocumentId(to)),
+            DocumentsContract.getTreeDocumentId(from),
+            DocumentsContract.buildDocumentUriUsingTree(to, DocumentsContract.getTreeDocumentId(to)),
         )
         browseCache.clear()
         return copied to failed
@@ -5524,11 +5534,11 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     private fun readPinColors(): Map<String, Rgba> {
         val root = browseRoot ?: return emptyMap()
-        val tree = android.net.Uri.parse(root)
+        val tree = parseUri(root)
         val colors = HashMap<String, Map<String, Rgba>>()
         return sidebarPins.mapNotNull { pin ->
             val parent = parentDocIdOf(pin.uri) ?: return@mapNotNull null
-            val name = queryDisplayName(android.net.Uri.parse(pin.uri)) ?: pin.name
+            val name = queryDisplayName(parseUri(pin.uri)) ?: pin.name
             val color = colors.getOrPut(parent) { findChildDocId(tree, parent, SIDECAR_DIR, dir = true)?.let { readSidecarColors(tree, it) }.orEmpty() }[name]
             color?.let { pin.uri to it }
         }.toMap()
@@ -5557,15 +5567,15 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** The explorer's (doc id, name) stack from [treeUri]'s root down to [folderUri], or null when it can't be reached. IO. */
     fun folderChain(treeUri: String, folderUri: String): List<Pair<String, String>>? {
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val rootId = browseRootDocId(treeUri)
         val path = runCatching {
-            android.provider.DocumentsContract.findDocumentPath(appContext.contentResolver, android.net.Uri.parse(folderUri))?.path
+            DocumentsContract.findDocumentPath(appContext.contentResolver, parseUri(folderUri))
         }.getOrNull()
         // A provider that can't walk the path still lets us jump straight in, one level under the root.
         val ids = path?.indexOf(rootId)?.takeIf { it >= 0 }?.let { path.drop(it + 1) } ?: listOf(browseDocId(folderUri))
         return ids.map { id ->
-            val name = queryDisplayName(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id)) ?: return null
+            val name = queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(tree, id)) ?: return null
             id to name
         }
     }
@@ -5635,7 +5645,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * A document that has gone is dropped from Recent. One query per document; IO.
      */
     fun recentEntries(treeUri: String): List<RecentEntry> {
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val colors = HashMap<String, Map<String, Rgba>>()
         val folders = HashMap<String, String?>()
         val gone = ArrayList<String>()
@@ -5643,15 +5653,15 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val out = recentDocs.filter { r ->
             isUnderTree(r.uri, treeUri) && hidden.none { com.xnotes.core.util.DocKeys.within(documentKey(r.uri), it) }
         }.mapNotNull { r ->
-            val docId = runCatching { android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(r.uri)) }.getOrNull() ?: return@mapNotNull null
-            val uri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, docId)
+            val docId = runCatching { DocumentsContract.getDocumentId(parseUri(r.uri)) }.getOrNull() ?: return@mapNotNull null
+            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
             val stamp = stampOf(uri.toString()) ?: run { gone.add(r.uri); return@mapNotNull null }
             val name = queryDisplayName(uri) ?: r.name
             val parent = parentDocIdOf(uri.toString())
             val color = parent?.let { p ->
                 colors.getOrPut(p) { findChildDocId(tree, p, SIDECAR_DIR, dir = true)?.let { readSidecarColors(tree, it) }.orEmpty() }[name]
             }
-            val where = parent?.let { p -> folders.getOrPut(p) { queryDisplayName(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, p)) } }
+            val where = parent?.let { p -> folders.getOrPut(p) { queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(tree, p)) } }
             val entry = BrowseEntry(
                 name, uri.toString(), false, stamp.size.coerceAtLeast(0), stamp.modified.coerceAtLeast(0),
                 createdStore.get(documentKey(uri.toString())) ?: 0, parent.orEmpty(), color,
@@ -5672,7 +5682,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** The key a folder's own view is kept under: the same identity [documentKey] gives its document uri. */
-    fun folderKey(treeUri: String, docId: String): String = "${android.net.Uri.parse(treeUri).authority}|$docId"
+    fun folderKey(treeUri: String, docId: String): String = "${parseUri(treeUri).authority}|$docId"
 
     /** The view folder [key] shows in. */
     fun viewFor(key: String?): ExplorerView =
@@ -5702,7 +5712,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         browseRoot?.let { old ->
             runCatching {
                 appContext.contentResolver.releasePersistableUriPermission(
-                    android.net.Uri.parse(old),
+                    parseUri(old),
                     android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
             }
@@ -5723,9 +5733,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** The granted root folder's display name (e.g. "Documents"), or null. */
     fun browseRootName(treeUri: String): String? {
-        val tree = android.net.Uri.parse(treeUri)
-        val root = android.provider.DocumentsContract.buildDocumentUriUsingTree(
-            tree, android.provider.DocumentsContract.getTreeDocumentId(tree),
+        val tree = parseUri(treeUri)
+        val root = DocumentsContract.buildDocumentUriUsingTree(
+            tree, DocumentsContract.getTreeDocumentId(tree),
         )
         return queryDisplayName(root)?.also { rootNameCache[treeUri] = it }
     }
@@ -5735,9 +5745,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Creates a subfolder [name] under [parentDocId] in tree [treeUri]; IO, call off-thread. */
     fun createFolder(treeUri: String, parentDocId: String, name: String): Boolean = runCatching {
-        val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(treeUri), parentDocId)
-        android.provider.DocumentsContract.createDocument(
-            appContext.contentResolver, parent, android.provider.DocumentsContract.Document.MIME_TYPE_DIR, name,
+        val parent = DocumentsContract.buildDocumentUriUsingTree(parseUri(treeUri), parentDocId)
+        DocumentsContract.createDocument(
+            appContext.contentResolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, name,
         ) != null
     }.getOrDefault(false)
 
@@ -5798,15 +5808,15 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         mime: String = "application/octet-stream",
         write: (OutputStream) -> Unit,
     ): String? {
-        val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(treeUri), parentDocId)
+        val parent = DocumentsContract.buildDocumentUriUsingTree(parseUri(treeUri), parentDocId)
         val uri = runCatching {
-            android.provider.DocumentsContract.createDocument(appContext.contentResolver, parent, mime, name)
+            DocumentsContract.createDocument(appContext.contentResolver, parent, mime, name)
         }.getOrNull() ?: return null
         return runCatching {
             appContext.contentResolver.openOutputStream(uri, "wt")?.use { write(it) }
             uri.toString()
         }.getOrElse {
-            runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, uri) }
+            runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, uri) }
             null
         }
     }
@@ -6019,7 +6029,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** The text of the markdown file at [uri], or null when it cannot be read or is too big to be one. IO. */
     private fun readMarkdown(uri: String): String? = runCatching {
-        appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { input ->
+        appContext.contentResolver.openInputStream(parseUri(uri))?.use { input ->
             val out = java.io.ByteArrayOutputStream()
             val buf = ByteArray(64 * 1024)
             while (true) {
@@ -6091,7 +6101,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         } else {
             lastImportError = null
             val staged = runCatching {
-                appContext.contentResolver.openInputStream(android.net.Uri.parse(pending.uri))?.let { stageImport(it) }
+                appContext.contentResolver.openInputStream(parseUri(pending.uri))?.let { stageImport(it) }
             }.getOrNull()
             if (staged == null) null else try {
                 createImportedNoteFile(treeUri, parentDocId, rawName, staged, pending, VersionPick(several = false), keepOriginal)
@@ -6176,7 +6186,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                         done++ // already in the folder: there is nothing to copy
                     } else {
                         val staged = runCatching {
-                            appContext.contentResolver.openInputStream(android.net.Uri.parse(item.uri))?.let { stageImport(it) }
+                            appContext.contentResolver.openInputStream(parseUri(item.uri))?.let { stageImport(it) }
                         }.getOrNull()
                         if (staged != null) {
                             try {
@@ -6210,7 +6220,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val root = browseRoot ?: return onDone(null)
         autosaveScope.launch {
             importCancelled.set(false)
-            val name = withContext(Dispatchers.IO) { queryDisplayName(android.net.Uri.parse(uri)) }.orEmpty()
+            val name = withContext(Dispatchers.IO) { queryDisplayName(parseUri(uri)) }.orEmpty()
             val toPdf = when (DocumentKind.ofName(name)) {
                 DocumentKind.NOTE -> true
                 DocumentKind.PDF -> false
@@ -6267,7 +6277,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             }
             onDocumentMoved(uri, newUri, newName)
             com.xnotes.platform.PdfExports.fresh(newUri) // a new PDF's pages are level with its note; a note has none to draw
-            runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, android.net.Uri.parse(uri)) }
+            runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, parseUri(uri)) }
             return newUri
         } finally {
             made.delete()
@@ -6284,7 +6294,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * is as for [noteToMake], which throws for the user to be asked.
      */
     private fun noteOfPdf(uri: String, to: java.io.File, version: PdfVersion?): Boolean {
-        val staged = appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.let { stageImport(it) } ?: return false
+        val staged = appContext.contentResolver.openInputStream(parseUri(uri))?.let { stageImport(it) } ?: return false
         var pages = staged
         try {
             val peek = com.xnotes.platform.PdfSource.open(staged)
@@ -6326,7 +6336,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** Renames a document (file or folder) to [newName]; follows it in either pane. IO, call off-thread. */
     fun renameDocument(docUri: String, newName: String): Boolean {
         val result = runCatching {
-            android.provider.DocumentsContract.renameDocument(appContext.contentResolver, android.net.Uri.parse(docUri), newName)
+            DocumentsContract.renameDocument(appContext.contentResolver, parseUri(docUri), newName)
         }
         if (result.isFailure) return false
         val resultUri = result.getOrNull()?.toString() ?: docUri
@@ -6360,13 +6370,13 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             knownEntries.remove(oldUri)?.let { knownEntries[newUri] = it }
             knownEnds.remove(oldUri)?.let { knownEnds[newUri] = it }
             pdfTails.remove(oldUri)?.let { pdfTails[newUri] = it }
-            com.xnotes.platform.PdfExports.moved(oldUri, newUri, newName ?: queryDisplayName(android.net.Uri.parse(newUri)).orEmpty())
+            com.xnotes.platform.PdfExports.moved(oldUri, newUri, newName ?: queryDisplayName(parseUri(newUri)).orEmpty())
             invalidateThumb(oldUri)
         }
-        val tree = browseRoot?.let { android.net.Uri.parse(it) } ?: return
+        val tree = browseRoot?.let { parseUri(it) } ?: return
         fun follow(uri: String): String? {
             val key = com.xnotes.core.util.DocKeys.moved(documentKey(uri), from, to) ?: return null
-            return android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, key.substringAfter('|')).toString()
+            return DocumentsContract.buildDocumentUriUsingTree(tree, key.substringAfter('|')).toString()
         }
         autosaveScope.launch {
             setRecents(recentDocs.map { r -> follow(r.uri)?.let { r.copy(uri = it) } ?: r })
@@ -6389,7 +6399,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             savePins(pinnedFolders.map { pin ->
                 val key = com.xnotes.core.util.DocKeys.moved(documentKey(pin.uri), from, to) ?: return@map pin
                 val uri = if (key == documentKey(pin.uri)) pin.uri
-                else android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, key.substringAfter('|')).toString()
+                else DocumentsContract.buildDocumentUriUsingTree(tree, key.substringAfter('|')).toString()
                 com.xnotes.settings.PinnedFolder(uri, if (key == to && newName != null) newName else pin.name)
             })
         }
@@ -6427,7 +6437,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Deletes a document (file or folder), then erases every trace of it. IO, call off-thread. */
     fun deleteDocument(docUri: String): Boolean = runCatching {
-        val ok = android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, android.net.Uri.parse(docUri))
+        val ok = DocumentsContract.deleteDocument(appContext.contentResolver, parseUri(docUri))
         if (ok) purgeDeleted(docUri)
         ok
     }.getOrDefault(false)
@@ -6442,8 +6452,8 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      */
     private fun purgeDeleted(docUri: String) {
         com.xnotes.platform.PdfExports.gone(docUri)
-        val target = android.net.Uri.parse(docUri)
-        val delId = runCatching { android.provider.DocumentsContract.getDocumentId(target) }.getOrNull() ?: return
+        val target = parseUri(docUri)
+        val delId = runCatching { DocumentsContract.getDocumentId(target) }.getOrNull() ?: return
         val auth = target.authority
 
         // Forget the deleted note's remembered zoom/scroll — and every note's under a deleted folder.
@@ -6481,12 +6491,12 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * fresh blank note on the main thread. The identity guard skips that reset if another note opened meanwhile.
      */
     private fun detachIfOpen(docUri: String) {
-        val target = android.net.Uri.parse(docUri)
-        val delId = runCatching { android.provider.DocumentsContract.getDocumentId(target) }.getOrNull() ?: return
+        val target = parseUri(docUri)
+        val delId = runCatching { DocumentsContract.getDocumentId(target) }.getOrNull() ?: return
         val auth = target.authority
         fun matches(uri: String): Boolean {
-            val u = android.net.Uri.parse(uri)
-            val rid = runCatching { android.provider.DocumentsContract.getDocumentId(u) }.getOrNull() ?: return false
+            val u = parseUri(uri)
+            val rid = runCatching { DocumentsContract.getDocumentId(u) }.getOrNull() ?: return false
             return u.authority == auth && (rid == delId || rid.startsWith("$delId/"))
         }
         if (currentUri?.let { matches(it) } == true) {
@@ -6513,26 +6523,26 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** [copyDocumentInto], returning the copy's name, or null when it failed. */
     private fun copyDocumentAs(treeUri: String, sourceUri: String, targetParentDocId: String): String? = runCatching {
-        val tree = android.net.Uri.parse(treeUri)
-        val target = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, targetParentDocId)
-        val src = android.net.Uri.parse(sourceUri)
+        val tree = parseUri(treeUri)
+        val target = DocumentsContract.buildDocumentUriUsingTree(tree, targetParentDocId)
+        val src = parseUri(sourceUri)
         val srcName = queryDisplayName(src) ?: return@runCatching null
         // Native copy first: it succeeds outright when there's no name clash (e.g. a different folder).
         // Wrapped on its own, because providers *throw* (rather than return null) on a same-name clash —
         // we must catch that here so it falls through to making a renamed duplicate below instead of
         // failing the whole paste.
         val direct = runCatching {
-            android.provider.DocumentsContract.copyDocument(appContext.contentResolver, src, target)
+            DocumentsContract.copyDocument(appContext.contentResolver, src, target)
         }.getOrNull()
         if (direct != null) return@runCatching queryDisplayName(direct) ?: srcName
         // The clash case (usually pasting into the same folder): duplicate under a free "… copy" name.
-        val isDir = appContext.contentResolver.getType(src) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+        val isDir = appContext.contentResolver.getType(src) == DocumentsContract.Document.MIME_TYPE_DIR
         val taken = browseChildren(treeUri, targetParentDocId).mapTo(HashSet()) { it.name.lowercase() }
         val newName = uniqueCopyName(srcName, taken, splitExtension = !isDir)
         if (isDir) {
             newName.takeIf { copyFolderAs(treeUri, src, target, newName) }
         } else {
-            val newUri = android.provider.DocumentsContract.createDocument(
+            val newUri = DocumentsContract.createDocument(
                 appContext.contentResolver, target, "application/octet-stream", newName,
             ) ?: return@runCatching null
             val copied = runCatching {
@@ -6540,7 +6550,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                     appContext.contentResolver.openOutputStream(newUri, "wt")?.use { output -> input.copyTo(output); true } ?: false
                 } ?: false
             }.getOrDefault(false)
-            if (!copied) { runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, newUri) }; return@runCatching null }
+            if (!copied) { runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, newUri) }; return@runCatching null }
             queryDisplayName(newUri) ?: newName
         }
     }.getOrNull()
@@ -6597,15 +6607,15 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * each child copies in with no name clash and the provider's native copy recurses into subfolders.
      * Best-effort: returns false if any child failed (a partial copy is left in place). IO, call off-thread.
      */
-    private fun copyFolderAs(treeUri: String, srcFolder: android.net.Uri, targetParent: android.net.Uri, newName: String): Boolean {
-        val dest = android.provider.DocumentsContract.createDocument(
-            appContext.contentResolver, targetParent, android.provider.DocumentsContract.Document.MIME_TYPE_DIR, newName,
+    private fun copyFolderAs(treeUri: String, srcFolder: Uri, targetParent: Uri, newName: String): Boolean {
+        val dest = DocumentsContract.createDocument(
+            appContext.contentResolver, targetParent, DocumentsContract.Document.MIME_TYPE_DIR, newName,
         ) ?: return false
-        val srcDocId = android.provider.DocumentsContract.getDocumentId(srcFolder)
+        val srcDocId = DocumentsContract.getDocumentId(srcFolder)
         var ok = true
         for (child in childDocumentUris(treeUri, srcDocId)) {
             val copied = runCatching {
-                android.provider.DocumentsContract.copyDocument(appContext.contentResolver, child, dest)
+                DocumentsContract.copyDocument(appContext.contentResolver, child, dest)
             }.getOrNull()
             if (copied == null) ok = false
         }
@@ -6613,17 +6623,17 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** Every child document URI under [folderDocId] in tree [treeUri] (all kinds, not just notes/folders). */
-    private fun childDocumentUris(treeUri: String, folderDocId: String): List<android.net.Uri> {
-        val tree = android.net.Uri.parse(treeUri)
-        val childrenUri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, folderDocId)
-        val out = ArrayList<android.net.Uri>()
+    private fun childDocumentUris(treeUri: String, folderDocId: String): List<Uri> {
+        val tree = parseUri(treeUri)
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folderDocId)
+        val out = ArrayList<Uri>()
         runCatching {
             appContext.contentResolver.query(
-                childrenUri, arrayOf(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null,
+                childrenUri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null,
             )?.use { c ->
                 while (c.moveToNext()) {
                     val id = c.getString(0) ?: continue
-                    out.add(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id))
+                    out.add(DocumentsContract.buildDocumentUriUsingTree(tree, id))
                 }
             }
         }
@@ -6647,9 +6657,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         // Pasting a cut into the folder the items already live in is a no-op (and SAF would reject the
         // same-parent move), so report success without touching anything.
         if (sourceParentDocId == targetParentDocId) return true
-        val src = android.net.Uri.parse(sourceUri)
+        val src = parseUri(sourceUri)
         val name = queryDisplayName(src) ?: return false
-        val isDir = appContext.contentResolver.getType(src) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+        val isDir = appContext.contentResolver.getType(src) == DocumentsContract.Document.MIME_TYPE_DIR
         return moveDocumentAs(treeUri, sourceUri, name, isDir, sourceParentDocId, targetParentDocId) != null
     }
 
@@ -6658,11 +6668,11 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         treeUri: String, sourceUri: String, name: String, isDir: Boolean, sourceParentDocId: String, targetParentDocId: String,
     ): String? = runCatching {
         if (sourceParentDocId == targetParentDocId) return@runCatching name
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val resolver = appContext.contentResolver
-        val sourceParent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, sourceParentDocId)
-        val target = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, targetParentDocId)
-        var uri = android.net.Uri.parse(sourceUri)
+        val sourceParent = DocumentsContract.buildDocumentUriUsingTree(tree, sourceParentDocId)
+        val target = DocumentsContract.buildDocumentUriUsingTree(tree, targetParentDocId)
+        var uri = parseUri(sourceUri)
         val taken = childRows(tree, targetParentDocId).mapTo(HashSet()) { it.second.lowercase() }
         // The rename happens where the file is now, so the new name has to be free in both folders.
         val free = if (name.lowercase() in taken) {
@@ -6670,10 +6680,10 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         } else {
             name
         }
-        if (free != name) uri = android.provider.DocumentsContract.renameDocument(resolver, uri, free) ?: return@runCatching null
-        val newUri = runCatching { android.provider.DocumentsContract.moveDocument(resolver, uri, sourceParent, target) }.getOrNull()
+        if (free != name) uri = DocumentsContract.renameDocument(resolver, uri, free) ?: return@runCatching null
+        val newUri = runCatching { DocumentsContract.moveDocument(resolver, uri, sourceParent, target) }.getOrNull()
         if (newUri == null) {
-            if (free != name) runCatching { android.provider.DocumentsContract.renameDocument(resolver, uri, name) }
+            if (free != name) runCatching { DocumentsContract.renameDocument(resolver, uri, name) }
             return@runCatching null
         }
         // A provider may still have picked a name of its own, so the one it gave is the one kept.
@@ -6690,11 +6700,11 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     // --- autosave (notes living in the granted folder write back automatically) ---
 
     private fun isUnderTree(fileUri: String, treeUri: String): Boolean = runCatching {
-        val f = android.net.Uri.parse(fileUri)
-        val t = android.net.Uri.parse(treeUri)
+        val f = parseUri(fileUri)
+        val t = parseUri(treeUri)
         if (f.authority != t.authority) return false
-        val treeId = android.provider.DocumentsContract.getTreeDocumentId(t)
-        val fileId = android.provider.DocumentsContract.getDocumentId(f)
+        val treeId = DocumentsContract.getTreeDocumentId(t)
+        val fileId = DocumentsContract.getDocumentId(f)
         fileId == treeId || fileId.startsWith("$treeId/")
     }.getOrDefault(false)
 
@@ -6724,10 +6734,10 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** Size + mtime of the document at [uri], or null when the provider will not report either. */
     private fun stampOf(uri: String): FileStamp? = runCatching {
         appContext.contentResolver.query(
-            android.net.Uri.parse(uri),
+            parseUri(uri),
             arrayOf(
-                android.provider.OpenableColumns.SIZE,
-                android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                OpenableColumns.SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             ),
             null, null, null,
         )?.use { c ->
@@ -6746,7 +6756,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * else. Only the descriptor itself is closed, once.
      */
     private fun entriesOf(uri: String): com.xnotes.format.ZipTail.Directory? = runCatching {
-        appContext.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), "r")?.use { pfd ->
+        appContext.contentResolver.openFileDescriptor(parseUri(uri), "r")?.use { pfd ->
             com.xnotes.format.ZipTail.read(java.io.FileInputStream(pfd.fileDescriptor).channel)
         }
     }.getOrNull()
@@ -6806,7 +6816,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Whether the stored file at [uri] is a `.pdf`, by its name. */
     private fun isPdfFile(uri: String): Boolean {
-        val u = android.net.Uri.parse(uri)
+        val u = parseUri(uri)
         // The open note's own name, else the name a path-like document id ends in; the provider is only asked when neither says.
         val name = state.document.displayName?.takeIf { uri == state.document.path }
             ?: u.lastPathSegment?.takeIf { DocumentKind.isDocument(it) }
@@ -6816,7 +6826,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** The PDF at [uri] as one channel that reads and writes, handed to [block]; null when its provider will not open it so. */
     private fun <T> withPdfFile(uri: String, block: (java.nio.channels.FileChannel) -> T): T? =
-        appContext.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), "rw")?.use { pfd ->
+        appContext.contentResolver.openFileDescriptor(parseUri(uri), "rw")?.use { pfd ->
             // As in [entriesOf], the streams built on the descriptor are never closed.
             block(
                 com.xnotes.format.ReadWriteChannel(
@@ -6828,14 +6838,14 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** What the PDF at [uri] is as it stands, or null when it cannot be read. */
     private fun inspectPdf(uri: String): XnotesPdf.Inspection? = runCatching {
-        appContext.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), "r")?.use { pfd ->
+        appContext.contentResolver.openFileDescriptor(parseUri(uri), "r")?.use { pfd ->
             XnotesPdf.inspect(java.io.FileInputStream(pfd.fileDescriptor).channel)
         }
     }.getOrNull()
 
     /** The last bytes of the PDF at [uri], or null when they cannot be read. */
     private fun endOfPdf(uri: String): ByteArray? = runCatching {
-        appContext.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), "r")?.use { pfd ->
+        appContext.contentResolver.openFileDescriptor(parseUri(uri), "r")?.use { pfd ->
             XnotesPdf.ending(java.io.FileInputStream(pfd.fileDescriptor).channel)
         }
     }.getOrNull()
@@ -6843,7 +6853,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** The parent folder's document id for the file at [uri], or null when it has none. */
     private fun parentDocIdOf(uri: String): String? {
         val id = runCatching {
-            android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(uri))
+            DocumentsContract.getDocumentId(parseUri(uri))
         }.getOrNull() ?: return null
         return id.substringBeforeLast('/', "").ifEmpty { null }
     }
@@ -6978,7 +6988,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                 val copyStart = System.nanoTime()
                 // Opening the note truncates it, so the temp is opened first; see [copyOver].
                 val copied = com.xnotes.core.util.copyOver(tmp, copyBuffer) {
-                    appContext.contentResolver.openOutputStream(android.net.Uri.parse(uri), "wt")
+                    appContext.contentResolver.openOutputStream(parseUri(uri), "wt")
                 }
                 if (!copied) return@runCatching false
                 state.lastSaveEncodeMs = msBetween(encodeStart, copyStart) // all four for the debug overlay
@@ -7017,7 +7027,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val expected = codec.storedEntries(doc, assets, audio).map { (name, file) -> name to file.length() }
         if (expected.isEmpty()) return@runCatching false
 
-        val target = android.net.Uri.parse(uri)
+        val target = parseUri(uri)
         val existing = entriesOf(uri) ?: return@runCatching false
         val (keep, tailStart) = splicePoint(existing, expected) ?: return@runCatching false
 
@@ -7168,7 +7178,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         pdfTails[uri] = tail
         rememberStamp(uri)
         // The pages are behind the note from here until an export draws them again.
-        com.xnotes.platform.PdfExports.stale(uri, doc.displayName ?: queryDisplayName(android.net.Uri.parse(uri)).orEmpty())
+        com.xnotes.platform.PdfExports.stale(uri, doc.displayName ?: queryDisplayName(parseUri(uri)).orEmpty())
         return PdfSave.SAVED
     }
 
@@ -7221,7 +7231,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Write the PDF at [uri], named [name] when the caller knows it, whole: [doc] exported with its note inside, copied over the file. */
     private fun writePdfWhole(uri: String, doc: Document, name: String? = null): Boolean {
-        val pdfName = name ?: doc.displayName ?: queryDisplayName(android.net.Uri.parse(uri)) ?: return false
+        val pdfName = name ?: doc.displayName ?: queryDisplayName(parseUri(uri)) ?: return false
         val pdf = java.io.File.createTempFile("save", ".pdf", saveTmpDir)
         try {
             if (!writeXnotesPdf(doc, pdfName, pdf)) return false
@@ -7291,8 +7301,8 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** The on-disk size of the SAF document at [uri] in bytes, or -1 when the provider won't say. */
     private fun fileSizeOf(uri: String): Long = runCatching {
         appContext.contentResolver.query(
-            android.net.Uri.parse(uri),
-            arrayOf(android.provider.OpenableColumns.SIZE),
+            parseUri(uri),
+            arrayOf(OpenableColumns.SIZE),
             null, null, null,
         )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else -1L } ?: -1L
     }.getOrDefault(-1L)
@@ -7629,11 +7639,11 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** The document id of the explorer root, for listing its top-level children. */
     fun browseRootDocId(treeUri: String): String =
-        android.provider.DocumentsContract.getTreeDocumentId(android.net.Uri.parse(treeUri))
+        DocumentsContract.getTreeDocumentId(parseUri(treeUri))
 
     /** The document id of a folder entry, for descending into it. */
     fun browseDocId(documentUri: String): String =
-        android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(documentUri))
+        DocumentsContract.getDocumentId(parseUri(documentUri))
 
     private fun hiddenByDot(name: String): Boolean = name.startsWith(".") && preferences.hideDotItems
 
@@ -7652,20 +7662,20 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Every item hidden on this device under [root], as it is now; ones that have gone are skipped. IO. */
     fun hiddenEntries(root: String): List<BrowseEntry> {
-        val tree = android.net.Uri.parse(root)
+        val tree = parseUri(root)
         val rootId = browseRootDocId(root)
         return preferences.hiddenItems.mapNotNull { key ->
             val id = key.substringAfter('|')
             if (key.substringBefore('|') != tree.authority || !com.xnotes.core.util.DocKeys.within(id, rootId)) return@mapNotNull null
-            val uri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id)
+            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
             runCatching {
                 appContext.contentResolver.query(
                     uri,
                     arrayOf(
-                        android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                        android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
-                        android.provider.DocumentsContract.Document.COLUMN_SIZE,
-                        android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE,
+                        DocumentsContract.Document.COLUMN_SIZE,
+                        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
                     ),
                     null, null, null,
                 )?.use { c ->
@@ -7673,7 +7683,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                     val name = c.getString(0) ?: return@use null
                     val modified = if (!c.isNull(3)) c.getLong(3) else 0L
                     BrowseEntry(
-                        name, uri.toString(), c.getString(1) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR,
+                        name, uri.toString(), c.getString(1) == DocumentsContract.Document.MIME_TYPE_DIR,
                         if (!c.isNull(2)) c.getLong(2) else 0L, modified,
                         created = createdStore.get(key) ?: modified, parentDocId = parentDocIdOf(uri.toString()).orEmpty(),
                     )
@@ -7683,15 +7693,15 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     private fun noteTemplatesDir(root: String, create: Boolean): String? {
-        val tree = android.net.Uri.parse(root)
+        val tree = parseUri(root)
         val side = sidecarDir(tree, browseRootDocId(root), create) ?: return null
         findChildDocId(tree, side, NOTE_TEMPLATES_DIR, dir = true)?.let { return it }
         if (!create) return null
-        val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, side)
-        val made = android.provider.DocumentsContract.createDocument(
-            appContext.contentResolver, parent, android.provider.DocumentsContract.Document.MIME_TYPE_DIR, NOTE_TEMPLATES_DIR,
+        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, side)
+        val made = DocumentsContract.createDocument(
+            appContext.contentResolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, NOTE_TEMPLATES_DIR,
         ) ?: return null
-        return android.provider.DocumentsContract.getDocumentId(made)
+        return DocumentsContract.getDocumentId(made)
     }
 
     /** Doc id of the folder note templates are kept in, made when missing; null on failure. IO. */
@@ -7710,7 +7720,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val kind = com.xnotes.core.util.DocumentKind.ofName(template.name) ?: return null
         val name = uniqueDocumentName(root, parentDocId, "", kind)
         return createNoteFile(root, parentDocId, name) { out ->
-            appContext.contentResolver.openInputStream(android.net.Uri.parse(template.documentUri))!!.use { it.copyTo(out, copyBuffer) }
+            appContext.contentResolver.openInputStream(parseUri(template.documentUri))!!.use { it.copyTo(out, copyBuffer) }
         }
     }
 
@@ -7744,26 +7754,26 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Lists folders, documents and reader files under [parentDocId] within tree [treeUri]; IO, call off-thread. */
     fun browseChildren(treeUri: String, parentDocId: String): List<BrowseEntry> {
-        val tree = android.net.Uri.parse(treeUri)
-        val childrenUri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId)
+        val tree = parseUri(treeUri)
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId)
         val out = ArrayList<BrowseEntry>()
         var sidecarDocId: String? = null
         runCatching {
             appContext.contentResolver.query(
                 childrenUri,
                 arrayOf(
-                    android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
-                    android.provider.DocumentsContract.Document.COLUMN_SIZE,
-                    android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_SIZE,
+                    DocumentsContract.Document.COLUMN_LAST_MODIFIED,
                 ),
                 null, null, null,
             )?.use { c ->
                 while (c.moveToNext()) {
                     val name = c.getString(0) ?: continue
                     val id = c.getString(1) ?: continue
-                    val isDir = c.getString(2) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+                    val isDir = c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
                     if (isDir) {
                         // The colour sidecar is captured (read below) but never listed, whatever the dot setting.
                         if (name == SIDECAR_DIR) { sidecarDocId = id; continue }
@@ -7772,7 +7782,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                         continue
                     }
                     if (hiddenByUser("${tree.authority}|$id")) continue
-                    val docUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
+                    val docUri = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
                     val size = if (!c.isNull(3)) c.getLong(3) else 0L
                     val modified = if (!c.isNull(4)) c.getLong(4) else 0L
                     out.add(BrowseEntry(name, docUri, isDir, size, modified, parentDocId = parentDocId))
@@ -7796,19 +7806,19 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     // --- per-folder colour sidecar (a hidden ".xnote/colors.json" beside the items it colours) ---
 
     /** Doc id of the child named [name] under [parentDocId] (a dir when [dir], else a file), or null. */
-    private fun findChildDocId(tree: android.net.Uri, parentDocId: String, name: String, dir: Boolean): String? = runCatching {
-        val childrenUri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId)
+    private fun findChildDocId(tree: Uri, parentDocId: String, name: String, dir: Boolean): String? = runCatching {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId)
         appContext.contentResolver.query(
             childrenUri,
             arrayOf(
-                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
             ),
             null, null, null,
         )?.use { c ->
             while (c.moveToNext()) {
-                val isDir = c.getString(2) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+                val isDir = c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
                 if (isDir == dir && c.getString(0) == name) return@use c.getString(1)
             }
             null
@@ -7816,9 +7826,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }.getOrNull()
 
     /** Reads the colour map (item name -> colour) from sidecar dir [sidecarDocId]. Forgiving. */
-    private fun readSidecarColors(tree: android.net.Uri, sidecarDocId: String): Map<String, Rgba> {
+    private fun readSidecarColors(tree: Uri, sidecarDocId: String): Map<String, Rgba> {
         val fileId = findChildDocId(tree, sidecarDocId, SIDECAR_FILE, dir = false) ?: return emptyMap()
-        val fileUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
+        val fileUri = DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
         val text = runCatching {
             appContext.contentResolver.openInputStream(fileUri)?.use { it.readBytes().toString(Charsets.UTF_8) }
         }.getOrNull() ?: return emptyMap()
@@ -7835,19 +7845,19 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** Overwrites sidecar dir [sidecarDocId]'s colors.json with [map], creating the file if needed. */
-    private fun writeSidecarColors(tree: android.net.Uri, sidecarDocId: String, map: Map<String, Rgba>): Boolean {
+    private fun writeSidecarColors(tree: Uri, sidecarDocId: String, map: Map<String, Rgba>): Boolean {
         var fileId = findChildDocId(tree, sidecarDocId, SIDECAR_FILE, dir = false)
         if (fileId == null) {
-            val dirUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, sidecarDocId)
-            val created = android.provider.DocumentsContract.createDocument(
+            val dirUri = DocumentsContract.buildDocumentUriUsingTree(tree, sidecarDocId)
+            val created = DocumentsContract.createDocument(
                 appContext.contentResolver, dirUri, "application/octet-stream", SIDECAR_FILE,
             ) ?: return false
-            fileId = android.provider.DocumentsContract.getDocumentId(created)
+            fileId = DocumentsContract.getDocumentId(created)
         }
         val colors = org.json.JSONObject()
         for ((k, v) in map) colors.put(k, Rgba.toHex(v))
         val obj = org.json.JSONObject().put("version", 1).put("colors", colors)
-        val fileUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
+        val fileUri = DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
         return runCatching {
             appContext.contentResolver.openOutputStream(fileUri, "wt")?.use { it.write(obj.toString().toByteArray(Charsets.UTF_8)) }
             true
@@ -7862,7 +7872,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** Applies [changes] (item name to colour, null clears it) to [parentDocId]'s sidecar in one read and one write. IO. */
     fun setItemColors(treeUri: String, parentDocId: String, changes: Map<String, Rgba?>): Boolean = runCatching {
         if (changes.isEmpty()) return@runCatching true
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val sidecarId = sidecarDir(tree, parentDocId, create = changes.values.any { it != null })
             ?: return@runCatching true // nothing stored, nothing to clear
         val map = readSidecarColors(tree, sidecarId).toMutableMap()
@@ -7871,9 +7881,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }.getOrDefault(false)
 
     /** Reads the description map (item name -> text) from sidecar dir [sidecarDocId]. Forgiving. */
-    private fun readSidecarDescriptions(tree: android.net.Uri, sidecarDocId: String): Map<String, String> {
+    private fun readSidecarDescriptions(tree: Uri, sidecarDocId: String): Map<String, String> {
         val fileId = findChildDocId(tree, sidecarDocId, DESCRIPTIONS_FILE, dir = false) ?: return emptyMap()
-        val fileUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
+        val fileUri = DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
         return runCatching {
             val text = appContext.contentResolver.openInputStream(fileUri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return emptyMap()
             val obj = org.json.JSONObject(text).optJSONObject("descriptions") ?: return emptyMap()
@@ -7884,7 +7894,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** Applies [changes] (item name to description, null or blank clears it) to [parentDocId]'s sidecar. IO. */
     fun setItemDescriptions(treeUri: String, parentDocId: String, changes: Map<String, String?>): Boolean = runCatching {
         if (changes.isEmpty()) return@runCatching true
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val sidecarId = sidecarDir(tree, parentDocId, create = changes.values.any { !it.isNullOrBlank() })
             ?: return@runCatching true
         val map = readSidecarDescriptions(tree, sidecarId).toMutableMap()
@@ -7897,14 +7907,14 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         setItemDescriptions(treeUri, parentDocId, mapOf(oldName to null, newName to description))
 
     /** Doc id of [parentDocId]'s hidden sidecar dir, made on demand when [create]; null when absent or on failure. */
-    private fun sidecarDir(tree: android.net.Uri, parentDocId: String, create: Boolean): String? {
+    private fun sidecarDir(tree: Uri, parentDocId: String, create: Boolean): String? {
         findChildDocId(tree, parentDocId, SIDECAR_DIR, dir = true)?.let { return it }
         if (!create) return null
-        val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, parentDocId)
-        val made = android.provider.DocumentsContract.createDocument(
-            appContext.contentResolver, parent, android.provider.DocumentsContract.Document.MIME_TYPE_DIR, SIDECAR_DIR,
+        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, parentDocId)
+        val made = DocumentsContract.createDocument(
+            appContext.contentResolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, SIDECAR_DIR,
         ) ?: return null
-        return android.provider.DocumentsContract.getDocumentId(made)
+        return DocumentsContract.getDocumentId(made)
     }
 
     // --- notes pinned to the top of the top folder, kept in its sidecar so they sync with the notes ---
@@ -7919,17 +7929,17 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     private fun readNotePins(root: String): List<String> = runCatching {
-        val tree = android.net.Uri.parse(root)
+        val tree = parseUri(root)
         val sidecarId = sidecarDir(tree, browseRootDocId(root), create = false) ?: return@runCatching emptyList()
         val fileId = findChildDocId(tree, sidecarId, PINS_FILE, dir = false) ?: return@runCatching emptyList()
-        val text = appContext.contentResolver.openInputStream(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, fileId))
+        val text = appContext.contentResolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, fileId))
             ?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return@runCatching emptyList()
         val pins = org.json.JSONObject(text).optJSONArray("pins") ?: return@runCatching emptyList()
         (0 until pins.length()).mapNotNull { i -> pins.optString(i).takeIf { it.isNotBlank() } }.distinct()
     }.getOrDefault(emptyList())
 
     private fun writeNotePins(root: String, pins: List<String>): Boolean = runCatching {
-        val tree = android.net.Uri.parse(root)
+        val tree = parseUri(root)
         val sidecarId = sidecarDir(tree, browseRootDocId(root), create = pins.isNotEmpty()) ?: return@runCatching pins.isEmpty()
         writeSidecarJson(tree, sidecarId, PINS_FILE, org.json.JSONObject().put("version", 1).put("pins", org.json.JSONArray(pins)))
     }.getOrDefault(false).also { if (it) notePins = pins }
@@ -7947,11 +7957,11 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     fun syncConflictRecord(uri: String): com.xnotes.sync.SyncConflict.Record? = runCatching {
         val root = browseRoot ?: return null
         val path = pinPath(root, uri) ?: return null
-        val tree = android.net.Uri.parse(root)
+        val tree = parseUri(root)
         val sidecarId = sidecarDir(tree, browseRootDocId(root), create = false) ?: return null
         val name = com.xnotes.sync.SyncConflict.RECORDS_PATH.substringAfterLast('/')
         val fileId = findChildDocId(tree, sidecarId, name, dir = false) ?: return null
-        val text = appContext.contentResolver.openInputStream(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, fileId))
+        val text = appContext.contentResolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, fileId))
             ?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return null
         com.xnotes.sync.SyncConflict.recordOf(text, path)
     }.getOrNull()
@@ -7984,28 +7994,28 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     fun pinnedEntries(root: String): List<BrowseEntry> {
         val pins = notePins
         if (pins.isEmpty()) return emptyList()
-        val tree = android.net.Uri.parse(root)
+        val tree = parseUri(root)
         val rootId = browseRootDocId(root)
         val colours = HashMap<String, Map<String, Rgba>>()
         val kept = ArrayList<String>()
         val out = ArrayList<BrowseEntry>()
         for (path in pins) {
             val id = "$rootId/$path"
-            val uri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id)
+            val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
             val entry = runCatching {
                 appContext.contentResolver.query(
                     uri,
                     arrayOf(
-                        android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                        android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
-                        android.provider.DocumentsContract.Document.COLUMN_SIZE,
-                        android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE,
+                        DocumentsContract.Document.COLUMN_SIZE,
+                        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
                     ),
                     null, null, null,
                 )?.use { c ->
                     if (!c.moveToFirst()) return@use null
                     val name = c.getString(0) ?: return@use null
-                    if (c.getString(1) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR || !com.xnotes.core.util.DocumentKind.isDocument(name)) return@use null
+                    if (c.getString(1) == DocumentsContract.Document.MIME_TYPE_DIR || !com.xnotes.core.util.DocumentKind.isDocument(name)) return@use null
                     val parentId = id.substringBeforeLast('/')
                     val colour = colours.getOrPut(parentId) { sidecarDir(tree, parentId, create = false)?.let { readSidecarColors(tree, it) }.orEmpty() }[name]
                     val modified = if (!c.isNull(3)) c.getLong(3) else 0L
@@ -8025,7 +8035,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** Re-reads [colorNames] for the current root, which another device may have changed. IO. */
     fun loadColorNames() {
         val root = browseRoot ?: run { colorNames = emptyMap(); return }
-        val tree = android.net.Uri.parse(root)
+        val tree = parseUri(root)
         colorNames = runCatching {
             sidecarDir(tree, browseRootDocId(root), create = false)?.let { readColorNames(tree, it) }
         }.getOrNull().orEmpty()
@@ -8034,7 +8044,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** Names [color] for the whole folder tree; a blank [name] forgets it. IO. */
     fun setColorName(color: Rgba, name: String?): Boolean = runCatching {
         val root = browseRoot ?: return@runCatching false
-        val tree = android.net.Uri.parse(root)
+        val tree = parseUri(root)
         val clear = name.isNullOrBlank()
         val sidecarId = sidecarDir(tree, browseRootDocId(root), create = !clear) ?: return@runCatching clear
         val map = readColorNames(tree, sidecarId).toMutableMap()
@@ -8044,9 +8054,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         )).also { if (it) colorNames = map }
     }.getOrDefault(false)
 
-    private fun readColorNames(tree: android.net.Uri, sidecarDocId: String): Map<Rgba, String> {
+    private fun readColorNames(tree: Uri, sidecarDocId: String): Map<Rgba, String> {
         val fileId = findChildDocId(tree, sidecarDocId, COLOR_NAMES_FILE, dir = false) ?: return emptyMap()
-        val fileUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
+        val fileUri = DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
         val text = runCatching {
             appContext.contentResolver.openInputStream(fileUri)?.use { it.readBytes().toString(Charsets.UTF_8) }
         }.getOrNull() ?: return emptyMap()
@@ -8062,15 +8072,15 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** Overwrites [fileName] in sidecar dir [sidecarDocId] with [obj], creating the file if needed. */
-    private fun writeSidecarJson(tree: android.net.Uri, sidecarDocId: String, fileName: String, obj: org.json.JSONObject): Boolean {
+    private fun writeSidecarJson(tree: Uri, sidecarDocId: String, fileName: String, obj: org.json.JSONObject): Boolean {
         val fileId = findChildDocId(tree, sidecarDocId, fileName, dir = false) ?: run {
-            val dirUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, sidecarDocId)
-            val made = android.provider.DocumentsContract.createDocument(
+            val dirUri = DocumentsContract.buildDocumentUriUsingTree(tree, sidecarDocId)
+            val made = DocumentsContract.createDocument(
                 appContext.contentResolver, dirUri, "application/octet-stream", fileName,
             ) ?: return false
-            android.provider.DocumentsContract.getDocumentId(made)
+            DocumentsContract.getDocumentId(made)
         }
-        val fileUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
+        val fileUri = DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
         return runCatching {
             appContext.contentResolver.openOutputStream(fileUri, "wt")?.use { it.write(obj.toString().toByteArray(Charsets.UTF_8)) }
             true
@@ -8095,7 +8105,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Carries a colour across a rename: moves key [oldName] -> [newName] in [parentDocId]'s sidecar. */
     fun moveItemColor(treeUri: String, parentDocId: String, oldName: String, newName: String): Boolean = runCatching {
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val sidecarId = findChildDocId(tree, parentDocId, SIDECAR_DIR, dir = true) ?: return@runCatching true
         val map = readSidecarColors(tree, sidecarId).toMutableMap()
         val c = map.remove(oldName) ?: return@runCatching true
@@ -8122,7 +8132,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             }
             DocumentKind.PDF -> {
                 // The note inside says how many pages; a PDF without one is asked, else counted when its tile is drawn.
-                val uri = android.net.Uri.parse(entry.documentUri)
+                val uri = parseUri(entry.documentUri)
                 val peek = runCatching { withNoteInside(uri) { codec.peek(it) } }.getOrNull()
                 peek?.created?.let { createdStore.put(key, it) }
                 com.xnotes.platform.DocMetaStore.Meta(peek?.pages ?: plainPdfPages(uri) ?: 0, false, entry.modified)
@@ -8137,7 +8147,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** How many pages the PDF at [uri] has, read from its header without loading it; null when it can't be opened. IO. */
-    private fun plainPdfPages(uri: android.net.Uri): Int? = runCatching {
+    private fun plainPdfPages(uri: Uri): Int? = runCatching {
         appContext.contentResolver.openFileDescriptor(uri, "r")?.let { pfd -> android.graphics.pdf.PdfRenderer(pfd).use { it.pageCount } }
     }.getOrNull()?.takeIf { it > 0 }
 
@@ -8154,7 +8164,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     fun knownPdf(entry: BrowseEntry): Boolean = docMeta.latest(documentKey(entry.documentUri))?.pdf == true
 
     private fun <T> peekFile(uri: String, viaChannel: (java.nio.channels.FileChannel) -> T?, viaStream: (java.io.InputStream) -> T?): T? {
-        val u = android.net.Uri.parse(uri)
+        val u = parseUri(uri)
         runCatching {
             appContext.contentResolver.openFileDescriptor(u, "r")?.use { pfd -> viaChannel(java.io.FileInputStream(pfd.fileDescriptor).channel) }
         }.getOrNull()?.let { return it }
@@ -8166,22 +8176,22 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** How many notes, canvases and folders [folder] holds, as the explorer would list them. IO, cached by the folder's mtime. */
     fun folderItemCount(treeUri: String, folder: BrowseEntry): Int {
         folderCounts[folder.documentUri]?.takeIf { it.first == folder.modified && folder.modified > 0 }?.let { return it.second }
-        val tree = android.net.Uri.parse(treeUri)
-        val childrenUri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, browseDocId(folder.documentUri))
+        val tree = parseUri(treeUri)
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, browseDocId(folder.documentUri))
         var n = 0
         runCatching {
             appContext.contentResolver.query(
                 childrenUri,
                 arrayOf(
-                    android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
-                    android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 ),
                 null, null, null,
             )?.use { c ->
                 while (c.moveToNext()) {
                     val name = c.getString(0) ?: continue
-                    val isDir = c.getString(1) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+                    val isDir = c.getString(1) == DocumentsContract.Document.MIME_TYPE_DIR
                     if (hiddenByUser("${tree.authority}|${c.getString(2)}")) continue
                     if (name != SIDECAR_DIR && !hiddenByDot(name) && (isDir || listedFile(name))) n++
                 }
@@ -8225,40 +8235,40 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** The Trash folder under [treeUri]'s top folder, made on demand when [create]; null when there is none. */
     private fun trashDir(treeUri: String, create: Boolean): String? {
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val side = sidecarDir(tree, browseRootDocId(treeUri), create) ?: return null
         findChildDocId(tree, side, TRASH_DIR, dir = true)?.let { return it }
         if (!create) return null
-        val made = android.provider.DocumentsContract.createDocument(
-            appContext.contentResolver, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, side),
-            android.provider.DocumentsContract.Document.MIME_TYPE_DIR, TRASH_DIR,
+        val made = DocumentsContract.createDocument(
+            appContext.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree, side),
+            DocumentsContract.Document.MIME_TYPE_DIR, TRASH_DIR,
         ) ?: return null
-        return android.provider.DocumentsContract.getDocumentId(made)
+        return DocumentsContract.getDocumentId(made)
     }
 
     /** The folder names from the top folder down to [folderDocId], or null when the provider can't say. IO. */
     private fun namesTo(treeUri: String, folderDocId: String): List<String>? {
         if (folderDocId == browseRootDocId(treeUri)) return emptyList()
-        val uri = android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(treeUri), folderDocId).toString()
+        val uri = DocumentsContract.buildDocumentUriUsingTree(parseUri(treeUri), folderDocId).toString()
         return folderChain(treeUri, uri)?.map { it.second }
     }
 
     /** (id, name, is a folder) for each child of [docId]. */
-    private fun childRows(tree: android.net.Uri, docId: String): List<Triple<String, String, Boolean>> {
+    private fun childRows(tree: Uri, docId: String): List<Triple<String, String, Boolean>> {
         val out = ArrayList<Triple<String, String, Boolean>>()
         runCatching {
             appContext.contentResolver.query(
-                android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId),
+                DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId),
                 arrayOf(
-                    android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
                 ),
                 null, null, null,
             )?.use { c ->
                 while (c.moveToNext()) {
                     val id = c.getString(0) ?: continue
-                    out.add(Triple(id, c.getString(1) ?: continue, c.getString(2) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR))
+                    out.add(Triple(id, c.getString(1) ?: continue, c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR))
                 }
             }
         }
@@ -8270,7 +8280,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * colour. Returns what went in, for an undo, and what couldn't (a provider that can't move, say). IO.
      */
     fun trashEntries(treeUri: String, entries: List<BrowseEntry>): Pair<List<TrashItem>, List<BrowseEntry>> {
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val resolver = appContext.contentResolver
         val trash = runCatching { trashDir(treeUri, create = true) }.getOrNull() ?: return emptyList<TrashItem>() to entries
         val trashed = ArrayList<TrashItem>()
@@ -8280,11 +8290,11 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         for (e in entries) {
             val item = runCatching {
                 val now = System.currentTimeMillis()
-                val wrapper = android.provider.DocumentsContract.createDocument(
-                    resolver, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, trash),
-                    android.provider.DocumentsContract.Document.MIME_TYPE_DIR, "$now-${java.util.UUID.randomUUID().toString().take(6)}",
+                val wrapper = DocumentsContract.createDocument(
+                    resolver, DocumentsContract.buildDocumentUriUsingTree(tree, trash),
+                    DocumentsContract.Document.MIME_TYPE_DIR, "$now-${java.util.UUID.randomUUID().toString().take(6)}",
                 ) ?: return@runCatching null
-                val wrapperId = android.provider.DocumentsContract.getDocumentId(wrapper)
+                val wrapperId = DocumentsContract.getDocumentId(wrapper)
                 val path = namesTo(treeUri, e.parentDocId).orEmpty()
                 val info = org.json.JSONObject()
                     .put("version", 1)
@@ -8295,14 +8305,14 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                     .apply { e.description?.let { put("description", it) } }
                 val moved = if (writeSidecarJson(tree, wrapperId, TRASH_INFO, info)) {
                     runCatching {
-                        android.provider.DocumentsContract.moveDocument(
-                            resolver, android.net.Uri.parse(e.documentUri),
-                            android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, e.parentDocId), wrapper,
+                        DocumentsContract.moveDocument(
+                            resolver, parseUri(e.documentUri),
+                            DocumentsContract.buildDocumentUriUsingTree(tree, e.parentDocId), wrapper,
                         )
                     }.getOrNull()
                 } else null
                 if (moved == null) {
-                    runCatching { android.provider.DocumentsContract.deleteDocument(resolver, wrapper) }
+                    runCatching { DocumentsContract.deleteDocument(resolver, wrapper) }
                     return@runCatching null
                 }
                 // The open note stops writing to where it was; what's keyed by its identity follows it in.
@@ -8328,7 +8338,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** What waits in Trash, newest first. A wrapper whose item has gone is cleared away. IO. */
     fun listTrash(treeUri: String): List<TrashItem> {
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val trash = trashDir(treeUri, create = false) ?: run { trashCount = 0; return emptyList() }
         val out = ArrayList<TrashItem>()
         for ((wrapperId, wrapperName, isDir) in childRows(tree, trash)) {
@@ -8336,15 +8346,15 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             val children = childRows(tree, wrapperId)
             val info = children.firstOrNull { !it.third && it.second == TRASH_INFO }?.let { (id, _, _) ->
                 runCatching {
-                    appContext.contentResolver.openInputStream(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id))
+                    appContext.contentResolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id))
                         ?.use { org.json.JSONObject(it.readBytes().toString(Charsets.UTF_8)) }
                 }.getOrNull()
             }
             val (itemId, itemName, itemIsDir) = children.firstOrNull { it.third || it.second != TRASH_INFO } ?: run {
-                runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, wrapperId)) }
+                runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, DocumentsContract.buildDocumentUriUsingTree(tree, wrapperId)) }
                 continue
             }
-            val itemUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, itemId).toString()
+            val itemUri = DocumentsContract.buildDocumentUriUsingTree(tree, itemId).toString()
             val stamp = stampOf(itemUri)
             val deleted = info?.optString("deleted")?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
                 ?: wrapperName.substringBefore('-').toLongOrNull() ?: 0L
@@ -8365,7 +8375,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** Recount Trash for the sidebar. IO. */
     fun refreshTrashCount(treeUri: String) {
         val trash = trashDir(treeUri, create = false)
-        trashCount = if (trash == null) 0 else childRows(android.net.Uri.parse(treeUri), trash).count { it.third }
+        trashCount = if (trash == null) 0 else childRows(parseUri(treeUri), trash).count { it.third }
     }
 
     /**
@@ -8373,25 +8383,25 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * name if its own is taken there, colour code and all. IO.
      */
     fun restoreTrash(treeUri: String, item: TrashItem): Boolean = runCatching {
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val resolver = appContext.contentResolver
         val rootId = browseRootDocId(treeUri)
         val dest = item.path.fold<String, String?>(rootId) { at, name -> at?.let { findChildDocId(tree, it, name, dir = true) } } ?: rootId
-        var uri = android.net.Uri.parse(item.entry.documentUri)
+        var uri = parseUri(item.entry.documentUri)
         var name = item.entry.name
         val taken = childRows(tree, dest).mapTo(HashSet()) { it.second.lowercase() }
         if (name.lowercase() in taken) {
             name = freeName(name, taken, splitExtension = !item.entry.isDir)
-            uri = android.provider.DocumentsContract.renameDocument(resolver, uri, name) ?: return@runCatching false
+            uri = DocumentsContract.renameDocument(resolver, uri, name) ?: return@runCatching false
         }
-        val moved = android.provider.DocumentsContract.moveDocument(
-            resolver, uri, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, item.wrapperDocId),
-            android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, dest),
+        val moved = DocumentsContract.moveDocument(
+            resolver, uri, DocumentsContract.buildDocumentUriUsingTree(tree, item.wrapperDocId),
+            DocumentsContract.buildDocumentUriUsingTree(tree, dest),
         ) ?: return@runCatching false
         onDocumentMoved(item.entry.documentUri, moved.toString(), name.takeIf { it != item.entry.name })
         item.entry.color?.let { setItemColor(treeUri, dest, name, it) }
         item.entry.description?.let { setItemDescriptions(treeUri, dest, mapOf(name to it)) }
-        runCatching { android.provider.DocumentsContract.deleteDocument(resolver, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, item.wrapperDocId)) }
+        runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, item.wrapperDocId)) }
         refreshTrashCount(treeUri)
         true
     }.getOrDefault(false)
@@ -8417,8 +8427,8 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Deletes [item] for good. IO. */
     fun deleteTrash(treeUri: String, item: TrashItem, recount: Boolean = true): Boolean = runCatching {
-        val wrapper = android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(treeUri), item.wrapperDocId)
-        val ok = android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, wrapper)
+        val wrapper = DocumentsContract.buildDocumentUriUsingTree(parseUri(treeUri), item.wrapperDocId)
+        val ok = DocumentsContract.deleteDocument(appContext.contentResolver, wrapper)
         if (ok) purgeDeleted(item.entry.documentUri)
         if (recount) refreshTrashCount(treeUri)
         ok
@@ -8441,10 +8451,10 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Every note and canvas in [startDocId], and in its subfolders too when [recursive]. One query per folder; IO. */
     fun filesUnder(treeUri: String, startDocId: String, recursive: Boolean): TreeFiles {
-        val tree = android.net.Uri.parse(treeUri)
+        val tree = parseUri(treeUri)
         val files = ArrayList<BrowseEntry>()
         val names = HashMap<String, String>()
-        queryDisplayName(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, startDocId))?.let { names[startDocId] = it }
+        queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(tree, startDocId))?.let { names[startDocId] = it }
         val seen = HashSet<String>()
         val stack = ArrayDeque<String>().apply { addLast(startDocId) }
         while (stack.isNotEmpty()) {
@@ -8500,7 +8510,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Streams a stored note's raw bytes to [out] (share-as-.xnote / save-a-copy). */
     fun copyFileTo(srcUri: String, out: OutputStream) {
-        appContext.contentResolver.openInputStream(android.net.Uri.parse(srcUri))?.use { it.copyTo(out) }
+        appContext.contentResolver.openInputStream(parseUri(srcUri))?.use { it.copyTo(out) }
     }
 
     /**
@@ -8515,7 +8525,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         onProgress: (Int, Int) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
     ) {
-        val name = queryDisplayName(android.net.Uri.parse(srcUri)).orEmpty()
+        val name = queryDisplayName(parseUri(srcUri)).orEmpty()
         val title = com.xnotes.core.util.Paths.stem(name)
         if (com.xnotes.core.util.DocumentKind.ofName(name) == com.xnotes.core.util.DocumentKind.CANVAS) {
             exportCanvasFileToPdf(srcUri, out, onProgress, isCancelled, title)
@@ -8560,7 +8570,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         isCancelled: () -> Boolean,
         title: String,
     ) {
-        val doc = appContext.contentResolver.openInputStream(android.net.Uri.parse(srcUri))
+        val doc = appContext.contentResolver.openInputStream(parseUri(srcUri))
             ?.use { canvasCodec.read(it, imageDir) } ?: return
         try {
             com.xnotes.platform.CanvasPdfExporter.export(
@@ -8631,12 +8641,12 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** The file a batch export was asked to fill; deleted when the export doesn't keep it, or at least emptied. IO. */
     private fun exportDestination(uri: String) = object : com.xnotes.platform.PdfBatch.Destination {
-        private val u = android.net.Uri.parse(uri)
+        private val u = parseUri(uri)
         private val resolver = appContext.contentResolver
 
         // The picker can hand back an existing file the user chose to overwrite; untouched, it stays as it was.
         private val existed = runCatching {
-            resolver.query(u, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { c -> c.moveToFirst() && c.getLong(0) > 0 }
+            resolver.query(u, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c -> c.moveToFirst() && c.getLong(0) > 0 }
         }.getOrNull() == true
         private var opened = false
 
@@ -8647,7 +8657,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
         override fun discard() {
             if (existed && !opened) return
-            val gone = runCatching { android.provider.DocumentsContract.deleteDocument(resolver, u) }.getOrDefault(false)
+            val gone = runCatching { DocumentsContract.deleteDocument(resolver, u) }.getOrDefault(false)
             if (!gone) runCatching { resolver.openOutputStream(u, "wt")?.close() }
         }
     }
@@ -9372,7 +9382,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     private fun joinPdf(uri: String, base: java.io.File?, baseSource: com.xnotes.platform.PdfSource?): JoinedPdf? {
         lastImportError = null
         val staged = runCatching {
-            appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.let { stageImport(it) }
+            appContext.contentResolver.openInputStream(parseUri(uri))?.let { stageImport(it) }
         }.getOrNull() ?: return null
         val extra = com.xnotes.platform.PdfSource.open(staged)
         val sizes = extra.allPageSizePoints()?.takeIf { it.isNotEmpty() }
@@ -9627,7 +9637,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                 withContext(Dispatchers.IO) {
                     writeCargoNote(root, parentId, name, doc, cargo, sourcePdf, text)?.also { made ->
                         if (importCancelled.get()) {
-                            runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, android.net.Uri.parse(made.uri)) }
+                            runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, parseUri(made.uri)) }
                         }
                     }
                 }
@@ -9652,7 +9662,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                 deletePages(at, cut)
             }
             val folder = withContext(Dispatchers.IO) {
-                queryDisplayName(android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(root), parentId))
+                queryDisplayName(DocumentsContract.buildDocumentUriUsingTree(parseUri(root), parentId))
             } ?: ""
             say(
                 str(Res.string.pages_now_in, com.xnotes.core.util.DocumentKind.stripSuffix(made.name), folder),
@@ -9709,7 +9719,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
                 withContext(Dispatchers.IO) {
                     writeMergedNote(root, parentId, rawName, uris)?.also { made ->
                         if (importCancelled.get()) {
-                            runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, android.net.Uri.parse(made.uri)) }
+                            runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, parseUri(made.uri)) }
                         }
                     }
                 }
@@ -11220,7 +11230,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             if (withNotes && root != null) {
                 for (file in com.xnotes.sync.LocalNoteStore.listTree(appContext, root).files) {
                     zip.putNextEntry(java.util.zip.ZipEntry(com.xnotes.settings.SettingsBackup.NOTES_DIR + file.relativePath))
-                    appContext.contentResolver.openInputStream(android.net.Uri.parse(file.documentUri))?.use { it.copyTo(zip) }
+                    appContext.contentResolver.openInputStream(parseUri(file.documentUri))?.use { it.copyTo(zip) }
                     zip.closeEntry()
                 }
             }
@@ -11362,9 +11372,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** Adopt the template file at [uri], plain or packaged, reporting the outcome as a message. */
-    fun importTemplate(uri: android.net.Uri) {
+    fun importTemplate(uri: Uri) {
         val name = runCatching {
-            appContext.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
         }.getOrNull()?.let { com.xnotes.core.util.Paths.stem(it) }
         adoptTemplate {
@@ -11395,9 +11405,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** Make a cover or page template from the picture at [uri] and add it to the library. */
-    fun templateFromImage(uri: android.net.Uri, kind: com.xnotes.core.template.TemplateKind) {
+    fun templateFromImage(uri: Uri, kind: com.xnotes.core.template.TemplateKind) {
         val name = runCatching {
-            appContext.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
         }.getOrNull()?.let { com.xnotes.core.util.Paths.stem(it) } ?: "Picture"
         adoptTemplate {
@@ -11479,37 +11489,37 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** The notes folder's `.xnote/templates/`, through the same SAF calls as the other sidecar files. */
     private inner class TemplateStore(private val root: String) : TemplateLibrary.Store {
-        private val tree = android.net.Uri.parse(root)
+        private val tree = parseUri(root)
         private val resolver get() = appContext.contentResolver
 
         private fun dir(create: Boolean): String? {
             val side = sidecarDir(tree, browseRootDocId(root), create) ?: return null
             findChildDocId(tree, side, TEMPLATES_DIR, dir = true)?.let { return it }
             if (!create) return null
-            val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, side)
-            val made = android.provider.DocumentsContract.createDocument(
-                resolver, parent, android.provider.DocumentsContract.Document.MIME_TYPE_DIR, TEMPLATES_DIR,
+            val parent = DocumentsContract.buildDocumentUriUsingTree(tree, side)
+            val made = DocumentsContract.createDocument(
+                resolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, TEMPLATES_DIR,
             ) ?: return null
-            return android.provider.DocumentsContract.getDocumentId(made)
+            return DocumentsContract.getDocumentId(made)
         }
 
         override fun list(): List<TemplateLibrary.StoredFile> {
             val dirId = dir(create = false) ?: return emptyList()
-            val childrenUri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, dirId)
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, dirId)
             val out = ArrayList<TemplateLibrary.StoredFile>()
             resolver.query(
                 childrenUri,
                 arrayOf(
-                    android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
                 ),
                 null, null, null,
             )?.use { c ->
                 while (c.moveToNext()) {
-                    if (c.getString(2) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) continue
                     val id = c.getString(1)
-                    val uri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
                     out += TemplateLibrary.StoredFile(id, c.getString(0) ?: continue) { resolver.openInputStream(uri) }
                 }
             }
@@ -11518,15 +11528,15 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
         override fun write(name: String, from: java.io.File): String? {
             val dirId = dir(create = true) ?: return null
-            val made = android.provider.DocumentsContract.createDocument(
-                resolver, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, dirId), "application/octet-stream", name,
+            val made = DocumentsContract.createDocument(
+                resolver, DocumentsContract.buildDocumentUriUsingTree(tree, dirId), "application/octet-stream", name,
             ) ?: return null
             resolver.openOutputStream(made, "wt")?.use { out -> from.inputStream().use { it.copyTo(out) } } ?: return null
-            return android.provider.DocumentsContract.getDocumentId(made)
+            return DocumentsContract.getDocumentId(made)
         }
 
         override fun delete(handle: String): Boolean =
-            android.provider.DocumentsContract.deleteDocument(resolver, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, handle))
+            DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, handle))
     }
 
     fun templateFor(key: String): com.xnotes.core.template.Template? = TemplateLibrary.template(state.document, key)

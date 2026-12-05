@@ -1,5 +1,8 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.DocumentsContract
+import com.xnotes.platform.authority
+import com.xnotes.platform.parseUri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -418,8 +421,8 @@ private fun FileInfoDialog(b: ExplorerBody, e: BrowseEntry, onDismiss: () -> Uni
 
 /** A stored file's path as the device's file managers show it, for shared storage; the provider's own id otherwise. */
 internal fun readablePath(documentUri: String): String {
-    val uri = android.net.Uri.parse(documentUri)
-    val id = runCatching { android.provider.DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return documentUri
+    val uri = parseUri(documentUri)
+    val id = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return documentUri
     if (uri.authority != "com.android.externalstorage.documents") return id
     val volume = id.substringBefore(':')
     val base = if (volume == "primary") "/storage/emulated/0" else "/storage/$volume"

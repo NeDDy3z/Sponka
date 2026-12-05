@@ -1,10 +1,12 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.Uri
+import com.xnotes.platform.parseUri
+import com.xnotes.platform.path
 import com.xnotes.platform.sdkInt
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -499,7 +501,7 @@ internal fun LanguageSection() {
         )
     }
     OutlinedSheetButton(stringResource(Res.string.pref_language_request)) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LANGUAGE_REQUEST_URL))) }
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, parseUri(LANGUAGE_REQUEST_URL))) }
     }
 }
 

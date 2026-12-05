@@ -1,5 +1,7 @@
 package com.xnotes.sync
 
+import com.xnotes.platform.DocumentsContract
+import com.xnotes.platform.parseUri
 import com.xnotes.platform.filesDir
 import com.xnotes.platform.PlatformContext
 import com.xnotes.platform.JsonStore
@@ -159,7 +161,7 @@ object SettingsSync {
     }
 
     private fun docId(uri: String): String =
-        runCatching { android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(uri)) }.getOrDefault(uri)
+        runCatching { DocumentsContract.getDocumentId(parseUri(uri)) }.getOrDefault(uri)
 
     /** The incoming cloud settings, with this device's local-only fields kept as-is. */
     private fun merge(local: JSONObject, incoming: JSONObject): JSONObject {
