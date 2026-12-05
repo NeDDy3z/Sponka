@@ -23,3 +23,4 @@ rootProject.name = "com.neddy.nnotes"
 include(":app")
 include(":shared")
 include(":desktopApp")
+include(":pdfbox-desktop")
