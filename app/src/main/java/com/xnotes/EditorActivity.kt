@@ -966,6 +966,7 @@ private fun EditorScreen(
         editor.focusPane(com.xnotes.ui.Pane.PRIMARY)
         editor.splitRatio = 0.5f
         readerSplit.clear()
+        readerStack.clear()
         scope.launch {
             if (editor.currentUri?.let { editor.isSameDocument(it, noteUri) } != true) openInto(editor, noteUri)
             // A note that would not open leaves the reader on its own, full screen.
@@ -980,7 +981,7 @@ private fun EditorScreen(
         val first = readerFileOf(firstUri)
         val second = readerFileOf(secondUri)
         when {
-            first != null && second != null -> { readerSplit.clear(); readerSplit.addAll(listOf(first, second)) }
+            first != null && second != null -> { readerStack.clear(); readerSplit.clear(); readerSplit.addAll(listOf(first, second)) }
             first != null -> guardedAll { openWithReader(secondUri, first) }
             second != null -> guardedAll { openWithReader(firstUri, second) }
             else -> guardedAll { openSplit(firstUri, secondUri) }
@@ -1456,7 +1457,7 @@ private fun EditorScreen(
                     imagePageLauncher.launch(arrayOf("image/*"))
                 },
             )
-            val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair)
+            val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair, ::openPair)
             // A split reader left with no note beside it goes on alone, full screen.
             val besideFits = editor.noteOpen && editor.secondary?.noteOpen != true
             LaunchedEffect(readerSplit.size, besideFits) {
@@ -1561,6 +1562,9 @@ private fun EditorScreen(
                                 onWikiLink = tabActions::followWikiLink,
                             )
                         }
+                        // A tab dragged out of this strip splits beside the file, as over the panes.
+                        val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                        com.xnotes.ui.TabDropZones(tabDrop, landscape, 0.5f)
                     }
                 }
             }

@@ -16,6 +16,7 @@ internal class TabActions(
     private val openInto: suspend (Editor, String) -> Unit,
     private val openTreeFile: (String) -> Unit,
     private val showPair: (Triple<String, String, Float>, String, () -> Unit) -> Unit,
+    private val openPair: (String, String) -> Unit,
 ) {
     fun followWikiLink(target: String) {
         scope.launch {
@@ -78,6 +79,13 @@ internal class TabActions(
     /** Open [uri] in the second pane beside the note, or in place of what the second pane shows.
      * [before] puts it on the left or top (true) or the right or bottom (false); null keeps the sides as they are. */
     fun splitTab(uri: String, before: Boolean? = null) {
+        // A read-only file only splits as a reader slot, which the pair opener builds.
+        val current = readerStack.lastOrNull()?.uri ?: editor.shownUri
+        if (current != null && (readerTab(uri) != null || readerStack.isNotEmpty())) {
+            readerStack.clear()
+            if (before == true) openPair(uri, current) else openPair(current, uri)
+            return
+        }
         val second = editor.secondaryPane()
         readerSplit.clear()
         // Dropped on the side the first pane holds in an open split, it takes that pane's place.
