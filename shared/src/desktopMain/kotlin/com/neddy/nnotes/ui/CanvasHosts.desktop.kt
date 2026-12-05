@@ -12,5 +12,8 @@ actual fun PagedCanvasHost(editor: Editor, modifier: Modifier) = editor.view.Hos
 
 @Composable
 actual fun InfiniteCanvasHost(canvas: InfiniteEditor, modifier: Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) { Text(canvas.view.failure.orEmpty()) }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        canvas.view.Host(Modifier.matchParentSize())
+        canvas.view.failure?.let { Text(it) }
+    }
 }
