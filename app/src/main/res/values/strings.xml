@@ -1637,6 +1637,9 @@
     <string name="update_is_out">Sponka %1$s is out.</string>
     <string name="update_later">Later</string>
     <string name="update_turn_off">Turn off</string>
+    <string name="update_on_play">A newer Sponka is on Google Play.</string>
+    <string name="update_ready">The update is ready. Restart Sponka to finish it.</string>
+    <string name="update_restart">Restart</string>
     <string name="sync_syncing_progress">Syncing %1$s</string>
     <string name="sync_not_synced_yet">%1$s: not synced yet</string>
     <string name="sync_last_synced">Last synced %1$s</string>

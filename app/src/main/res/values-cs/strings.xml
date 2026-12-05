@@ -1636,6 +1636,9 @@
     <string name="update_is_out">Vyšlo Sponka %1$s.</string>
     <string name="update_later">Později</string>
     <string name="update_turn_off">Vypnout</string>
+    <string name="update_on_play">Na Google Play je novější Sponka.</string>
+    <string name="update_ready">Aktualizace je připravená. Restartujte Sponku, aby se dokončila.</string>
+    <string name="update_restart">Restartovat</string>
     <string name="sync_syncing_progress">Synchronizace %1$s</string>
     <string name="sync_not_synced_yet">%1$s: zatím nesynchronizováno</string>
     <string name="sync_last_synced">Naposledy synchronizováno %1$s</string>

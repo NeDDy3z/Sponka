@@ -1479,6 +1479,9 @@
     <string name="update_is_out">Sponka %1$s 已发布。</string>
     <string name="update_later">稍后</string>
     <string name="update_turn_off">关闭</string>
+    <string name="update_on_play">Google Play 上有更新版本的 Sponka。</string>
+    <string name="update_ready">更新已就绪。重启 Sponka 即可完成。</string>
+    <string name="update_restart">重启</string>
     <string name="sync_syncing_progress">正在同步 %1$s</string>
     <string name="sync_not_synced_yet">%1$s：尚未同步</string>
     <string name="sync_last_synced">上次同步 %1$s</string>

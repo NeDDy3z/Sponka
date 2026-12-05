@@ -1612,6 +1612,9 @@
     <string name="update_is_out">Ya está disponible Sponka %1$s.</string>
     <string name="update_later">Más tarde</string>
     <string name="update_turn_off">Desactivar</string>
+    <string name="update_on_play">Hay una versión más nueva de Sponka en Google Play.</string>
+    <string name="update_ready">La actualización está lista. Reinicia Sponka para terminarla.</string>
+    <string name="update_restart">Reiniciar</string>
     <string name="sync_syncing_progress">Sincronizando %1$s</string>
     <string name="sync_not_synced_yet">%1$s: aún no sincronizado</string>
     <string name="sync_last_synced">Última sincronización: %1$s</string>

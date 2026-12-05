@@ -403,7 +403,7 @@ fun PreferencesPane(
                 Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_port))) {
                     PrefCard(stringResource(R.string.pref_port)) { PortSection(editor) }
                 }
-                if (com.xnotes.BuildConfig.SELF_UPDATE) {
+                if (com.xnotes.BuildConfig.FLAVOR != "fdroid") {
                     Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_update))) {
                         PrefCard(stringResource(R.string.pref_updates)) {
                             UpdateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }

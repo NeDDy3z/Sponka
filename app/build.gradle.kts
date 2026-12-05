@@ -118,7 +118,7 @@ android {
 
     sourceSets {
         getByName("github").java.srcDirs("src/mlkit/java", "src/gms/java")
-        getByName("play").java.srcDirs("src/mlkit/java", "src/gms/java", "src/noupdate/java")
+        getByName("play").java.srcDirs("src/mlkit/java", "src/gms/java", "src/play/java")
         getByName("fdroid").java.srcDir("src/noupdate/java")
     }
 
@@ -183,6 +183,7 @@ dependencies {
     "playImplementation"(libs.mlkit.digital.ink)
     "githubImplementation"(libs.play.services.auth)
     "playImplementation"(libs.play.services.auth)
+    "playImplementation"(libs.play.app.update)
     implementation(libs.commonmark.autolink)
     implementation(libs.latex.base)
     implementation(libs.latex.parser)
