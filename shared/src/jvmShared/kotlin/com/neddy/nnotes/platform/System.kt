@@ -103,3 +103,9 @@ expect fun argon2id(password: ByteArray, salt: ByteArray, iterations: Int, memor
 
 /** Gives up the lasting access granted to the folder tree [uri]. */
 expect fun releaseTreeAccess(context: PlatformContext, uri: String)
+
+/** Offers [files] to other apps: the system share sheet titled [title]. */
+expect fun shareOut(context: PlatformContext, files: List<java.io.File>, mime: String, title: String)
+
+/** Closes the app's window. */
+expect fun exitApp(context: PlatformContext)

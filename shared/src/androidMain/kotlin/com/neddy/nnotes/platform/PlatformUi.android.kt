@@ -55,3 +55,6 @@ actual fun imeVisible(): Boolean = androidx.compose.foundation.layout.WindowInse
 
 @Composable
 actual fun currentWindowKey(): Any = LocalView.current
+
+@Composable
+actual fun isLandscape(): Boolean = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE

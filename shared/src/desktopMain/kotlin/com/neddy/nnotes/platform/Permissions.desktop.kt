@@ -30,3 +30,7 @@ actual object AppLanguage {
 
 actual fun appIcon(context: PlatformContext): ImageBitmap? =
     runCatching { context.openAsset("icon.png").use { org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap() } }.getOrNull()
+
+actual val AppPermission.systemName: String get() = name
+
+actual fun shouldExplainPermission(context: PlatformContext, p: AppPermission): Boolean = false

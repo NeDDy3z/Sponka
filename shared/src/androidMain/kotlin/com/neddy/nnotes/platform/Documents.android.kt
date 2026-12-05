@@ -31,3 +31,6 @@ internal actual fun findDocumentPath(resolver: ContentResolver, treeUri: Uri): L
     Platform.findDocumentPath(resolver, treeUri)?.path
 
 actual fun uriFromFile(file: java.io.File): Uri = android.net.Uri.fromFile(file)
+
+actual fun contentUriFor(context: PlatformContext, file: java.io.File): Uri =
+    androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)

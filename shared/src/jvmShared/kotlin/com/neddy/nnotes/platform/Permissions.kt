@@ -36,3 +36,9 @@ expect object AppLanguage {
 
 /** The app's launcher icon. */
 expect fun appIcon(context: PlatformContext): ImageBitmap?
+
+/** The name the system knows [this] permission by, as a permission request's results are keyed. */
+expect val AppPermission.systemName: String
+
+/** Whether the system would still ask for [p]; false once only Settings can grant it. */
+expect fun shouldExplainPermission(context: PlatformContext, p: AppPermission): Boolean

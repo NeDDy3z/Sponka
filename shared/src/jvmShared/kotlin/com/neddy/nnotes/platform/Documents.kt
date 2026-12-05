@@ -106,3 +106,9 @@ object OpenableColumns {
 
 /** Uri.fromFile. */
 expect fun uriFromFile(file: java.io.File): Uri
+
+/** Lasting read and write access to a picked document or tree: Intent's two grant flags. */
+const val URI_READ_WRITE = 3
+
+/** A URI another app may read [file] through, as a camera writes its photo. */
+expect fun contentUriFor(context: PlatformContext, file: java.io.File): Uri

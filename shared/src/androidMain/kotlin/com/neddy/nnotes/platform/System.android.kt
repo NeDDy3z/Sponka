@@ -149,3 +149,19 @@ actual fun releaseTreeAccess(context: PlatformContext, uri: String) {
         Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
     )
 }
+
+actual fun shareOut(context: PlatformContext, files: List<java.io.File>, mime: String, title: String) {
+    val uris = ArrayList(files.map { contentUriFor(context, it) })
+    val send = if (uris.size == 1) {
+        Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+    } else {
+        Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+    }
+    send.type = mime
+    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(send, title))
+}
+
+actual fun exitApp(context: PlatformContext) {
+    (context as? android.app.Activity)?.finish()
+}

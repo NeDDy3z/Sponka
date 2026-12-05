@@ -89,3 +89,6 @@ val KeyEvent.source: Int get() = getSource()
 
 /** This element's pointer input as platform motion events; taking a down keeps the gesture from scrolling parents. */
 expect fun androidx.compose.ui.Modifier.motionEvents(onEvent: (MotionEvent) -> Boolean): androidx.compose.ui.Modifier
+
+/** A Compose key event as the platform's [KeyEvent], with Android key codes. */
+expect fun androidx.compose.ui.input.key.KeyEvent.platformKeyEvent(): KeyEvent

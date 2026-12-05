@@ -190,3 +190,5 @@ internal actual fun moveDocument(resolver: ContentResolver, sourceDocumentUri: U
 internal actual fun findDocumentPath(resolver: ContentResolver, treeUri: Uri): List<String>? = null
 
 actual fun uriFromFile(file: File): Uri = file.toDocumentUri()
+
+actual fun contentUriFor(context: PlatformContext, file: File): Uri = file.toDocumentUri()
