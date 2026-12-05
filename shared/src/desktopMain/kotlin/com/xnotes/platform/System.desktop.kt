@@ -66,9 +66,6 @@ actual fun initPdfBox(context: PlatformContext) {}
 actual fun deviceName(context: PlatformContext): String =
     runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()?.takeIf { it.isNotBlank() } ?: System.getProperty("os.name")
 
-// shortcut: no battery reading on desktop, the tray bar just leaves it out.
-actual fun batteryState(context: PlatformContext): BatteryState? = null
-
 actual fun appInstallStamp(context: PlatformContext): Long =
     runCatching { java.io.File(PlatformContext::class.java.protectionDomain.codeSource.location.toURI()).lastModified() }.getOrDefault(0L)
 
