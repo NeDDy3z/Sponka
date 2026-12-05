@@ -35,6 +35,8 @@ kotlin {
                 implementation(libs.bundles.commonmark)
                 implementation(libs.commonmark.autolink)
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.okhttp)
+                implementation(project(":materialcolor"))
                 // On Android these resolve to the androidx artifacts the BOM pins.
                 implementation(compose.runtime)
                 implementation(compose.foundation)
@@ -75,7 +77,6 @@ kotlin {
             implementation(libs.argon2kt)
             implementation(libs.androidx.work.runtime)
             compileOnly(libs.onnxruntime.android)
-            implementation(libs.okhttp)
         }
         val desktopTest by getting {
             dependencies {
@@ -163,8 +164,6 @@ android {
     }
 
     sourceSets.getByName("main") {
-        // The vendored material-color-utilities is Java.
-        java.srcDirs("src/androidMain/java")
         // AGP does not package the Java resources of the shared JVM source set on its own.
         resources.srcDirs("src/jvmShared/resources")
     }
