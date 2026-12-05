@@ -29,7 +29,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       # Tests run once in :shared, on Android and desktop; each flavor just has to compile.
+      # The desktop tests build the JNI libraries with the runner's CMake and Clang.
       - name: Unit tests and flavor compile
+        env:
+          CC: clang
+          CXX: clang++
         run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --continue :shared:testDebugUnitTest :shared:desktopTest compileGithubDebugKotlin compilePlayDebugKotlin compileFdroidDebugKotlin
 
       - uses: actions/upload-artifact@v7

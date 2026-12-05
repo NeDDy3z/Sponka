@@ -84,6 +84,44 @@ kotlin {
     }
 }
 
+// Desktop JNI libraries, built for the host from the same sources as the APK's. Needs CMake and
+// Clang (clang-cl on Windows): pick them with CC, CXX and CMAKE_GENERATOR.
+val nativeSources = rootProject.file("app/src/main/cpp")
+val nativeBuildDir = layout.buildDirectory.dir("natives-cmake")
+val hostNatives = run {
+    val os = System.getProperty("os.name").lowercase().let {
+        when {
+            it.startsWith("windows") -> "windows"
+            it.startsWith("mac") -> "macos"
+            else -> "linux"
+        }
+    }
+    val arch = when (val a = System.getProperty("os.arch").lowercase()) {
+        "amd64", "x86_64" -> "x64"
+        "aarch64", "arm64" -> "arm64"
+        else -> a
+    }
+    // Same names as DesktopPlatform.
+    "natives/$os-$arch"
+}
+val configureNatives by tasks.registering(Exec::class) {
+    environment("JAVA_HOME", System.getProperty("java.home"))
+    commandLine("cmake", "-S", nativeSources, "-B", nativeBuildDir.get().asFile, "-DCMAKE_BUILD_TYPE=Release")
+}
+// CMake keeps its own build incremental, so these two always run.
+val buildNatives by tasks.registering(Exec::class) {
+    dependsOn(configureNatives)
+    commandLine("cmake", "--build", nativeBuildDir.get().asFile, "--parallel")
+}
+val desktopNatives by tasks.registering(Sync::class) {
+    dependsOn(buildNatives)
+    from(nativeBuildDir) { include("*.so", "*.dll", "*.dylib") }
+    into(layout.buildDirectory.dir("natives-res/$hostNatives"))
+}
+kotlin.sourceSets.getByName("desktopMain").resources.srcDir(
+    files(layout.buildDirectory.dir("natives-res")).builtBy(desktopNatives)
+)
+
 compose.resources {
     // The flavor code in :app reads strings too.
     publicResClass = true

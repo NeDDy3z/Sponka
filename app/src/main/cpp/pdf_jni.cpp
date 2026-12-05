@@ -1,10 +1,16 @@
 // The JNI surface over the vendored PDFium (see pdfium.cmake and THIRD_PARTY).
 // PDFium is not thread-safe, so all but nativeRevision and nativeLoadedPages run on PdfiumThread.
-#include <android/bitmap.h>
-#include <fcntl.h>
 #include <jni.h>
+#ifdef __ANDROID__
+#include <android/bitmap.h>
+#endif
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -44,7 +50,11 @@ struct OutlineWalk {
 
 // An open document, the file it reads and its most recently used pages, newest last.
 struct Doc {
+#ifdef _WIN32
+    HANDLE fd = INVALID_HANDLE_VALUE;
+#else
     int fd = -1;
+#endif
     unsigned long size = 0;
     FPDF_DOCUMENT pdf = nullptr;
     // Only for documents with a form; PDFium keeps a pointer to form_info.
@@ -59,6 +69,29 @@ Doc* FromHandle(jlong handle) {
 }
 
 // FPDF_FILEACCESS reader. Positioned reads need no shared file offset.
+#ifdef _WIN32
+int ReadBlock(void* param, unsigned long pos, unsigned char* buf, unsigned long size) {
+    const HANDLE fd = static_cast<Doc*>(param)->fd;
+    while (size > 0) {
+        OVERLAPPED at = {};
+        at.Offset = static_cast<DWORD>(pos);
+        DWORD n = 0;
+        if (!ReadFile(fd, buf, size, &n, &at) || n == 0) return 0;
+        buf += n;
+        pos += n;
+        size -= n;
+    }
+    return 1;
+}
+
+void CloseFile(HANDLE fd) {
+    if (fd != INVALID_HANDLE_VALUE) CloseHandle(fd);
+}
+#else
+void CloseFile(int fd) {
+    if (fd >= 0) close(fd);
+}
+
 int ReadBlock(void* param, unsigned long pos, unsigned char* buf, unsigned long size) {
     const int fd = static_cast<Doc*>(param)->fd;
     while (size > 0) {
@@ -71,6 +104,7 @@ int ReadBlock(void* param, unsigned long pos, unsigned char* buf, unsigned long 
     }
     return 1;
 }
+#endif
 
 // Loads the document from doc's file; null when it does not parse.
 FPDF_DOCUMENT Load(Doc* doc) {
@@ -89,13 +123,29 @@ void InitForm(Doc* doc) {
 }
 
 // Opens path into doc, returning an FPDF_ERR_* code.
-jint Open(Doc* doc, const char* path) {
+jint Open(Doc* doc, JNIEnv* env, jstring jpath) {
+#ifdef _WIN32
+    const jsize len = env->GetStringLength(jpath);
+    std::wstring path(static_cast<size_t>(len), L'\0');
+    env->GetStringRegion(jpath, 0, len, reinterpret_cast<jchar*>(path.data()));
+    doc->fd = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                          OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    LARGE_INTEGER st_size;
+    if (doc->fd == INVALID_HANDLE_VALUE || !GetFileSizeEx(doc->fd, &st_size)) return FPDF_ERR_FILE;
+    // FPDF_FILEACCESS addresses the file with an unsigned long, 32 bits on Windows.
+    if (static_cast<unsigned long long>(st_size.QuadPart) > ULONG_MAX) return FPDF_ERR_FILE;
+    doc->size = static_cast<unsigned long>(st_size.QuadPart);
+#else
+    const char* path = env->GetStringUTFChars(jpath, nullptr);
+    if (!path) return FPDF_ERR_FILE;
     doc->fd = open(path, O_RDONLY | O_CLOEXEC);
+    env->ReleaseStringUTFChars(jpath, path);
     struct stat64 st;
     if (doc->fd < 0 || fstat64(doc->fd, &st) != 0) return FPDF_ERR_FILE;
     // FPDF_FILEACCESS addresses the file with an unsigned long, 32 bits on armv7.
     if (static_cast<unsigned long long>(st.st_size) > ULONG_MAX) return FPDF_ERR_FILE;
     doc->size = static_cast<unsigned long>(st.st_size);
+#endif
     doc->pdf = Load(doc);
     if (!doc->pdf) return static_cast<jint>(FPDF_GetLastError());
     InitForm(doc);
@@ -359,14 +409,11 @@ Java_com_xnotes_platform_PdfiumNative_nativeOpen(JNIEnv* env, jclass, jstring jp
                                                  jintArray jout) {
     jint out[2] = {FPDF_ERR_FILE, 0};
     auto* doc = new Doc;
-    if (const char* path = env->GetStringUTFChars(jpath, nullptr)) {
-        out[0] = Open(doc, path);
-        env->ReleaseStringUTFChars(jpath, path);
-    }
+    out[0] = Open(doc, env, jpath);
     if (doc->pdf) {
         out[1] = FPDF_GetPageCount(doc->pdf);
     } else {
-        if (doc->fd >= 0) close(doc->fd);
+        CloseFile(doc->fd);
         delete doc;
         doc = nullptr;
     }
@@ -380,7 +427,7 @@ Java_com_xnotes_platform_PdfiumNative_nativeClose(JNIEnv*, jclass, jlong handle)
     for (const auto& cached : doc->pages) ClosePage(doc, cached.second);
     if (doc->form) FPDFDOC_ExitFormFillEnvironment(doc->form);
     FPDF_CloseDocument(doc->pdf);
-    close(doc->fd);
+    CloseFile(doc->fd);
     delete doc;
 }
 
@@ -429,15 +476,40 @@ Java_com_xnotes_platform_PdfiumNative_nativePageSizes(JNIEnv* env, jclass, jlong
     return out;
 }
 
-// Renders the part of page index, turned turn quarter turns clockwise past its /Rotate, at
-// (left, top) in a full_w x full_h raster of the whole page into bitmap, on white. False when
-// cancelled or failed.
+namespace {
+
+// Renders the part of page, turned turn quarter turns clockwise past its /Rotate, at (left, top)
+// in a full_w x full_h raster of the whole page into the w x h BGRA pixels (RGBA with
+// FPDF_REVERSE_BYTE_ORDER in byte_order), on white. False when cancelled or failed.
+bool RenderInto(Doc* doc, FPDF_PAGE page, Cancel& cancel, void* pixels, int w, int h,
+                int stride, int full_w, int full_h, int left, int top, int turn, int byte_order) {
+    memset(pixels, 0xFF, static_cast<size_t>(stride) * h);
+    FPDF_BITMAP bitmap = FPDFBitmap_CreateEx(w, h, FPDFBitmap_BGRA, pixels, stride);
+    int status = FPDF_RenderPageBitmap_Start(bitmap, page, -left, -top, full_w, full_h, turn,
+                                             FPDF_ANNOT | byte_order,
+                                             &cancel.pause);
+    // The pause only ever asks to stop, so a render left to be continued was cancelled.
+    while (status == FPDF_RENDER_TOBECONTINUED && !cancel.IsCancelled()) {
+        status = FPDF_RenderPage_Continue(page, &cancel.pause);
+    }
+    FPDF_RenderPage_Close(page);
+    if (status == FPDF_RENDER_DONE && doc->form) {
+        // Without FPDF_ANNOT, FFLDraw paints the form fields alone, not the annotations again.
+        FPDF_FFLDraw(doc->form, bitmap, page, -left, -top, full_w, full_h, turn, byte_order);
+    }
+    FPDFBitmap_Destroy(bitmap);
+    return status == FPDF_RENDER_DONE;
+}
+
+}  // namespace
+
+#ifdef __ANDROID__
+// RenderInto for an RGBA_8888 Android bitmap.
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_xnotes_platform_PdfiumNative_nativeRender(JNIEnv* env, jclass, jlong handle, jint index,
                                                    jint turn, jobject jbitmap, jint full_w,
                                                    jint full_h, jint left, jint top,
                                                    jobject lifetime, jobject token) {
-    turn &= 3;
     Doc* doc = FromHandle(handle);
     Cancel cancel(env, lifetime, token);
     FPDF_PAGE page = cancel.IsCancelled() ? nullptr : GetPage(doc, index);
@@ -448,27 +520,32 @@ Java_com_xnotes_platform_PdfiumNative_nativeRender(JNIEnv* env, jclass, jlong ha
         AndroidBitmap_lockPixels(env, jbitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS) {
         return false;
     }
-    memset(pixels, 0xFF, static_cast<size_t>(info.stride) * info.height);
-    FPDF_BITMAP bitmap = FPDFBitmap_CreateEx(static_cast<int>(info.width),
-                                             static_cast<int>(info.height), FPDFBitmap_BGRA,
-                                             pixels, static_cast<int>(info.stride));
-    int status = FPDF_RenderPageBitmap_Start(bitmap, page, -left, -top, full_w, full_h, turn,
-                                             FPDF_ANNOT | FPDF_REVERSE_BYTE_ORDER,
-                                             &cancel.pause);
-    // The pause only ever asks to stop, so a render left to be continued was cancelled.
-    while (status == FPDF_RENDER_TOBECONTINUED && !cancel.IsCancelled()) {
-        status = FPDF_RenderPage_Continue(page, &cancel.pause);
-    }
-    FPDF_RenderPage_Close(page);
-    if (status == FPDF_RENDER_DONE && doc->form) {
-        // Without FPDF_ANNOT, FFLDraw paints the form fields alone, not the annotations again.
-        FPDF_FFLDraw(doc->form, bitmap, page, -left, -top, full_w, full_h, turn,
-                     FPDF_REVERSE_BYTE_ORDER);
-    }
-    FPDFBitmap_Destroy(bitmap);
+    const bool done = RenderInto(doc, page, cancel, pixels, static_cast<int>(info.width),
+                                 static_cast<int>(info.height), static_cast<int>(info.stride),
+                                 full_w, full_h, left, top, turn & 3, FPDF_REVERSE_BYTE_ORDER);
     AndroidBitmap_unlockPixels(env, jbitmap);
-    return status == FPDF_RENDER_DONE;
+    return done;
 }
+#else
+// RenderInto for a direct buffer of w x h BGRA pixels, stride bytes a row (Skia's N32).
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_xnotes_platform_PdfiumNative_nativeRenderBuffer(JNIEnv* env, jclass, jlong handle,
+                                                         jint index, jint turn, jobject jbuffer,
+                                                         jint w, jint h, jint stride, jint full_w,
+                                                         jint full_h, jint left, jint top,
+                                                         jobject lifetime, jobject token) {
+    Doc* doc = FromHandle(handle);
+    Cancel cancel(env, lifetime, token);
+    void* pixels = env->GetDirectBufferAddress(jbuffer);
+    if (!pixels || w <= 0 || h <= 0 || stride < w * 4 ||
+        env->GetDirectBufferCapacity(jbuffer) < static_cast<jlong>(stride) * h) {
+        return false;
+    }
+    FPDF_PAGE page = cancel.IsCancelled() ? nullptr : GetPage(doc, index);
+    return page && RenderInto(doc, page, cancel, pixels, w, h, stride, full_w, full_h, left, top,
+                              turn & 3, 0);
+}
+#endif
 
 // The display boxes, in points, of the images on page index turned turn quarter turns, those
 // inside form XObjects included.

@@ -1,11 +1,9 @@
 package com.xnotes.platform
 
-import android.graphics.Bitmap
-
 /** The JNI surface over the vendored PDFium (see cpp/pdf_jni.cpp). All but [revision] and
  *  [nativeLoadedPages] run on [PdfiumThread]. */
 object PdfiumNative {
-    val loaded: Boolean = runCatching { System.loadLibrary("xnotespdf") }.isSuccess
+    val loaded: Boolean = loadNativeLibrary("xnotespdf")
 
     /** The pinned PDFium revision; it reads no PDFium state, so any thread may ask. */
     val revision: String by lazy { if (loaded) nativeRevision() else "not loaded" }
@@ -52,9 +50,18 @@ object PdfiumNative {
     /** The names of the files attached to the document, at most a few hundred. */
     @JvmStatic external fun nativeAttachmentNames(doc: Long): Array<String>?
 
-    /** See [PdfiumDocument.render]; it stops early once [lifetime] or [token] is cancelled. */
+    /** Android only: see PdfiumDocument.render; it stops early once [lifetime] or [token] is cancelled. [bitmap] is an RGBA_8888 android.graphics.Bitmap. */
     @JvmStatic external fun nativeRender(
-        doc: Long, index: Int, turn: Int, bitmap: Bitmap, fullW: Int, fullH: Int, left: Int, top: Int,
+        doc: Long, index: Int, turn: Int, bitmap: Any, fullW: Int, fullH: Int, left: Int, top: Int,
         lifetime: CancelToken, token: CancelToken?,
+    ): Boolean
+
+    /**
+     * Desktop only: renders the [w] x [h] part at ([left], [top]) of page [index], drawn [fullW] x [fullH] and turned [turn]
+     * quarter turns, on white into [pixels], a direct buffer of BGRA rows [stride] bytes apart (Skia's N32).
+     */
+    @JvmStatic external fun nativeRenderBuffer(
+        doc: Long, index: Int, turn: Int, pixels: java.nio.ByteBuffer, w: Int, h: Int, stride: Int,
+        fullW: Int, fullH: Int, left: Int, top: Int, lifetime: CancelToken, token: CancelToken?,
     ): Boolean
 }
