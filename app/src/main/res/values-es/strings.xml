@@ -1732,6 +1732,8 @@
     <string name="close_tab">Cerrar pestaña</string>
     <string name="close_all_tabs">Cerrar todas las pestañas</string>
     <string name="move_to_first">Mover al principio</string>
+    <string name="pin_tab">Fijar pestaña</string>
+    <string name="unpin_tab">Dejar de fijar pestaña</string>
     <string name="all_tabs">Todas las pestañas</string>
     <string name="tab_options">Opciones de pestaña</string>
     <string name="preview_background">Cambiar fondo de la vista previa</string>
@@ -1824,5 +1826,5 @@
     <string name="tray_cell">%1$s, %2$s</string>
     <string name="tray_battery">Batería %1$d%%</string>
     <string name="close_all_tabs_title">¿Cerrar todas las pestañas?</string>
-    <string name="close_all_tabs_text">Solo quedan abiertas las pestañas en pantalla.</string>
+    <string name="close_all_tabs_text">Solo quedan abiertas las pestañas en pantalla y las fijadas.</string>
 </resources>

@@ -113,6 +113,7 @@ import com.xnotes.ui.importIntoOpenNote
 import com.xnotes.ui.insertImagePage
 import com.xnotes.ui.colorTab
 import com.xnotes.ui.keepOnlyTabs
+import com.xnotes.ui.pinTab
 import com.xnotes.ui.moveTab
 import com.xnotes.ui.moveTabFirst
 import com.xnotes.ui.openTabs
@@ -1531,6 +1532,7 @@ private fun EditorScreen(
                         shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
                         onRename = { renamingTab = it },
+                        onPin = { editor.pinTab(it.uri, !it.pinned) },
                         tray = editor.tray,
                         prefs = editor.preferences,
                         onPrefs = editor::applyHomePreferences,

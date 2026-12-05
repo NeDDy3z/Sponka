@@ -1757,6 +1757,8 @@
     <string name="close_tab">Закрити вкладку</string>
     <string name="close_all_tabs">Закрити всі вкладки</string>
     <string name="move_to_first">Перемістити на початок</string>
+    <string name="pin_tab">Закріпити вкладку</string>
+    <string name="unpin_tab">Відкріпити вкладку</string>
     <string name="all_tabs">Усі вкладки</string>
     <string name="tab_options">Параметри вкладки</string>
     <string name="preview_background">Змінити тло перегляду</string>
@@ -1849,5 +1851,5 @@
     <string name="tray_cell">%1$s, %2$s</string>
     <string name="tray_battery">Батарея %1$d%%</string>
     <string name="close_all_tabs_title">Закрити всі вкладки?</string>
-    <string name="close_all_tabs_text">Відкритими залишаться лише вкладки на екрані.</string>
+    <string name="close_all_tabs_text">Відкритими залишаться лише вкладки на екрані та закріплені вкладки.</string>
 </resources>

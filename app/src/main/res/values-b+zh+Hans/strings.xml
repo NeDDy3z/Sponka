@@ -1679,6 +1679,8 @@
     <string name="close_tab">关闭标签页</string>
     <string name="close_all_tabs">关闭所有标签页</string>
     <string name="move_to_first">移到最前</string>
+    <string name="pin_tab">固定标签页</string>
+    <string name="unpin_tab">取消固定标签页</string>
     <string name="all_tabs">所有标签页</string>
     <string name="tab_options">标签页选项</string>
     <string name="preview_background">切换预览背景</string>
@@ -1771,5 +1773,5 @@
     <string name="tray_cell">%1$s，%2$s</string>
     <string name="tray_battery">电量 %1$d%%</string>
     <string name="close_all_tabs_title">关闭所有标签页？</string>
-    <string name="close_all_tabs_text">只有屏幕上的标签页会保持打开。</string>
+    <string name="close_all_tabs_text">只有屏幕上的标签页和已固定的标签页会保持打开。</string>
 </resources>

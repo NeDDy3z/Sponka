@@ -185,6 +185,7 @@ internal fun TabStrip(
     shareBar: Boolean?,
     onShareBar: (Boolean) -> Unit,
     onRename: (OpenTab) -> Unit,
+    onPin: (OpenTab) -> Unit,
     tray: Tray,
     prefs: Preferences,
     onPrefs: (Preferences) -> Unit,
@@ -254,7 +255,7 @@ internal fun TabStrip(
                             val tab = tabs[range.first]
                             Tab(
                                 tab, range.first == active, below, if (fullName) Modifier.widthIn(min = TAB_MIN) else Modifier.width(width), { onSelect(tab) }, { onClose(tab) },
-                                first = s == 0, onMoveFirst = { onMoveFirst(tab) }, onColor = { onColor(tab, it) }, onRename = { onRename(tab) },
+                                first = s == 0, onMoveFirst = { onMoveFirst(tab) }, onColor = { onColor(tab, it) }, onRename = { onRename(tab) }, onPin = { onPin(tab) },
                                 onSplitWith = partner?.let { p -> { onSplit(p) } },
                                 fullName = fullName, fill = fill,
                             )
@@ -265,7 +266,7 @@ internal fun TabStrip(
             }
         }
         TrayCells(tray)
-        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, shareBar, onShareBar, onRename, tray, prefs, onPrefs)
+        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, shareBar, onShareBar, onRename, onPin, tray, prefs, onPrefs)
     }
 }
 
@@ -409,6 +410,7 @@ private fun Tab(
     onMoveFirst: () -> Unit,
     onColor: (com.xnotes.core.model.Rgba?) -> Unit,
     onRename: () -> Unit,
+    onPin: () -> Unit,
     onSplitWith: (() -> Unit)?,
     fullName: Boolean = false,
     fill: Boolean = false,
@@ -451,6 +453,7 @@ private fun Tab(
                     overflow = TextOverflow.Ellipsis,
                     modifier = if (fullName) Modifier.padding(end = 4.dp) else Modifier.weight(1f),
                 )
+                if (tab.pinned) Icon(XnotesIcons.pin, contentDescription = stringResource(R.string.pinned), tint = dim, modifier = Modifier.size(12.dp))
                 Box(
                     Modifier.size(24.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose),
                     contentAlignment = Alignment.Center,
@@ -467,6 +470,7 @@ private fun Tab(
                         if (!first) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { menu = false; onMoveFirst() }
                         ListRow(XnotesIcons.split, stringResource(R.string.open_in_split), enabled = onSplitWith != null) { menu = false; onSplitWith?.invoke() }
                         ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { menu = false; onRename() }
+                        ListRow(XnotesIcons.pin, stringResource(if (tab.pinned) R.string.unpin_tab else R.string.pin_tab)) { menu = false; onPin() }
                         ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
                     }
                 }
@@ -639,6 +643,7 @@ private fun TabCounter(
     shareBar: Boolean?,
     onShareBar: (Boolean) -> Unit,
     onRename: (OpenTab) -> Unit,
+    onPin: (OpenTab) -> Unit,
     tray: Tray,
     prefs: Preferences,
     onPrefs: (Preferences) -> Unit,
@@ -755,6 +760,7 @@ private fun TabCounter(
                         if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) ListRow(XnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { open = false; onMoveFirst(tab) }
                         ListRow(XnotesIcons.split, stringResource(R.string.open_in_split), enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
                         ListRow(XnotesIcons.edit, stringResource(R.string.rename)) { open = false; onRename(tab) }
+                        ListRow(XnotesIcons.pin, stringResource(if (tab.pinned) R.string.unpin_tab else R.string.pin_tab)) { open = false; onPin(tab) }
                         ListRow(XnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
                         ListRow(XnotesIcons.close, stringResource(R.string.close_tab), danger = true) { open = false; onClose(tab) }
                     }

@@ -92,8 +92,13 @@ fun Editor.colorTab(uri: String, color: Rgba?) {
     if (at >= 0) setTabs(openTabs.toMutableList().also { it[at] = it[at].copy(color = color) })
 }
 
-/** Close every tab but those of [uris], the documents on screen. */
+/** Close every tab but those of [uris], the documents on screen, and the pinned ones. */
 fun Editor.keepOnlyTabs(uris: List<String>) {
     val keys = uris.map(::documentKey).toSet()
-    setTabs(openTabs.filter { documentKey(it.uri) in keys })
+    setTabs(openTabs.filter { it.pinned || documentKey(it.uri) in keys })
+}
+
+fun Editor.pinTab(uri: String, pinned: Boolean) {
+    val at = tabIndex(uri)
+    if (at >= 0) setTabs(openTabs.toMutableList().also { it[at] = it[at].copy(pinned = pinned) })
 }

@@ -1757,6 +1757,8 @@
     <string name="close_tab">Закрыть вкладку</string>
     <string name="close_all_tabs">Закрыть все вкладки</string>
     <string name="move_to_first">Переместить в начало</string>
+    <string name="pin_tab">Закрепить вкладку</string>
+    <string name="unpin_tab">Открепить вкладку</string>
     <string name="all_tabs">Все вкладки</string>
     <string name="tab_options">Параметры вкладки</string>
     <string name="preview_background">Сменить фон превью</string>
@@ -1849,5 +1851,5 @@
     <string name="tray_cell">%1$s, %2$s</string>
     <string name="tray_battery">Батарея %1$d%%</string>
     <string name="close_all_tabs_title">Закрыть все вкладки?</string>
-    <string name="close_all_tabs_text">Открытыми останутся только вкладки на экране.</string>
+    <string name="close_all_tabs_text">Открытыми останутся только вкладки на экране и закреплённые вкладки.</string>
 </resources>
