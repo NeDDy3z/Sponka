@@ -15,10 +15,10 @@ actual object Gl {
     actual fun glActiveTexture(texture: Int) { GL13C.glActiveTexture(texture) }
     actual fun glAttachShader(program: Int, shader: Int) { GL20C.glAttachShader(program, shader) }
     actual fun glBindBuffer(target: Int, buffer: Int) { GL15C.glBindBuffer(target, buffer) }
-    /** What framebuffer 0 means here: the offscreen target the canvas reads back from. */
-    @Volatile var screenFramebuffer = 0
+    /** What framebuffer 0 means on this GL thread: its canvas's offscreen target. */
+    val screenFramebuffer: ThreadLocal<Int> = ThreadLocal.withInitial { 0 }
 
-    actual fun glBindFramebuffer(target: Int, framebuffer: Int) { GL30C.glBindFramebuffer(target, if (framebuffer == 0) screenFramebuffer else framebuffer) }
+    actual fun glBindFramebuffer(target: Int, framebuffer: Int) { GL30C.glBindFramebuffer(target, if (framebuffer == 0) screenFramebuffer.get() else framebuffer) }
     actual fun glBindTexture(target: Int, texture: Int) { GL11C.glBindTexture(target, texture) }
     actual fun glBlendFunc(sfactor: Int, dfactor: Int) { GL11C.glBlendFunc(sfactor, dfactor) }
     actual fun glBufferData(target: Int, size: Int, data: Buffer?, usage: Int) { if (data == null) GL15C.glBufferData(target, size.toLong(), usage) else GL15C.nglBufferData(target, size.toLong(), MemoryUtil.memAddress(data as ByteBuffer), usage) }
