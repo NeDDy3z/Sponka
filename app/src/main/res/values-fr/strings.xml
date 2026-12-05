@@ -56,6 +56,8 @@
     <string name="toolbar_fullscreen">Plein écran</string>
     <string name="toolbar_colours">Couleurs</string>
     <string name="toolbar_minimap">Mini-carte</string>
+    <string name="minimap_show">Afficher la minicarte</string>
+    <string name="minimap_touch">Toucher pour déplacer et sauter</string>
     <string name="settings">Réglages</string>
     <string name="back">Retour</string>
     <string name="caption_page">Page</string>

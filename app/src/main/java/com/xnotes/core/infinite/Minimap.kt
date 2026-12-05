@@ -34,15 +34,15 @@ object Minimap {
      * left around it as fractions, (0, 0) top-left to (1, 1) bottom-right, so it stays on screen when
      * the viewport resizes.
      */
-    fun panel(viewportW: Int, viewportH: Int, insetRight: Double = 0.0, insetBottom: Double = 0.0, at: Pt = CORNER): Rect = Rect(
-        MARGIN_PX + roomW(viewportW, insetRight) * at.x.coerceIn(0.0, 1.0),
-        MARGIN_PX + roomH(viewportH, insetBottom) * at.y.coerceIn(0.0, 1.0),
-        WIDTH_PX,
-        HEIGHT_PX,
+    fun panel(viewportW: Int, viewportH: Int, insetRight: Double = 0.0, insetBottom: Double = 0.0, at: Pt = CORNER, scale: Double = 1.0): Rect = Rect(
+        MARGIN_PX + roomW(viewportW, insetRight, scale) * at.x.coerceIn(0.0, 1.0),
+        MARGIN_PX + roomH(viewportH, insetBottom, scale) * at.y.coerceIn(0.0, 1.0),
+        WIDTH_PX * scale,
+        HEIGHT_PX * scale,
     )
 
     /** Where a panel with its top-left at [left], [top] sits as [panel]'s fractions; [snap] sticks it to a near edge. */
-    fun placeAt(left: Double, top: Double, viewportW: Int, viewportH: Int, insetRight: Double = 0.0, insetBottom: Double = 0.0, snap: Boolean = false): Pt {
+    fun placeAt(left: Double, top: Double, viewportW: Int, viewportH: Int, insetRight: Double = 0.0, insetBottom: Double = 0.0, snap: Boolean = false, scale: Double = 1.0): Pt {
         fun fraction(offset: Double, room: Double): Double {
             if (room <= 0.0) return 1.0
             val f = (offset / room).coerceIn(0.0, 1.0)
@@ -53,12 +53,12 @@ object Minimap {
                 else -> f
             }
         }
-        return Pt(fraction(left - MARGIN_PX, roomW(viewportW, insetRight)), fraction(top - MARGIN_PX, roomH(viewportH, insetBottom)))
+        return Pt(fraction(left - MARGIN_PX, roomW(viewportW, insetRight, scale)), fraction(top - MARGIN_PX, roomH(viewportH, insetBottom, scale)))
     }
 
-    private fun roomW(viewportW: Int, insetRight: Double) = (viewportW - insetRight - WIDTH_PX - 2 * MARGIN_PX).coerceAtLeast(0.0)
+    private fun roomW(viewportW: Int, insetRight: Double, scale: Double) = (viewportW - insetRight - WIDTH_PX * scale - 2 * MARGIN_PX).coerceAtLeast(0.0)
 
-    private fun roomH(viewportH: Int, insetBottom: Double) = (viewportH - insetBottom - HEIGHT_PX - 2 * MARGIN_PX).coerceAtLeast(0.0)
+    private fun roomH(viewportH: Int, insetBottom: Double, scale: Double) = (viewportH - insetBottom - HEIGHT_PX * scale - 2 * MARGIN_PX).coerceAtLeast(0.0)
 
     /**
      * The content region the panel maps: everything drawn, plus wherever the view is now, so the

@@ -58,7 +58,7 @@ import kotlin.math.roundToInt
  * front page, its background styles and its saved views a row away.
  */
 
-private enum class CanvasPage(val depth: Int) { HOME(0), STYLES(1), WAYPOINTS(1) }
+private enum class CanvasPage(val depth: Int) { HOME(0), STYLES(1), MINIMAP(1), WAYPOINTS(1) }
 
 @Composable
 internal fun CanvasSettingsButton(editor: InfiniteEditor, owner: Editor, fullscreen: Boolean, onToggleFullscreen: () -> Unit) {
@@ -69,6 +69,7 @@ internal fun CanvasSettingsButton(editor: InfiniteEditor, owner: Editor, fullscr
             when (p) {
                 CanvasPage.HOME -> CanvasHome(editor, owner, fullscreen, onToggleFullscreen) { page = it }
                 CanvasPage.STYLES -> CanvasStylesPage(editor) { page = CanvasPage.HOME }
+                CanvasPage.MINIMAP -> MinimapPage(editor) { page = CanvasPage.HOME }
                 CanvasPage.WAYPOINTS -> WaypointsPage(editor, onJumped = { open = false }) { page = CanvasPage.HOME }
             }
         }
@@ -119,6 +120,14 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
             }
         }
         CardDivider(60.dp)
+        NavRow(
+            stringResource(R.string.toolbar_minimap),
+            stringResource(if (editor.minimapVisible) R.string.on else R.string.off),
+            onClick = { go(CanvasPage.MINIMAP) },
+        ) {
+            Icon(XnotesIcons.map, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
+        }
+        CardDivider(60.dp)
         val count = editor.waypoints.size
         NavRow(
             stringResource(R.string.title_waypoints),
@@ -128,6 +137,38 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
             Icon(XnotesIcons.bookmark, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
         }
     }
+}
+
+/** The minimap's own page: on or off, how big, and whether touching it navigates and moves it. */
+@Composable
+private fun MinimapPage(editor: InfiniteEditor, onBack: () -> Unit) {
+    PanelHeader(stringResource(R.string.toolbar_minimap), onBack)
+    PanelCard {
+        PanelToggle(stringResource(R.string.minimap_show), editor.minimapVisible) { if (it != editor.minimapVisible) editor.toggleMinimap() }
+        PanelToggle(stringResource(R.string.minimap_touch), editor.minimapTouchable) { editor.styleMinimap(editor.minimapScale, it) }
+    }
+    PanelGap()
+    PanelCard {
+        PanelSlider(
+            stringResource(R.string.caption_size),
+            "${(editor.minimapScale * 100).roundToInt()}%",
+            minimapSlider(editor.minimapScale),
+            0f..1f,
+        ) { editor.styleMinimap(minimapSize(it), editor.minimapTouchable) }
+    }
+}
+
+/** The minimap's size at slider position [p]: the lowest size at 0, the default 100% in the exact middle, the top at 1, in 5% steps. */
+internal fun minimapSize(p: Float): Double {
+    val r = com.xnotes.settings.Settings.MINIMAP_SIZES
+    val v = if (p <= 0.5f) r.start + (1.0 - r.start) * p / 0.5 else 1.0 + (r.endInclusive - 1.0) * (p - 0.5) / 0.5
+    return (v * 20).roundToInt() / 20.0
+}
+
+/** Where on the slider size [s] sits, the inverse of [minimapSize]. */
+internal fun minimapSlider(s: Double): Float {
+    val r = com.xnotes.settings.Settings.MINIMAP_SIZES
+    return (if (s <= 1.0) 0.5 * (s - r.start) / (1.0 - r.start) else 0.5 + 0.5 * (s - 1.0) / (r.endInclusive - 1.0)).toFloat().coerceIn(0f, 1f)
 }
 
 private fun patternLabel(p: PagePattern) = when (p) {

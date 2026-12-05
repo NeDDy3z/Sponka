@@ -143,7 +143,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
         onCommitSelection = { commitSelection(it) },
         onLiftSelection = { items, at -> scene.setLift(items, at) },
         devicePxPerDp = { devicePxPerDp },
-        onMinimapPress = { vx, vy -> minimapVisible && minimapPanel().contains(Pt(vx, vy)) },
+        onMinimapPress = { vx, vy -> minimapVisible && minimapTouchable && minimapPanel().contains(Pt(vx, vy)) },
         onMinimapTap = { vx, vy -> minimapTap(vx, vy) },
         onMinimapDrag = { dx, dy, done -> dragMinimap(dx, dy, done) },
         onContextMenu = { vp, content, locked -> contextMenu = ContextMenuTarget(vp.x, vp.y, content, locked) },
@@ -246,6 +246,30 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
         minimapVisible = visible
         view.minimapVisible = visible
     }
+
+    /** The minimap's size factor and whether a touch on it navigates or moves it, rather than reaching the canvas. */
+    var minimapScale by mutableStateOf(1.0)
+        private set
+    var minimapTouchable by mutableStateOf(true)
+        private set
+
+    /** Fired when the user changed the minimap's size or touch, so the host can remember it for every canvas. */
+    var onMinimapStyled: ((Double, Boolean) -> Unit)? = null
+
+    fun styleMinimap(scale: Double, touchable: Boolean) {
+        showMinimapStyle(scale, touchable)
+        onMinimapStyled?.invoke(scale, touchable)
+    }
+
+    fun showMinimapStyle(scale: Double, touchable: Boolean) {
+        minimapScale = scale
+        minimapTouchable = touchable
+        view.minimapScale = scale
+    }
+
+    /** Where a carried minimap would land, in view pixels, while it is being dragged. */
+    var minimapLanding by mutableStateOf<Rect?>(null)
+        private set
 
     /**
      * Disappearing ink: strokes are held on screen and melt away instead of joining the document.
@@ -2776,13 +2800,16 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
         markDirty()
     }
 
-    private fun minimapPanel() = Minimap.panel(viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, view.minimapAt)
+    private fun minimapPanel() = Minimap.panel(viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, view.minimapAt, minimapScale)
 
     /** A held minimap follows the finger, and on release sticks to a near edge and is remembered. */
     private fun dragMinimap(dx: Double, dy: Double, done: Boolean) {
         val panel = minimapPanel()
-        val at = Minimap.placeAt(panel.left + dx, panel.top + dy, viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, snap = done)
+        fun place(snap: Boolean) = Minimap.placeAt(panel.left + dx, panel.top + dy, viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, snap, minimapScale)
+        val at = place(done)
         view.minimapAt = at
+        minimapLanding = if (done) null else place(true).takeIf { it != at }
+            ?.let { Minimap.panel(viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, it, minimapScale) }
         if (done) minimapStore.edit().putFloat("rx", at.x.toFloat()).putFloat("ry", at.y.toFloat()).apply()
     }
 

@@ -77,6 +77,9 @@ data class Settings(
     val selectionBarLayout: SelectionBarLayout = SelectionBarLayout.DEFAULT,
     /** Whether canvases show the minimap; one switch for every canvas. */
     val canvasMinimap: Boolean = true,
+    /** The minimap's size against its default, and whether touching it navigates or moves it. */
+    val canvasMinimapSize: Double = 1.0,
+    val canvasMinimapTouch: Boolean = true,
     val activeColor: Int = 0,
     /** The tool armed when the app was last paused, re-armed on the next launch. */
     val lastTool: Tool = Tool.DEFAULT,
@@ -178,6 +181,8 @@ data class Settings(
             .put("canvas_toolbar_layout", toolbarLayoutJson(canvasToolbarLayout))
             .put("selection_bar_layout", JSONArray(selectionBarLayout.sections.map { s -> JSONArray(s.map { JSONObject().put("id", it.action.id).put("visible", it.visible) }) }))
             .put("canvas_minimap", canvasMinimap)
+            .put("canvas_minimap_size", canvasMinimapSize)
+            .put("canvas_minimap_touch", canvasMinimapTouch)
             .put("active_color", activeColor)
             .put("last_tool", lastTool.id)
             .put("last_canvas_tool", lastCanvasTool.id)
@@ -218,6 +223,9 @@ data class Settings(
     }
 
     companion object {
+        /** How small and how big the minimap may be set, against its default size. */
+        val MINIMAP_SIZES = 0.1..2.0
+
         /** The tools the canvas bar can arm; a transient one restored there would show a tool never picked. */
         private val CANVAS_TOOLS = Tool.PENS + Tool.SELECTIONS + listOf(Tool.HIGHLIGHTER, Tool.ERASER, Tool.PAN, Tool.SHAPE, Tool.TAPE, Tool.TEXT_BOX)
 
@@ -253,6 +261,8 @@ data class Settings(
                 ),
                 selectionBarLayout = selectionBarLayout(o.optJSONArray("selection_bar_layout")),
                 canvasMinimap = o.optBoolean("canvas_minimap", true),
+                canvasMinimapSize = o.optDouble("canvas_minimap_size", 1.0).coerceIn(MINIMAP_SIZES.start, MINIMAP_SIZES.endInclusive),
+                canvasMinimapTouch = o.optBoolean("canvas_minimap_touch", true),
                 activeColor = o.optInt("active_color", 0).coerceIn(0, InkPalette.MAX_SWATCHES - 1),
                 // Only tools the toolbar can arm come back; a transient one (e.g. TEXT_BOX) would
                 // leave the bar showing a tool the user never picked.

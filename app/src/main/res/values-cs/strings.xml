@@ -56,6 +56,8 @@
     <string name="toolbar_fullscreen">Celá obrazovka</string>
     <string name="toolbar_colours">Barvy</string>
     <string name="toolbar_minimap">Minimapa</string>
+    <string name="minimap_show">Zobrazit minimapu</string>
+    <string name="minimap_touch">Dotykem posouvat a přecházet</string>
     <string name="settings">Nastavení</string>
     <string name="back">Zpět</string>
     <string name="caption_page">Stránka</string>

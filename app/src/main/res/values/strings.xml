@@ -57,6 +57,8 @@
     <string name="toolbar_fullscreen">Full screen</string>
     <string name="toolbar_colours">Colours</string>
     <string name="toolbar_minimap">Minimap</string>
+    <string name="minimap_show">Show minimap</string>
+    <string name="minimap_touch">Touch to move and jump</string>
     <string name="settings">Settings</string>
     <string name="back">Back</string>
     <string name="caption_page">Page</string>

@@ -917,6 +917,8 @@ class InfiniteInteraction(
         if (mode == CanvasPointerMode.JOINT) abandonJoint()
         if (mode == CanvasPointerMode.SLIDE) abandonSlide()
         if (mode == CanvasPointerMode.POLYGON) showPolygonDraft(null)
+        // A cancelled carry still lands, so the minimap never stays half-way with its mark showing.
+        if (mode == CanvasPointerMode.MINIMAP && minimapDragging) onMinimapDrag(0.0, 0.0, true)
         if (mode == CanvasPointerMode.RESIZE || mode == CanvasPointerMode.ROTATE) onAngleReadout(null)
         if ((mode == CanvasPointerMode.ROTATE || mode == CanvasPointerMode.RESIZE) && liftedTransform) {
             selection()?.previewBack()

@@ -56,6 +56,8 @@
     <string name="toolbar_fullscreen">Во весь экран</string>
     <string name="toolbar_colours">Цвета</string>
     <string name="toolbar_minimap">Миникарта</string>
+    <string name="minimap_show">Показывать миникарту</string>
+    <string name="minimap_touch">Касание для перемещения и перехода</string>
     <string name="settings">Настройки</string>
     <string name="back">Назад</string>
     <string name="caption_page">Страница</string>

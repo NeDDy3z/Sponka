@@ -1045,6 +1045,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 settingsRepo.save(settings)
                 sibling?.infiniteOrNull?.showMinimap(visible)
             }
+            it.showMinimapStyle(settings.canvasMinimapSize, settings.canvasMinimapTouch)
+            it.onMinimapStyled = { size, touch ->
+                settings = settings.copy(canvasMinimapSize = size, canvasMinimapTouch = touch)
+                settingsRepo.save(settings)
+                sibling?.infiniteOrNull?.showMinimapStyle(size, touch)
+            }
             it.pad.frontBuffering = !settings.prefs.disableFrontBuffering
             it.pickColor(activeColorIndex)
             it.lastPen = settings.lastCanvasPen
@@ -11299,6 +11305,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 c.toolbarLayout = next.canvasToolbarLayout
                 c.toolbarColorCount = next.toolbarColorCount
                 c.showMinimap(next.canvasMinimap)
+                c.showMinimapStyle(next.canvasMinimapSize, next.canvasMinimapTouch)
             }
             editor.republishFlow(invalidate = true)
             editor.state.invalidateAllCaches()

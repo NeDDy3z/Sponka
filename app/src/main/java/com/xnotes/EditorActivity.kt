@@ -2155,6 +2155,7 @@ private fun EditorPane(
                         com.xnotes.ui.LongPressMenu(canvas, onInsertImageAt = { c -> actions.onInsertCanvasImage(editor, c) })
                         com.xnotes.ui.CanvasDebugOverlay(canvas)
                         com.xnotes.ui.AngleReadoutPill(canvas)
+                        com.xnotes.ui.MinimapLandingMark(canvas)
                         PinchZoomBar(canvas, editor.showZoomBar, editor.favoriteZooms, canvas::setZoom, editor::toggleFavoriteZoom)
                         if (editor.showPencilcase) {
                             Pencilcase(
