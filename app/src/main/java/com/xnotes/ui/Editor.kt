@@ -6699,7 +6699,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     private val forks = com.xnotes.core.util.ForkLedger()
 
     /** Size + mtime of the document at [uri], or null when the provider will not report either. */
-    private fun stampOf(uri: String): FileStamp? = runCatching {
+    internal fun stampOf(uri: String): FileStamp? = runCatching {
         appContext.contentResolver.query(
             android.net.Uri.parse(uri),
             arrayOf(
