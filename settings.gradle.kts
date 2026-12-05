@@ -23,3 +23,4 @@ rootProject.name = "xnotes"
 include(":app")
 include(":shared")
 include(":desktopApp")
+include(":pdfbox-desktop")

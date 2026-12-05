@@ -50,6 +50,7 @@ kotlin {
         val desktopMain by getting {
             dependsOn(jvmShared)
             dependencies {
+                implementation(project(":pdfbox-desktop"))
                 implementation(libs.json)
                 implementation(libs.kxml2)
                 implementation(compose.desktop.common)
