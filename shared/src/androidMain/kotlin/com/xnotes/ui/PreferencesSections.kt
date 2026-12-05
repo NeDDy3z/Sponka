@@ -282,7 +282,7 @@ private fun MathLlmControls(prefs: Preferences, update: (Preferences) -> Unit, i
                     result = null
                     scope.launch {
                         result = withContext(Dispatchers.IO) {
-                            runCatching { MathLlm.recognizePng(context, context.assets.open("math/llm-test.png").use { it.readBytes() }) }
+                            runCatching { MathLlm.recognizePng(context, context.assets.open(com.xnotes.platform.ASSETS + "math/llm-test.png").use { it.readBytes() }) }
                                 .fold({ true to it }, { false to (it.message ?: it.javaClass.simpleName) })
                         }
                         testing = false

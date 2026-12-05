@@ -64,8 +64,8 @@ object TemplateLibrary {
         fun delete(handle: String): Boolean
     }
 
-    private const val ASSET_DIR = "templates"
-    private const val EXAMPLES_DIR = "templates/examples"
+    private const val ASSET_DIR = ASSETS + "templates"
+    private const val EXAMPLES_DIR = ASSETS + "templates/examples"
     private const val EXT = ".xtemplate"
     private const val LEGACY = "legacy:"
     private const val MAX_PICTURE_SIDE = 8192

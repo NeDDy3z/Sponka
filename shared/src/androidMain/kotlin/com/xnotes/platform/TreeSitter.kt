@@ -48,7 +48,7 @@ class TreeSitterHighlighter(private val context: Context) : CodeHighlighter {
     }
 
     private fun langData(language: String): LangData? = cache.getOrPut(language) {
-        val scm = runCatching { context.assets.open("scm/$language.scm").use { it.readBytes() } }.getOrNull()
+        val scm = runCatching { context.assets.open("${ASSETS}scm/$language.scm").use { it.readBytes() } }.getOrNull()
             ?: return@getOrPut null
         val names = TreeSitterNative.nativeCaptureNames(language, scm) ?: return@getOrPut null
         LangData(scm, names)

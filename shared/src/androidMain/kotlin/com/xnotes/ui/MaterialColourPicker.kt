@@ -47,7 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 private data class ColourPreset(val name: StringResource, val accent: Rgba, val surface: Rgba? = null)
 private fun rgb(value: Int) = Rgba.fromArgb(value or (0xff shl 24))
 
-// Row one wears the launcher icons' colours, Cobalt aside; then Base2Tone D3 accents and B3 surfaces (assets/licenses/base2tone.txt).
+// Row one wears the launcher icons' colours, Cobalt aside; then Base2Tone D3 accents and B3 surfaces (composeResources/files/licenses/base2tone.txt).
 private val colourPresets = listOf(
     ColourPreset(Res.string.material_bubblegum, Preferences.DEFAULT_MATERIAL_ACCENT, Preferences.DEFAULT_MATERIAL_SURFACE),
     ColourPreset(Res.string.material_cobalt, rgb(0x2f6fe4), rgb(0x1b275f)),

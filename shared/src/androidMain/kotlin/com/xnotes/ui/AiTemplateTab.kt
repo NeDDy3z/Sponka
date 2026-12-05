@@ -51,7 +51,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 /** The xtemplate repo's AI.md, bundled byte for byte: the brief, the spec and examples in one text. */
-private const val GUIDE = "templates/AI.md"
+private const val GUIDE = com.xnotes.platform.ASSETS + "templates/AI.md"
 
 private val PAGE_PROMPTS = listOf(Res.string.ai_prompt_page_dots, Res.string.ai_prompt_page_habits, Res.string.ai_prompt_page_lab, Res.string.ai_prompt_page_reading)
 private val COVER_PROMPTS = listOf(Res.string.ai_prompt_cover_photo, Res.string.ai_prompt_cover_painting, Res.string.ai_prompt_cover_pattern, Res.string.ai_prompt_cover_leather)
