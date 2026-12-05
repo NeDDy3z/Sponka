@@ -85,6 +85,7 @@ kotlin {
                 implementation(libs.junit)
                 // CMP reads the system theme through Skiko's native library.
                 implementation(compose.desktop.currentOs)
+                implementation(compose.desktop.uiTestJUnit4)
             }
         }
         val androidUnitTest by getting {
@@ -140,6 +141,11 @@ val desktopNatives by tasks.registering(Sync::class) {
 kotlin.sourceSets.getByName("desktopTest").resources.srcDir(
     files(layout.buildDirectory.dir("natives-res")).builtBy(desktopNatives)
 )
+// Desktop tests keep their notes and caches in the build folder, never the user's.
+tasks.named<Test>("desktopTest") {
+    environment("XDG_DATA_HOME", layout.buildDirectory.dir("test-xdg/data").get().asFile.path)
+    environment("XDG_CACHE_HOME", layout.buildDirectory.dir("test-xdg/cache").get().asFile.path)
+}
 
 compose.resources {
     // The flavor code in :app reads strings too.
