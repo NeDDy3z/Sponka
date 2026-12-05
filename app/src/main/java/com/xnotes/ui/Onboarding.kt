@@ -279,7 +279,7 @@ fun Onboarding(editor: Editor) {
                                 OnboardingStep.PERMISSIONS -> PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null)
                                 OnboardingStep.OCR -> {
                                     SectionTitle(stringResource(R.string.pref_ocr))
-                                    if (com.xnotes.BuildConfig.OCR) {
+                                    if (com.xnotes.Flavor.ocr) {
                                         FieldLabel(stringResource(R.string.pref_ocr_handwriting_language))
                                         HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
                                         FieldLabel(stringResource(R.string.pref_ocr_math))

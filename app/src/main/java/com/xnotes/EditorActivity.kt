@@ -189,7 +189,7 @@ class EditorActivity : ComponentActivity() {
         com.xnotes.platform.TemplateLibrary.init(this)
         com.xnotes.ui.AudioPlayback.init(this)
         com.xnotes.ui.AudioRecording.init(this)
-        if (BuildConfig.OCR) com.xnotes.platform.MathOcr.resume(this)
+        if (Flavor.ocr) com.xnotes.platform.MathOcr.resume(this)
         setTheme(com.xnotes.R.style.Theme_Xnotes) // leave the launch theme behind
         applyFullscreen(!deviceHasDisplayCutout(this)) // provisional; reconciled once the editor loads prefs
         // The intent that started the task comes back whenever Android rebuilds it, from a saved state
@@ -244,7 +244,7 @@ class EditorActivity : ComponentActivity() {
                         com.xnotes.ui.EyedropperOverlay()
                         SyncStrip(ed)
                     }
-                    com.xnotes.ui.UpdatePrompt(ed, ready, rebuilt)
+                    Flavor.updatePrompt(ed, ready, rebuilt)
                 }
             }
         }

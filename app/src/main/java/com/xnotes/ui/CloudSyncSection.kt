@@ -67,7 +67,6 @@ import com.xnotes.sync.SyncManager
 import com.xnotes.sync.dropbox.DropboxApi
 import com.xnotes.sync.dropbox.DropboxService
 import com.xnotes.sync.filen.FilenService
-import com.xnotes.sync.gdrive.FlavorSignIn
 import com.xnotes.sync.nextcloud.NextcloudService
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
@@ -270,7 +269,7 @@ private fun ServiceSignIn(service: CloudService, onBack: () -> Unit, onSignedIn:
         FilenService -> FilenSignIn(onBack, onSignedIn)
         NextcloudService -> NextcloudSignIn(onBack, onSignedIn)
         DropboxService -> DropboxSignIn(onBack, onSignedIn)
-        else -> FlavorSignIn(service, onBack, onSignedIn)
+        else -> com.xnotes.Flavor.signIn(service, onBack, onSignedIn)
     }
 }
 

@@ -403,10 +403,10 @@ fun PreferencesPane(
                 Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_port))) {
                     PrefCard(stringResource(R.string.pref_port)) { PortSection(editor) }
                 }
-                if (com.xnotes.BuildConfig.SELF_UPDATE) {
+                if (com.xnotes.Flavor.selfUpdate) {
                     Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_update))) {
                         PrefCard(stringResource(R.string.pref_updates)) {
-                            UpdateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
+                            com.xnotes.Flavor.updateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
                         }
                     }
                 }
@@ -482,7 +482,7 @@ fun PreferencesPane(
             }
             if (shown(PrefCategory.OCR)) {
                 header(PrefCategory.OCR)
-                if (com.xnotes.BuildConfig.OCR) {
+                if (com.xnotes.Flavor.ocr) {
                     PrefCard(stringResource(R.string.pref_ocr_handwriting_language)) {
                         HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
                     }

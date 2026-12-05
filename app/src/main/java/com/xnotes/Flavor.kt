@@ -1,0 +1,27 @@
+package com.xnotes
+
+import androidx.compose.runtime.Composable
+import com.xnotes.core.model.Stroke
+import com.xnotes.sync.CloudService
+import com.xnotes.ui.Editor
+
+/** Features that differ per build flavor. The app module fills these in before anything reads them. */
+object Flavor {
+    var selfUpdate = false
+    var ocr = false
+    var mathRuntimeBundled = false
+    var handwriting: HandwritingRecognizer? = null
+    var cloudServices: List<CloudService> = emptyList()
+    var signIn: @Composable (service: CloudService, onBack: () -> Unit, onSignedIn: () -> Unit) -> Unit = { _, _, _ -> }
+    var updatePrompt: @Composable (ed: Editor, ready: Boolean, rebuilt: Boolean) -> Unit = { _, _, _ -> }
+    var updateSection: @Composable (checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) -> Unit = { _, _ -> }
+}
+
+/** Handwriting to text. Every call blocks, so run it off the main thread. */
+interface HandwritingRecognizer {
+    val LANGUAGES: List<String>
+    fun downloadedLanguages(): Set<String>
+    fun deleteModel(tag: String)
+    fun ensureModelDownloaded(tag: String)
+    fun recognize(strokes: List<Stroke>, tag: String): String
+}

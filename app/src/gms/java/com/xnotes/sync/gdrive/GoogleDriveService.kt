@@ -15,8 +15,6 @@ import com.xnotes.sync.SecureBlob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val flavorCloudServices: List<CloudService> = listOf(GoogleDriveService)
-
 /** Google Drive with the drive.file scope: n-notes sees only the files and folders it created itself.
  * Play Services keeps the grant and hands out access tokens, so only the account's email is stored. */
 object GoogleDriveService : CloudService {

@@ -118,8 +118,7 @@ android {
 
     sourceSets {
         getByName("github").java.srcDirs("src/mlkit/java", "src/gms/java")
-        getByName("play").java.srcDirs("src/mlkit/java", "src/gms/java", "src/noupdate/java")
-        getByName("fdroid").java.srcDir("src/noupdate/java")
+        getByName("play").java.srcDirs("src/mlkit/java", "src/gms/java")
     }
 
     compileOptions {

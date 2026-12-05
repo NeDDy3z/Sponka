@@ -21,7 +21,7 @@ fun Editor.recognizeInkAsText() {
     android.widget.Toast.makeText(appContext, appContext.getString(R.string.ocr_recognizing_handwriting), android.widget.Toast.LENGTH_SHORT).show()
     autosaveScope.launch {
         val text = try {
-            withContext(Dispatchers.IO) { com.xnotes.platform.HandwritingOcr.recognize(sel.strokes, lang) }
+            withContext(Dispatchers.IO) { com.xnotes.Flavor.handwriting!!.recognize(sel.strokes, lang) }
         } catch (e: Exception) {
             android.widget.Toast.makeText(appContext, appContext.getString(R.string.ocr_handwriting_failed, e.message), android.widget.Toast.LENGTH_LONG).show()
             return@launch

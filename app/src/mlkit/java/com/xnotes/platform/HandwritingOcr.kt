@@ -9,11 +9,12 @@ import com.google.mlkit.vision.digitalink.DigitalInkRecognitionModelIdentifier
 import com.google.mlkit.vision.digitalink.DigitalInkRecognizer
 import com.google.mlkit.vision.digitalink.DigitalInkRecognizerOptions
 import com.google.mlkit.vision.digitalink.Ink
+import com.xnotes.HandwritingRecognizer
 import com.xnotes.core.model.Stroke
 
 /** Handwriting to text with ML Kit Digital Ink Recognition. Runs on device once the language model
  * is downloaded. Every call blocks on the ML Kit task, so run it off the main thread. */
-object HandwritingOcr {
+object HandwritingOcr : HandwritingRecognizer {
 
     /** Thrown when the requested BCP-47 tag has no ML Kit model. */
     class UnsupportedLanguage(tag: String) : Exception("No handwriting model for language '$tag'")
@@ -33,25 +34,25 @@ object HandwritingOcr {
     }
 
     /** Languages offered in Preferences, keeping only tags this ML Kit build has a model for. */
-    val LANGUAGES: List<String> = listOf(
+    override val LANGUAGES: List<String> = listOf(
         "cs", "sk", "en", "de", "fr", "es", "it", "pt", "nl", "pl", "da", "sv", "fi", "hu", "ro",
         "el", "tr", "ru", "uk", "ja", "ko",
     ).filter { DigitalInkRecognitionModelIdentifier.fromLanguageTag(it) != null }
 
     /** Language tags whose model is on the device. Blocks; call off the main thread. */
-    fun downloadedLanguages(): Set<String> =
+    override fun downloadedLanguages(): Set<String> =
         Tasks.await(RemoteModelManager.getInstance().getDownloadedModels(DigitalInkRecognitionModel::class.java))
             .mapTo(HashSet()) { it.modelIdentifier.languageTag }
 
     /** Delete the [tag] model. Blocks; call off the main thread. */
     @Synchronized
-    fun deleteModel(tag: String) {
+    override fun deleteModel(tag: String) {
         recognizers.remove(tag)?.close()
         Tasks.await(RemoteModelManager.getInstance().deleteDownloadedModel(modelFor(tag)))
     }
 
     /** Download the [tag] model if it is not already present. Blocks; call off the main thread. */
-    fun ensureModelDownloaded(tag: String) {
+    override fun ensureModelDownloaded(tag: String) {
         val model = modelFor(tag)
         val manager = RemoteModelManager.getInstance()
         if (Tasks.await(manager.isModelDownloaded(model))) return
@@ -59,7 +60,7 @@ object HandwritingOcr {
     }
 
     /** Recognizes [strokes] in language [tag], fetching the model on first use. Blocks: run off the main thread. */
-    fun recognize(strokes: List<Stroke>, tag: String): String {
+    override fun recognize(strokes: List<Stroke>, tag: String): String {
         val ink = buildInk(strokes) ?: return ""
         ensureModelDownloaded(tag)
         val result = Tasks.await(recognizerFor(tag).recognize(ink))
