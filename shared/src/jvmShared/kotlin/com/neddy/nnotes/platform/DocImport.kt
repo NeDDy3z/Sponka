@@ -1,7 +1,5 @@
 package com.neddy.nnotes.platform
 
-import android.text.Html
-import com.neddy.nnotes.core.util.ReaderKind
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -78,8 +76,7 @@ object DocImport {
     /** A table's cells, a row a line and tab-separated. */
     private fun rowText(html: String): String = htmlToText(html.replace(Regex("</t[dh]>", RegexOption.IGNORE_CASE), "\t").replace(Regex("</tr>", RegexOption.IGNORE_CASE), "<br>"))
 
-    private fun htmlToText(html: String): String =
-        Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString().trim()
+    private fun htmlToText(html: String): String = com.neddy.nnotes.platform.htmlToText(html).trim()
 
     private fun <T> withZip(file: File, block: (ReaderHtml.ZipRead) -> T): T = ZipFile(file).use { block(it.asZipRead()) }
 }

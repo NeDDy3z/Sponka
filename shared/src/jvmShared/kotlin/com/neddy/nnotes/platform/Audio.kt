@@ -66,3 +66,6 @@ expect class AudioOut(
     val position: Int
     fun release()
 }
+
+/** How long [file] plays, in ms, or null when it holds no audio the platform can read. */
+expect fun audioDurationMs(file: java.io.File): Int?

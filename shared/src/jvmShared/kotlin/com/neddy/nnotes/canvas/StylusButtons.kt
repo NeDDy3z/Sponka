@@ -7,7 +7,6 @@ import com.neddy.nnotes.platform.MotionEvents
 import com.neddy.nnotes.platform.actionIndex
 import com.neddy.nnotes.platform.actionMasked
 import com.neddy.nnotes.platform.buttonState
-import android.view.ViewConfiguration
 
 /**
  * Which stylus side button is currently down: a pen may have two, and each arms its own tool.
@@ -98,7 +97,7 @@ class StylusButtonLatch {
         private var keyHeld = 0
 
         /** The same pen's button clicks, kept once for the same reason; see [ButtonClick]. */
-        val clicks = ButtonClick { ViewConfiguration.getLongPressTimeout().toLong() }
+        val clicks = ButtonClick { com.neddy.nnotes.platform.longPressTimeoutMs() }
 
         /** Let go of a held key whose key-up may never arrive, as when the window loses focus. */
         fun releaseKey() {

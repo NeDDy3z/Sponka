@@ -283,7 +283,7 @@ object PdfExports {
                 exporter.export(note, entry.name, out, temp, { show(entry.key, it); onProgress(it) }, stopped)
             }.getOrDefault(false)
             if (!whole || stopped()) {
-                android.util.Log.i("nnotes.save", "pdf export of ${entry.name} ${if (whole) "dropped" else "stopped or failed"} after ${SystemClock.elapsedRealtime() - began}ms")
+                com.neddy.nnotes.platform.Log.i("nnotes.save", "pdf export of ${entry.name} ${if (whole) "dropped" else "stopped or failed"} after ${SystemClock.elapsedRealtime() - began}ms")
                 return
             }
             locked(entry.uri) {
@@ -293,7 +293,7 @@ object PdfExports {
                     replace(entry.uri, entry.name, out) -> "in place".also { store.done(entry.key) }
                     else -> "not copied"
                 }
-                android.util.Log.i("nnotes.save", "pdf export of ${entry.name} $outcome after ${SystemClock.elapsedRealtime() - began}ms")
+                com.neddy.nnotes.platform.Log.i("nnotes.save", "pdf export of ${entry.name} $outcome after ${SystemClock.elapsedRealtime() - began}ms")
             }
         } finally {
             current = null

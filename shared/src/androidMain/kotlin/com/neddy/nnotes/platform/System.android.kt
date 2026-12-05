@@ -103,3 +103,49 @@ actual fun shareText(context: PlatformContext, text: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     runCatching { context.startActivity(Intent.createChooser(send, null)) }
 }
+
+actual fun systemDescription(): String = "Android ${android.os.Build.VERSION.RELEASE} (API $sdkInt)"
+
+actual fun hardwareModel(): String = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
+
+actual fun relativeTime(timeMs: Long, nowMs: Long, minResolutionMs: Long): String =
+    android.text.format.DateUtils.getRelativeTimeSpanString(timeMs, nowMs, minResolutionMs).toString()
+
+actual fun formatDateSkeleton(skeleton: String, atMs: Long): String {
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), skeleton)
+    return android.text.format.DateFormat.format(pattern, atMs).toString()
+}
+
+actual fun htmlToText(html: String): String =
+    android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+
+actual fun longPressTimeoutMs(): Long = android.view.ViewConfiguration.getLongPressTimeout().toLong()
+
+actual fun deadChar(accent: Int, ch: Int): Int = android.view.KeyCharacterMap.getDeadChar(accent, ch)
+
+actual fun lowerThreadPriority() = android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+
+actual fun memoryStats(): (String) -> Long {
+    val info = android.os.Debug.MemoryInfo()
+    android.os.Debug.getMemoryInfo(info)
+    return { key -> info.getMemoryStat(key)?.toLongOrNull() ?: 0L }
+}
+
+actual fun argon2id(password: ByteArray, salt: ByteArray, iterations: Int, memoryKib: Int, parallelism: Int, length: Int): ByteArray =
+    com.lambdapioneer.argon2kt.Argon2Kt().hash(
+        mode = com.lambdapioneer.argon2kt.Argon2Mode.ARGON2_ID,
+        password = password,
+        salt = salt,
+        tCostInIterations = iterations,
+        mCostInKibibyte = memoryKib,
+        parallelism = parallelism,
+        hashLengthInBytes = length,
+        version = com.lambdapioneer.argon2kt.Argon2Version.V13,
+    ).rawHashAsByteArray()
+
+actual fun releaseTreeAccess(context: PlatformContext, uri: String) {
+    context.contentResolver.releasePersistableUriPermission(
+        android.net.Uri.parse(uri),
+        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+    )
+}

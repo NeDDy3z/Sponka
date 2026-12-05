@@ -24,3 +24,18 @@ actual fun screenWidthDp(): Int {
 
 @Composable
 actual fun configurationKey(): Any = java.util.Locale.getDefault()
+
+@Composable
+actual fun okLabel(): String = javax.swing.UIManager.getString("OptionPane.okButtonText") ?: "OK"
+
+actual val noFontPadding: androidx.compose.ui.text.PlatformTextStyle? = null
+
+actual fun fullWindowDialog(): androidx.compose.ui.window.DialogProperties =
+    androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+
+@Composable
+actual fun imeVisible(): Boolean = false
+
+// shortcut: popups share their window's info here, so glass may try to read through a popup; key by layer if that shows.
+@Composable
+actual fun currentWindowKey(): Any = androidx.compose.ui.platform.LocalWindowInfo.current

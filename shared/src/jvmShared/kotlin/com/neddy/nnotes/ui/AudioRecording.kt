@@ -5,7 +5,6 @@ import com.neddy.nnotes.platform.filesDir
 import com.neddy.nnotes.platform.Handler
 import com.neddy.nnotes.platform.mainLooper
 import com.neddy.nnotes.platform.PlatformContext
-import android.os.StatFs
 import com.neddy.nnotes.platform.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -490,12 +489,11 @@ object AudioRecording {
     }
 
     private fun lowOnSpace(): Boolean = runCatching {
-        StatFs((app ?: return false).filesDir.path).availableBytes < MIN_FREE_BYTES
+        (app ?: return false).filesDir.usableSpace < MIN_FREE_BYTES
     }.getOrDefault(false)
 
     private fun defaultName(context: PlatformContext, at: Long): String {
-        val pattern = android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "dMMMjjmm")
-        return android.text.format.DateFormat.format(pattern, at).toString()
+        return com.neddy.nnotes.platform.formatDateSkeleton("dMMMjjmm", at)
             .ifBlank { str(Res.string.recording) }
     }
 }

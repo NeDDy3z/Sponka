@@ -56,6 +56,7 @@ kotlin {
                 implementation(project(":pdfbox-desktop"))
                 implementation(libs.json)
                 implementation(libs.kxml2)
+                implementation(libs.bcprov)
                 implementation(compose.desktop.common)
             }
         }

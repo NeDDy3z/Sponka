@@ -1,9 +1,6 @@
 package com.neddy.nnotes.ui
 
 import com.neddy.nnotes.platform.openAsset
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

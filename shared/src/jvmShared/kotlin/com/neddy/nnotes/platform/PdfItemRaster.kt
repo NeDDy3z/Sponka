@@ -1,6 +1,5 @@
 package com.neddy.nnotes.platform
 
-import android.graphics.Canvas
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.model.CanvasItem
 import com.neddy.nnotes.core.model.ConnectorItem

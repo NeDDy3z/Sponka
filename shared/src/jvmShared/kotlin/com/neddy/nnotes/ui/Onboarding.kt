@@ -5,12 +5,7 @@ import com.neddy.nnotes.platform.permissionGranted
 import com.neddy.nnotes.platform.appIcon
 import com.neddy.nnotes.platform.AppPermission
 import com.neddy.nnotes.platform.sdkInt
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
 import com.neddy.nnotes.platform.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -66,8 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
 import com.neddy.nnotes.platform.MathOcr
 import com.neddy.nnotes.res.*
 import com.neddy.nnotes.platform.showToast
@@ -338,7 +331,7 @@ fun Onboarding(editor: Editor) {
             title = stringResource(Res.string.math_practice_open),
             onDismiss = done,
             text = stringResource(Res.string.onboarding_train_reminder, path),
-            foot = { DialogButtons { DialogButton(androidx.compose.ui.res.stringResource(android.R.string.ok), ButtonKind.CONFIRM, onClick = done) } },
+            foot = { DialogButtons { DialogButton(com.neddy.nnotes.platform.okLabel(), ButtonKind.CONFIRM, onClick = done) } },
         )
     }
 

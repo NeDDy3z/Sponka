@@ -87,3 +87,68 @@ actual fun readerPdfFirstPage(context: PlatformContext, uri: Uri, heightPx: Int)
         bmp
     }
 }.getOrNull()
+
+actual fun hardwareModel(): String = "Desktop ${System.getProperty("os.arch")}"
+
+actual fun systemDescription(): String =
+    "${System.getProperty("os.name")} ${System.getProperty("os.version")} (${System.getProperty("os.arch")})"
+
+// shortcut: English only; use ICU4J's RelativeDateTimeFormatter if desktop gets translated dates.
+actual fun relativeTime(timeMs: Long, nowMs: Long, minResolutionMs: Long): String {
+    val ago = (nowMs - timeMs).coerceAtLeast(0)
+    val steps = listOf(86_400_000L to "day", 3_600_000L to "hour", 60_000L to "minute", 1000L to "second")
+    for ((ms, unit) in steps) {
+        if (ms < minResolutionMs && ms != steps.first().first) break
+        val n = ago / ms
+        if (n >= 1) return "$n $unit${if (n == 1L) "" else "s"} ago"
+    }
+    return if (minResolutionMs >= 86_400_000L) "Today" else "Just now"
+}
+
+// shortcut: one medium date + short time pattern for every skeleton.
+actual fun formatDateSkeleton(skeleton: String, atMs: Long): String =
+    java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT)
+        .withLocale(java.util.Locale.getDefault())
+        .format(java.time.Instant.ofEpochMilli(atMs).atZone(java.time.ZoneId.systemDefault()))
+
+actual fun htmlToText(html: String): String {
+    val kit = javax.swing.text.html.HTMLEditorKit()
+    val doc = kit.createDefaultDocument()
+    kit.read(java.io.StringReader(html), doc, 0)
+    return doc.getText(0, doc.length)
+}
+
+actual fun longPressTimeoutMs(): Long = 500L
+
+private val spacingAccents = mapOf('`'.code to 0x300, 0xB4 to 0x301, '^'.code to 0x302, '~'.code to 0x303, 0xA8 to 0x308)
+
+actual fun deadChar(accent: Int, ch: Int): Int {
+    val combining = spacingAccents[accent] ?: accent
+    val s = java.text.Normalizer.normalize(String(Character.toChars(ch)) + String(Character.toChars(combining)), java.text.Normalizer.Form.NFC)
+    return if (s.codePointCount(0, s.length) == 1) s.codePointAt(0) else 0
+}
+
+actual fun lowerThreadPriority() {
+    Thread.currentThread().priority = Thread.MIN_PRIORITY
+}
+
+actual fun memoryStats(): (String) -> Long {
+    val rt = Runtime.getRuntime()
+    val heapKb = (rt.totalMemory() - rt.freeMemory()) / 1024
+    return { key -> if (key == "summary.java-heap" || key == "summary.total-pss") heapKb else 0L }
+}
+
+actual fun argon2id(password: ByteArray, salt: ByteArray, iterations: Int, memoryKib: Int, parallelism: Int, length: Int): ByteArray {
+    val params = org.bouncycastle.crypto.params.Argon2Parameters.Builder(org.bouncycastle.crypto.params.Argon2Parameters.ARGON2_id)
+        .withVersion(org.bouncycastle.crypto.params.Argon2Parameters.ARGON2_VERSION_13)
+        .withSalt(salt)
+        .withIterations(iterations)
+        .withMemoryAsKB(memoryKib)
+        .withParallelism(parallelism)
+        .build()
+    val out = ByteArray(length)
+    org.bouncycastle.crypto.generators.Argon2BytesGenerator().apply { init(params) }.generateBytes(password, out)
+    return out
+}
+
+actual fun releaseTreeAccess(context: PlatformContext, uri: String) = Unit
