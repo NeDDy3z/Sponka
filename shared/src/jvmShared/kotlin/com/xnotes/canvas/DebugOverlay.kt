@@ -1,6 +1,5 @@
 package com.xnotes.canvas
 
-import android.os.Debug
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.pal.FontSpec
@@ -38,8 +37,8 @@ class DebugOverlay {
     private var frameMs = 0.0
 
     // Process memory in MB (total PSS / native heap / graphics), re-sampled at most once a second in
-    // [draw]: Debug.getMemoryInfo walks /proc/self/smaps and is far too costly to read every frame.
-    private val memInfo = Debug.MemoryInfo()
+    // [draw]: memoryStats walks /proc/self/smaps and is far too costly to read every frame.
+    private var memStat: (String) -> Long = { 0L }
     private var lastMemSampleNs = 0L
     private var pssMb = 0.0
     private var nativeMb = 0.0
@@ -69,19 +68,17 @@ class DebugOverlay {
 
     /**
      * Re-read total PSS, native-heap and graphics memory from the OS, throttled to [MEM_SAMPLE_NS]
-     * (~1s). These come from [Debug.getMemoryInfo], which walks /proc/self/smaps and is too heavy to
+     * (~1s). These come from [com.xnotes.platform.memoryStats], which walks /proc/self/smaps and is too heavy to
      * call per frame; the idle ticker keeps [draw] running so the values still refresh while idle.
      */
     private fun sampleMemory(nowNs: Long) {
         if (lastMemSampleNs != 0L && nowNs - lastMemSampleNs < MEM_SAMPLE_NS) return
         lastMemSampleNs = nowNs
-        Debug.getMemoryInfo(memInfo)
+        memStat = com.xnotes.platform.memoryStats()
         pssMb = memStat("summary.total-pss") / 1024.0 // getMemoryStat reports KB
         nativeMb = memStat("summary.native-heap") / 1024.0
         gfxMb = memStat("summary.graphics") / 1024.0
     }
-
-    private fun memStat(key: String): Long = memInfo.getMemoryStat(key)?.toLongOrNull() ?: 0L
 
     private fun fmtDuration(seconds: Double): String {
         val s = seconds.toLong()

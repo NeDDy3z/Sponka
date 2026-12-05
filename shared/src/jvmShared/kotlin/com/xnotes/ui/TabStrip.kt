@@ -694,7 +694,7 @@ private fun TabCounter(
                         fontSize = if (tabs.size > 99) 14.sp else 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         style = androidx.compose.ui.text.TextStyle(
-                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                            platformStyle = com.xnotes.platform.noFontPadding,
                             lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                                 androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
                                 androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,

@@ -35,7 +35,7 @@ class NextcloudDav(private val server: String, user: String, appPassword: String
 
     fun propfind(href: String, depth: Int): List<Entry> =
         call(request(href).header("Depth", "$depth").method("PROPFIND", PROPS.toRequestBody(XML))).use {
-            parse(android.util.Xml.newPullParser(), it.body!!.byteStream())
+            parse(org.xmlpull.v1.XmlPullParserFactory.newInstance().newPullParser(), it.body!!.byteStream())
         }
 
     fun mkcol(href: String) = call(request(href).method("MKCOL", null)).close()

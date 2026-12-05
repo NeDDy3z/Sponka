@@ -1,8 +1,5 @@
 package com.xnotes.sync.filen
 
-import com.lambdapioneer.argon2kt.Argon2Kt
-import com.lambdapioneer.argon2kt.Argon2Mode
-import com.lambdapioneer.argon2kt.Argon2Version
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -39,16 +36,7 @@ object FilenCrypto {
     }
 
     private fun argon2idRaw(password: ByteArray, salt: ByteArray): ByteArray =
-        Argon2Kt().hash(
-            mode = Argon2Mode.ARGON2_ID,
-            password = password,
-            salt = salt,
-            tCostInIterations = 3,
-            mCostInKibibyte = 65_536,
-            parallelism = 4,
-            hashLengthInBytes = 64,
-            version = Argon2Version.V13,
-        ).rawHashAsByteArray()
+        com.xnotes.platform.argon2id(password, salt, iterations = 3, memoryKib = 65_536, parallelism = 4, length = 64)
 
     /** Metadata encryption v2. Output: "002" + 12-char ASCII IV + base64(ciphertext||tag). */
     fun encryptMetadata(plaintext: String, masterKey: String): String {

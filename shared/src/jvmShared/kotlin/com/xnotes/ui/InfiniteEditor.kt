@@ -433,7 +433,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
             }
             // The mesher stops at a vertex ceiling; say so rather than silently drawing part of it.
             if (parts.sumOf { it.mesh.vertexCount } >= VectorMesher.MAX_VERTICES) {
-                android.util.Log.w(
+                com.xnotes.platform.Log.w(
                     "InfiniteEditor",
                     "svg drawn only as far as the ${VectorMesher.MAX_VERTICES} vertex ceiling: " +
                         item.image.file.path,

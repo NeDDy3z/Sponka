@@ -128,6 +128,9 @@ interface Renderer {
      */
     fun clear()
 
+    /** Take each of [polygons] out of the clip, so what is drawn next leaves them alone. */
+    fun clipOutPolygons(polygons: List<List<Pt>>) {}
+
     // --- fills ---
     fun fillBackground(rect: Rect, color: Rgba)
     fun fillRect(rect: Rect, color: Rgba)

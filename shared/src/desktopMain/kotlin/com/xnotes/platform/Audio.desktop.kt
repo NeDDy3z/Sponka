@@ -52,3 +52,9 @@ actual class AudioOut actual constructor(
         released = true
     }
 }
+
+actual fun audioDurationMs(file: File): Int? = runCatching {
+    val format = javax.sound.sampled.AudioSystem.getAudioFileFormat(file)
+    if (format.frameLength <= 0 || format.format.frameRate <= 0f) null
+    else (format.frameLength * 1000L / format.format.frameRate).toLong().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+}.getOrNull()

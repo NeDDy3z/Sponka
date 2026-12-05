@@ -767,7 +767,7 @@ class FlowTextController(
         const val DOUBLE_TAP_SLOP = 32.0
         const val CARET_MARGIN = 24.0
         const val BURST_IDLE_MS = 2000L
-        val LONG_PRESS_MS = android.view.ViewConfiguration.getLongPressTimeout().toLong()
+        val LONG_PRESS_MS = com.xnotes.platform.longPressTimeoutMs()
 
         /** A long press this close to a table rule holds the table, even over text. */
         const val TABLE_RULE_SLOP_DP = 6.0

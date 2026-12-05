@@ -1,13 +1,6 @@
 package com.xnotes.ui
 
-import com.xnotes.platform.sdkInt
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import com.xnotes.platform.PlatformContext
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.pm.PackageInfoCompat
 import com.xnotes.res.*
 import com.xnotes.platform.showToast
 import com.xnotes.ui.icons.XnotesIcons
@@ -177,10 +169,10 @@ private fun bugReportUrl(issuesUrl: String, version: String): String {
 
         ---
         Sponka ${version.ifEmpty { "(unknown)" }}
-        ${Build.MANUFACTURER} ${Build.MODEL}
-        Android ${Build.VERSION.RELEASE} (API ${sdkInt})
+        ${com.xnotes.platform.hardwareModel()}
+        ${com.xnotes.platform.systemDescription()}
     """.trimIndent()
-    return "$issuesUrl?title=${Uri.encode("[Bug] ")}&body=${Uri.encode(body)}"
+    return "$issuesUrl?title=${java.net.URLEncoder.encode("[Bug] ", "UTF-8").replace("+", "%20")}&body=${java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")}"
 }
 
 /** GitHub new-issue link with a lightweight feature template. */
@@ -189,5 +181,5 @@ private fun featureRequestUrl(issuesUrl: String): String {
         **What would you like to see added?**
 
     """.trimIndent()
-    return "$issuesUrl?title=${Uri.encode("[Feature] ")}&body=${Uri.encode(body)}"
+    return "$issuesUrl?title=${java.net.URLEncoder.encode("[Feature] ", "UTF-8").replace("+", "%20")}&body=${java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")}"
 }

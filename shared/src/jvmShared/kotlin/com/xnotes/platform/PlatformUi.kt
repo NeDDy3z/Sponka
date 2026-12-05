@@ -24,3 +24,21 @@ expect fun screenWidthDp(): Int
 /** Changes when the configuration (locale, size) does: LocalConfiguration on Android. */
 @Composable
 expect fun configurationKey(): Any
+
+/** The platform's own "OK" label. */
+@Composable
+expect fun okLabel(): String
+
+/** Text style without the font's extra top and bottom padding, where the platform adds it. */
+expect val noFontPadding: androidx.compose.ui.text.PlatformTextStyle?
+
+/** Dialog properties for a full-window dialog drawing behind the system bars. */
+expect fun fullWindowDialog(): androidx.compose.ui.window.DialogProperties
+
+/** Whether the on-screen keyboard is showing. */
+@Composable
+expect fun imeVisible(): Boolean
+
+/** Identifies the window this composition draws in: a popup or dialog is a window of its own. */
+@Composable
+expect fun currentWindowKey(): Any

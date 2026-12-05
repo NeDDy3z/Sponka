@@ -14,8 +14,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalView
-import android.view.View
+import com.xnotes.platform.currentWindowKey
 
 /**
  * What glass in a pane sees through: the page view, recorded once into [layer] as it draws. The
@@ -23,7 +22,7 @@ import android.view.View
  * without the chrome recomposing.
  */
 @Stable
-class GlassBackdrop internal constructor(internal val layer: GraphicsLayer, internal val window: View) {
+class GlassBackdrop internal constructor(internal val layer: GraphicsLayer, internal val window: Any) {
     internal var coords: LayoutCoordinates? = null
 
     /** Bumped whenever the backdrop moves in the window, so glass reading it redraws aligned. */
@@ -33,7 +32,7 @@ class GlassBackdrop internal constructor(internal val layer: GraphicsLayer, inte
 @Composable
 fun rememberGlassBackdrop(): GlassBackdrop {
     val layer = rememberGraphicsLayer()
-    val window = LocalView.current
+    val window = currentWindowKey()
     return remember(layer, window) { GlassBackdrop(layer, window) }
 }
 
@@ -42,7 +41,7 @@ val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
 
 /** The backdrop glass here may show: none inside a popup, which is a window of its own. */
 @Composable
-internal fun reachableBackdrop(): GlassBackdrop? = LocalGlassBackdrop.current?.takeIf { it.window === LocalView.current }
+internal fun reachableBackdrop(): GlassBackdrop? = LocalGlassBackdrop.current?.takeIf { it.window === currentWindowKey() }
 
 /** Whether chrome here is glass: glass is on and the page passes under it. Over nothing it stays solid. */
 @Composable

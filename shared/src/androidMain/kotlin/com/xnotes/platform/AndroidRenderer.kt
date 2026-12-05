@@ -135,7 +135,7 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer, MathPacing {
     }
 
     /** Take each of [polygons] out of the clip, so what is drawn next leaves them alone. */
-    fun clipOutPolygons(polygons: List<List<Pt>>) {
+    override fun clipOutPolygons(polygons: List<List<Pt>>) {
         for (poly in polygons) if (poly.size >= 3) canvas.clipOutPath(buildPath(poly, close = true, FillRule.NONZERO))
     }
 

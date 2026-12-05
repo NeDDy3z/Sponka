@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.graphics.Canvas
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.CanvasItem
 import com.xnotes.core.model.ConnectorItem

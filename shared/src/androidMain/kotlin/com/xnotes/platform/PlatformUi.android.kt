@@ -3,6 +3,7 @@ package com.xnotes.platform
 import android.content.res.Configuration
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalConfiguration
@@ -39,3 +40,18 @@ actual fun screenWidthDp(): Int = LocalConfiguration.current.screenWidthDp
 
 @Composable
 actual fun configurationKey(): Any = LocalConfiguration.current
+
+@Composable
+actual fun okLabel(): String = androidx.compose.ui.res.stringResource(android.R.string.ok)
+
+actual val noFontPadding: androidx.compose.ui.text.PlatformTextStyle? = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+
+actual fun fullWindowDialog(): androidx.compose.ui.window.DialogProperties =
+    androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+actual fun imeVisible(): Boolean = androidx.compose.foundation.layout.WindowInsets.Companion.isImeVisible
+
+@Composable
+actual fun currentWindowKey(): Any = LocalView.current

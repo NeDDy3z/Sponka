@@ -1,8 +1,5 @@
 package com.xnotes.platform
 
-import android.media.MediaExtractor
-import android.media.MediaFormat
-import android.media.MediaMetadataRetriever
 import java.io.File
 import java.io.FileOutputStream
 
@@ -63,32 +60,8 @@ object AudioFiles {
         return Result.Ok(file, extOf(name, resolver.getType(uri)), duration, stem)
     }
 
-    /** How long [file] plays, in ms, or null when it holds no audio Android can read. */
-    fun durationOf(file: File): Int? {
-        val retriever = MediaMetadataRetriever()
-        val fromMeta = try {
-            retriever.setDataSource(file.path)
-            val hasAudio = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO)
-            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-                ?.takeIf { hasAudio == null || hasAudio == "yes" }
-        } catch (_: Exception) {
-            null
-        } finally {
-            runCatching { retriever.release() }
-        }
-        if (fromMeta != null && fromMeta > 0) return fromMeta.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        val extractor = MediaExtractor()
-        return try {
-            extractor.setDataSource(file.path)
-            (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
-                .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true && it.containsKey(MediaFormat.KEY_DURATION) }
-                ?.getLong(MediaFormat.KEY_DURATION)?.let { (it / 1000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt() }
-        } catch (_: Exception) {
-            null
-        } finally {
-            runCatching { extractor.release() }
-        }
-    }
+    /** How long [file] plays, in ms, or null when it holds no audio the platform can read. */
+    fun durationOf(file: File): Int? = audioDurationMs(file)
 
     /** The extension a file keeps in the bundle: its name's, else one its type implies. */
     private fun extOf(name: String, mime: String?): String {

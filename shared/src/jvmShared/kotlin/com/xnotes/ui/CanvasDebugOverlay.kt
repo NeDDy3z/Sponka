@@ -1,6 +1,5 @@
 package com.xnotes.ui
 
-import android.os.Debug
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -73,13 +72,12 @@ private data class MemorySample(
 )
 
 /**
- * Total, native and graphics memory. [Debug.getMemoryInfo] walks `/proc/self/smaps`, so it is far
+ * Total, native and graphics memory. [com.xnotes.platform.memoryStats] walks `/proc/self/smaps`, so it is far
  * too heavy to read every refresh and is sampled a quarter as often as the rest.
  */
 private fun sampleMemory(): MemorySample {
-    val info = Debug.MemoryInfo()
-    Debug.getMemoryInfo(info)
-    fun stat(key: String) = (info.getMemoryStat(key)?.toLongOrNull() ?: 0L) / 1024.0
+    val stats = com.xnotes.platform.memoryStats()
+    fun stat(key: String) = stats(key) / 1024.0
     val rt = Runtime.getRuntime()
     return MemorySample(
         heapUsedMb = (rt.totalMemory() - rt.freeMemory()) / MB,

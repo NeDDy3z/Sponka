@@ -12,12 +12,6 @@ import com.xnotes.platform.Uri
 import com.xnotes.platform.parseUri
 import com.xnotes.platform.path
 import com.xnotes.platform.sdkInt
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,7 +74,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.shapes.ConnectorPresets
 import com.xnotes.core.shapes.ShapePresets
@@ -416,7 +409,7 @@ internal fun HandwritingLanguageControls(selected: String, onSelect: (String) ->
 @Composable
 internal fun PortSection(editor: Editor) {
     val palette = LocalPalette.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = com.xnotes.platform.LocalPlatformContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<com.xnotes.platform.NotePorter.Found>?>(null) }

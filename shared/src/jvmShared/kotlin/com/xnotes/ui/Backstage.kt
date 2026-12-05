@@ -2547,9 +2547,7 @@ private fun entryLabel(entry: BrowseEntry): String =
 /** A file's last-edited date for the line beneath its tile (relative, e.g. "2 days ago"). */
 private fun entryDate(entry: BrowseEntry): String =
     if (entry.modified > 0)
-        android.text.format.DateUtils.getRelativeTimeSpanString(
-            entry.modified, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS,
-        ).toString()
+        com.xnotes.platform.relativeTime(entry.modified, System.currentTimeMillis(), 86_400_000L)
     else ""
 
 /** The per-entry overflow menu. Files get the extra Share/Save-a-copy/Export block (pass [onShare]); folders don't. */
@@ -2900,8 +2898,8 @@ private fun SyncSidebarStatus() {
     val synced = if (status.lastSyncMs == 0L) {
         stringResource(Res.string.sync_not_synced_yet, SyncManager.activeService(ctx)?.displayName.toString())
     } else {
-        stringResource(Res.string.sync_last_synced, android.text.format.DateUtils.getRelativeTimeSpanString(
-            status.lastSyncMs, maxOf(now, status.lastSyncMs), android.text.format.DateUtils.MINUTE_IN_MILLIS,
+        stringResource(Res.string.sync_last_synced, com.xnotes.platform.relativeTime(
+            status.lastSyncMs, maxOf(now, status.lastSyncMs), 60_000L,
         ))
     }
     val files = stringResource(Res.string.sync_files_progress, if (status.running) syncProgress(status) else "${status.fileCount}/${status.fileCount}")

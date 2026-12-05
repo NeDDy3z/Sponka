@@ -392,7 +392,7 @@ private const val NOTE_PEEK_MARGIN_DP = 8.0
 private val searchWorker: java.util.concurrent.Executor by lazy {
     java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread({
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            com.xnotes.platform.lowerThreadPriority()
             r.run()
         }, "xnotes-search").apply { isDaemon = true }
     }
@@ -1330,7 +1330,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * selected. Declared ahead of [flowText] because its caret callback clears the latch.
      */
     private val deadKeys = DeadKeyLatch { accent, ch ->
-        android.view.KeyCharacterMap.getDeadChar(accent, ch)
+        com.xnotes.platform.deadChar(accent, ch)
     }
 
     val flowText: FlowTextController = FlowTextController(
@@ -4500,7 +4500,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             state.lastOpenParseMs = timing.parseMs
             state.lastOpenAssetsMs = timing.assetsMs
             state.lastOpenCompactMs = timing.compactMs
-            android.util.Log.i(
+            com.xnotes.platform.Log.i(
                 "xnotes.save",
                 "open read ${readMs}ms = inflate ${timing.inflateMs} + parse ${timing.parseMs}" +
                     " + assets ${timing.assetsMs} + compact ${timing.compactMs}, $fileBytes bytes",
@@ -5673,10 +5673,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     fun clearBrowseRoot() {
         browseRoot?.let { old ->
             runCatching {
-                appContext.contentResolver.releasePersistableUriPermission(
-                    parseUri(old),
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
+                com.xnotes.platform.releaseTreeAccess(appContext, old)
             }
         }
         browseRoot?.let { old -> savePins(pinnedFolders.filterNot { isUnderTree(it.uri, old) }) }
@@ -7321,7 +7318,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             }
             state.autosaveStatus = if (res != null) "done" else "failed"
             state.lastSaveTotalMs = msSince(startNs)
-            android.util.Log.i(
+            com.xnotes.platform.Log.i(
                 "xnotes.save",
                 "save ${state.lastSaveTotalMs}ms = snapshot ${state.lastSaveSnapshotMs}" +
                     " + encode ${state.lastSaveEncodeMs} (json ${state.lastSaveManifestMs}" +
@@ -9443,7 +9440,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** [file] under a second name in the PDF temp dir, else a copy, so it outlives its note; null when neither worked. */
     private fun keepPdf(file: java.io.File): java.io.File? {
         val to = runCatching { java.io.File.createTempFile("clip", ".pdf", pdfDir).also { it.delete() } }.getOrNull() ?: return null
-        if (runCatching { android.system.Os.link(file.path, to.path) }.isSuccess) return to
+        if (runCatching { java.nio.file.Files.createLink(to.toPath(), file.toPath()) }.isSuccess) return to
         return runCatching { file.copyTo(to, overwrite = true) }.getOrNull() ?: run { to.delete(); null }
     }
 

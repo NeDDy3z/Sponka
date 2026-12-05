@@ -1,6 +1,5 @@
 package com.xnotes.sync.dropbox
 
-import android.util.Base64
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -93,7 +92,7 @@ class DropboxApi(private val refreshToken: String, private var access: String? =
 
         private fun summary(body: String) = runCatching { JSONObject(body).getString("error_summary") }.getOrDefault(body)
 
-        private fun b64(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        private fun b64(bytes: ByteArray) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
         /** HTTP headers must be ASCII, so Dropbox wants non-ASCII characters in its JSON header escaped. */
         fun asciiJson(o: JSONObject): String = asciiEscape(o.toString())

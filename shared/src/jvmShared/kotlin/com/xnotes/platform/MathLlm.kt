@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.util.Base64
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.Stroke
 import com.xnotes.core.text.RecognizedLatex
@@ -42,7 +41,7 @@ object MathLlm {
     /** Send one PNG and return the reading; throws with the server's message when it fails. */
     fun recognizePng(context: PlatformContext, png: ByteArray): String {
         val p = prefs(context)
-        val image = Base64.encodeToString(png, Base64.NO_WRAP)
+        val image = java.util.Base64.getEncoder().encodeToString(png)
         val prompt = p.mathLlmPrompt.ifBlank { DEFAULT_PROMPT }
         val (code, text) = post(context, p.mathLlmUrl, request(p.mathLlmModel.trim(), prompt, image, tuned = true))
             // Reasoning models refuse temperature and max_tokens; ask again without them.

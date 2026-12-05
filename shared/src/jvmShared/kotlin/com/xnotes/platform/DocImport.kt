@@ -1,6 +1,5 @@
 package com.xnotes.platform
 
-import android.text.Html
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -60,8 +59,7 @@ object DocImport {
         html.replace(Regex("<thead>.*?</thead>"), "").replace(Regex("<th>[^<]*</th>"), "").replace("</td>", "\t").replace("</tr>", "<br>"),
     )
 
-    private fun htmlToText(html: String): String =
-        Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString().trim()
+    private fun htmlToText(html: String): String = com.xnotes.platform.htmlToText(html).trim()
 
     private fun <T> withZip(file: File, block: (ReaderHtml.ZipRead) -> T): T = ZipFile(file).use { block(it.asZipRead()) }
 }

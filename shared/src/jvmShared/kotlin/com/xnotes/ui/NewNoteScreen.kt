@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -94,7 +93,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.xnotes.platform.LocalPlatformContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -113,10 +111,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.xnotes.core.model.Orientation
 import com.xnotes.core.model.PageSize
 import com.xnotes.core.model.PageStyle
@@ -183,7 +177,7 @@ internal fun NewNoteScreen(
     onClose: () -> Unit,
     coverEdit: CoverEdit? = null,
 ) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = onClose, properties = com.xnotes.platform.fullWindowDialog()) {
         MatchActivityWindow()
         val palette = LocalPalette.current
         val panel = panelColors()
@@ -758,7 +752,7 @@ internal fun NewNoteScreen(
 
         // A press anywhere but a text field ends the typing: the caret goes and the keyboard closes.
         // Back closes the keyboard without telling the field, so the keyboard going away ends editing too.
-        val imeVisible = WindowInsets.isImeVisible
+        val imeVisible = com.xnotes.platform.imeVisible()
         var imeWasVisible by remember { mutableStateOf(false) }
         LaunchedEffect(imeVisible) {
             if (imeVisible) {
@@ -799,7 +793,7 @@ internal fun NewNoteScreen(
                                 value = name,
                                 onValueChange = { v ->
                                     val caretOnly = v.text == name.text
-                                    name = if (caretOnly && android.os.SystemClock.uptimeMillis() < keepAllUntil) {
+                                    name = if (caretOnly && com.xnotes.platform.SystemClock.uptimeMillis() < keepAllUntil) {
                                         v.copy(selection = TextRange(0, v.text.length))
                                     } else v
                                 },
@@ -823,7 +817,7 @@ internal fun NewNoteScreen(
                                         nameFocused = it.isFocused
                                         if (it.isFocused && !selectedOnce) {
                                             selectedOnce = true
-                                            keepAllUntil = android.os.SystemClock.uptimeMillis() + 500
+                                            keepAllUntil = com.xnotes.platform.SystemClock.uptimeMillis() + 500
                                             name = name.copy(selection = TextRange(0, name.text.length))
                                         }
                                     },

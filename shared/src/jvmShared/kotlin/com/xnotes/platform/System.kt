@@ -70,3 +70,36 @@ expect fun shareText(context: PlatformContext, text: String)
 
 /** A PDF's first page [heightPx] tall on white, for an explorer tile; null when the file will not open. */
 expect fun readerPdfFirstPage(context: PlatformContext, uri: Uri, heightPx: Int): Bitmap?
+
+/** The OS and its version, for bug reports: "Android 14 (API 34)". */
+expect fun systemDescription(): String
+
+/** The maker and model, for bug reports. */
+expect fun hardwareModel(): String
+
+/** [timeMs] relative to [nowMs], like "2 days ago", no finer than [minResolutionMs]. */
+expect fun relativeTime(timeMs: Long, nowMs: Long, minResolutionMs: Long): String
+
+/** [atMs] in the locale's best pattern for the date [skeleton], like "dMMMjjmm". */
+expect fun formatDateSkeleton(skeleton: String, atMs: Long): String
+
+/** The plain text of an HTML fragment. */
+expect fun htmlToText(html: String): String
+
+/** How long a press is held before it counts as a long press. */
+expect fun longPressTimeoutMs(): Long
+
+/** [ch] with the dead key [accent] applied through the keyboard layout, or 0 when they don't compose. */
+expect fun deadChar(accent: Int, ch: Int): Int
+
+/** Lowers the calling thread to background priority. */
+expect fun lowerThreadPriority()
+
+/** A snapshot of memory stats by Debug.MemoryInfo key, in KB, 0 for any it lacks. Slow: walks /proc. */
+expect fun memoryStats(): (String) -> Long
+
+/** Argon2id (v1.3) of [password] and [salt]. */
+expect fun argon2id(password: ByteArray, salt: ByteArray, iterations: Int, memoryKib: Int, parallelism: Int, length: Int): ByteArray
+
+/** Gives up the lasting access granted to the folder tree [uri]. */
+expect fun releaseTreeAccess(context: PlatformContext, uri: String)

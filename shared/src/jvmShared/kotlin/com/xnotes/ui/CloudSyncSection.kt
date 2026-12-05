@@ -5,11 +5,7 @@ import com.xnotes.platform.permissionGranted
 import com.xnotes.platform.openUrl
 import com.xnotes.platform.AppPermission
 import com.xnotes.platform.sdkInt
-import android.Manifest
 import com.xnotes.platform.PlatformContext
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,8 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import com.xnotes.res.*
 import com.xnotes.platform.showToast
 import com.xnotes.settings.CloudFolder
