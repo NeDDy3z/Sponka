@@ -534,7 +534,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     internal val codec = DocumentCodec(imageCodec, textMeasurer) { doc, pdfPage ->
         pdfSource?.takeIf { doc.pdfFile != null && it.file == doc.pdfFile }?.pageGeometry(pdfPage)
     }
-    private val canvasCodec = com.xnotes.format.CanvasCodec(imageCodec, textMeasurer)
+    /** Canvas boxes following the theme read their text colour off the canvas paper, not a note's. */
+    private val canvasTextMeasurer = AndroidTextMeasurer()
+    private val canvasCodec = com.xnotes.format.CanvasCodec(imageCodec, canvasTextMeasurer)
 
     /** One flow layout + snapshot: repainted from cache threads, so only the published frame is read. */
     private class PublishedFlow(val frame: FlowFrame, val indexOf: Map<Page, Int>)
@@ -1022,7 +1024,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      *  than standing beside it so it can never race the temp-directory purge in this constructor,
      *  which would delete an open note's live PDF and image files out from under it. */
     val infinite: InfiniteEditor
-        get() = infiniteOrNull ?: InfiniteEditor(appContext).also {
+        get() = infiniteOrNull ?: InfiniteEditor(appContext, canvasTextMeasurer).also {
             infiniteOrNull = it
             it.applyPalette(palette)
             // Both editors write inserted images into the same purged-on-launch temp dir.

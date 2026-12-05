@@ -23,6 +23,7 @@ import com.xnotes.core.model.ShapeItem
 import com.xnotes.core.shapes.ShapeKind
 import com.xnotes.core.model.TapeItem
 import com.xnotes.core.model.TapeMode
+import com.xnotes.core.model.TextItem
 import com.xnotes.core.tape.TapeGeometry
 
 /**
@@ -142,13 +143,14 @@ class CanvasSelection(private val doc: InfiniteDocument) {
         if (zoom != null && ResizeMath.obbCrowded(box, zoom)) return emptyList()
         val all = ResizeMath.obbHandles(box)
         // A pill scales by its corners and lengthens by its sides; nothing stretches it upright.
-        if (items.all { it is AudioItem }) return all.filter { it.id != HandleId.T && it.id != HandleId.B }
+        // Nor does a text box have a height to drag: its text decides that.
+        if (items.all { it is AudioItem } || items.all { it is TextItem }) return all.filter { it.id != HandleId.T && it.id != HandleId.B }
         val square = (items.singleOrNull() as? ShapeItem)?.shape?.keepsAspect == true
         return if (square || loneTapeBox != null) all.filter { it.id in CORNERS } else all
     }
 
     /** True when the selection turns by a grip: never with a pill in it, nor a lone line, arrow or strip of tape, which its ends reorient. */
-    val turns: Boolean get() = items.none { it is AudioItem } && loneTapeStrip == null && loneEndpointShape == null
+    val turns: Boolean get() = items.none { it is AudioItem || it is TextItem } && loneTapeStrip == null && loneEndpointShape == null
 
     /** The rotate grip's centre, [arm] content pixels past the box's top edge. */
     fun rotateGrip(arm: Double, screenMargin: Double = 0.0): Pt? =
@@ -278,8 +280,8 @@ class CanvasSelection(private val doc: InfiniteDocument) {
         val result = boxResize(from, handle, pointer, margin)
         box = result.obb
         applyLive(result.transform)
-        // A pill stops at its smallest by itself, so its box is read back from it.
-        if (items.all { it is AudioItem }) box = boxOf(items)
+        // A pill stops at its smallest by itself, and a text box is as tall as its text sets, so the box is read back.
+        if (items.all { it is AudioItem } || items.all { it is TextItem }) box = boxOf(items)
     }
 
     /**

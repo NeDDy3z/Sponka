@@ -55,7 +55,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /** What the current gesture is doing. */
-enum class CanvasPointerMode { IDLE, MINIMAP, PAN, PINCH, DRAW, ERASE, SHAPE, BAND, LASSO, MOVE, RESIZE, ROTATE, VERTEX, POLYGON, CONNECT, JOINT, SLIDE, TAPE }
+enum class CanvasPointerMode { IDLE, MINIMAP, PAN, PINCH, DRAW, ERASE, SHAPE, BAND, LASSO, MOVE, RESIZE, ROTATE, VERTEX, POLYGON, CONNECT, JOINT, SLIDE, TAPE, TEXT_DRAG }
 
 /**
  * Gestures on the infinite canvas.
@@ -138,6 +138,10 @@ class InfiniteInteraction(
     private val onCommitText: () -> Unit = {},
     /** A tap of the Text box tool, at this content point. */
     private val onTextBoxTap: (Pt) -> Unit = {},
+    /** A drag of the Text box tool across empty canvas, from and to these content points. */
+    private val onTextBoxDrag: (Pt, Pt) -> Unit = { _, _ -> },
+    /** A tap of the Text box tool on the box already selected, which opens it. */
+    private val onTextBoxEdit: () -> Unit = {},
     /** A pan that ended as a tap, at this content point, which an audio pill there may take. */
     private val onAudioTap: (Pt) -> Boolean = { false },
     /** Peel this tape back, or cover it again: a look, never an edit. */
@@ -296,6 +300,10 @@ class InfiniteInteraction(
     // A finger press while a label is open became a pan; a tap there ends the edit.
     private var panMayCommit = false
     private var textBoxTapArmed = false
+
+    /** Where a Text box tool press on the selected box went down, in viewport px: a tap there opens it. */
+    private var textTapAt: Pt? = null
+    private var textDragStart = Pt.ZERO
 
     // This stroke began by dismissing a live selection; a bare tap then leaves no dot.
     private var strokeDismissedSelection = false
@@ -580,9 +588,16 @@ class InfiniteInteraction(
         }
         // A drawing tool grabs a lone shape only by the shape itself; a finger grabs the whole box.
         val onSelection = if (drawing) drawingGrabsSelection(at) else hitsSelection(at)
+        // The Text box tool, as on a note: the selection and any box are grabbed, and a tap on the selected box opens it.
+        val textGrab = tool == Tool.TEXT_BOX && toolType != MotionEvent.TOOL_TYPE_ERASER && buttonTool == null &&
+            (onSelection || grabbableAt(at) is TextItem)
+        textTapAt = Pt(vx, vy).takeIf { textGrab && onSelection && (selection()?.items?.singleOrNull() as? TextItem)?.math == false }
+        // Off every box, a press with something selected only puts it away.
+        if (textGrab || selected) textBoxTapArmed = false
         val effective: Tool = when {
             toolType == MotionEvent.TOOL_TYPE_ERASER -> Tool.ERASER
             buttonTool != null -> buttonTool
+            textGrab -> Tool.SELECT
             // While something is selected, a press on it grabs it rather than inking through it,
             // and a finger may grab it even with finger-draw off. Both are the paged canvas's
             // rules; without them a selection could only be handled by a stylus.
@@ -620,8 +635,17 @@ class InfiniteInteraction(
             effective == Tool.SELECT -> beginSelect(vx, vy)
             effective == Tool.LASSO -> beginLasso(vx, vy)
             effective == Tool.TAPE -> beginTape(vx, vy)
+            // A pen (or a finger that draws) drags out a box; a finger that pans keeps panning, and taps one in.
+            effective == Tool.TEXT_BOX && (toolType != MotionEvent.TOOL_TYPE_FINGER || fingerDraws) -> if (!selected) beginTextDrag(at)
             else -> beginPan(vx, vy, fromPenButton = buttonTool == Tool.PAN)
         }
+    }
+
+    private fun beginTextDrag(at: Pt) {
+        textDragStart = at
+        bandRect = Rect(at.x, at.y, 0.0, 0.0)
+        mode = CanvasPointerMode.TEXT_DRAG
+        requestRender()
     }
 
     // --- long press: grab an item, or the paste menu on empty canvas ---
@@ -641,7 +665,7 @@ class InfiniteInteraction(
         // alone. Everything else hands it over, which is what makes a held finger pick something up
         // without having to reach for the selection tool first.
         val grabbable = tool.isStroke || tool == Tool.PAN || tool == Tool.SELECT ||
-            tool == Tool.LASSO || tool == Tool.SHAPE
+            tool == Tool.LASSO || tool == Tool.SHAPE || tool == Tool.TEXT_BOX
         // A locked item cannot be picked up, so a held finger offers to release it instead. That is
         // the only way back: it is out of reach of the band, the lasso and every tap. The offer
         // stands whatever tool is armed, since no tool can do anything else with one.
@@ -718,6 +742,7 @@ class InfiniteInteraction(
             if (mode == CanvasPointerMode.TAPE) abandonTape()
             // A finger erase yields to a pinch: commit what it already removed rather than lose it.
             if (mode == CanvasPointerMode.ERASE) endErase()
+            if (mode == CanvasPointerMode.TEXT_DRAG) bandRect = null
             beginPinch(e)
             // The tool waits for the drag to leave tap range, so a two-finger tap leaves no mark.
             twoFingerPendingAt = if (twoFingerTool != null && e.pointerCount == 2) Pt(e.getX(0).toDouble(), e.getY(0).toDouble()) else null
@@ -762,6 +787,10 @@ class InfiniteInteraction(
             CanvasPointerMode.JOINT -> extendJoint(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.SLIDE -> extendSlide(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.BAND -> extendBand(e.getX(0).toDouble(), e.getY(0).toDouble())
+            CanvasPointerMode.TEXT_DRAG -> {
+                bandRect = Rect.fromPoints(textDragStart, viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
+                requestRender()
+            }
             CanvasPointerMode.LASSO -> extendLasso(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.MOVE -> extendMove(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.RESIZE -> extendResize(e.getX(0).toDouble(), e.getY(0).toDouble())
@@ -824,7 +853,15 @@ class InfiniteInteraction(
         when (mode) {
             CanvasPointerMode.BAND -> endBand()
             CanvasPointerMode.LASSO -> endLasso()
-            CanvasPointerMode.MOVE -> endMove()
+            CanvasPointerMode.MOVE -> {
+                endMove()
+                val tapAt = textTapAt
+                if (tapAt != null && kotlin.math.hypot(e.getX(0) - tapAt.x, e.getY(0) - tapAt.y) <= TAP_SLOP_PX) onTextBoxEdit()
+            }
+            CanvasPointerMode.TEXT_DRAG -> {
+                bandRect = null
+                onTextBoxDrag(textDragStart, viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
+            }
             CanvasPointerMode.RESIZE, CanvasPointerMode.ROTATE -> endTransform()
             CanvasPointerMode.VERTEX -> endVertex(e.eventTime)
             CanvasPointerMode.JOINT -> endJoint(e.eventTime)
@@ -857,6 +894,7 @@ class InfiniteInteraction(
         if (mode == CanvasPointerMode.SHAPE) abandonShape()
         if (mode == CanvasPointerMode.TAPE) abandonTape()
         if (mode == CanvasPointerMode.CONNECT) abandonConnector()
+        if (mode == CanvasPointerMode.TEXT_DRAG) bandRect = null
         // A cancelled drag never happened: the model was never touched, so putting the box back and
         // dropping the lift is the whole undo.
         if (mode == CanvasPointerMode.MOVE) {

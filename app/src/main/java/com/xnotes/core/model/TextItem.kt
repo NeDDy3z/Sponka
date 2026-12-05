@@ -396,6 +396,21 @@ class TextItem(
 
         private const val CORNER_STEPS = 6
 
+        /**
+         * [after], a plain retyping of [before], with each paragraph whose words did not change, counted
+         * from either end, taken back whole with its styles: only the paragraphs edited go plain.
+         */
+        fun keepUnchanged(before: List<Paragraph>, after: List<Paragraph>): List<Paragraph> {
+            fun words(p: Paragraph) = p.runs.joinToString("") { it.text }
+            var head = 0
+            while (head < before.size && head < after.size && words(before[head]) == words(after[head])) head++
+            var tail = 0
+            while (tail < before.size - head && tail < after.size - head &&
+                words(before[before.size - 1 - tail]) == words(after[after.size - 1 - tail])
+            ) tail++
+            return before.take(head) + after.subList(head, after.size - tail) + before.takeLast(tail)
+        }
+
         private fun plainParagraphs(text: String): List<Paragraph> =
             text.split('\n').map { line -> if (line.isEmpty()) Paragraph() else Paragraph(mutableListOf(Run(line))) }
 
