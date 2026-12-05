@@ -1,5 +1,6 @@
 package com.neddy.nnotes
 
+import com.neddy.nnotes.platform.cacheDir
 import com.neddy.nnotes.platform.VersionCodes
 import com.neddy.nnotes.platform.sdkInt
 import android.content.Context

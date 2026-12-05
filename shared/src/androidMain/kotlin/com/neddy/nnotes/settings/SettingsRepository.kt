@@ -1,5 +1,6 @@
 package com.neddy.nnotes.settings
 
+import com.neddy.nnotes.platform.applicationContext
 import com.neddy.nnotes.platform.PlatformContext
 import com.neddy.nnotes.platform.JsonStore
 

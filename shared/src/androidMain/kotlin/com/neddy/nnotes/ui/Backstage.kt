@@ -1,5 +1,6 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.screenWidthDp
 import com.neddy.nnotes.platform.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -119,7 +120,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalConfiguration
 import com.neddy.nnotes.platform.LocalPlatformContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -140,7 +140,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.model.Orientation
 import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.util.DocumentKind
@@ -230,7 +229,7 @@ fun Backstage(
     onTemplateFromImage: (com.neddy.nnotes.core.template.TemplateKind) -> Unit = {},
 ) {
     // Below this width the sidebar becomes a slide-over drawer instead of a persistent pane.
-    val compact = LocalConfiguration.current.screenWidthDp < COMPACT_WIDTH_DP
+    val compact = screenWidthDp() < COMPACT_WIDTH_DP
     // A folder is required to import into; without one, send the user to pick a folder first.
     val calls = ExplorerCalls(
         openFile = onOpenFile,
@@ -1185,7 +1184,7 @@ private fun ExplorerSection(
     val context = LocalPlatformContext.current
     val words = rememberExplorerWords()
     val density = LocalDensity.current
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val screenWidthDp = screenWidthDp()
     val compactScreen = screenWidthDp < COMPACT_WIDTH_DP
     // The pane's width with the rail beside it (a compact screen's drawer covers it instead), so folding the sidebar never reflows the gallery.
     val railedWidth = screenWidthDp.dp - (if (compactScreen) 0.dp else RAIL_WIDTH) - PANE_GUTTER * 2

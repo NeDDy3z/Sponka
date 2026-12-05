@@ -1,5 +1,7 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.LocalPlatformContext
+import com.neddy.nnotes.platform.preferences
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -62,7 +64,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.shapes.ConnectorPresets
 import com.neddy.nnotes.core.shapes.ShapePresets
 import com.neddy.nnotes.core.tools.PencilcaseItem
@@ -108,7 +109,7 @@ fun BoxScope.Pencilcase(
     var renaming by remember { mutableStateOf<Int?>(null) }
     var editing by remember { mutableStateOf<Int?>(null) }
     // Where it was left is kept on this device only, as fractions of the room it moves in.
-    val placeStore = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("pencilcase", android.content.Context.MODE_PRIVATE)
+    val placeStore = LocalPlatformContext.current.preferences("pencilcase")
     var placed by remember { mutableStateOf(false) }
     val current = when {
         (mode == Mode.REMOVE || mode == Mode.RENAME || mode == Mode.EDIT) && items.isEmpty() -> Mode.USE

@@ -1,5 +1,6 @@
 package com.neddy.nnotes.sync
 
+import com.neddy.nnotes.platform.filesDir
 import com.neddy.nnotes.platform.PlatformContext
 import com.neddy.nnotes.platform.JsonStore
 import com.neddy.nnotes.settings.LiveSettings

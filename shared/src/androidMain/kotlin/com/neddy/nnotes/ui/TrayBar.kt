@@ -1,9 +1,6 @@
 package com.neddy.nnotes.ui
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
+import com.neddy.nnotes.platform.is24HourFormat
 import android.os.BatteryManager
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.core.animateFloat
@@ -332,7 +329,7 @@ private fun StopwatchCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismi
 private fun ClockCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit) {
     val palette = LocalPalette.current
     val context = LocalPlatformContext.current
-    val is24 = remember { android.text.format.DateFormat.is24HourFormat(context) }
+    val is24 = remember { is24HourFormat(context) }
     val format = remember(is24) { java.time.format.DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm") }
     val time = java.time.Instant.ofEpochMilli(tray.now).atZone(java.time.ZoneId.systemDefault()).format(format)
     val battery = if (tray.showBattery) batteryState() else null

@@ -1,5 +1,6 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.cacheDir
 import com.neddy.nnotes.platform.PlatformContext
 import android.net.Uri
 import android.provider.DocumentsContract

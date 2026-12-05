@@ -1,5 +1,6 @@
 package com.neddy.nnotes.sync
 
+import com.neddy.nnotes.platform.cacheDir
 import com.neddy.nnotes.platform.PlatformContext
 import com.neddy.nnotes.core.util.DocumentKind
 import com.neddy.nnotes.platform.PdfExports

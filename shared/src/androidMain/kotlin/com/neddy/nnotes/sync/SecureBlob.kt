@@ -1,5 +1,6 @@
 package com.neddy.nnotes.sync
 
+import com.neddy.nnotes.platform.applicationContext
 import android.content.Context
 import com.neddy.nnotes.platform.PlatformContext
 import android.security.keystore.KeyGenParameterSpec

@@ -1,5 +1,6 @@
 package com.neddy.nnotes.sync
 
+import com.neddy.nnotes.platform.filesDir
 import com.neddy.nnotes.platform.PlatformContext
 import java.io.File
 

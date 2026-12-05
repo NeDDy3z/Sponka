@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.unit.dp
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolbarItem
 import com.neddy.nnotes.res.*

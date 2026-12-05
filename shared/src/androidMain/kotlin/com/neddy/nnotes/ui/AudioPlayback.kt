@@ -1,5 +1,6 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.applicationContext
 import com.neddy.nnotes.platform.Handler
 import com.neddy.nnotes.platform.mainLooper
 import android.content.BroadcastReceiver

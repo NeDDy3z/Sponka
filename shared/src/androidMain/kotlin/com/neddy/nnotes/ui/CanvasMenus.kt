@@ -1,5 +1,6 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.screenWidthDp
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -713,7 +714,7 @@ private fun insertLatex(value: TextFieldValue, template: String): TextFieldValue
 @Composable
 private fun LatexDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     val palette = LocalPalette.current
-    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= COMPACT_WIDTH_DP
+    val wide = screenWidthDp() >= COMPACT_WIDTH_DP
     var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     var mathKeys by remember { mutableStateOf(true) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }

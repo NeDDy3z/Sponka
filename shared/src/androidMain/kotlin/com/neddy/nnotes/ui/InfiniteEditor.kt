@@ -1,5 +1,8 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.platform.applicationContext
+import com.neddy.nnotes.platform.filesDir
+import com.neddy.nnotes.platform.preferences
 import com.neddy.nnotes.platform.FrameCallback
 import com.neddy.nnotes.platform.Handler
 import com.neddy.nnotes.platform.choreographer
@@ -9,7 +12,6 @@ import com.neddy.nnotes.platform.KeyEvents
 import com.neddy.nnotes.platform.isCtrlPressed
 import com.neddy.nnotes.platform.isShiftPressed
 import com.neddy.nnotes.platform.keyCode
-import android.content.Context
 import com.neddy.nnotes.platform.PlatformContext
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -106,7 +108,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
     private val appContext = context.applicationContext
 
     // Where the minimap was left is kept on this device only, for every canvas, as the pencilcase's place is.
-    private val minimapStore = appContext.getSharedPreferences("minimap", Context.MODE_PRIVATE)
+    private val minimapStore = appContext.preferences("minimap")
 
     var document: InfiniteDocument = InfiniteDocument()
         private set

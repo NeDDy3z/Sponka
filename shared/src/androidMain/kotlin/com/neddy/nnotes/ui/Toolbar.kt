@@ -64,7 +64,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolbarItem

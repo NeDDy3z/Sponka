@@ -47,7 +47,6 @@ import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.neddy.nnotes.R
 import com.neddy.nnotes.core.tools.SelectionAction
 import com.neddy.nnotes.core.tools.SelectionBarLayout
 import com.neddy.nnotes.core.tools.ToolbarItem
