@@ -431,7 +431,12 @@ fun PreferencesPane(
                 Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_port))) {
                     PrefCard(stringResource(Res.string.pref_port)) { PortSection(editor) }
                 }
-                if (com.neddy.nnotes.Flavor.selfUpdate) {
+                com.neddy.nnotes.Flavor.systemSection?.let { section ->
+                    Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_system))) {
+                        PrefCard(stringResource(Res.string.pref_system)) { section() }
+                    }
+                }
+                com.neddy.nnotes.Flavor.updateSection?.let { section ->
                     Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_update))) {
                         PrefCard(stringResource(Res.string.pref_updates)) {
                             com.neddy.nnotes.Flavor.updateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
