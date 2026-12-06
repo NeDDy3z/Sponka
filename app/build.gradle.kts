@@ -84,6 +84,8 @@ android {
             // non-reproducible artefact, the baseline profile, is dropped below (see ArtProfile).
             isMinifyEnabled = true
             isShrinkResources = true
+            // The release workflow builds before committing the version bump, so the recorded git revision never matches the tag F-Droid builds from.
+            vcsInfo.include = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
