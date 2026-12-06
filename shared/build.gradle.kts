@@ -72,11 +72,12 @@ kotlin {
                 implementation(libs.lwjgl)
                 implementation(libs.lwjgl.glfw)
                 implementation(libs.lwjgl.opengl)
+                implementation(libs.lwjgl.tinyfd)
                 implementation(libs.compose.native.tray)
                 runtimeOnly(files(onnxClasses))
                 // shortcut: natives for every supported OS ship in every package; split per platform if size matters.
                 for (os in listOf("linux", "linux-arm64", "windows", "windows-arm64")) {
-                    for (m in listOf("lwjgl", "lwjgl-glfw", "lwjgl-opengl")) runtimeOnly("org.lwjgl:$m:${libs.versions.lwjgl.get()}:natives-$os")
+                    for (m in listOf("lwjgl", "lwjgl-glfw", "lwjgl-opengl", "lwjgl-tinyfd")) runtimeOnly("org.lwjgl:$m:${libs.versions.lwjgl.get()}:natives-$os")
                 }
             }
         }
