@@ -1,8 +1,17 @@
-# Builds the desktop installers by hand: deb, rpm and AppImage on Linux, exe on Windows, x86_64 and arm64.
+# Builds the desktop installers: deb, rpm and AppImage on Linux, exe on Windows, x86_64 and arm64.
+# Run by hand, or by the release with its commit and version.
 name: Desktop build
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -29,8 +38,18 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: gradle/actions/wrapper-validation@v5
+
+      # The release builds before its version bump is pushed; installers read the version from here.
+      - name: Set version
+        if: inputs.version != ''
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"$VERSION\"/" app/build.gradle.kts
 
       # The packaged app bundles this JDK's runtime.
       - uses: actions/setup-java@v6
@@ -77,9 +96,15 @@ jobs:
         shell: bash
         run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g ${{ matrix.tasks }}
 
+      # The exe name has no arch, and the release holds both.
+      - name: Name the exe by arch
+        if: runner.os == 'Windows'
+        shell: bash
+        run: for f in desktopApp/build/compose/binaries/main/exe/*.exe; do mv "$f" "${f%.exe}-${{ matrix.arch }}.exe"; done
+
       - uses: actions/upload-artifact@v7
         with:
-          name: sponka-${{ runner.os }}-${{ matrix.arch }}
+          name: sponka-desktop-${{ runner.os }}-${{ matrix.arch }}
           path: |
             desktopApp/build/compose/binaries/main/deb/*.deb
             desktopApp/build/compose/binaries/main/rpm/*.rpm
