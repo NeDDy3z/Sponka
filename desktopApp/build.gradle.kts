@@ -33,6 +33,11 @@ compose.desktop {
     application {
         mainClass = "com.xnotes.desktop.MainKt"
         jvmArgs += listOf("-Dsponka.version=$appVersion", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+        // A Google "Desktop app" OAuth client; its secret is not secret, Google says, since every install carries it.
+        for ((key, env) in listOf("clientId" to "GDRIVE_DESKTOP_CLIENT_ID", "clientSecret" to "GDRIVE_DESKTOP_CLIENT_SECRET")) {
+            val value = (findProperty("gdrive.desktop.$key") as String?) ?: System.getenv(env)
+            if (!value.isNullOrBlank()) jvmArgs += "-Dsponka.gdrive.$key=$value"
+        }
 
         nativeDistributions {
             // shortcut: macOS later: add TargetFormat.Dmg and a macOS { iconFile = sponka.icns } block.

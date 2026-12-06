@@ -1846,4 +1846,5 @@
     <string name="pref_no_tray">Este escritorio no muestra iconos en la bandeja, así que cerrar la ventana cierra Sponka.</string>
     <string name="systray_open">Abrir Sponka</string>
     <string name="systray_quit">Salir</string>
+    <string name="sync_gdrive_browser">Termina de iniciar sesión en la ventana del navegador que se abrió.</string>
 </resources>

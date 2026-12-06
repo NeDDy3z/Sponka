@@ -31,6 +31,8 @@ import com.xnotes.platform.preferences
 import com.xnotes.platform.toDocumentUri
 import com.xnotes.res.*
 import com.xnotes.sync.SyncManager
+import com.xnotes.sync.gdrive.GoogleDriveDesktop
+import com.xnotes.sync.gdrive.GoogleDriveDesktopSignIn
 import com.xnotes.ui.Editor
 import com.xnotes.ui.theme.XnotesTheme
 import java.io.File
@@ -42,6 +44,15 @@ fun runDesktopApp(args: Array<String>) {
     val files = args.map { File(it).absoluteFile }.filter { it.isFile }
     val instance = SingleInstance(File(DesktopPlatform.dataDir, "instance"))
     if (!instance.claim(files)) return
+    com.xnotes.Flavor.systemSection = { DesktopSystem.Section() }
+    val clientId = System.getProperty("sponka.gdrive.clientId").orEmpty()
+    val clientSecret = System.getProperty("sponka.gdrive.clientSecret").orEmpty()
+    // Builds without a Google OAuth client leave Google Drive out, as F-Droid does.
+    if (clientId.isNotBlank() && clientSecret.isNotBlank()) {
+        val drive = GoogleDriveDesktop(clientId, clientSecret)
+        com.xnotes.Flavor.cloudServices = listOf(drive)
+        com.xnotes.Flavor.signIn = { service, onBack, onSignedIn -> if (service === drive) GoogleDriveDesktopSignIn(drive, onBack, onSignedIn) }
+    }
     application {
         val context = LocalPlatformContext.current
         val ed = remember {
@@ -52,7 +63,6 @@ fun runDesktopApp(args: Array<String>) {
             Editor(context)
         }
         var pending by remember { mutableStateOf<List<Uri>>(files.map { it.toDocumentUri() }) }
-        com.xnotes.Flavor.systemSection = { DesktopSystem.Section() }
         var shown by remember { mutableStateOf(!DesktopSystem.inBackground(context)) }
         var raise by remember { mutableStateOf(0) }
 

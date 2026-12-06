@@ -1871,4 +1871,5 @@
     <string name="pref_no_tray">Tato plocha nezobrazuje ikony v liště, takže zavření okna Sponku ukončí.</string>
     <string name="systray_open">Otevřít Sponku</string>
     <string name="systray_quit">Ukončit</string>
+    <string name="sync_gdrive_browser">Dokončete přihlášení v okně prohlížeče, které se otevřelo.</string>
 </resources>

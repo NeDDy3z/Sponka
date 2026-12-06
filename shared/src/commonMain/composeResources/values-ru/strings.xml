@@ -1871,4 +1871,5 @@
     <string name="pref_no_tray">Этот рабочий стол не показывает значки в трее, поэтому закрытие окна завершает Sponka.</string>
     <string name="systray_open">Открыть Sponka</string>
     <string name="systray_quit">Выйти</string>
+    <string name="sync_gdrive_browser">Завершите вход в открывшемся окне браузера.</string>
 </resources>

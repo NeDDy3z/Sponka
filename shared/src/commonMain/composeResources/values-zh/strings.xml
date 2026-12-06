@@ -1793,4 +1793,5 @@
     <string name="pref_no_tray">此桌面不显示托盘图标，因此关闭窗口会退出 Sponka。</string>
     <string name="systray_open">打开 Sponka</string>
     <string name="systray_quit">退出</string>
+    <string name="sync_gdrive_browser">请在已打开的浏览器窗口中完成登录。</string>
 </resources>

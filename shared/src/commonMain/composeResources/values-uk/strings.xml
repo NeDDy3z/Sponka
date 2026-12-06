@@ -1871,4 +1871,5 @@
     <string name="pref_no_tray">Ця стільниця не показує значки в треї, тож закриття вікна завершує Sponka.</string>
     <string name="systray_open">Відкрити Sponka</string>
     <string name="systray_quit">Вийти</string>
+    <string name="sync_gdrive_browser">Завершіть вхід у вікні браузера, що відкрилося.</string>
 </resources>
