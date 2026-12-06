@@ -85,6 +85,7 @@ object KeyEvents {
     const val KEYCODE_V = 50
     const val KEYCODE_VOLUME_DOWN = 25
     const val KEYCODE_VOLUME_UP = 24
+    const val KEYCODE_W = 51
     const val KEYCODE_X = 52
     const val KEYCODE_Y = 53
     const val KEYCODE_Z = 54

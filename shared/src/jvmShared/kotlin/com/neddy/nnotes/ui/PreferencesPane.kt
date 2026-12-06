@@ -386,7 +386,7 @@ fun PreferencesPane(
         CompositionLocalProvider(LocalPrefSearch provides search) {
         Column(
             // Ending at the keyboard's edge scrolls a focused field up out from under it.
-            Modifier.fillMaxSize().imePadding().verticalScroll(scrollState)
+            Modifier.fillMaxSize().imePadding().dragVerticalScroll(scrollState)
                 .onGloballyPositioned { viewport = it.boundsInRoot() },
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -578,9 +578,10 @@ fun PreferencesPane(
                     val toolOptions = listOf("" to stringResource(Res.string.pref_new_note_tool_last)) +
                         listOf(Tool.PAN, Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.LASSO, Tool.SELECT, Tool.SHAPE, Tool.TEXT)
                             .map { it.id to stringResource(it.labelRes) }
-                    PrefRow(stringResource(R.string.pref_new_note_tool)) {
-                        OptionDropdown(toolOptions, prefs.newNoteTool) { update(prefs.copy(newNoteTool = it)) }
-                    }
+                    OptionDropdown(toolOptions, prefs.newNoteTool) { update(prefs.copy(newNoteTool = it)) }
+                    FieldLabel(stringResource(Res.string.pref_open_tool))
+                    OptionDropdown(toolOptions, prefs.openTool) { update(prefs.copy(openTool = it)) }
+                    CheckRow(stringResource(Res.string.pref_open_read_only), prefs.openReadOnly) { update(prefs.copy(openReadOnly = it)) }
                 }
                 PrefCard(stringResource(Res.string.pref_page)) {
                     FieldLabel(stringResource(Res.string.pref_default_page_size))

@@ -4632,8 +4632,10 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             maybeBindAutosave(uri) // resume autosaving if this note lives in the granted folder
             noteOpen = true // push the editor on top of backstage (only on a successful open)
             opened = true
+            val newTab = tabIndex(uri) < 0
             rememberOpened(uri, name)
-            if (openTabs.getOrNull(tabIndex(uri))?.reading == true && !readOnly) toggleReadOnly()
+            val reading = openTabs.getOrNull(tabIndex(uri))?.reading == true || (newTab && settings.prefs.openReadOnly)
+            if (reading && !readOnly) toggleReadOnly()
             if (unsaved) {
                 state.document.dirty = true
                 refreshContent() // which starts the save, for a note that autosaves
@@ -5518,6 +5520,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     // --- in-app file explorer (a user-granted SAF tree) ---
 
     fun updateBrowseRoot(treeUri: String) {
+        if (browseRoot != null && browseRoot != treeUri) closeStorageTabs()
         colorNames = emptyMap()
         browseRoot = treeUri
         settings = settings.copy(browseRoot = treeUri)
@@ -5525,6 +5528,12 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         browseCache.clear()
         rootNameCache.clear()
         reloadTemplateLibrary()
+    }
+
+    /** Leaving a storage closes its notes and every tab, pinned ones too: they all point into it. */
+    private fun closeStorageTabs() {
+        goHomeAll()
+        setTabs(emptyList())
     }
 
     /** Browse the app's own private storage instead of a granted folder; no SAF grant needed. */
@@ -5815,6 +5824,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             }
         }
         browseRoot?.let { old -> savePins(pinnedFolders.filterNot { isUnderTree(it.uri, old) }) }
+        closeStorageTabs()
         colorNames = emptyMap()
         browseRoot = null
         settings = settings.copy(browseRoot = null)
@@ -7747,7 +7757,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val saved = viewKey(path)?.let { viewStates.get(it) }
         // A note comes back with its own last tool; one never opened before (a new note) gets the preferred one.
         restoreToolKinds(saved)
-        (if (saved == null) Tool.fromId(settings.prefs.newNoteTool) else Tool.fromId(saved.tool))?.let(::selectTool)
+        (if (saved == null) Tool.fromId(settings.prefs.newNoteTool) else Tool.fromId(settings.prefs.openTool.ifEmpty { saved.tool }))?.let(::selectTool)
         installViewOverrides(saved?.overrides ?: com.neddy.nnotes.canvas.NoteViewOverrides())
         state.pendingInitialView =
             if (saved != null) InitialView.Restore(saved.zoom, saved.scrollX, saved.scrollY) else InitialView.FitWidth
@@ -10485,8 +10495,12 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     fun handleKeyDown(e: KeyEvent): Boolean {
         if (shortcutRecording) return false
-        // A canvas is on top: it owns the keyboard, and understands only its own shortcuts.
-        if (canvasOpen) return infinite.handleKeyDown(e)
+        // A canvas is on top: it owns the keyboard, but the window-wide shortcuts still work there.
+        if (canvasOpen) {
+            val shortcut = Shortcut.match(e, settings.prefs.keyBindings)
+            if (shortcut in WINDOW_SHORTCUTS) { runShortcut(shortcut!!); return true }
+            return infinite.handleKeyDown(e, shortcut)
+        }
         if (panelFieldFocused && (!e.isCtrlPressed || e.keyCode in FIELD_CTRL_KEYS)) return false
         // A live flow caret session owns the keyboard first (Ctrl+B means bold here).
         if (flowText.active && handleFlowKey(e)) return true
@@ -10506,10 +10520,6 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         when {
             deleting -> deleteSelection()
             e.keyCode == KeyEvents.KEYCODE_ESCAPE -> escape()
-            e.keyCode == KeyEvents.KEYCODE_PAGE_UP || e.keyCode == KeyEvents.KEYCODE_DPAD_LEFT ||
-                e.keyCode == KeyEvents.KEYCODE_DPAD_UP -> prevPage()
-            e.keyCode == KeyEvents.KEYCODE_PAGE_DOWN || e.keyCode == KeyEvents.KEYCODE_DPAD_RIGHT ||
-                e.keyCode == KeyEvents.KEYCODE_DPAD_DOWN -> nextPage()
             e.keyCode == KeyEvents.KEYCODE_SPACE -> if (e.isShiftPressed) prevPage() else nextPage()
             else -> return false
         }
@@ -10545,15 +10555,29 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             Shortcut.SEND_BACKWARD -> arrange(com.neddy.nnotes.core.model.Arrange.BACKWARD)
             Shortcut.SEND_TO_BACK -> arrange(com.neddy.nnotes.core.model.Arrange.BACK)
             Shortcut.FULLSCREEN -> keyActions.fullscreen()
-            Shortcut.PEN -> selectTool(Tool.PEN)
-            Shortcut.CALLIGRAPHY -> selectTool(Tool.CALLIGRAPHY)
-            Shortcut.HIGHLIGHTER -> selectTool(Tool.HIGHLIGHTER)
-            Shortcut.ERASER -> selectTool(Tool.ERASER)
-            Shortcut.SELECT -> selectTool(Tool.SELECT)
-            Shortcut.LASSO -> selectTool(Tool.LASSO)
-            Shortcut.SHAPE -> selectTool(Tool.SHAPE)
-            Shortcut.TEXT -> selectTool(Tool.TEXT)
+            Shortcut.ADD_PAGE -> addPage()
+            Shortcut.RULER -> toggleRuler()
+            Shortcut.WAND -> toggleWand()
+            Shortcut.READ_MODE -> if (canReadOnly) toggleReadOnly()
+            Shortcut.NEXT_PAGE -> nextPage()
+            Shortcut.PREV_PAGE -> prevPage()
+            Shortcut.FIRST_PAGE -> goToPage(0)
+            Shortcut.LAST_PAGE -> goToPage(state.document.pages.size - 1)
+            Shortcut.NEXT_TAB -> stepTab(1)
+            Shortcut.PREV_TAB -> stepTab(-1)
+            Shortcut.CLOSE_TAB -> shownUri?.let { uri -> tabs?.closeTab(uri) }
+            Shortcut.HOME -> keyActions.open()
+            else -> shortcut.tool?.let(::selectTool)
         }
+    }
+
+    /** The tab strip's actions, set by the screen that shows it. */
+    internal var tabs: TabActions? = null
+
+    private fun stepTab(by: Int) {
+        val list = openTabs.takeIf { it.isNotEmpty() } ?: return
+        val at = shownUri?.let(::tabIndex) ?: -1
+        tabs?.switchTab(list[(at + by).mod(list.size)].uri)
     }
 
     /**
@@ -12560,6 +12584,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      *  one, and keeps its own document, history, canvas and session slot. */
     fun secondaryPane(): Editor = secondary ?: Editor(viewContext, Pane.SECONDARY).also {
         it.keyActions = keyActions // the shortcuts already resolve their target pane themselves
+        it.tabs = tabs
         it.sibling = this
         sibling = it
         secondaryStarted = false
@@ -12576,7 +12601,22 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** Give [pane] the keyboard and the file actions. */
     fun focusPane(pane: Pane) {
-        if (focusedPane != pane) focusedPane = pane
+        if (focusedPane == pane) return
+        val from = active
+        focusedPane = pane
+        if (sharedSplitBar && inSplit && active !== from) active.carryTool(from.armedTool)
+    }
+
+    /** Set by the split host while both panes share one bar: a focus switch then keeps the tool. */
+    var sharedSplitBar = false
+
+    private val armedTool: Tool get() = if (canvasOpen) infinite.tool else tool
+
+    private fun carryTool(t: Tool) {
+        when {
+            canvasOpen -> if (t in CANVAS_TOOLS && infinite.tool != t) infinite.armTool(t)
+            !readOnly && tool != t -> selectTool(t)
+        }
     }
 
     /** Set once the second pane has actually had a document pushed onto it, so it is not released in
@@ -12659,3 +12699,12 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         }
     }
 }
+
+/** The tools a canvas has; a note's tool outside these is not carried onto one. */
+internal val CANVAS_TOOLS = Tool.PENS + setOf(Tool.ERASER, Tool.PAN, Tool.SELECT, Tool.LASSO, Tool.SHAPE, Tool.TAPE, Tool.INSERT_SPACE, Tool.TEXT_BOX)
+
+/** Shortcuts about the window and its tabs, run the same on a note and a canvas. */
+private val WINDOW_SHORTCUTS = setOf(
+    Shortcut.NEW_NOTE, Shortcut.OPEN, Shortcut.PREFERENCES, Shortcut.FULLSCREEN,
+    Shortcut.NEXT_TAB, Shortcut.PREV_TAB, Shortcut.CLOSE_TAB, Shortcut.HOME,
+)

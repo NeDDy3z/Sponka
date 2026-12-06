@@ -180,7 +180,7 @@ fun Onboarding(editor: Editor) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { viewport = it.boundsInRoot() }) {
                     // At least as tall as the screen, so a short page sits in the middle and a long one scrolls from the top.
                     Column(
-                        Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = maxHeight).padding(24.dp),
+                        Modifier.fillMaxWidth().dragVerticalScroll(scroll).heightIn(min = maxHeight).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -273,6 +273,9 @@ fun Onboarding(editor: Editor) {
                                 }
                                 OnboardingStep.OCR -> {
                                     SectionTitle(stringResource(Res.string.pref_ocr))
+                                    if (com.neddy.nnotes.Flavor.desktop && com.neddy.nnotes.Flavor.handwriting == null) {
+                                        Text(stringResource(Res.string.ocr_text_desktop), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
+                                    }
                                     if (com.neddy.nnotes.Flavor.ocr) {
                                         if (com.neddy.nnotes.Flavor.handwriting != null) {
                                             FieldLabel(stringResource(Res.string.pref_ocr_handwriting_language))
@@ -280,8 +283,8 @@ fun Onboarding(editor: Editor) {
                                         }
                                         FieldLabel(stringResource(Res.string.pref_ocr_math))
                                         MathAddonControls(prefs, ::update, onTrain = { practiceOpen = true })
-                                    } else {
-                                        PrefCard { OcrUnavailableNote() }
+                                    } else if (!com.neddy.nnotes.Flavor.desktop) {
+                                        OcrUnavailableNote()
                                     }
                                 }
                                 OnboardingStep.TOOLBAR -> {
