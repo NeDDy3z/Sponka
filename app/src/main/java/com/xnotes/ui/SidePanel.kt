@@ -653,6 +653,7 @@ private const val MENU_MAIN = 0
 private const val MENU_SHARE = 1
 private const val MENU_SAVE = 2
 private const val MENU_ROTATE = 3
+private const val MENU_ORGANIZE = 4
 
 /** The Rotate sub-page: its back row, then a quarter turn either way and a half turn; [onTurn] gets clockwise quarter turns. */
 @Composable
@@ -698,15 +699,22 @@ private fun PageContextMenu(
                     else -> onSharePages(one, !image)
                 }
             }
+            MENU_ROTATE -> RotateRows({ sub = MENU_MAIN }) { turns -> onDismiss(); editor.rotatePages(one, turns) }
+            MENU_ORGANIZE -> {
+                MenuBack(stringResource(R.string.menu_organize)) { sub = MENU_MAIN }
+                MenuItem(stringResource(R.string.duplicate), XnotesIcons.duplicate, onClick = { onDismiss(); editor.duplicatePages(one) })
+                MenuItem(stringResource(R.string.copy), XnotesIcons.copy, onClick = { editor.copyPages(one); onDismiss() })
+                MenuItem(stringResource(R.string.cut), XnotesIcons.cut, onClick = { editor.cutPages(one); onDismiss() })
+            }
             else -> {
+                MenuItem(stringResource(R.string.share_ellipsis), XnotesIcons.share, more = true, onClick = { sub = MENU_SHARE })
+                MenuItem(stringResource(R.string.save_as_ellipsis), XnotesIcons.download, more = true, onClick = { sub = MENU_SAVE })
+                MenuDivider()
                 // The cover is only ever the first page, so only it offers these.
                 if (isCover) {
                     MenuItem(stringResource(R.string.change_cover), XnotesIcons.palette, onClick = { onDismiss(); onPickCover() })
-                    MenuItem(stringResource(R.string.remove_cover), XnotesIcons.trash, danger = true, onClick = { editor.removeCover(); onDismiss() })
-                    MenuDivider()
                 } else if (index == 0) {
                     MenuItem(stringResource(R.string.add_cover_ellipsis), XnotesIcons.palette, onClick = { onDismiss(); onPickCover() })
-                    MenuDivider()
                 }
                 // The ways to add a page open beside this row, so the menu stays short.
                 var addOpen by remember { mutableStateOf(false) }
@@ -720,18 +728,16 @@ private fun PageContextMenu(
                         }
                     }
                 }
-                MenuItem(stringResource(R.string.duplicate), XnotesIcons.duplicate, onClick = { onDismiss(); editor.duplicatePages(one) })
-                MenuItem(stringResource(R.string.copy), XnotesIcons.copy, onClick = { editor.copyPages(one); onDismiss() })
-                MenuItem(stringResource(R.string.cut), XnotesIcons.cut, onClick = { editor.cutPages(one); onDismiss() })
                 if (editor.canPastePages) {
                     MenuItem(stringResource(R.string.paste), XnotesIcons.paste, onClick = { scope.launch { editor.pastePagesAfter(index) }; onDismiss() })
                 }
-                MenuItem(stringResource(R.string.rotate_clockwise), XnotesIcons.rotateRight, onClick = { onDismiss(); editor.rotatePages(one, 1) })
+                MenuItem(stringResource(R.string.menu_organize), XnotesIcons.moveToFolder, more = true, onClick = { sub = MENU_ORGANIZE })
+                MenuItem(stringResource(R.string.rotate_ellipsis), XnotesIcons.rotateRight, more = true, onClick = { sub = MENU_ROTATE })
                 MenuItem(stringResource(R.string.page_size_ellipsis), XnotesIcons.pageSize, enabled = !isPdf, onClick = { onDismiss(); onPageSize() })
+                MenuDivider()
+                if (isCover) MenuItem(stringResource(R.string.remove_cover), XnotesIcons.trash, danger = true, onClick = { editor.removeCover(); onDismiss() })
                 MenuItem(stringResource(R.string.erase_page), XnotesIcons.eraser, danger = true, onClick = { editor.erasePages(one); onDismiss() })
                 MenuItem(stringResource(R.string.delete), XnotesIcons.trash, danger = true, onClick = { editor.deletePages(one); onDismiss() })
-                MenuItem(stringResource(R.string.share_ellipsis), XnotesIcons.share, more = true, onClick = { sub = MENU_SHARE })
-                MenuItem(stringResource(R.string.save_as_ellipsis), XnotesIcons.download, more = true, onClick = { sub = MENU_SAVE })
             }
         }
     }
@@ -882,16 +888,11 @@ private fun PageSelectionMore(
                         else -> onSharePages(picked, !image)
                     }
                 }
-                else -> {
+                MENU_ORGANIZE -> {
+                    MenuBack(stringResource(R.string.menu_organize)) { sub = MENU_MAIN }
+                    MenuItem(stringResource(R.string.copy), XnotesIcons.copy, onClick = { close(); editor.copyPages(editor.selectedPageIndices()) })
                     MenuItem(stringResource(R.string.cut), XnotesIcons.cut, onClick = { close(); editor.cutPages(editor.selectedPageIndices()) })
                     MenuItem(stringResource(R.string.duplicate), XnotesIcons.duplicate, onClick = { close(); editor.duplicatePages(editor.selectedPageIndices()) })
-                    MenuItem(stringResource(R.string.rotate_ellipsis), XnotesIcons.rotateRight, more = true, onClick = { sub = MENU_ROTATE })
-                    val plain = editor.selectedPagesInOrder().firstOrNull { it.pdfPage == null }
-                    MenuItem(stringResource(R.string.page_size_ellipsis), XnotesIcons.pageSize, enabled = plain != null, onClick = {
-                        close()
-                        sizing = plain?.let { editor.pageSizeChoice(editor.pageIndexOf(it)) }
-                    })
-                    MenuItem(stringResource(R.string.erase), XnotesIcons.eraser, danger = true, onClick = { close(); editor.erasePages(editor.selectedPageIndices()) })
                     MenuItem(stringResource(R.string.extract_to_new_note), XnotesIcons.extract, onClick = {
                         close()
                         extracting = editor.selectedPageIndices() to false
@@ -900,8 +901,23 @@ private fun PageSelectionMore(
                         close()
                         extracting = editor.selectedPageIndices() to true
                     })
+                }
+                else -> {
                     MenuItem(stringResource(R.string.share_ellipsis), XnotesIcons.share, more = true, onClick = { sub = MENU_SHARE })
                     MenuItem(stringResource(R.string.save_as_ellipsis), XnotesIcons.download, more = true, onClick = { sub = MENU_SAVE })
+                    MenuDivider()
+                    if (!editor.allPagesSelected) MenuItem(stringResource(R.string.select_all), XnotesIcons.selectAll, onClick = { close(); editor.selectAllPages() })
+                    else MenuItem(stringResource(R.string.deselect_all), XnotesIcons.deselectAll, onClick = { close(); editor.clearPageSelection() })
+                    MenuItem(stringResource(R.string.menu_organize), XnotesIcons.moveToFolder, more = true, onClick = { sub = MENU_ORGANIZE })
+                    MenuItem(stringResource(R.string.rotate_ellipsis), XnotesIcons.rotateRight, more = true, onClick = { sub = MENU_ROTATE })
+                    val plain = editor.selectedPagesInOrder().firstOrNull { it.pdfPage == null }
+                    MenuItem(stringResource(R.string.page_size_ellipsis), XnotesIcons.pageSize, enabled = plain != null, onClick = {
+                        close()
+                        sizing = plain?.let { editor.pageSizeChoice(editor.pageIndexOf(it)) }
+                    })
+                    MenuDivider()
+                    MenuItem(stringResource(R.string.erase), XnotesIcons.eraser, danger = true, onClick = { close(); editor.erasePages(editor.selectedPageIndices()) })
+                    MenuItem(stringResource(R.string.delete), XnotesIcons.trash, danger = true, onClick = { close(); editor.deletePages(editor.selectedPageIndices()) })
                 }
             }
         }

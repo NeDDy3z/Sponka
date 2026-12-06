@@ -908,7 +908,6 @@
     <string name="pages_already_empty">Esas páginas ya están vacías.</string>
     <string name="erase">Borrar</string>
     <string name="rotate_ellipsis">Girar…</string>
-    <string name="rotate_clockwise">Girar a la derecha</string>
     <string name="page_size">Tamaño de página</string>
     <string name="page_size_ellipsis">Tamaño de página…</string>
     <string name="apply">Aplicar</string>

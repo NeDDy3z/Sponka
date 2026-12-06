@@ -894,7 +894,6 @@
     <string name="pages_already_empty">Ces pages sont déjà vides.</string>
     <string name="erase">Effacer</string>
     <string name="rotate_ellipsis">Pivoter…</string>
-    <string name="rotate_clockwise">Pivoter dans le sens horaire</string>
     <string name="page_size">Taille de page</string>
     <string name="page_size_ellipsis">Taille de page…</string>
     <string name="apply">Appliquer</string>

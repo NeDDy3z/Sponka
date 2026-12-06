@@ -922,7 +922,6 @@
     <string name="pages_already_empty">Tyto stránky už jsou prázdné.</string>
     <string name="erase">Vymazat</string>
     <string name="rotate_ellipsis">Otočit…</string>
-    <string name="rotate_clockwise">Otočit doprava</string>
     <string name="page_size">Velikost stránky</string>
     <string name="page_size_ellipsis">Velikost stránky…</string>
     <string name="apply">Použít</string>

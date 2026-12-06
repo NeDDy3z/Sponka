@@ -944,7 +944,6 @@
     <string name="pages_already_empty">Эти страницы уже пусты.</string>
     <string name="erase">Стереть</string>
     <string name="rotate_ellipsis">Повернуть…</string>
-    <string name="rotate_clockwise">Повернуть по часовой стрелке</string>
     <string name="page_size">Размер страницы</string>
     <string name="page_size_ellipsis">Размер страницы…</string>
     <string name="apply">Применить</string>
