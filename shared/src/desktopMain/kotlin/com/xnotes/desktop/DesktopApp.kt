@@ -45,6 +45,8 @@ fun runDesktopApp(args: Array<String>) {
     val instance = SingleInstance(File(DesktopPlatform.dataDir, "instance"))
     if (!instance.claim(files)) return
     com.xnotes.Flavor.systemSection = { DesktopSystem.Section() }
+    // Maths only: text recognition is ML Kit, which has no desktop build.
+    com.xnotes.Flavor.ocr = com.xnotes.platform.MathOcr.supported
     val clientId = System.getProperty("sponka.gdrive.clientId").orEmpty()
     val clientSecret = System.getProperty("sponka.gdrive.clientSecret").orEmpty()
     // Builds without a Google OAuth client leave Google Drive out, as F-Droid does.
@@ -60,6 +62,7 @@ fun runDesktopApp(args: Array<String>) {
             com.xnotes.platform.TemplateLibrary.init(context)
             com.xnotes.ui.AudioPlayback.init(context)
             com.xnotes.ui.AudioRecording.init(context)
+            if (com.xnotes.Flavor.ocr) com.xnotes.platform.MathOcr.resume(context)
             Editor(context)
         }
         var pending by remember { mutableStateOf<List<Uri>>(files.map { it.toDocumentUri() }) }
