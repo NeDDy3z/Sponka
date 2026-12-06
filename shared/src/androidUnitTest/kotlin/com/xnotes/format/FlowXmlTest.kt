@@ -47,7 +47,7 @@ class FlowXmlTest {
 
     @Test
     fun aDoctypeCannotPullInLocalFiles() {
-        val secret = java.io.File.createTempFile("secret", ".txt").apply { writeText("SECRET") }
+        val secret = java.io.File.createTempFile("secret", ".txt").apply { deleteOnExit(); writeText("SECRET") }
         val clean = String(FlowXml.write(TextFlow().apply { paragraphs.add(Paragraph(mutableListOf(Run("PLACE")))) }), Charsets.UTF_8)
         val evil = clean.replaceFirst("?>", "?><!DOCTYPE x [<!ENTITY e SYSTEM \"${secret.toURI()}\">]>").replace("PLACE", "&e;")
         val flow = TextFlow().also { FlowXml.readInto(it, evil.toByteArray(Charsets.UTF_8)) }

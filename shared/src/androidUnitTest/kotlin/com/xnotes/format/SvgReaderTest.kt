@@ -22,6 +22,24 @@ class SvgReaderTest {
     private fun points(scene: VectorScene, path: Int = 0, contour: Int = 0): List<Pt> =
         PathFlattener.flatten(scene.paths[path].contours[contour], 0.01)
 
+    private fun withDoctype(doctype: String, body: String): VectorScene = SvgReader.parse(
+        """<?xml version="1.0"?>$doctype<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">$body</svg>""".toByteArray(),
+    )
+
+    @Test
+    fun `a standard doctype still reads`() {
+        val scene = withDoctype("""<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">""", """<rect width="10" height="10"/>""")
+        assertEquals(1, scene.paths.size)
+    }
+
+    @Test
+    fun `an entity pointing at a local file is never opened`() {
+        val missing = java.io.File(System.getProperty("java.io.tmpdir"), "sponka-no-such-${System.nanoTime()}").toURI()
+        // The parser must not expand entities: opening the file would fail the parse and load nothing.
+        val scene = withDoctype("""<!DOCTYPE svg [<!ENTITY e SYSTEM "$missing">]>""", """<desc>&e;</desc><rect width="10" height="10"/>""")
+        assertEquals(1, scene.paths.size)
+    }
+
     @Test
     fun `size comes from width and height, else the viewBox`() {
         assertEquals(100.0, read("", "viewBox=\"0 0 100 100\"").width, 1e-9)
