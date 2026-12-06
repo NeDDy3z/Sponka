@@ -531,7 +531,7 @@ fun PreferencesPane(
             if (shown(PrefCategory.OCR)) {
                 header(PrefCategory.OCR)
                 if (com.neddy.nnotes.Flavor.ocr) {
-                    PrefCard(stringResource(Res.string.pref_ocr_handwriting_language)) {
+                    if (com.neddy.nnotes.Flavor.handwriting != null) PrefCard(stringResource(Res.string.pref_ocr_handwriting_language)) {
                         HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
                     }
                     PrefCard(stringResource(Res.string.pref_ocr_math)) {

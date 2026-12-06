@@ -7,6 +7,15 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
 }
 
+// ONNX Runtime's Java API without the 55 MB of natives in its jar: desktop downloads those when a maths model is picked.
+val onnxJava by configurations.creating { isTransitive = false }
+dependencies { onnxJava(libs.onnxruntime.jvm) }
+val onnxClasses by tasks.registering(Jar::class) {
+    archiveFileName.set("onnxruntime-api.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("onnx"))
+    from({ onnxJava.map { zipTree(it) } }) { exclude("ai/onnxruntime/native/**") }
+}
+
 kotlin {
     androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -32,6 +41,8 @@ kotlin {
                 compileOnly(libs.json)
                 // Android ships the XmlPull API (kxml2) in the platform too.
                 compileOnly(libs.kxml2)
+                // The same API as onnxruntime-android; each platform brings its own runtime.
+                compileOnly(libs.onnxruntime.jvm)
                 implementation(libs.bundles.commonmark)
                 implementation(libs.commonmark.autolink)
                 implementation(libs.kotlinx.coroutines.core)
@@ -62,6 +73,7 @@ kotlin {
                 implementation(libs.lwjgl.glfw)
                 implementation(libs.lwjgl.opengl)
                 implementation(libs.compose.native.tray)
+                runtimeOnly(files(onnxClasses))
                 // shortcut: natives for every supported OS ship in every package; split per platform if size matters.
                 for (os in listOf("linux", "linux-arm64", "windows", "windows-arm64")) {
                     for (m in listOf("lwjgl", "lwjgl-glfw", "lwjgl-opengl")) runtimeOnly("org.lwjgl:$m:${libs.versions.lwjgl.get()}:natives-$os")

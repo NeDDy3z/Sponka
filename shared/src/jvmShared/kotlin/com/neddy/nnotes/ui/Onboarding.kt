@@ -269,8 +269,10 @@ fun Onboarding(editor: Editor) {
                                 OnboardingStep.OCR -> {
                                     SectionTitle(stringResource(Res.string.pref_ocr))
                                     if (com.neddy.nnotes.Flavor.ocr) {
-                                        FieldLabel(stringResource(Res.string.pref_ocr_handwriting_language))
-                                        HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
+                                        if (com.neddy.nnotes.Flavor.handwriting != null) {
+                                            FieldLabel(stringResource(Res.string.pref_ocr_handwriting_language))
+                                            HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
+                                        }
                                         FieldLabel(stringResource(Res.string.pref_ocr_math))
                                         MathAddonControls(prefs, ::update, onTrain = { practiceOpen = true })
                                     } else {
