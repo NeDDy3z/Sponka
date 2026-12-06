@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Checkbox
@@ -74,18 +75,19 @@ internal fun FolderPickerDialog(
         width = 360.dp,
         foot = { ConfirmButtons(confirmLabel, onDismiss, enabled = !blocked(here)) { onPick(here) } },
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).dragHorizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             Crumb("${rootName}/", current = path.isEmpty()) { path.clear() }
             path.forEachIndexed { i, (_, name) ->
                 Crumb("$name/", current = i == path.lastIndex) { while (path.size > i + 1) path.removeAt(path.lastIndex) }
             }
         }
         PanelCard(Modifier.height(LIST_HEIGHT), padding = PaddingValues(6.dp)) {
+            val dragState = rememberLazyListState()
             val list = folders
             when {
                 list == null -> EmptyNote(stringResource(Res.string.loading), Modifier.fillMaxHeight())
                 list.isEmpty() -> EmptyNote(stringResource(Res.string.no_folders_here), Modifier.fillMaxHeight())
-                else -> LazyColumn(Modifier.fillMaxWidth()) {
+                else -> LazyColumn(Modifier.dragScroll(dragState).fillMaxWidth(), state = dragState) {
                     items(list, key = { it.documentUri }) { f ->
                         val id = editor.browseDocId(f.documentUri)
                         val off = blocked(id)
@@ -153,18 +155,19 @@ internal fun DocumentLinkDialog(editor: Editor, onDismiss: () -> Unit, onPick: (
                 return@SheetDialog
             }
             Column(Modifier.fillMaxWidth().height(380.dp)) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().dragHorizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                     Crumb("$rootName/", current = path.isEmpty()) { path.clear() }
                     path.forEachIndexed { i, (_, name) ->
                         Crumb("$name/", current = i == path.lastIndex) { while (path.size > i + 1) path.removeAt(path.lastIndex) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+                val dragState = rememberLazyListState()
                 val list = entries?.filter { it.isDir || com.xnotes.core.util.ReaderKind.isListed(it.name) }?.sortedWith(compareBy<BrowseEntry> { !it.isDir }.thenBy(com.xnotes.core.util.NaturalOrder) { it.name })
                 when {
                     list == null -> EmptyNote(stringResource(Res.string.loading))
                     list.isEmpty() -> EmptyNote(stringResource(Res.string.no_files_here))
-                    else -> LazyColumn(Modifier.fillMaxWidth()) {
+                    else -> LazyColumn(Modifier.dragScroll(dragState).fillMaxWidth(), state = dragState) {
                         items(list, key = { it.documentUri }) { f ->
                             Row(
                                 Modifier
@@ -230,7 +233,7 @@ internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, onPick: (uri:
         DialogField(query, { query = it }, placeholder = stringResource(Res.string.search))
         Column(Modifier.fillMaxWidth().height(380.dp)) {
             if (wanted.isEmpty()) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().dragHorizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                     Crumb("$rootName/", current = path.isEmpty()) { path.clear() }
                     path.forEachIndexed { i, (_, name) ->
                         Crumb("$name/", current = i == path.lastIndex) { while (path.size > i + 1) path.removeAt(path.lastIndex) }
@@ -238,6 +241,7 @@ internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, onPick: (uri:
                 }
                 Spacer(Modifier.height(8.dp))
             }
+            val dragState = rememberLazyListState()
             val list = if (wanted.isEmpty()) {
                 entries?.filter { it.isDir || com.xnotes.core.util.ReaderKind.isListed(it.name) }
                     ?.sortedWith(compareBy<BrowseEntry> { !it.isDir }.thenBy(com.xnotes.core.util.NaturalOrder) { it.name })?.map { it to null }
@@ -245,7 +249,7 @@ internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, onPick: (uri:
             when {
                 list == null -> EmptyNote(stringResource(Res.string.loading))
                 list.isEmpty() -> EmptyNote(stringResource(if (wanted.isEmpty()) Res.string.no_files_here else Res.string.no_matches))
-                else -> LazyColumn(Modifier.fillMaxWidth()) {
+                else -> LazyColumn(Modifier.dragScroll(dragState).fillMaxWidth(), state = dragState) {
                     items(list, key = { it.first.documentUri }) { (f, where) ->
                         Row(
                             Modifier

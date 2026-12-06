@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -570,11 +571,13 @@ private fun StickersMenu(editor: Editor, onAddStickers: () -> Unit, onDismiss: (
             // Both dimensions must be fixed: the menu measures its content by intrinsics, which a
             // lazy grid cannot answer (it crashes) — a fixed size short-circuits the query.
             val rows = ((editor.stickers.size + 2) / 3).coerceAtMost(3)
+            val dragState = rememberLazyGridState()
             LazyVerticalGrid(
+                state = dragState,
                 columns = GridCells.Fixed(3),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
+                modifier = Modifier.dragScroll(dragState)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
                     .width(72.dp * 3 + 6.dp * 2)
                     .height(72.dp * rows + 6.dp * (rows - 1)),

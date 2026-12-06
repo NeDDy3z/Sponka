@@ -268,7 +268,7 @@ private fun MatchList(editor: Editor, results: SearchResults, onPick: () -> Unit
         val i = rows.indexOfFirst { it === current }
         if (i >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == i }) listState.scrollToItem((i - 1).coerceAtLeast(0))
     }
-    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+    LazyColumn(Modifier.dragScroll(listState).fillMaxSize(), state = listState) {
         items(rows.size, key = { k -> rowKey(rows[k]) }) { k ->
             when (val row = rows[k]) {
                 is SearchHit -> MatchRow(row, row === current) {

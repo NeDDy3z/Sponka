@@ -224,7 +224,7 @@ internal fun TabStrip(
             LaunchedEffect(lead, slots.size) { if (lead >= 0) scroll.animateScrollTo((lead * widthPx - widthPx).coerceAtLeast(0)) }
             // shortcut: the strip does not scroll while a tab is carried to its edge; add it if long strips need it.
             // As wide as the strip, so a tab carried past the last one is not cut off where they end.
-            Row(Modifier.fillMaxSize().fadeEdges(scroll).horizontalScroll(scroll).padding(start = if (fill) 0.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxSize().fadeEdges(scroll).dragHorizontalScroll(scroll).padding(start = if (fill) 0.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 val caret = order.caret(slots.size)
                 val rule = palette.border.toComposeColor()
                 slots.forEachIndexed { s, range ->

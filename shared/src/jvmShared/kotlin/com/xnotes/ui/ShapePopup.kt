@@ -193,7 +193,7 @@ private fun ChipPager(
     val offset = state.currentPageOffsetFraction
     val next = (state.currentPage + if (offset < 0f) -1 else 1).coerceIn(0, pageCount - 1)
     val height = tall(state.currentPage) + (tall(next) - tall(state.currentPage)) * kotlin.math.abs(offset)
-    HorizontalPager(state = state, modifier = Modifier.fillMaxWidth().height(height.dp), verticalAlignment = Alignment.Top) { page ->
+    HorizontalPager(state = state, modifier = Modifier.dragScroll(state).fillMaxWidth().height(height.dp), verticalAlignment = Alignment.Top) { page ->
         Column(verticalArrangement = Arrangement.spacedBy(GAP.dp)) { content(page) }
     }
 }

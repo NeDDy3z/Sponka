@@ -583,7 +583,7 @@ private fun BackstageSidebar(modifier: Modifier, editor: Editor, nav: SidebarNav
         val lastPrefs = remember { mutableStateOf<PrefsNav?>(null) }.apply { if (prefsNav != null) value = prefsNav }
         Box(Modifier.weight(1f)) { PanelPages(prefsNav != null, { if (it) 1 else 0 }) { inPrefs ->
         val p = lastPrefs.value
-        if (inPrefs && p != null) PrefsNavItems(p) else Column(Modifier.verticalScroll(rememberScrollState())) {
+        if (inPrefs && p != null) PrefsNavItems(p) else Column(Modifier.dragVerticalScroll(rememberScrollState())) {
             nav.recent?.let { on -> Command(XnotesIcons.clock, stringResource(Res.string.recent), selected = on) { nav.onRecent() } }
             Command(XnotesIcons.home, stringResource(Res.string.home), selected = nav.homeSelected) { nav.onHome() }
             nav.hidden?.let { on -> Command(XnotesIcons.eyeOff, stringResource(Res.string.hidden), selected = on) { nav.onHidden() } }
@@ -629,7 +629,7 @@ private fun BackstageSidebar(modifier: Modifier, editor: Editor, nav: SidebarNav
 /** Preferences' categories in the sidebar's own rows, under a row back to the category list. */
 @Composable
 private fun PrefsNavItems(p: PrefsNav) {
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    Column(Modifier.dragVerticalScroll(rememberScrollState())) {
         p.titles.forEachIndexed { i, title -> Command(p.icons[i], title, selected = i == p.current) { p.onPick(i) } }
     }
 }
@@ -648,7 +648,7 @@ private fun BackstageRail(modifier: Modifier, nav: SidebarNav, onExpand: () -> U
             }
         }
         Spacer(Modifier.height(6.dp))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).dragVerticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             nav.recent?.let { on -> RailItem(XnotesIcons.clock, stringResource(Res.string.recent), selected = on) { nav.onRecent() } }
             RailItem(XnotesIcons.home, stringResource(Res.string.home), selected = nav.homeSelected) { nav.onHome() }
             nav.hidden?.let { on -> RailItem(XnotesIcons.eyeOff, stringResource(Res.string.hidden), selected = on) { nav.onHidden() } }
@@ -2021,7 +2021,7 @@ private fun ExplorerSection(
                                 Spacer(Modifier.width(6.dp))
                                 Text(stringResource(Res.string.in_every_folder), color = palette.textDim.toComposeColor(), fontSize = 14.sp, maxLines = 1)
                                 ExplorerIcon(XnotesIcons.close, stringResource(Res.string.clear_colour_filter), palette.textDim.toComposeColor()) { colorFilter = null; selection.clear() }
-                            } else Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                            } else Row(Modifier.dragHorizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     XnotesIcons.home, stringResource(Res.string.top_folder),
                                     tint = (if (stack.isEmpty()) palette.accent else palette.textDim).toComposeColor(),
@@ -2800,7 +2800,7 @@ private class EmptyState(val text: String, val art: EmptyArt? = null, val offers
 internal fun EmptyPane(text: String, art: EmptyArt? = null, actions: (@Composable FlowRowScope.() -> Unit)? = null) {
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().dragVerticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

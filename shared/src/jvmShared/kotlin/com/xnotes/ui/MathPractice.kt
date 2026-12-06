@@ -149,7 +149,7 @@ fun MathPractice(modelId: String, onBack: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize().background(palette.bg.toComposeColor()).systemBarsPadding()) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(24.dp),
+            Modifier.fillMaxWidth().dragVerticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

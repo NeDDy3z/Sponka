@@ -426,7 +426,7 @@ fun SelectionMenu(
                     layout(bar.width, bar.height) { bar.place(x, y) }
                 }
                 .floatingBar()
-                .horizontalScroll(rememberScrollState())
+                .dragHorizontalScroll(rememberScrollState())
                 .padding(horizontal = BAR_END),
         ) {
             Box(
@@ -723,7 +723,7 @@ private fun LatexDialog(initial: String, onConfirm: (String) -> Unit, onDismiss:
             Text(stringResource(Res.string.canvas_menu_formula), style = MaterialTheme.typography.headlineSmall, color = palette.text.toComposeColor())
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                modifier = Modifier.weight(1f, fill = false).dragVerticalScroll(rememberScrollState()),
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -733,7 +733,7 @@ private fun LatexDialog(initial: String, onConfirm: (String) -> Unit, onDismiss:
                         .clip(MaterialTheme.shapes.medium)
                         .background(palette.surface.toComposeColor())
                         .border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.medium)
-                        .horizontalScroll(rememberScrollState())
+                        .dragHorizontalScroll(rememberScrollState())
                         .padding(16.dp),
                 ) {
                     Latex(
@@ -958,7 +958,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                     pen?.let { p ->
                         val c = p.config
                         add {
-                            Row(Modifier.padding(6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.padding(6.dp).dragHorizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 for (t in Tool.PENS) MenuTile(penIcon(t), stringResource(t.labelRes), t == p.tool, 44.dp) { if (t != p.tool) restylePens { it.asPen(t) } }
                             }
                         }
@@ -1508,7 +1508,7 @@ fun MarkupNotePeek(editor: Editor) {
             .widthIn(max = 300.dp)
             .heightIn(max = maxHeight)
             .floatingBar()
-            .verticalScroll(scroll)
+            .dragVerticalScroll(scroll)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(note, style = MaterialTheme.typography.bodyMedium, color = palette.text.toComposeColor())

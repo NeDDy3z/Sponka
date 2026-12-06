@@ -144,7 +144,7 @@ internal fun MathKeyPager(keys: List<MathKey>, onKey: (MathKey) -> Unit, modifie
         val pages = keys.chunked(cols * rows)
         val pager = rememberPagerState { pages.size }
         Column {
-            HorizontalPager(pager, verticalAlignment = Alignment.Top) { page ->
+            HorizontalPager(pager, Modifier.dragScroll(pager), verticalAlignment = Alignment.Top) { page ->
                 Column(verticalArrangement = Arrangement.spacedBy(size.gap)) {
                     pages[page].chunked(cols).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(size.gap)) {

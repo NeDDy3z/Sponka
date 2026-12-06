@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -101,11 +102,12 @@ internal fun ReaderSidePanel(
 @Composable
 private fun ContentsList(parts: List<String>, onHeading: (ReaderHtml.PartHeading) -> Unit) {
     val palette = LocalPalette.current
+    val dragState = rememberLazyListState()
     val headings by produceHeadings(parts)
     val list = headings ?: return
     if (list.isEmpty()) { EmptyHint(stringResource(Res.string.no_contents)); return }
     val top = list.minOf { it.level }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)) {
+    LazyColumn(Modifier.dragScroll(dragState).fillMaxSize(), state = dragState, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)) {
         itemsIndexed(list) { i, h ->
             val depth = (h.level - top).coerceIn(0, 4)
             Text(
@@ -163,8 +165,9 @@ private fun MarksList(
             Spacer(Modifier.width(8.dp))
             Text(stringResource(Res.string.add_bookmark), color = palette.selectionForeground.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
+        val dragState = rememberLazyListState()
         if (marks.isEmpty()) EmptyHint(stringResource(Res.string.no_bookmarks))
-        else LazyColumn(Modifier.fillMaxWidth()) {
+        else LazyColumn(Modifier.dragScroll(dragState).fillMaxWidth(), state = dragState) {
             itemsIndexed(marks.sortedBy { it.at }) { i, m ->
                 if (i > 0) Box(Modifier.padding(start = 44.dp, end = 8.dp).fillMaxWidth().height(1.dp).background(palette.border.toComposeColor()))
                 MarkRow(m, placeOf(m.at), here = kotlin.math.abs(m.at - at) < 0.002f, onClick = { onMark(m) }, onRename = { renaming = m }, onRemove = { onRemove(m) })
@@ -270,12 +273,13 @@ private fun SearchList(parts: List<String>, onHit: (ReaderHtml.PartHit, String) 
                 )
             }
         }
+        val dragState = rememberLazyListState()
         val list = hits
         when {
             query.isBlank() -> Unit
             list == null -> EmptyHint(stringResource(Res.string.searching))
             list.isEmpty() -> EmptyHint(stringResource(Res.string.no_matches))
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
+            else -> LazyColumn(Modifier.dragScroll(dragState).fillMaxSize(), state = dragState, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
                 itemsIndexed(list) { _, h ->
                     Text(
                         buildAnnotatedString {

@@ -141,7 +141,7 @@ fun SheetDialog(
             }
             if (content != null) {
                 Column(
-                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    Modifier.weight(1f, fill = false).dragVerticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(gap),
                     content = content,
                 )

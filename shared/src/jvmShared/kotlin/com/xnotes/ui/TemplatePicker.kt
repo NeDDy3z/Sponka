@@ -129,7 +129,7 @@ internal fun TemplateGrid(
     }
     val inherited = entries.firstOrNull { it.key == inheritedKey }
     // Not a lazy grid: the menu measures its content's intrinsic size, which lazy layouts refuse.
-    Row(Modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(gap)) {
+    Row(Modifier.dragHorizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(gap)) {
         tiles.chunked(2).forEach { column ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 column.forEach { t ->

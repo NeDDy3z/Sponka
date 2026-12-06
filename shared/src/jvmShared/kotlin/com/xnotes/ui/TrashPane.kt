@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -165,7 +166,8 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                     Hairline()
                     // The keyboard slides over the rows; its height joins the end padding so the last ones scroll clear.
                     val endPad = WindowInsets.ime.exclude(WindowInsets.systemBars).add(WindowInsets(bottom = 16.dp)).asPaddingValues()
-                    LazyColumn(Modifier.weight(1f), contentPadding = endPad) {
+                    val dragState = rememberLazyListState()
+                    LazyColumn(Modifier.dragScroll(dragState).weight(1f), state = dragState, contentPadding = endPad) {
                         items(shown, key = { it.wrapperDocId }) { item ->
                             TrashRow(
                                 editor, item, wide, rootName ?: stringResource(Res.string.the_top_folder), now, clock24, zone, prefs.trashDays,

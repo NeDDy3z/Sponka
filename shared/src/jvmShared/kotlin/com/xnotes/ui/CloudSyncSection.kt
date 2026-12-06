@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -555,7 +556,8 @@ fun SyncLogPage(onBack: () -> Unit) {
         if (lines != null && runs.isEmpty()) {
             Text(stringResource(Res.string.sync_nothing_yet), color = palette.textDim.toComposeColor(), fontSize = 13.sp, modifier = Modifier.padding(16.dp))
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+        val dragState = rememberLazyListState()
+        LazyColumn(Modifier.dragScroll(dragState).fillMaxSize(), state = dragState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             items(runs) { run ->
                 val expanded = run.header in open
                 Column(
@@ -644,7 +646,7 @@ private fun FolderBrowser(service: CloudService, stack: List<Pair<String, String
             loading -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp), color = palette.accent.toComposeColor(), strokeWidth = 2.dp)
             error != null -> Text(error!!, color = palette.danger.toComposeColor(), fontSize = 12.sp, modifier = Modifier.align(Alignment.Center).padding(16.dp))
             folders.isEmpty() -> Text(stringResource(Res.string.sync_no_subfolders), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.align(Alignment.Center))
-            else -> Column(Modifier.verticalScroll(rememberScrollState())) {
+            else -> Column(Modifier.dragVerticalScroll(rememberScrollState())) {
                 folders.forEach { folder ->
                     Text(
                         folder.name, color = palette.text.toComposeColor(), fontSize = 14.sp,

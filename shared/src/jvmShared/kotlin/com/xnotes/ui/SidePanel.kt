@@ -423,7 +423,7 @@ private fun PagesTab(
             },
     ) {
         LazyColumn(
-            Modifier.fillMaxSize().padding(LIST_PAD),
+            Modifier.dragScroll(listState).fillMaxSize().padding(LIST_PAD),
             state = listState,
             // Room under the last page so it can scroll clear of the floating selection bar.
             contentPadding = PaddingValues(bottom = if (selecting) SELECTION_BAR_ROOM else 0.dp),
@@ -1036,7 +1036,7 @@ private fun ContentsTab(editor: Editor) {
     val listState = rememberLazyListState()
     LaunchedEffect(entries) { if (marked > 0) listState.scrollToItem((marked - 3).coerceAtLeast(0)) }
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.dragScroll(listState).fillMaxSize(),
         state = listState,
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
     ) {
@@ -1169,7 +1169,8 @@ private fun BookmarksTab(editor: Editor) {
         if (bookmarks.isEmpty()) {
             EmptyHint(stringResource(Res.string.no_bookmarks))
         } else {
-            LazyColumn(Modifier.fillMaxWidth()) {
+            val dragState = rememberLazyListState()
+            LazyColumn(Modifier.dragScroll(dragState).fillMaxWidth(), state = dragState) {
                 itemsIndexed(bookmarks) { i, bm ->
                     if (i > 0) Box(Modifier.padding(start = 44.dp, end = 8.dp).fillMaxWidth().height(1.dp).background(palette.border.toComposeColor()))
                     BookmarkRow(editor, bm, here = bm.page == editor.pageIndex) { renaming = bm }
@@ -1211,11 +1212,12 @@ private fun AnnotationsTab(editor: Editor) {
     val marks = remember(editor.contentVersion) {
         editor.pagesSnapshot().flatMapIndexed { i, page -> page.markups.map { i to it } }
     }
+    val dragState = rememberLazyListState()
     if (marks.isEmpty()) {
         EmptyHint(stringResource(Res.string.no_annotations))
         return
     }
-    LazyColumn(Modifier.fillMaxWidth()) {
+    LazyColumn(Modifier.dragScroll(dragState).fillMaxWidth(), state = dragState) {
         // Keyed by place: a copied page carries its markups with their ids, so an id can show twice.
         itemsIndexed(marks) { i, (page, mark) ->
             if (i > 0) Box(Modifier.padding(start = 26.dp, end = 8.dp).fillMaxWidth().height(1.dp).background(palette.border.toComposeColor()))

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -104,7 +105,7 @@ internal fun GridBody(b: ExplorerBody, state: LazyGridState, columns: Int, chips
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = state,
-        modifier = modifier,
+        modifier = modifier.dragScroll(state),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(top = EXPLORER_HEADER, bottom = 88.dp),
@@ -143,7 +144,7 @@ internal fun ListBody(
     modifier: Modifier = Modifier,
 ) {
     val inset = 8.dp + (if (b.view.compactRows) 28.dp else 40.dp) + 14.dp + (if (b.host.selecting()) 32.dp else 0.dp)
-    LazyColumn(state = state, modifier = modifier, contentPadding = PaddingValues(top = EXPLORER_HEADER, bottom = 88.dp)) {
+    LazyColumn(state = state, modifier = modifier.dragScroll(state), contentPadding = PaddingValues(top = EXPLORER_HEADER, bottom = 88.dp)) {
         item(key = "chips", contentType = "chips") { chips(48.dp) }
         top?.invoke(this)
         if (b.pinned.isNotEmpty()) {
@@ -217,7 +218,7 @@ internal fun GalleryBody(b: ExplorerBody, state: LazyGridState, columns: Int, ch
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             state = state,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.dragScroll(state).fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(GALLERY_GAP),
             verticalArrangement = Arrangement.spacedBy(22.dp),
             contentPadding = PaddingValues(top = EXPLORER_HEADER, bottom = 88.dp),
@@ -268,7 +269,8 @@ private fun PinnedShelf(b: ExplorerBody, whole: Boolean, modifier: Modifier = Mo
     Column(modifier.fillMaxWidth()) {
         SectionHeader(stringResource(Res.string.pinned), b.pinned.size, icon = XnotesIcons.pin)
         Spacer(Modifier.height(12.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        val dragState = rememberLazyListState()
+        LazyRow(state = dragState, modifier = Modifier.dragScroll(dragState, Orientation.Horizontal), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             items(b.pinned, key = { it.documentUri }) { PinnedCard(b, it, whole) }
         }
         Spacer(Modifier.height(16.dp))
@@ -305,7 +307,7 @@ internal fun ColumnsBody(
             val previewMin = 360.dp
             val columnsW = (maxWidth - previewMin).coerceAtLeast(columnW)
             Row(Modifier.fillMaxSize()) {
-                Row(Modifier.width(minOf(columnsW, columnW * levels.size)).fillMaxHeight().horizontalScroll(scroll)) {
+                Row(Modifier.width(minOf(columnsW, columnW * levels.size)).fillMaxHeight().dragHorizontalScroll(scroll)) {
                     levels.forEachIndexed { i, (docId, name) -> key(docId) {
                         val entries by produceState(b.editor.cachedChildren(root, docId), root, docId, refreshKey) {
                             value = withContext(Dispatchers.IO) { b.editor.browseChildren(root, docId) }
@@ -321,7 +323,8 @@ internal fun ColumnsBody(
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.height(36.dp).padding(start = 12.dp, top = 11.dp),
                             )
-                            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
+                            val dragState = rememberLazyListState()
+                            LazyColumn(Modifier.dragScroll(dragState).fillMaxSize(), state = dragState, contentPadding = PaddingValues(bottom = 88.dp)) {
                                 items(shown.orEmpty(), key = { it.documentUri }) { e ->
                                     val onPath = e.isDir && next != null && b.editor.browseDocId(e.documentUri) == next
                                     val on = !e.isDir && picked?.documentUri == e.documentUri
@@ -405,7 +408,7 @@ internal fun TimelineBody(
     val card = timelineCard(b.view.tileSize)
     // The chip row and the month strip scroll away with the days, which start after them.
     val lead = 2
-    LazyColumn(state = listState, modifier = modifier, contentPadding = PaddingValues(top = EXPLORER_HEADER, bottom = 88.dp)) {
+    LazyColumn(state = listState, modifier = modifier.dragScroll(listState), contentPadding = PaddingValues(top = EXPLORER_HEADER, bottom = 88.dp)) {
         item(key = "chips", contentType = "chips") { chips(48.dp) }
         item(key = "month", contentType = "month") {
             Row(Modifier.fillMaxWidth().height(70.dp).padding(top = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -419,7 +422,7 @@ internal fun TimelineBody(
                     ExplorerIcon(XnotesIcons.next, stringResource(Res.string.next_month), palette.textDim.toComposeColor(), enabled = month < YearMonth.from(today)) { onMonth(month.plusMonths(1)) }
                 }
                 Spacer(Modifier.width(16.dp))
-                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.weight(1f).dragHorizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     val counts = remember(items, month, view.timelineByCreated) {
                         items.filter { view.timelineTime(it) > 0 }.groupingBy { Instant.ofEpochMilli(view.timelineTime(it)).atZone(zone).toLocalDate() }.eachCount()
                     }
@@ -490,7 +493,8 @@ private fun TimelineDay(b: ExplorerBody, date: LocalDate, today: LocalDate, file
             Box(Modifier.offset(x = 4.dp, y = 12.dp).width(1.dp).fillMaxHeight().background(palette.border.toComposeColor()))
             Box(Modifier.offset(y = 8.dp).size(9.dp).clip(CircleShape).background(palette.accent.toComposeColor()))
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.weight(1f)) {
+        val dragState = rememberLazyListState()
+        LazyRow(state = dragState, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.dragScroll(dragState, Orientation.Horizontal).weight(1f)) {
             items(files.sortedByDescending { b.view.timelineTime(it) }, key = { it.documentUri }) { TimelineCard(b, it, card) }
         }
     }

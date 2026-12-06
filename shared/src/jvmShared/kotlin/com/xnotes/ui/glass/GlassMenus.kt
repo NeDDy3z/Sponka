@@ -1,5 +1,7 @@
 package com.xnotes.ui.glass
 
+import com.xnotes.ui.dragVerticalScroll
+
 import com.xnotes.platform.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -171,7 +173,7 @@ private fun GlassMenuSheet(entry: GlassMenuEntry, host: LayoutCoordinates?) {
                     .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
                     // As material's dropdown does: as wide as the widest row, so rows that fill the width stop there.
                     .width(IntrinsicSize.Max)
-                    .verticalScroll(rememberScrollState())
+                    .dragVerticalScroll(rememberScrollState())
                     .padding(vertical = 8.dp),
                 content = entry.content,
             )

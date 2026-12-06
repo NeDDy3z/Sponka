@@ -223,7 +223,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
         // The stroke itself: how it comes out, its colour and its width.
         if (onPick != null && tool in Tool.PENS) {
             PanelCard(padding = PaddingValues(6.dp)) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.dragHorizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (pen in Tool.PENS) MenuTile(penIcon(pen), stringResource(pen.labelRes), pen == tool, 44.dp) { if (pen != tool) onPick(pen) }
                 }
             }

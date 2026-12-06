@@ -88,7 +88,7 @@ fun SlashMenu(editor: Editor) {
             .heightIn(max = ROW_HEIGHT * VISIBLE_ROWS + 8.dp)
             .floatingBar()
             .padding(vertical = 4.dp)
-            .verticalScroll(scroll),
+            .dragVerticalScroll(scroll),
     ) {
         for (entry in entries) {
             SlashRow(entry, ready = SlashCommands.ready(query, entry), highlighted = entry === armed) {

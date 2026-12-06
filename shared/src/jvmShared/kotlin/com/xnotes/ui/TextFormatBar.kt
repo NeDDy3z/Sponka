@@ -118,7 +118,7 @@ fun TextFormatBar(editor: Editor) {
             modifier = Modifier
                 .height(48.dp)
                 .then(frame)
-                .horizontalScroll(rememberScrollState())
+                .dragHorizontalScroll(rememberScrollState())
                 .padding(horizontal = if (floating) 4.dp else 0.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
