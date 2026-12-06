@@ -37,19 +37,22 @@ actual object MathOcr {
     private val engine = object : MathEngine() {
         override val runtimeFile get() = RUNTIME_JAR.takeIf { nativeFolder != null }
 
-        override fun runtimeReady(dir: File, file: MathModel.File) = File(dir, "native/$READY").isFile
+        override fun runtimeReady(dir: File, file: MathModel.File) = File(dir, "native/$READY").let { it.isFile && it.readText() == file.sha256 }
 
         /** Keeps only this machine's libraries out of the jar. */
         override fun runtimeDownloaded(dir: File, file: MathModel.File) {
             val jar = File(dir, file.name)
             if (!jar.isFile) return
-            val out = File(dir, "native").apply { deleteRecursively(); mkdirs() }
+            val out = File(dir, "native").apply { mkdirs() }
             val prefix = "ai/onnxruntime/native/$nativeFolder/"
             java.util.zip.ZipFile(jar).use { zip ->
                 for (e in zip.entries()) {
                     val name = e.name.removePrefix(prefix)
                     if (e.isDirectory || !e.name.startsWith(prefix) || '/' in name) continue
-                    zip.getInputStream(e).use { src -> File(out, name).outputStream().use { src.copyTo(it) } }
+                    val dest = File(out, name)
+                    // A library this process has loaded stays locked on Windows, even after the model is deleted.
+                    if (dest.length() == e.size) continue
+                    zip.getInputStream(e).use { src -> dest.outputStream().use { src.copyTo(it) } }
                 }
             }
             File(out, READY).writeText(file.sha256)
