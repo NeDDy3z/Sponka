@@ -1,0 +1,84 @@
+# Builds the desktop installers by hand: deb, rpm and AppImage on Linux, exe on Windows, x86_64 and arm64.
+name: Desktop build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            tasks: packageDeb packageRpm packageAppImageManual
+            arch: x86_64
+          - os: ubuntu-24.04-arm
+            tasks: packageDeb packageRpm packageAppImageManual
+            arch: aarch64
+          - os: windows-latest
+            tasks: packageExe
+            arch: x64
+          - os: windows-11-arm
+            tasks: packageExe
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: gradle/actions/wrapper-validation@v5
+
+      # The packaged app bundles this JDK's runtime.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm fakeroot ninja-build clang
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.arch }}.AppImage"
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
+
+      # clang-cl needs the MSVC headers and libraries on its paths.
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: ${{ matrix.arch }}
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        env:
+          CC: clang
+          CXX: clang++
+          # Runners have no FUSE for appimagetool to mount itself with.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g ${{ matrix.tasks }} -Pappimagetool="$APPIMAGETOOL"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        env:
+          CC: clang-cl
+          CXX: clang-cl
+          CMAKE_GENERATOR: Ninja
+        shell: bash
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g ${{ matrix.tasks }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sponka-${{ runner.os }}-${{ matrix.arch }}
+          path: |
+            desktopApp/build/compose/binaries/main/deb/*.deb
+            desktopApp/build/compose/binaries/main/rpm/*.rpm
+            desktopApp/build/compose/binaries/main/appimage/*.AppImage
+            desktopApp/build/compose/binaries/main/exe/*.exe
+          if-no-files-found: error

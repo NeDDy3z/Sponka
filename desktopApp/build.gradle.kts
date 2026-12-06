@@ -70,3 +70,46 @@ compose.desktop {
         }
     }
 }
+
+// An AppImage from the distributable; needs appimagetool on PATH (or -Pappimagetool=/path/to/it).
+val packageAppImageManual by tasks.registering(Exec::class) {
+    group = "compose desktop"
+    dependsOn("createDistributable")
+    val app = layout.buildDirectory.dir("compose/binaries/main/app/Sponka")
+    val appDir = layout.buildDirectory.dir("appimage/Sponka.AppDir")
+    val out = layout.buildDirectory.dir("compose/binaries/main/appimage")
+    val arch = when (System.getProperty("os.arch")) {
+        "amd64", "x86_64" -> "x86_64"
+        "aarch64", "arm64" -> "aarch64"
+        else -> System.getProperty("os.arch")
+    }
+    val version = appVersion.substringAfterLast('-')
+    val tool = (findProperty("appimagetool") as String?) ?: "appimagetool"
+    doFirst {
+        val dir = appDir.get().asFile
+        dir.deleteRecursively()
+        copy { from(app); into(dir.resolve("Sponka")) }
+        dir.resolve("Sponka/bin/Sponka").setExecutable(true)
+        dir.resolve("AppRun").apply {
+            writeText("#!/bin/sh\nexec \"\$(dirname \"\$(readlink -f \"\$0\")\")/Sponka/bin/Sponka\" \"\$@\"\n")
+            setExecutable(true)
+        }
+        dir.resolve("sponka.desktop").writeText(
+            """
+            [Desktop Entry]
+            Type=Application
+            Name=Sponka
+            Comment=Notebook, infinite canvas, e-reader and sketchbook
+            Exec=Sponka %F
+            Icon=sponka
+            Categories=Office;
+            MimeType=application/x-sponka-note;application/x-sponka-canvas;application/pdf;
+            StartupWMClass=sponka-Sponka
+            """.trimIndent() + "\n",
+        )
+        project.file("icons/sponka-256.png").copyTo(dir.resolve("sponka.png"))
+        out.get().asFile.mkdirs()
+    }
+    environment("ARCH", arch)
+    commandLine(tool, appDir.get().asFile.path, out.get().file("Sponka-$version-$arch.AppImage").asFile.path)
+}
