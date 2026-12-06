@@ -394,7 +394,7 @@ fun PreferencesPane(
                 PrefCard(spacing = 0.dp, vertical = 4.dp) {
                     PrefCategory.entries.forEach { c ->
                         Row(
-                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { category = c }.padding(vertical = 10.dp),
+                            Modifier.prefRow { category = c }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
@@ -416,8 +416,10 @@ fun PreferencesPane(
                 header(PrefCategory.GENERAL)
                 PrefCard {
                     CheckRow(stringResource(Res.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
-                    CheckRow(stringResource(Res.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
-                    CheckRow(stringResource(Res.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
+                    if (!com.neddy.nnotes.Flavor.desktop) {
+                        CheckRow(stringResource(Res.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
+                        CheckRow(stringResource(Res.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedSheetButton(stringResource(Res.string.onboarding_restart)) { confirmOnboarding = true }
                         OutlinedSheetButton(stringResource(Res.string.about), onClick = onOpenAbout)
@@ -425,8 +427,10 @@ fun PreferencesPane(
                     CheckRow(stringResource(R.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
                 }
                 PrefCard(stringResource(Res.string.pref_language)) { LanguageSection() }
-                Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_permissions))) {
-                    PrefCard(stringResource(Res.string.pref_permissions)) { PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null) }
+                if (!com.neddy.nnotes.Flavor.desktop) {
+                    Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_permissions))) {
+                        PrefCard(stringResource(Res.string.pref_permissions)) { PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null) }
+                    }
                 }
                 Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_port))) {
                     PrefCard(stringResource(Res.string.pref_port)) { PortSection(editor) }
@@ -527,9 +531,13 @@ fun PreferencesPane(
                 PrefCard(stringResource(Res.string.pref_card_touch)) { TouchControls(prefs, ::update) }
                 PrefCard(stringResource(Res.string.pref_card_stylus)) { StylusControls(prefs, ::update) }
                 PrefCard(stringResource(Res.string.pref_card_gestures)) { GestureControls(prefs, ::update) }
+                if (com.neddy.nnotes.Flavor.desktop) PrefCard(stringResource(Res.string.pref_card_shortcuts)) { ShortcutControls(prefs, ::update) }
             }
             if (shown(PrefCategory.OCR)) {
                 header(PrefCategory.OCR)
+                if (com.neddy.nnotes.Flavor.desktop && com.neddy.nnotes.Flavor.handwriting == null) PrefCard {
+                    Text(stringResource(Res.string.ocr_text_desktop), color = palette.text.toComposeColor(), fontSize = 12.sp)
+                }
                 if (com.neddy.nnotes.Flavor.ocr) {
                     if (com.neddy.nnotes.Flavor.handwriting != null) PrefCard(stringResource(Res.string.pref_ocr_handwriting_language)) {
                         HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
@@ -537,8 +545,7 @@ fun PreferencesPane(
                     PrefCard(stringResource(Res.string.pref_ocr_math)) {
                         MathAddonControls(prefs, ::update, onTrain = { mathPracticeOpen = true })
                     }
-                    PageReset(editor, OCR_RESETS)
-                } else {
+                } else if (!com.neddy.nnotes.Flavor.desktop) {
                     PrefCard { OcrUnavailableNote() }
                 }
             }
@@ -1173,108 +1180,28 @@ internal fun PageColorGridPopup(initial: Rgba?, onDismiss: () -> Unit, onPick: (
     ColorPickerPopup(initial = initial, recents = emptyList(), onDismiss = onDismiss, onPick = onPick)
 }
 
-/** A setting on one line, as [CheckRow] lays out a switch: the [label] at the start, its [control] (usually a dropdown) at the end. */
+/** A full-width tappable row: its highlight reaches [PREF_ROW_BLEED] past the card's content edge, rounded, while its content stays aligned. */
 @Composable
-internal fun PrefRow(label: String, control: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp).searchAnchor(label))
-        control()
-    }
-}
-
-/** A slider under its [label], with the [value] at the row's end as other settings have theirs; given [onType], a tap on it types another. */
-@Composable
-internal fun PrefSlider(
-    label: String,
-    value: String,
-    position: Float,
-    range: ClosedFloatingPointRange<Float>,
-    steps: Int = 0,
-    buttonStep: Float? = null,
-    onType: ((Float) -> Unit)? = null,
-    onChange: (Float) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp).searchAnchor(label))
-            TypedValue(value, onType = onType)
+internal fun Modifier.prefRow(role: Role? = null, onClick: () -> Unit): Modifier {
+    val bleed = PREF_ROW_BLEED
+    return this
+        .layout { measurable, constraints ->
+            val extra = (bleed * 2).roundToPx()
+            val wide = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth
+            val placeable = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
+            layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed.roundToPx(), 0) }
         }
-        StepSlider(
-            value = position,
-            onValueChange = onChange,
-            valueRange = range,
-            steps = steps,
-            colors = NoTicks,
-            modifier = Modifier.fillMaxWidth().height(32.dp),
-            buttonStep = buttonStep,
-        )
-    }
+        .clip(MaterialTheme.shapes.small)
+        .clickable(role = role, onClick = onClick)
+        .padding(horizontal = bleed)
 }
 
-/** A memory budget of [mb]: the first stop, 0, is Automatic ([autoMb]); the rest run from [min] to the [max] this device allows. */
-@Composable
-private fun MemorySlider(label: String, mb: Int, autoMb: Int, min: Int, max: Int, step: Int, onSet: (Int) -> Unit) {
-    val stops = (max - min) / step + 1
-    val stop = if (mb <= 0) 0 else ((mb - min) / step + 1).coerceIn(1, stops)
-    PrefSlider(
-        label,
-        if (stop == 0) stringResource(R.string.pref_memory_auto, autoMb) else stringResource(R.string.pref_memory_mb, min + (stop - 1) * step),
-        stop.toFloat(),
-        0f..stops.toFloat(),
-        steps = (stops - 1).coerceAtLeast(0),
-        onType = { onSet(min + Math.round((it - min) / step).coerceIn(0, stops - 1) * step) },
-    ) {
-        val at = Math.round(it)
-        onSet(if (at == 0) 0 else min + (at - 1) * step)
-    }
-}
-
-/** Export a backup: the settings always, the notes folder when ticked. */
-@Composable
-internal fun BackupDialog(onDismiss: () -> Unit, onExport: (withNotes: Boolean) -> Unit) {
-    var notes by remember { mutableStateOf(true) }
-    SheetDialog(
-        title = stringResource(R.string.pref_backup),
-        onDismiss = onDismiss,
-        foot = {
-            ConfirmButtons(stringResource(R.string.menu_export), onCancel = onDismiss) {
-                onDismiss()
-                onExport(notes)
-            }
-        },
-    ) {
-        // The file is read back by its settings, so they always go in and only the notes are optional.
-        Box(Modifier.alpha(0.5f)) { CheckRow(stringResource(R.string.settings), true) {} }
-        CheckRow(stringResource(R.string.kind_notes), notes) { notes = it }
-    }
-}
-
-/** [BackupDialog] in reverse: what to take from a backup file, with the notes greyed out when it has none. */
-@Composable
-internal fun ImportBackupDialog(hasNotes: Boolean, onDismiss: () -> Unit, onImport: (settings: Boolean, notes: Boolean) -> Unit) {
-    var settings by remember { mutableStateOf(true) }
-    var notes by remember { mutableStateOf(hasNotes) }
-    SheetDialog(
-        title = stringResource(R.string.import_settings_title),
-        onDismiss = onDismiss,
-        foot = {
-            ConfirmButtons(stringResource(R.string.import_title), onCancel = onDismiss, enabled = settings || notes) {
-                onDismiss()
-                onImport(settings, notes)
-            }
-        },
-    ) {
-        CheckRow(stringResource(R.string.settings), settings) { settings = it }
-        if (settings) PrefHelp(stringResource(R.string.import_settings_confirm))
-        Box(Modifier.alpha(if (hasNotes) 1f else 0.5f)) { CheckRow(stringResource(R.string.kind_notes), notes) { if (hasNotes) notes = it } }
-        PrefHelp(stringResource(if (hasNotes) R.string.import_settings_notes else R.string.backup_no_notes))
-    }
-}
+private val PREF_ROW_BLEED = 8.dp
 
 @Composable
 fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 34.dp).clickable(role = Role.Switch) { onChange(!checked) },
+        Modifier.prefRow(Role.Switch) { onChange(!checked) }.heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp).searchAnchor(label))

@@ -44,6 +44,8 @@ fun runDesktopApp(args: Array<String>) {
     val files = args.map { File(it).absoluteFile }.filter { it.isFile }
     val instance = SingleInstance(File(DesktopPlatform.dataDir, "instance"))
     if (!instance.claim(files)) return
+    com.neddy.nnotes.Flavor.desktop = true
+    com.neddy.nnotes.platform.AppLanguage.apply(com.neddy.nnotes.platform.DesktopContext)
     com.neddy.nnotes.Flavor.systemSection = { DesktopSystem.Section() }
     // Maths only: text recognition is ML Kit, which has no desktop build.
     com.neddy.nnotes.Flavor.ocr = com.neddy.nnotes.platform.MathOcr.supported
@@ -140,6 +142,18 @@ fun runDesktopApp(args: Array<String>) {
         }
 
         Window(onCloseRequest = close, state = state, visible = shown, title = "Sponka") {
+            LaunchedEffect(Unit) {
+                val scale = window.graphicsConfiguration.defaultTransform.scaleX
+                window.minimumSize = java.awt.Dimension((640 * scale).toInt(), (480 * scale).toInt())
+                // shortcut: the theme follows the system when the window gains focus, not the moment it flips; listen to the portal's SettingChanged if that matters.
+                window.addWindowFocusListener(object : java.awt.event.WindowAdapter() {
+                    override fun windowGainedFocus(e: java.awt.event.WindowEvent) {
+                        scope.launch {
+                            ed.onSystemDarkModeChanged(kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.neddy.nnotes.platform.systemInDarkMode(context) })
+                        }
+                    }
+                })
+            }
             LaunchedEffect(raise) {
                 if (raise == 0) return@LaunchedEffect
                 state.isMinimized = false
@@ -165,7 +179,8 @@ fun runDesktopApp(args: Array<String>) {
                 SyncManager.syncOnAppOpen(context)
                 ed.prewarmBackstage()
             }
-            NnotesTheme(ed.palette, ed.cornerStyle) {
+            // A new app language rebuilds the content, so every string is read again in it.
+            androidx.compose.runtime.key(com.neddy.nnotes.platform.AppLanguage.version) { NnotesTheme(ed.palette, ed.cornerStyle) {
                 CompositionLocalProvider(
                     com.neddy.nnotes.ui.LocalToolbarLook provides ed.toolbarLook,
                     com.neddy.nnotes.ui.LocalSliderButtons provides ed.sliderButtons,
@@ -187,7 +202,7 @@ fun runDesktopApp(args: Array<String>) {
                         SyncStrip(ed)
                     }
                 }
-            }
+            } }
         }
     }
 }

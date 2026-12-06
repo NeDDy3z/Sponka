@@ -17,7 +17,22 @@ actual fun openUrl(context: PlatformContext, url: String): Boolean = runCatching
     }
 }.isSuccess
 
-actual fun systemInDarkMode(context: PlatformContext): Boolean = currentSystemTheme == SystemTheme.DARK
+// skiko cannot tell on Linux, so there the desktop portal says, or GNOME's own setting when no portal runs.
+actual fun systemInDarkMode(context: PlatformContext): Boolean {
+    if (DesktopPlatform.os != "linux") return currentSystemTheme == SystemTheme.DARK
+    val portal = runCommand(
+        "gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Desktop", "--object-path", "/org/freedesktop/portal/desktop",
+        "--method", "org.freedesktop.portal.Settings.ReadOne", "org.freedesktop.appearance", "color-scheme",
+    )
+    Regex("uint32 (\\d)").find(portal.orEmpty())?.let { return it.groupValues[1] == "1" }
+    return runCommand("gsettings", "get", "org.gnome.desktop.interface", "color-scheme")?.contains("prefer-dark") == true
+}
+
+private fun runCommand(vararg cmd: String): String? = runCatching {
+    val p = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+    if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) { p.destroy(); return null }
+    if (p.exitValue() != 0) null else p.inputStream.bufferedReader().readText()
+}.getOrNull()
 
 actual fun displayInfo(context: PlatformContext): DisplayInfo {
     if (GraphicsEnvironment.isHeadless()) return DisplayInfo(1920, 1080, 1.0, 96.0)
