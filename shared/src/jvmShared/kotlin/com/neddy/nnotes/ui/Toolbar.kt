@@ -55,6 +55,9 @@ import com.neddy.nnotes.platform.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -263,6 +266,7 @@ private fun ToolButton(
             active = armed,
             hint = if (armed && configurable) stringResource(Res.string.tip_tap_for_settings) else null,
             shortcut = PAGED_TOOL_KEYS[tool],
+            onSecondaryClick = if (configurable) ({ if (!armed) editor.selectTool(tool); setConfigForTool(tool) }) else null,
         ) {
             if (armed && configurable) {
                 setConfigForTool(tool)
@@ -467,6 +471,7 @@ internal fun ToolbarIcon(
     glideKey: Any? = null,
     hint: String? = null,
     shortcut: String? = null,
+    onSecondaryClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -492,7 +497,10 @@ internal fun ToolbarIcon(
     val press by animateFloatAsState(if (pressed) 0.85f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "toolPress")
     Tooltip(contentDescription, hint = hint, shortcut = shortcut) {
         Box(
-            Modifier.size(bar.button).clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+            Modifier
+                .size(bar.button)
+                .then(if (onSecondaryClick != null && enabled) Modifier.onSecondaryClick(onSecondaryClick) else Modifier)
+                .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -512,6 +520,19 @@ internal fun ToolbarIcon(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(bar.icon).graphicsLayer { scaleX = press; scaleY = press })
+            }
+        }
+    }
+}
+
+/** Runs [action] as soon as the right mouse button goes down here. */
+internal fun Modifier.onSecondaryClick(action: () -> Unit): Modifier = pointerInput(action) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                event.changes.forEach { it.consume() }
+                action()
             }
         }
     }

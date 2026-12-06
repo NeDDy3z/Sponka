@@ -566,7 +566,7 @@ fun PencilcaseButton(editor: Editor) {
     var open by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     Box {
-        ToolbarIcon(Icons.Outlined.DesignServices, stringResource(Res.string.toolbar_pencilcase), active = editor.showPencilcase) { open = true }
+        ToolbarIcon(Icons.Outlined.DesignServices, stringResource(Res.string.toolbar_pencilcase), active = editor.showPencilcase, onSecondaryClick = { open = true }) { open = true }
         if (open) {
             ToolMenu(stringResource(Res.string.toolbar_pencilcase), { open = false }) {
                 MenuCard(buildList<MenuGroup> {

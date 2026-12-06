@@ -133,7 +133,7 @@ internal fun ToolMenuPage(
 @Composable
 internal fun MenuCard(groups: List<MenuGroup>) {
     if (groups.isEmpty()) return
-    PanelCard(padding = PaddingValues(0.dp), filled = true) {
+    PanelCard(padding = PaddingValues(0.dp)) {
         groups.forEachIndexed { i, group ->
             if (i > 0) CardDivider(ROW_START)
             group()
