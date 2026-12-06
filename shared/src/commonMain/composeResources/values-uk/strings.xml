@@ -1866,6 +1866,8 @@
     <string name="search_keywords_system">Система запуск вхід автозапуск трей фон закрити згорнути</string>
     <string name="pref_launch_at_startup">Запускати під час старту системи</string>
     <string name="pref_close_to_tray">Згортати в трей під час закриття</string>
+    <string name="pref_quit_on_alt_f4">Alt+F4 повністю закриває застосунок, навіть зі згортанням у трей</string>
+    <string name="pref_launch_at_startup_installed">Запуск під час входу працює лише у встановленому застосунку.</string>
     <string name="pref_no_tray">Ця стільниця не показує значки в треї, тож закриття вікна завершує Sponka.</string>
     <string name="systray_open">Відкрити Sponka</string>
     <string name="systray_quit">Вийти</string>

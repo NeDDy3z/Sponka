@@ -1788,6 +1788,8 @@
     <string name="search_keywords_system">系统 启动 登录 自启动 托盘 后台 关闭 最小化</string>
     <string name="pref_launch_at_startup">系统启动时运行</string>
     <string name="pref_close_to_tray">关闭时最小化到系统托盘</string>
+    <string name="pref_quit_on_alt_f4">Alt+F4 完全退出应用，即使开启了关闭到托盘</string>
+    <string name="pref_launch_at_startup_installed">登录时启动仅适用于已安装的应用。</string>
     <string name="pref_no_tray">此桌面不显示托盘图标，因此关闭窗口会退出 Sponka。</string>
     <string name="systray_open">打开 Sponka</string>
     <string name="systray_quit">退出</string>

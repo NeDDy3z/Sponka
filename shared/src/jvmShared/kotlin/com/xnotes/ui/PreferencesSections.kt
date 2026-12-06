@@ -487,7 +487,8 @@ internal fun LanguageSection() {
     val context = LocalPlatformContext.current
     Text(stringResource(Res.string.pref_language_disclaimer), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     if (com.xnotes.Flavor.desktop) {
-        val current = remember { AppLanguage.current(context) }
+        // Read on each composition: the language switch recomposes this with its state kept.
+        val current = AppLanguage.current(context)
         val options = listOf("" to stringResource(Res.string.pref_language_system_default)) + APP_LANGUAGES.map { it to nativeName(it) }
         OptionDropdown(options, current ?: "") { AppLanguage.set(context, it.ifEmpty { null }) }
     } else if (AppLanguage.supported) {

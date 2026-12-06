@@ -1866,6 +1866,8 @@
     <string name="search_keywords_system">Systém spuštění přihlášení automaticky lišta pozadí zavřít minimalizovat</string>
     <string name="pref_launch_at_startup">Spouštět po startu systému</string>
     <string name="pref_close_to_tray">Zavírat do systémové lišty</string>
+    <string name="pref_quit_on_alt_f4">Alt+F4 aplikaci úplně ukončí, i se zavíráním do lišty</string>
+    <string name="pref_launch_at_startup_installed">Spouštění po přihlášení funguje jen v nainstalované aplikaci.</string>
     <string name="pref_no_tray">Tato plocha nezobrazuje ikony v liště, takže zavření okna Sponku ukončí.</string>
     <string name="systray_open">Otevřít Sponku</string>
     <string name="systray_quit">Ukončit</string>

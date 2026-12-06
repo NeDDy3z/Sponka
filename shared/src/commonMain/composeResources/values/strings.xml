@@ -1825,6 +1825,8 @@
     <string name="search_keywords_system">System startup login autostart boot tray background close minimize</string>
     <string name="pref_launch_at_startup">Launch at system startup</string>
     <string name="pref_close_to_tray">Close to the system tray</string>
+    <string name="pref_quit_on_alt_f4">Alt+F4 quits the app, even with close to tray</string>
+    <string name="pref_launch_at_startup_installed">Starting at login works in the installed app only.</string>
     <string name="pref_no_tray">This desktop shows no tray icons, so closing the window quits Sponka.</string>
     <string name="systray_open">Open Sponka</string>
     <string name="systray_quit">Quit</string>

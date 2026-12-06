@@ -1841,6 +1841,8 @@
     <string name="search_keywords_system">Sistema inicio sesión arranque bandeja segundo plano cerrar minimizar</string>
     <string name="pref_launch_at_startup">Abrir al iniciar el sistema</string>
     <string name="pref_close_to_tray">Cerrar a la bandeja del sistema</string>
+    <string name="pref_quit_on_alt_f4">Alt+F4 cierra la app por completo, incluso con la bandeja activada</string>
+    <string name="pref_launch_at_startup_installed">El inicio al iniciar sesión solo funciona en la app instalada.</string>
     <string name="pref_no_tray">Este escritorio no muestra iconos en la bandeja, así que cerrar la ventana cierra Sponka.</string>
     <string name="systray_open">Abrir Sponka</string>
     <string name="systray_quit">Salir</string>
