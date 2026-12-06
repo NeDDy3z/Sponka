@@ -118,7 +118,7 @@ internal fun ToolMenu(
 @Composable
 internal fun MenuCard(groups: List<MenuGroup>) {
     if (groups.isEmpty()) return
-    PanelCard(padding = PaddingValues(0.dp)) {
+    PanelCard(padding = PaddingValues(0.dp), filled = true) {
         groups.forEachIndexed { i, group ->
             if (i > 0) CardDivider(ROW_START)
             group()
@@ -134,8 +134,11 @@ internal fun MenuSwitch(label: String, checked: Boolean, enabled: Boolean = true
         Modifier
             .fillMaxWidth()
             .height(48.dp)
+            // Inset and rounded, so the hover sits inside the card like the other menu items.
+            .padding(horizontal = 4.dp)
+            .clip(MaterialTheme.shapes.small)
             .clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }
-            .padding(start = ROW_START, end = ROW_END),
+            .padding(start = ROW_START - 4.dp, end = ROW_END - 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -356,7 +359,7 @@ private fun StepperEnd(icon: ImageVector, label: String, enabled: Boolean, onCli
     val palette = LocalPalette.current
     Tooltip(label) {
         Box(
-            Modifier.width(36.dp).fillMaxHeight().clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            Modifier.width(36.dp).fillMaxHeight().padding(4.dp).clip(MaterialTheme.shapes.small).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, label, tint = (if (enabled) palette.textDim else palette.disabled).toComposeColor(), modifier = Modifier.size(16.dp))

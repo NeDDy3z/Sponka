@@ -139,14 +139,22 @@ internal fun <P> PanelPages(page: P, depth: (P) -> Int, content: @Composable Col
 internal fun PanelCard(
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
+    filled: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val flat = !LocalPalette.current.isDark
+    val palette = LocalPalette.current
+    val colors = panelColors()
+    // A light card on the white sheet only shows as a fill a shade darker; [filled] asks for one.
+    val fill = when {
+        palette.isDark -> colors.card
+        filled -> androidx.compose.ui.graphics.lerp(colors.sheet, palette.surfaceHi.toComposeColor(), 0.5f)
+        else -> null
+    }
     Column(
         modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .then(if (flat) Modifier else Modifier.background(panelColors().card))
+            .then(if (fill == null) Modifier else Modifier.background(fill))
             .padding(padding),
         content = content,
     )
@@ -339,7 +347,7 @@ internal fun CardDivider(start: Dp = 16.dp) {
 @Composable
 internal fun PanelCheck(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().offset(x = (-10).dp).clickable(role = Role.Checkbox) { onChange(!checked) },
+        Modifier.fillMaxWidth().offset(x = (-10).dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Checkbox) { onChange(!checked) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = onChange)
@@ -351,7 +359,7 @@ internal fun PanelCheck(label: String, checked: Boolean, onChange: (Boolean) -> 
 @Composable
 internal fun PanelToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(40.dp).clickable(role = Role.Switch) { onChange(!checked) },
+        Modifier.fillMaxWidth().height(40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Switch) { onChange(!checked) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f))
