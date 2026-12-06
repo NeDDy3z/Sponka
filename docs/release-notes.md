@@ -1,12 +1,1 @@
-- Insert space on the canvas, with an option to split items in half
-- Insert space shows start and end lines and opens upwards on pages
-- Circle something with the pen to select it
-- Scribble to erase and circle to select in stylus settings
-- Angle readout and snapping for straight connectors
-- Round or square highlighter tip
-- Text markup tools can be saved to the pencilcase
-- Bigger template dialog with previews and grid/list view
-- Item menus in gallery and timeline, timeline got all tile options
-- Home selection menu matches the item menu, multi-select keeps shared actions
-- Minimap settings with size and touch options, landing mark when moving it
-- Google Play build checks for updates
+- Fixed F-Droid reproducible build
