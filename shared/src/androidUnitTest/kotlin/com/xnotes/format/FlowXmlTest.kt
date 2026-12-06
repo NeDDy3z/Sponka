@@ -30,6 +30,30 @@ class FlowXmlTest {
     private fun roundTrip(flow: TextFlow): TextFlow =
         TextFlow().also { FlowXml.readInto(it, FlowXml.write(flow)) }
 
+    private fun TextFlow.text() = paragraphs.joinToString("\n") { p -> p.runs.joinToString("") { it.text } }
+
+    @Test
+    fun charactersXmlCannotHoldAreDroppedNotTheWholeFlow() {
+        val flow = TextFlow().apply { paragraphs.add(Paragraph(mutableListOf(Run("a\uFFFFb\u0001c \uD83D\uDE00")))) }
+        assertEquals("abc \uD83D\uDE00", roundTrip(flow).text())
+    }
+
+    @Test
+    fun aFlowSavedWithAnInvalidCharacterStillLoads() {
+        val clean = String(FlowXml.write(TextFlow().apply { paragraphs.add(Paragraph(mutableListOf(Run("kept text")))) }), Charsets.UTF_8)
+        val broken = clean.replace("kept text", "kept\uFFFF text").toByteArray(Charsets.UTF_8)
+        assertEquals("kept text", TextFlow().also { FlowXml.readInto(it, broken) }.text())
+    }
+
+    @Test
+    fun aDoctypeCannotPullInLocalFiles() {
+        val secret = java.io.File.createTempFile("secret", ".txt").apply { writeText("SECRET") }
+        val clean = String(FlowXml.write(TextFlow().apply { paragraphs.add(Paragraph(mutableListOf(Run("PLACE")))) }), Charsets.UTF_8)
+        val evil = clean.replaceFirst("?>", "?><!DOCTYPE x [<!ENTITY e SYSTEM \"${secret.toURI()}\">]>").replace("PLACE", "&e;")
+        val flow = TextFlow().also { FlowXml.readInto(it, evil.toByteArray(Charsets.UTF_8)) }
+        assertFalse(flow.text().contains("SECRET"))
+    }
+
     @Test
     fun fullRoundTrip() {
         val flow = TextFlow().apply {

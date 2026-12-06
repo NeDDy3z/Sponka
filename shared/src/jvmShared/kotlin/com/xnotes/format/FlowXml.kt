@@ -301,13 +301,28 @@ object FlowXml {
                 '&' -> { append("&amp;"); i++ }
                 '<' -> { append("&lt;"); i++ }
                 '>' -> { append("&gt;"); i++ }
-                else -> { append(c); i++ }
+                else -> { if (xmlChar(c)) append(c); i++ }
             }
         }
     }
 
     private fun escapeAttr(s: String): String =
-        s.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
+        s.filter(::xmlChar).replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
+
+    /** Whether XML 1.0 can hold [c]; surrogates pass, as UTF-8 encoding takes care of their pairs. */
+    private fun xmlChar(c: Char): Boolean =
+        c == '\t' || c == '\n' || c == '\r' || c in '\u0020'..'\uD7FF' || c in '\uE000'..'\uFFFD' || c.isSurrogate()
+
+    private fun parse(bytes: ByteArray): Element? = try {
+        val f = DocumentBuilderFactory.newInstance()
+        f.isNamespaceAware = true
+        f.isExpandEntityReferences = false
+        // A note is a file from anywhere: refuse document types, so no entity reaches out of it.
+        runCatching { f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+        f.newDocumentBuilder().parse(ByteArrayInputStream(bytes)).documentElement
+    } catch (_: Exception) {
+        null
+    }
 
     private fun hex(c: Rgba): String = "#%02x%02x%02x".format(c.r, c.g, c.b)
 
@@ -315,15 +330,8 @@ object FlowXml {
 
     /** Populate [flow] from [bytes]; malformed XML leaves it untouched (loads empty). */
     fun readInto(flow: TextFlow, bytes: ByteArray) {
-        val root = try {
-            DocumentBuilderFactory.newInstance()
-                .apply { isNamespaceAware = true }
-                .newDocumentBuilder()
-                .parse(ByteArrayInputStream(bytes))
-                .documentElement
-        } catch (_: Exception) {
-            return
-        }
+        // Older writers let characters XML cannot hold through; dropping them saves the rest of the text.
+        val root = parse(bytes) ?: parse(String(bytes, Charsets.UTF_8).filter(::xmlChar).toByteArray()) ?: return
 
         flow.paragraphs.clear()
         flow.margins = FlowMargins(
