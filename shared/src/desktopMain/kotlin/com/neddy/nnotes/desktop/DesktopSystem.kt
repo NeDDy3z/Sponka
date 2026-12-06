@@ -63,7 +63,7 @@ internal object DesktopSystem {
     fun setLaunchAtLogin(on: Boolean): Boolean = runCatching {
         val exe = launcher ?: return false
         if (DesktopPlatform.os == "windows") {
-            if (on) reg("add", RUN_KEY, "/v", "Sponka", "/t", "REG_SZ", "/d", "\"$exe\"", "/f") else reg("delete", RUN_KEY, "/v", "Sponka", "/f")
+            if (on) reg("add", RUN_KEY, "/v", "Sponka", "/t", "REG_SZ", "/d", "\\\"$exe\\\"", "/f") else reg("delete", RUN_KEY, "/v", "Sponka", "/f")
         } else if (on) {
             autostartFile.parentFile.mkdirs()
             autostartFile.writeText(autostartEntry(exe))

@@ -287,8 +287,8 @@ internal abstract class MathEngine {
         }
         download = job
         _states.value = _states.value + (model.id to MathOcr.State.Downloading(0, total))
-        job.start()
         downloadStarted(app, "${model.name} ${model.version}")
+        job.start()
     }
 
     fun resume(context: PlatformContext) {

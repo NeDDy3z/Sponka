@@ -132,9 +132,10 @@ fun runDesktopApp(args: Array<String>) {
             }
             val openLabel = stringResource(Res.string.systray_open)
             val quitLabel = stringResource(Res.string.systray_quit)
-            Tray(icon = icon, tooltip = "Sponka", primaryAction = show) {
-                Item(openLabel) { show() }
-                Item(quitLabel) { quit() }
+            // Linux calls these on the tray's own thread; the editor and window belong to the UI thread.
+            Tray(icon = icon, tooltip = "Sponka", primaryAction = { scope.launch { show() } }) {
+                Item(openLabel) { scope.launch { show() } }
+                Item(quitLabel) { scope.launch { quit() } }
             }
         }
 
