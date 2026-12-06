@@ -21,7 +21,6 @@ import org.jetbrains.compose.resources.stringResource
 /** How the app sits in the desktop session: the tray, closing to it and starting at login. */
 internal object DesktopSystem {
     private const val CLOSE_TO_TRAY = "closeToTray"
-    private const val IN_BACKGROUND = "inBackground"
     private const val RUN_KEY = """HKCU\Software\Microsoft\Windows\CurrentVersion\Run"""
 
     /** Whether a tray shows the icon: on Linux a StatusNotifier host must run (GNOME needs the AppIndicator extension). */
@@ -40,8 +39,6 @@ internal object DesktopSystem {
     private fun prefs(context: PlatformContext) = context.preferences("desktop")
 
     fun closeToTray(context: PlatformContext) = trayAvailable && prefs(context).getBoolean(CLOSE_TO_TRAY, false)
-
-    fun inBackground(context: PlatformContext) = trayAvailable && prefs(context).getBoolean(IN_BACKGROUND, false)
 
     private fun set(context: PlatformContext, key: String, on: Boolean) = prefs(context).edit().putBoolean(key, on).apply()
 
@@ -63,7 +60,7 @@ internal object DesktopSystem {
     fun setLaunchAtLogin(on: Boolean): Boolean = runCatching {
         val exe = launcher ?: return false
         if (DesktopPlatform.os == "windows") {
-            if (on) reg("add", RUN_KEY, "/v", "Sponka", "/t", "REG_SZ", "/d", "\\\"$exe\\\"", "/f") else reg("delete", RUN_KEY, "/v", "Sponka", "/f")
+            if (on) reg("add", RUN_KEY, "/v", "Sponka", "/t", "REG_SZ", "/d", "\\\"$exe\\\" $BACKGROUND_ARG", "/f") else reg("delete", RUN_KEY, "/v", "Sponka", "/f")
         } else if (on) {
             autostartFile.parentFile.mkdirs()
             autostartFile.writeText(autostartEntry(exe))
@@ -91,15 +88,15 @@ internal object DesktopSystem {
         if (trayAvailable) {
             var toTray by remember { mutableStateOf(closeToTray(context)) }
             CheckRow(stringResource(Res.string.pref_close_to_tray), toTray) { set(context, CLOSE_TO_TRAY, it); toTray = it }
-            var background by remember { mutableStateOf(inBackground(context)) }
-            CheckRow(stringResource(Res.string.pref_keep_in_background), background) { set(context, IN_BACKGROUND, it); background = it }
-            Text(stringResource(Res.string.pref_keep_in_background_help), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
         }
     }
 }
 
+/** Passed by the login launch: with close to tray on, the app then starts in the tray without a window. */
+internal const val BACKGROUND_ARG = "--background"
+
 /** An XDG autostart entry that runs [exe]; the Exec value is quoted as the spec asks. */
 internal fun autostartEntry(exe: String): String {
     val quoted = "\"" + exe.replace("%", "%%").replace("\\", "\\\\\\\\").replace("\"", "\\\\\"").replace("`", "\\\\`").replace("$", "\\\\$") + "\""
-    return "[Desktop Entry]\nType=Application\nName=Sponka\nExec=$quoted\nIcon=sponka\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+    return "[Desktop Entry]\nType=Application\nName=Sponka\nExec=$quoted $BACKGROUND_ARG\nIcon=sponka\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
 }

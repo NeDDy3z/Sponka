@@ -68,7 +68,7 @@ fun runDesktopApp(args: Array<String>) {
             Editor(context)
         }
         var pending by remember { mutableStateOf<List<Uri>>(files.map { it.toDocumentUri() }) }
-        var shown by remember { mutableStateOf(!DesktopSystem.inBackground(context)) }
+        var shown by remember { mutableStateOf(!(BACKGROUND_ARG in args && DesktopSystem.closeToTray(context))) }
         var raise by remember { mutableStateOf(0) }
 
         val bounds = remember { context.preferences("window") }
@@ -179,8 +179,8 @@ fun runDesktopApp(args: Array<String>) {
                 SyncManager.syncOnAppOpen(context)
                 ed.prewarmBackstage()
             }
-            // A new app language rebuilds the content, so every string is read again in it.
-            androidx.compose.runtime.key(com.neddy.nnotes.platform.AppLanguage.version) { NnotesTheme(ed.palette, ed.cornerStyle) {
+            // A new app language changes this static local, which recomposes everything (state kept), so every string is read again.
+            CompositionLocalProvider(LocalAppLanguage provides com.neddy.nnotes.platform.AppLanguage.version) { NnotesTheme(ed.palette, ed.cornerStyle) {
                 CompositionLocalProvider(
                     com.neddy.nnotes.ui.LocalToolbarLook provides ed.toolbarLook,
                     com.neddy.nnotes.ui.LocalSliderButtons provides ed.sliderButtons,
@@ -206,3 +206,5 @@ fun runDesktopApp(args: Array<String>) {
         }
     }
 }
+
+private val LocalAppLanguage = androidx.compose.runtime.staticCompositionLocalOf { 0 }

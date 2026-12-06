@@ -75,7 +75,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
-private enum class OnboardingStep { WELCOME, STORAGE, THEME, INPUT, HOME, SYNC, PERMISSIONS, OCR, TOOLBAR, DONE }
+private enum class OnboardingStep { WELCOME, STORAGE, THEME, INPUT, HOME, SYSTEM, SYNC, PERMISSIONS, OCR, TOOLBAR, DONE }
 
 /** First-run setup, drawn over everything until finished or skipped. Storage comes first, and the
  * other pages reuse the Preferences controls, so both edit the same settings. */
@@ -95,6 +95,7 @@ fun Onboarding(editor: Editor) {
     val battery = rememberBatteryUnrestricted()
     // Moving between pages hops over Permissions when there is nothing left to grant.
     fun skips(i: Int) = when (steps[i]) {
+        OnboardingStep.SYSTEM -> com.neddy.nnotes.Flavor.systemSection == null
         OnboardingStep.PERMISSIONS -> appPermissions && (battery || CloudServices.byId(editor.preferences.cloudService) == null)
         else -> false
     }
@@ -252,7 +253,7 @@ fun Onboarding(editor: Editor) {
                                     ThemeControls(prefs, ::update, ::updateHome)
                                     // The same two switches as Preferences > General.
                                     CheckRow(stringResource(Res.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
-                                    CheckRow(stringResource(Res.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
+                                    if (!com.neddy.nnotes.Flavor.desktop) CheckRow(stringResource(Res.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
                                 }
                                 OnboardingStep.INPUT -> {
                                     SectionTitle(stringResource(Res.string.pref_input))
@@ -261,6 +262,10 @@ fun Onboarding(editor: Editor) {
                                 OnboardingStep.HOME -> {
                                     SectionTitle(stringResource(Res.string.pref_home_explorer))
                                     HomeExplorerControls(editor, prefs, ::updateHome)
+                                }
+                                OnboardingStep.SYSTEM -> {
+                                    SectionTitle(stringResource(Res.string.pref_system))
+                                    com.neddy.nnotes.Flavor.systemSection?.invoke()
                                 }
                                 OnboardingStep.SYNC -> CloudSyncSection(editor, onOpenLog = null)
                                 OnboardingStep.PERMISSIONS -> PrefCard(stringResource(R.string.pref_permissions)) {
