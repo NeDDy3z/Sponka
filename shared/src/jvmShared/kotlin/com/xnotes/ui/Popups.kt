@@ -224,7 +224,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
         if (onPick != null && tool in Tool.PENS) {
             PanelCard(padding = PaddingValues(6.dp)) {
                 Row(Modifier.dragHorizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (pen in Tool.PENS) MenuTile(penIcon(pen), stringResource(pen.labelRes), pen == tool, 44.dp) { if (pen != tool) onPick(pen) }
+                    for (pen in Tool.PENS) MenuTile(penIcon(pen), stringResource(pen.labelRes), pen == tool, 44.dp, outlined = true) { if (pen != tool) onPick(pen) }
                 }
             }
         }
@@ -632,8 +632,8 @@ fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (
     ToolMenu(stringResource(if (tool == Tool.LASSO) Res.string.tool_lasso else Res.string.title_select), onDismiss) {
         PanelCard(padding = PaddingValues(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                MenuTile(XnotesIcons.select, stringResource(Res.string.shape_rectangle), tool == Tool.SELECT, 44.dp) { if (tool != Tool.SELECT) onPick(Tool.SELECT) }
-                MenuTile(XnotesIcons.lasso, stringResource(Res.string.tool_lasso), tool == Tool.LASSO, 44.dp) { if (tool != Tool.LASSO) onPick(Tool.LASSO) }
+                MenuTile(XnotesIcons.select, stringResource(Res.string.shape_rectangle), tool == Tool.SELECT, 44.dp, outlined = true) { if (tool != Tool.SELECT) onPick(Tool.SELECT) }
+                MenuTile(XnotesIcons.lasso, stringResource(Res.string.tool_lasso), tool == Tool.LASSO, 44.dp, outlined = true) { if (tool != Tool.LASSO) onPick(Tool.LASSO) }
             }
         }
         PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 12.dp)) {

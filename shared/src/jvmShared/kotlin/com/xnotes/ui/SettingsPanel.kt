@@ -102,7 +102,7 @@ internal fun SettingsButton(
     // Pinned, the panel lets the page be used and only the gear or Back closes it.
     BackHandler(enabled = open && pinned) { onOpen(false) }
     Box {
-        ToolbarIcon(icon, label, active = open) { onOpen(!open) }
+        ToolbarIcon(icon, label, active = open, onSecondaryClick = { onOpen(true) }) { onOpen(!open) }
         DropdownMenu(
             expanded = open,
             onDismissRequest = { if (!pinned) onOpen(false) },
@@ -134,27 +134,21 @@ internal fun <P> PanelPages(page: P, depth: (P) -> Int, content: @Composable Col
     ) { p -> Column(Modifier.fillMaxWidth()) { content(p) } }
 }
 
-/** A block of related controls on the panel: a raised card in dark, flat on the white sheet in light. */
+/** A block of related controls on the panel: a raised card in dark, a shade darker than the white sheet in light. */
 @Composable
 internal fun PanelCard(
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
-    filled: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val palette = LocalPalette.current
     val colors = panelColors()
-    // A light card on the white sheet only shows as a fill a shade darker; [filled] asks for one.
-    val fill = when {
-        palette.isDark -> colors.card
-        filled -> androidx.compose.ui.graphics.lerp(colors.sheet, palette.surfaceHi.toComposeColor(), 0.5f)
-        else -> null
-    }
+    val fill = if (palette.isDark) colors.card else androidx.compose.ui.graphics.lerp(colors.sheet, palette.surfaceHi.toComposeColor(), 0.5f)
     Column(
         modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .then(if (fill == null) Modifier else Modifier.background(fill))
+            .background(fill)
             .padding(padding),
         content = content,
     )

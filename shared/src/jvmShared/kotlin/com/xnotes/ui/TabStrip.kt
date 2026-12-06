@@ -423,7 +423,7 @@ private fun Tab(
     val press = remember { MutableInteractionSource() }
     // The whole slot takes the tap, top to bottom of the strip and from its edge up to the x, not only the drawn tab.
     Box(
-        modifier.fillMaxHeight().clickable(press, indication = null, role = Role.Tab) { if (shown) menu = true else onSelect() },
+        modifier.fillMaxHeight().onSecondaryClick { menu = true }.clickable(press, indication = null, role = Role.Tab) { if (shown) menu = true else onSelect() },
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.height(tabHeight(fill))) {
@@ -534,7 +534,7 @@ private fun SplitTab(
         // Each half takes taps over its whole share of the slot, top to bottom; the x keeps its own.
         Row(Modifier.matchParentSize()) {
             listOf(first to 0, second to 1).forEach { (tab, i) ->
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(presses[i], indication = null, role = Role.Tab) { if (focused == i) menu = true else onSelect(tab) })
+                Box(Modifier.weight(1f).fillMaxHeight().onSecondaryClick { menu = true }.clickable(presses[i], indication = null, role = Role.Tab) { if (focused == i) menu = true else onSelect(tab) })
             }
             Spacer(Modifier.width(SPLIT_CLOSE_ROOM))
         }

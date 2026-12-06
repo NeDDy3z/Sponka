@@ -51,7 +51,7 @@ internal fun InsertButton(
     var expanded by remember { mutableStateOf(false) }
     val recording = AudioRecording.session
     Box {
-        ToolbarIcon(XnotesIcons.paperclip, stringResource(Res.string.insert), active = expanded) { expanded = true }
+        ToolbarIcon(XnotesIcons.paperclip, stringResource(Res.string.insert), active = expanded, onSecondaryClick = { expanded = true }) { expanded = true }
         if (expanded) ToolMenu(stringResource(Res.string.insert), onDismiss = { expanded = false }) {
             InsertCard(stringResource(Res.string.insert_group_image)) {
                 imageRows.forEachIndexed { i, row ->

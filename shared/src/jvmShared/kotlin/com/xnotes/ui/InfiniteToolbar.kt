@@ -122,23 +122,26 @@ fun InfiniteToolbar(
                                 // Tapping the armed tool again opens its settings, as the paged bar does.
                                 val armed = editor.tool == tool
                                 val configurable = tool.isStroke || tool == Tool.ERASER || tool == Tool.SHAPE || tool == Tool.SELECT || tool == Tool.LASSO || tool == Tool.TAPE || tool == Tool.PAN || tool == Tool.TEXT_BOX || tool == Tool.INSERT_SPACE
+                                fun openConfig() {
+                                    when {
+                                        tool == Tool.ERASER -> eraserOpen = true
+                                        tool == Tool.SHAPE -> shapeOpen = true
+                                        tool == Tool.SELECT || tool == Tool.LASSO -> selectOpen = tool
+                                        tool == Tool.PAN -> panOpen = true
+                                        tool == Tool.TAPE -> tapeOpen = true
+                                        tool == Tool.INSERT_SPACE -> insertOpen = true
+                                        tool == Tool.TEXT_BOX -> textBoxOpen = true
+                                        tool.isStroke -> penOpen = tool
+                                    }
+                                }
                                 ToolbarIcon(
                                     icon,
                                     stringResource(tool.labelRes),
                                     active = armed,
                                     hint = if (armed && configurable) stringResource(Res.string.tip_tap_for_settings) else null,
+                                    onSecondaryClick = if (configurable) ({ if (!armed) editor.armTool(tool); openConfig() }) else null,
                                 ) {
-                                    when {
-                                        tool == Tool.ERASER && editor.tool == tool -> eraserOpen = true
-                                        tool == Tool.SHAPE && editor.tool == tool -> shapeOpen = true
-                                        (tool == Tool.SELECT || tool == Tool.LASSO) && editor.tool == tool -> selectOpen = tool
-                                        tool == Tool.PAN && editor.tool == tool -> panOpen = true
-                                        tool == Tool.TAPE && editor.tool == tool -> tapeOpen = true
-                                        tool == Tool.INSERT_SPACE && editor.tool == tool -> insertOpen = true
-                                        tool == Tool.TEXT_BOX && editor.tool == tool -> textBoxOpen = true
-                                        tool.isStroke && editor.tool == tool -> penOpen = tool
-                                        else -> editor.armTool(tool)
-                                    }
+                                    if (armed && configurable) openConfig() else editor.armTool(tool)
                                 }
                                 // The very popups the paged toolbar opens, not lookalikes: same
                                 // controls, same wording, same ranges, and they cannot drift apart.

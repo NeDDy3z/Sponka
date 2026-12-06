@@ -11,7 +11,11 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -45,7 +49,26 @@ fun Modifier.dragScroll(pager: PagerState): Modifier =
             else -> pager.currentPage
         }
         pager.animateScrollToPage(target.coerceIn(0, pager.pageCount - 1))
+    }.shiftWheelPages(pager)
+
+/** Shift and the wheel turn the pager a page per notch. */
+private fun Modifier.shiftWheelPages(pager: PagerState): Modifier = pointerInput(pager) {
+    coroutineScope {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.type != PointerEventType.Scroll || !event.keyboardModifiers.isShiftPressed) continue
+                val delta = event.changes.fold(Offset.Zero) { sum, c -> sum + c.scrollDelta }
+                // The platform may already have turned a shifted wheel into a sideways one.
+                val along = if (abs(delta.x) > abs(delta.y)) delta.x else delta.y
+                if (along == 0f) continue
+                event.changes.forEach { it.consume() }
+                val target = (pager.targetPage + if (along > 0f) 1 else -1).coerceIn(0, pager.pageCount - 1)
+                launch { pager.animateScrollToPage(target) }
+            }
+        }
     }
+}
 
 private const val FLING = 400f
 
