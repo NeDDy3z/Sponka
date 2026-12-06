@@ -31,6 +31,8 @@ import com.neddy.nnotes.platform.preferences
 import com.neddy.nnotes.platform.toDocumentUri
 import com.neddy.nnotes.res.*
 import com.neddy.nnotes.sync.SyncManager
+import com.neddy.nnotes.sync.gdrive.GoogleDriveDesktop
+import com.neddy.nnotes.sync.gdrive.GoogleDriveDesktopSignIn
 import com.neddy.nnotes.ui.Editor
 import com.neddy.nnotes.ui.theme.NnotesTheme
 import java.io.File
@@ -42,6 +44,15 @@ fun runDesktopApp(args: Array<String>) {
     val files = args.map { File(it).absoluteFile }.filter { it.isFile }
     val instance = SingleInstance(File(DesktopPlatform.dataDir, "instance"))
     if (!instance.claim(files)) return
+    com.neddy.nnotes.Flavor.systemSection = { DesktopSystem.Section() }
+    val clientId = System.getProperty("sponka.gdrive.clientId").orEmpty()
+    val clientSecret = System.getProperty("sponka.gdrive.clientSecret").orEmpty()
+    // Builds without a Google OAuth client leave Google Drive out, as F-Droid does.
+    if (clientId.isNotBlank() && clientSecret.isNotBlank()) {
+        val drive = GoogleDriveDesktop(clientId, clientSecret)
+        com.neddy.nnotes.Flavor.cloudServices = listOf(drive)
+        com.neddy.nnotes.Flavor.signIn = { service, onBack, onSignedIn -> if (service === drive) GoogleDriveDesktopSignIn(drive, onBack, onSignedIn) }
+    }
     application {
         val context = LocalPlatformContext.current
         val ed = remember {
@@ -52,7 +63,6 @@ fun runDesktopApp(args: Array<String>) {
             Editor(context)
         }
         var pending by remember { mutableStateOf<List<Uri>>(files.map { it.toDocumentUri() }) }
-        com.neddy.nnotes.Flavor.systemSection = { DesktopSystem.Section() }
         var shown by remember { mutableStateOf(!DesktopSystem.inBackground(context)) }
         var raise by remember { mutableStateOf(0) }
 
