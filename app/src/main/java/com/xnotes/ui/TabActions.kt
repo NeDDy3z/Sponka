@@ -32,6 +32,7 @@ internal class TabActions(
     fun shownIn(uri: String) = editor.openPanes.firstOrNull { p -> p.shownUri?.let { p.isSameDocument(it, uri) } == true }
     // A split tab opens as a split; any other tab opens on its own, the split waiting under its tab.
     fun switchTab(uri: String, after: () -> Unit = {}) {
+        editor.tabPair(uri)?.let { readerStack.clear(); showPair(it, uri, after); return }
         // A read-only file's tab shows it over the panes; any other tab puts the shown file away.
         readerTab(uri)?.let { tab ->
             if (readerStack.lastOrNull()?.uri != tab.uri) { readerStack.clear(); readerStack.add(ReaderFile(tab.uri, tab.name)) }
@@ -39,8 +40,8 @@ internal class TabActions(
             return
         }
         readerStack.clear()
-        editor.tabPair(uri)?.let { showPair(it, uri, after); return }
         shownIn(uri)?.let { editor.focusPane(it.pane); after(); return }
+        readerSplit.clear()
         editor.secondary?.takeIf { it.noteOpen }?.let { second ->
             guardedAll { second.goHome(); scope.launch { openInto(editor, uri); after() } }
             return
@@ -52,6 +53,7 @@ internal class TabActions(
         editor.openTabs.firstOrNull { editor.isSameDocument(it.uri, uri) }?.takeIf { com.xnotes.core.util.ReaderKind.isReadable(it.name) }
 
     fun closeTab(uri: String) {
+        readerSplit.removeAll { editor.isSameDocument(it.uri, uri) }
         val pane = editor.active
         val reader = readerStack.lastOrNull()
         if (reader != null) {
