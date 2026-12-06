@@ -612,7 +612,7 @@ private fun PanelCloseRow(close: () -> Unit) {
 /** What the Full screen tile says under its name: its key where there is a keyboard, else whether it is on. */
 @Composable
 internal fun fullscreenState(on: Boolean): String =
-    if (keyboardAttached()) Keys.FULLSCREEN else stringResource(if (on) Res.string.on else Res.string.off)
+    Keys.FULLSCREEN?.takeIf { keyboardAttached() } ?: stringResource(if (on) Res.string.on else Res.string.off)
 
 /** "Limits off ›" at the zoom caption's end. */
 @Composable

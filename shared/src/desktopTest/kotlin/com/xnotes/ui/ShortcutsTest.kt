@@ -29,6 +29,18 @@ class ShortcutsTest {
     }
 
     @Test
+    fun navigationKeysAreShortcuts() {
+        val none = emptyMap<String, String>()
+        assertEquals(Shortcut.NEXT_PAGE, Shortcut.match(press(KeyEvents.KEYCODE_PAGE_DOWN), none))
+        assertEquals(Shortcut.PREV_PAGE, Shortcut.match(press(KeyEvents.KEYCODE_DPAD_LEFT), none))
+        assertEquals(Shortcut.NEXT_TAB, Shortcut.match(press(KeyEvents.KEYCODE_TAB, ctrl = true), none))
+        assertEquals(Shortcut.PREV_TAB, Shortcut.match(press(KeyEvents.KEYCODE_TAB, ctrl = true, shift = true), none))
+        assertNull(Shortcut.match(press(KeyEvents.KEYCODE_TAB), none))
+        val bound = Shortcut.bind(none, Shortcut.PAN, KeyCombo(KeyEvents.KEYCODE_SPACE, alt = true))
+        assertEquals(Shortcut.PAN, Shortcut.match(press(KeyEvents.KEYCODE_SPACE, alt = true), bound))
+    }
+
+    @Test
     fun anOverrideReplacesTheDefault() {
         val bound = Shortcut.bind(emptyMap(), Shortcut.UNDO, KeyCombo(KeyEvents.KEYCODE_Y, ctrl = true))
         assertEquals(Shortcut.UNDO, Shortcut.match(press(KeyEvents.KEYCODE_Y, ctrl = true), bound))

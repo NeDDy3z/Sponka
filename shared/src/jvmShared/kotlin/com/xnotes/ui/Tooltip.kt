@@ -316,27 +316,27 @@ private val TIP_ELEVATION = 4.dp
 private val TIP_MAX_WIDTH = 280.dp
 private val TIP_KEY_SHAPE = RoundedCornerShape(4.dp)
 
-/** The keyboard shortcuts as tooltips spell them; the editors' key handlers are what they name. */
+/** The keyboard shortcuts as tooltips spell them; the rebindable ones follow the current bindings. */
 internal object Keys {
-    const val UNDO = "Ctrl+Z"
-    const val REDO = "Ctrl+Shift+Z"
-    const val SIDEBAR = "Ctrl+B"
-    const val SEARCH = "Ctrl+F"
+    val UNDO: String? get() = keysOf(Shortcut.UNDO)
+    val REDO: String? get() = keysOf(Shortcut.REDO)
+    val SIDEBAR: String? get() = keysOf(Shortcut.SIDEBAR)
+    val SEARCH: String? get() = keysOf(Shortcut.SEARCH)
     const val NEXT_MATCH = "Enter"
     const val PREV_MATCH = "Shift+Enter"
-    const val ZOOM_IN = "Ctrl+="
-    const val ZOOM_OUT = "Ctrl+-"
-    const val FIT_ALL = "Ctrl+0"
-    const val PREV_PAGE = "PgUp"
-    const val NEXT_PAGE = "PgDn"
-    const val FULLSCREEN = "F11"
+    val ZOOM_IN: String? get() = keysOf(Shortcut.ZOOM_IN)
+    val ZOOM_OUT: String? get() = keysOf(Shortcut.ZOOM_OUT)
+    val FIT_ALL: String? get() = keysOf(Shortcut.FIT_WIDTH)
+    val PREV_PAGE: String? get() = keysOf(Shortcut.PREV_PAGE)
+    val NEXT_PAGE: String? get() = keysOf(Shortcut.NEXT_PAGE)
+    val FULLSCREEN: String? get() = keysOf(Shortcut.FULLSCREEN)
     const val BOLD = "Ctrl+B"
     const val ITALIC = "Ctrl+I"
     const val UNDERLINE = "Ctrl+U"
     const val STRIKE = "Ctrl+Shift+X"
     const val INDENT = "Tab"
     const val OUTDENT = "Shift+Tab"
-    const val CUT = "Ctrl+X"
-    const val COPY = "Ctrl+C"
+    val CUT: String? get() = keysOf(Shortcut.CUT)
+    val COPY: String? get() = keysOf(Shortcut.COPY)
     const val DELETE = "Del"
 }

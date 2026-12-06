@@ -45,6 +45,10 @@ data class Preferences(
     val newNoteNameTemplate: String = NameTemplate.DEFAULT,
     /** Tool id armed in a new note; empty keeps the tool in use. */
     val newNoteTool: String = "",
+    /** Tool id armed when a note opened before opens again; empty brings back the note's own last tool. */
+    val openTool: String = "",
+    /** Notes open in read mode; a tab's own mode wins once it is open. */
+    val openReadOnly: Boolean = false,
     val defaultPageOrientation: Orientation = Orientation.PORTRAIT,
     /** Width of a [PageSize.CUSTOM] page, in millimetres. Ignored by every named size. */
     val customPageWidthMm: Double = 210.0,
@@ -267,6 +271,8 @@ data class Preferences(
         .put("default_page_size", defaultPageSize.displayName)
         .put("new_note_name_template", newNoteNameTemplate)
         .put("new_note_tool", newNoteTool)
+        .put("open_tool", openTool)
+        .put("open_read_only", openReadOnly)
         .put("default_page_orientation", defaultPageOrientation.toName())
         .put("custom_page_width_mm", customPageWidthMm)
         .put("custom_page_height_mm", customPageHeightMm)
@@ -498,6 +504,8 @@ data class Preferences(
                 newNoteNameTemplate = o.optString("new_note_name_template", NameTemplate.DEFAULT)
                     .ifBlank { NameTemplate.DEFAULT },
                 newNoteTool = o.optString("new_note_tool", ""),
+                openTool = o.optString("open_tool", ""),
+                openReadOnly = o.optBoolean("open_read_only", false),
                 defaultPageOrientation = Orientation.fromName(o.optString("default_page_orientation", "portrait")),
                 customPageWidthMm = o.optDouble("custom_page_width_mm", 210.0)
                     .coerceIn(PageSize.CUSTOM_MIN_MM, PageSize.CUSTOM_MAX_MM),

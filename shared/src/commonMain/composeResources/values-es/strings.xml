@@ -361,6 +361,15 @@
     <string name="side_panel">Panel lateral</string>
     <string name="previous_page">Página anterior</string>
     <string name="next_page">Página siguiente</string>
+    <string name="shortcut_group_file">Archivo</string>
+    <string name="shortcut_group_edit">Edición</string>
+    <string name="shortcut_group_tools">Herramientas</string>
+    <string name="shortcut_group_view">Vista</string>
+    <string name="shortcut_group_navigation">Navegación</string>
+    <string name="first_page">Primera página</string>
+    <string name="last_page">Última página</string>
+    <string name="next_tab">Pestaña siguiente</string>
+    <string name="previous_tab">Pestaña anterior</string>
     <string name="zoom_out">Alejar</string>
     <string name="zoom_in">Acercar</string>
     <string name="rename_note">Cambiar nombre de la nota</string>
@@ -1534,6 +1543,8 @@
     <string name="pref_keep_screen_on">Mantener la pantalla encendida mientras la app está abierta</string>
     <string name="pref_new_note_tool">Herramienta en una nota nueva</string>
     <string name="pref_new_note_tool_last">Última usada</string>
+    <string name="pref_open_tool">Herramienta al abrir una nota</string>
+    <string name="pref_open_read_only">Abrir notas en modo lectura</string>
     <string name="pref_slider_buttons">Mostrar botones - y + en los deslizadores</string>
     <string name="pref_share_split_toolbar">Una barra de herramientas para notas lado a lado</string>
     <string name="split_one_toolbar">Una barra de herramientas</string>
@@ -1645,6 +1656,7 @@
     <string name="about_tips">Consejos y funciones ocultas</string>
     <string name="about_roadmap">Hoja de ruta</string>
     <string name="ocr_unavailable_fdroid">El reconocimiento de escritura a mano y de matemáticas no está en la versión de F-Droid, porque F-Droid no permite las bibliotecas que necesita. Para usarlo, instala Sponka desde GitHub o Google Play.</string>
+    <string name="ocr_text_desktop">La conversión de escritura a texto usa Google ML Kit, que solo funciona en Android, así que por ahora está solo en la app de Android. El reconocimiento matemático funciona aquí.</string>
     <string name="ocr_get_github">Descargar Sponka desde GitHub</string>
     <string name="ocr_get_play">Descargar Sponka en Google Play</string>
     <string name="ocr_recognizing_handwriting">Reconociendo escritura a mano...</string>

@@ -2634,39 +2634,51 @@ class InfiniteEditor(context: PlatformContext, private val textMeasurer: com.xno
     }
 
     /** Keyboard shortcuts. Only the ones that mean something without pages. */
-    fun handleKeyDown(e: KeyEvent): Boolean {
+    fun handleKeyDown(e: KeyEvent, shortcut: Shortcut?): Boolean {
         // An open label's field takes the keys; only Escape ends it.
         if (editingText) {
             if (e.keyCode != KeyEvents.KEYCODE_ESCAPE) return false
             commitText()
             return true
         }
-        val ctrl = e.isCtrlPressed
-        val shift = e.isShiftPressed
-        when {
-            ctrl && e.keyCode == KeyEvents.KEYCODE_Z && shift -> redo()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_Z -> undo()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_Y -> redo()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_A -> selectAll()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_C -> copySelection()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_X -> cutSelection()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_V -> pasteClipboard()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_D -> duplicateSelection()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_G -> if (shift) ungroupSelection() else groupSelection()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_0 -> zoomToFit()
-            ctrl && (e.keyCode == KeyEvents.KEYCODE_PLUS || e.keyCode == KeyEvents.KEYCODE_EQUALS) -> zoomBy(ZOOM_STEP)
-            ctrl && e.keyCode == KeyEvents.KEYCODE_MINUS -> zoomBy(1.0 / ZOOM_STEP)
-            ctrl && e.keyCode == KeyEvents.KEYCODE_RIGHT_BRACKET ->
-                arrange(if (shift) com.xnotes.core.model.Arrange.FRONT else com.xnotes.core.model.Arrange.FORWARD)
-            ctrl && e.keyCode == KeyEvents.KEYCODE_LEFT_BRACKET ->
-                arrange(if (shift) com.xnotes.core.model.Arrange.BACK else com.xnotes.core.model.Arrange.BACKWARD)
-            e.keyCode == KeyEvents.KEYCODE_DEL || e.keyCode == KeyEvents.KEYCODE_FORWARD_DEL -> deleteSelection()
-            e.keyCode == KeyEvents.KEYCODE_ESCAPE -> interaction.clearSelection()
-            e.keyCode == KeyEvents.KEYCODE_DPAD_LEFT -> panStep(-1, 0)
-            e.keyCode == KeyEvents.KEYCODE_DPAD_RIGHT -> panStep(1, 0)
-            e.keyCode == KeyEvents.KEYCODE_DPAD_UP -> panStep(0, -1)
-            e.keyCode == KeyEvents.KEYCODE_DPAD_DOWN -> panStep(0, 1)
+        if (shortcut != null && runShortcut(shortcut)) return true
+        if (e.isCtrlPressed) return false
+        when (e.keyCode) {
+            KeyEvents.KEYCODE_DEL, KeyEvents.KEYCODE_FORWARD_DEL -> deleteSelection()
+            KeyEvents.KEYCODE_ESCAPE -> interaction.clearSelection()
+            KeyEvents.KEYCODE_DPAD_LEFT -> panStep(-1, 0)
+            KeyEvents.KEYCODE_DPAD_RIGHT -> panStep(1, 0)
+            KeyEvents.KEYCODE_DPAD_UP -> panStep(0, -1)
+            KeyEvents.KEYCODE_DPAD_DOWN -> panStep(0, 1)
             else -> return false
+        }
+        return true
+    }
+
+    /** Run [shortcut] if a canvas has it; false leaves the key to the plain keys. */
+    private fun runShortcut(shortcut: Shortcut): Boolean {
+        when (shortcut) {
+            Shortcut.UNDO -> undo()
+            Shortcut.REDO -> redo()
+            Shortcut.SELECT_ALL -> selectAll()
+            Shortcut.COPY -> copySelection()
+            Shortcut.CUT -> cutSelection()
+            Shortcut.PASTE -> pasteClipboard()
+            Shortcut.DUPLICATE -> duplicateSelection()
+            Shortcut.GROUP -> groupSelection()
+            Shortcut.UNGROUP -> ungroupSelection()
+            Shortcut.FIT_WIDTH, Shortcut.FIT_PAGE, Shortcut.FIT_HEIGHT -> zoomToFit()
+            Shortcut.ZOOM_IN -> zoomBy(ZOOM_STEP)
+            Shortcut.ZOOM_OUT -> zoomBy(1.0 / ZOOM_STEP)
+            Shortcut.BRING_FORWARD -> arrange(com.xnotes.core.model.Arrange.FORWARD)
+            Shortcut.BRING_TO_FRONT -> arrange(com.xnotes.core.model.Arrange.FRONT)
+            Shortcut.SEND_BACKWARD -> arrange(com.xnotes.core.model.Arrange.BACKWARD)
+            Shortcut.SEND_TO_BACK -> arrange(com.xnotes.core.model.Arrange.BACK)
+            Shortcut.WAND -> toggleWand()
+            else -> {
+                val tool = shortcut.tool?.takeIf { it in CANVAS_TOOLS } ?: return false
+                armTool(tool)
+            }
         }
         return true
     }

@@ -1053,7 +1053,7 @@ class PrefsNav(
 @Composable
 internal fun PrefSectionsPanel(titles: List<String>, current: String?, icons: List<ImageVector> = emptyList(), onPick: (String) -> Unit) {
     val palette = LocalPalette.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+    Column(Modifier.fillMaxSize().dragVerticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
         for ((i, title) in titles.withIndex()) {
             val selected = title == current
             val color = (if (selected) palette.selectionForeground else palette.text).toComposeColor()
@@ -1189,6 +1189,8 @@ internal fun ShortcutControls(prefs: Preferences, update: (Preferences) -> Unit)
         onDispose { shortcutRecording = false }
     }
     for (shortcut in Shortcut.entries) {
+        // The entries are listed group by group: a header starts each.
+        if (shortcut.group != Shortcut.entries.getOrNull(shortcut.ordinal - 1)?.group) FieldLabel(stringResource(shortcut.group.label))
         val combos = shortcut.combos(prefs.keyBindings)
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(shortcut.label), color = palette.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp))

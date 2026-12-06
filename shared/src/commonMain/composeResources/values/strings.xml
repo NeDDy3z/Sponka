@@ -1575,6 +1575,8 @@
     <string name="pref_keep_screen_on">Keep screen on while the app is open</string>
     <string name="pref_new_note_tool">Tool in a new note</string>
     <string name="pref_new_note_tool_last">Last used</string>
+    <string name="pref_open_tool">Tool when opening a note</string>
+    <string name="pref_open_read_only">Open notes in read mode</string>
     <string name="pref_slider_buttons">Show - and + buttons on sliders</string>
     <string name="pref_share_split_toolbar">One toolbar for notes side by side</string>
     <string name="split_one_toolbar">One Toolbar</string>
@@ -1671,7 +1673,16 @@
     <string name="pref_card_shortcuts">Keyboard shortcuts</string>
     <string name="shortcut_press_keys">Press keys...</string>
     <string name="shortcut_none">Not set</string>
-    <string name="ocr_text_desktop">Handwriting to text recognition is only in the Android app for now. Math recognition works here.</string>
+    <string name="shortcut_group_file">File</string>
+    <string name="shortcut_group_edit">Edit</string>
+    <string name="shortcut_group_tools">Tools</string>
+    <string name="shortcut_group_view">View</string>
+    <string name="shortcut_group_navigation">Navigation</string>
+    <string name="first_page">First page</string>
+    <string name="last_page">Last page</string>
+    <string name="next_tab">Next tab</string>
+    <string name="previous_tab">Previous tab</string>
+    <string name="ocr_text_desktop">Handwriting to text uses Google ML Kit, which only runs on Android, so it is in the Android app for now. Math recognition works here.</string>
     <string name="ocr_unavailable_fdroid">Handwriting and math recognition aren't in the F-Droid version, because F-Droid doesn't allow the libraries they need. To use them, install Sponka from GitHub or Google Play.</string>
     <string name="ocr_get_github">Get Sponka from GitHub</string>
     <string name="ocr_get_play">Get Sponka on Google Play</string>

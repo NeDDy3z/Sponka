@@ -378,6 +378,15 @@
     <string name="side_panel">Бічна панель</string>
     <string name="previous_page">Попередня сторінка</string>
     <string name="next_page">Наступна сторінка</string>
+    <string name="shortcut_group_file">Файл</string>
+    <string name="shortcut_group_edit">Редагування</string>
+    <string name="shortcut_group_tools">Інструменти</string>
+    <string name="shortcut_group_view">Вигляд</string>
+    <string name="shortcut_group_navigation">Навігація</string>
+    <string name="first_page">Перша сторінка</string>
+    <string name="last_page">Остання сторінка</string>
+    <string name="next_tab">Наступна вкладка</string>
+    <string name="previous_tab">Попередня вкладка</string>
     <string name="zoom_out">Зменшити</string>
     <string name="zoom_in">Збільшити</string>
     <string name="rename_note">Перейменувати нотатку</string>
@@ -1574,6 +1583,8 @@
     <string name="pref_keep_screen_on">Не гасити екран, поки застосунок відкрито</string>
     <string name="pref_new_note_tool">Інструмент у новій нотатці</string>
     <string name="pref_new_note_tool_last">Останній використаний</string>
+    <string name="pref_open_tool">Інструмент під час відкриття нотатки</string>
+    <string name="pref_open_read_only">Відкривати нотатки в режимі читання</string>
     <string name="pref_slider_buttons">Показувати кнопки - і + біля повзунків</string>
     <string name="pref_share_split_toolbar">Одна панель інструментів для нотаток поруч</string>
     <string name="split_one_toolbar">Одна панель інструментів</string>
@@ -1670,6 +1681,7 @@
     <string name="about_tips">Поради та приховані функції</string>
     <string name="about_roadmap">Дорожня карта</string>
     <string name="ocr_unavailable_fdroid">Розпізнавання рукописного тексту та формул немає у версії з F-Droid, бо F-Droid не дозволяє потрібні для нього бібліотеки. Щоб ним користуватися, встановіть Sponka з GitHub або з Google Play.</string>
+    <string name="ocr_text_desktop">Розпізнавання рукописного тексту використовує Google ML Kit, що працює лише на Android, тому поки воно є тільки в застосунку для Android. Розпізнавання формул працює і тут.</string>
     <string name="ocr_get_github">Завантажити Sponka з GitHub</string>
     <string name="ocr_get_play">Завантажити Sponka з Google Play</string>
     <string name="ocr_recognizing_handwriting">Розпізнавання рукописного тексту...</string>

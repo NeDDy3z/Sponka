@@ -361,6 +361,15 @@
     <string name="side_panel">Panneau latéral</string>
     <string name="previous_page">Page précédente</string>
     <string name="next_page">Page suivante</string>
+    <string name="shortcut_group_file">Fichier</string>
+    <string name="shortcut_group_edit">Édition</string>
+    <string name="shortcut_group_tools">Outils</string>
+    <string name="shortcut_group_view">Affichage</string>
+    <string name="shortcut_group_navigation">Navigation</string>
+    <string name="first_page">Première page</string>
+    <string name="last_page">Dernière page</string>
+    <string name="next_tab">Onglet suivant</string>
+    <string name="previous_tab">Onglet précédent</string>
     <string name="zoom_out">Zoom arrière</string>
     <string name="zoom_in">Zoom avant</string>
     <string name="rename_note">Renommer la note</string>
@@ -1512,6 +1521,8 @@
     <string name="pref_keep_screen_on">Garder l'écran allumé tant que l'application est ouverte</string>
     <string name="pref_new_note_tool">Outil dans une nouvelle note</string>
     <string name="pref_new_note_tool_last">Dernier utilisé</string>
+    <string name="pref_open_tool">Outil à l\'ouverture d\'une note</string>
+    <string name="pref_open_read_only">Ouvrir les notes en mode lecture</string>
     <string name="pref_slider_buttons">Afficher les boutons - et + sur les curseurs</string>
     <string name="pref_share_split_toolbar">Une barre d'outils pour les notes côte à côte</string>
     <string name="split_one_toolbar">Une barre d'outils</string>
@@ -1621,6 +1632,7 @@
     <string name="about_tips">Astuces et fonctions cachées</string>
     <string name="about_roadmap">Feuille de route</string>
     <string name="ocr_unavailable_fdroid">La reconnaissance de l'écriture manuscrite et des maths n'est pas dans la version F-Droid, car F-Droid n'autorise pas les bibliothèques nécessaires. Pour l'utiliser, installez Sponka depuis GitHub ou Google Play.</string>
+    <string name="ocr_text_desktop">La reconnaissance de l\'écriture utilise Google ML Kit, qui ne fonctionne que sur Android : elle est donc pour l\'instant réservée à l\'app Android. La reconnaissance des maths fonctionne ici.</string>
     <string name="ocr_get_github">Télécharger Sponka sur GitHub</string>
     <string name="ocr_get_play">Télécharger Sponka sur Google Play</string>
     <string name="ocr_recognizing_handwriting">Reconnaissance de l'écriture...</string>

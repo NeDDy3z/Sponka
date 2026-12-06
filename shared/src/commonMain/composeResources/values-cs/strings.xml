@@ -361,6 +361,15 @@
     <string name="side_panel">Postranní panel</string>
     <string name="previous_page">Předchozí stránka</string>
     <string name="next_page">Další stránka</string>
+    <string name="shortcut_group_file">Soubor</string>
+    <string name="shortcut_group_edit">Úpravy</string>
+    <string name="shortcut_group_tools">Nástroje</string>
+    <string name="shortcut_group_view">Zobrazení</string>
+    <string name="shortcut_group_navigation">Navigace</string>
+    <string name="first_page">První stránka</string>
+    <string name="last_page">Poslední stránka</string>
+    <string name="next_tab">Další karta</string>
+    <string name="previous_tab">Předchozí karta</string>
     <string name="zoom_out">Oddálit</string>
     <string name="zoom_in">Přiblížit</string>
     <string name="rename_note">Přejmenovat poznámku</string>
@@ -1557,6 +1566,8 @@
     <string name="pref_keep_screen_on">Nechat obrazovku zapnutou, dokud je aplikace otevřená</string>
     <string name="pref_new_note_tool">Nástroj v nové poznámce</string>
     <string name="pref_new_note_tool_last">Naposledy použitý</string>
+    <string name="pref_open_tool">Nástroj při otevření poznámky</string>
+    <string name="pref_open_read_only">Otevírat poznámky v režimu čtení</string>
     <string name="pref_slider_buttons">Zobrazit tlačítka - a + u posuvníků</string>
     <string name="pref_share_split_toolbar">Jeden panel nástrojů pro poznámky vedle sebe</string>
     <string name="split_one_toolbar">Jeden panel nástrojů</string>
@@ -1670,6 +1681,7 @@
     <string name="about_tips">Tipy a skryté funkce</string>
     <string name="about_roadmap">Plán vývoje</string>
     <string name="ocr_unavailable_fdroid">Rozpoznávání rukopisu a matematiky ve verzi z F-Droidu není, protože F-Droid nepovoluje knihovny, které potřebuje. Pokud ho chceš používat, nainstaluj si Sponku z GitHubu nebo z Google Play.</string>
+    <string name="ocr_text_desktop">Převod rukopisu na text používá Google ML Kit, který běží jen na Androidu, takže je zatím jen v aplikaci pro Android. Rozpoznávání matematiky funguje i zde.</string>
     <string name="ocr_get_github">Stáhnout Sponku z GitHubu</string>
     <string name="ocr_get_play">Stáhnout Sponku z Google Play</string>
     <string name="ocr_recognizing_handwriting">Rozpoznávám rukopis...</string>

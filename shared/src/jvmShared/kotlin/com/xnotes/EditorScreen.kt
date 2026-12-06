@@ -942,6 +942,8 @@ fun EditorScreen(
         else savePagesImagesTreeLauncher.launch(null)
     }
 
+    editor.prefsVersion
+    SideEffect { com.xnotes.ui.activeKeyBindings = editor.preferences.keyBindings }
     // Every shortcut acts on the focused pane, so the same KeyActions serve both of them.
     editor.keyActions = remember {
         Editor.KeyActions(
@@ -1189,6 +1191,9 @@ fun EditorScreen(
                 },
             )
             val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair, ::openPair)
+            SideEffect {
+                editor.tabs = tabActions
+            }
             // A split reader left with no note beside it goes on alone, full screen.
             val besideFits = editor.noteOpen && editor.secondary?.noteOpen != true
             LaunchedEffect(readerSplit.size, besideFits) {
@@ -1634,6 +1639,7 @@ private fun SplitHost(
     // Only two notes side by side share a bar; a reader beside a note keeps the note's own.
     editor.prefsVersion // re-read the preferences below whenever they change
     val shared = editor.preferences.shareSplitToolbar && split && sideBySide && second?.noteOpen == true
+    SideEffect { editor.sharedSplitBar = shared }
     val splitBar = remember { com.xnotes.ui.SplitBar() }
     val firstSeat = remember(splitBar) { com.xnotes.ui.SplitSeat(splitBar, first = true) }
     val secondSeat = remember(splitBar) { com.xnotes.ui.SplitSeat(splitBar, first = false) }

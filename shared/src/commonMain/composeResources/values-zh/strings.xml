@@ -357,6 +357,15 @@
     <string name="side_panel">侧边栏</string>
     <string name="previous_page">上一页</string>
     <string name="next_page">下一页</string>
+    <string name="shortcut_group_file">文件</string>
+    <string name="shortcut_group_edit">编辑</string>
+    <string name="shortcut_group_tools">工具</string>
+    <string name="shortcut_group_view">视图</string>
+    <string name="shortcut_group_navigation">导航</string>
+    <string name="first_page">第一页</string>
+    <string name="last_page">最后一页</string>
+    <string name="next_tab">下一个标签页</string>
+    <string name="previous_tab">上一个标签页</string>
     <string name="zoom_out">缩小</string>
     <string name="zoom_in">放大</string>
     <string name="rename_note">重命名笔记</string>
@@ -1402,6 +1411,8 @@
     <string name="pref_keep_screen_on">应用打开时保持屏幕常亮</string>
     <string name="pref_new_note_tool">新笔记中的工具</string>
     <string name="pref_new_note_tool_last">上次使用</string>
+    <string name="pref_open_tool">打开笔记时的工具</string>
+    <string name="pref_open_read_only">以阅读模式打开笔记</string>
     <string name="pref_slider_buttons">在滑块两侧显示 - 和 + 按钮</string>
     <string name="pref_share_split_toolbar">并排笔记共用一个工具栏</string>
     <string name="split_one_toolbar">一个工具栏</string>
@@ -1509,6 +1520,7 @@
     <string name="about_tips">技巧与隐藏功能</string>
     <string name="about_roadmap">路线图</string>
     <string name="ocr_unavailable_fdroid">F-Droid 版本不包含手写和数学识别，因为 F-Droid 不允许其所需的库。如需使用，请从 GitHub 或 Google Play 安装 Sponka。</string>
+    <string name="ocr_text_desktop">手写转文字使用仅支持 Android 的 Google ML Kit，因此目前只在 Android 应用中提供。数学识别在这里可用。</string>
     <string name="ocr_get_github">从 GitHub 获取 Sponka</string>
     <string name="ocr_get_play">在 Google Play 获取 Sponka</string>
     <string name="ocr_recognizing_handwriting">正在识别手写内容...</string>
