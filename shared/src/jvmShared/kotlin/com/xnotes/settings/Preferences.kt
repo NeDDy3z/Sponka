@@ -208,6 +208,8 @@ data class Preferences(
     val hiddenItems: Set<String> = emptySet(),
     /** Lists the [hiddenItems] anyway, dimmed, so they can be unhidden. */
     val showHidden: Boolean = false,
+    /** Keyboard shortcuts changed from their defaults: [com.xnotes.ui.Shortcut] names to comma-separated combos, "" for none. Kept out of settings sync. */
+    val keyBindings: Map<String, String> = emptyMap(),
     /** The button left of the reading islands' gear: "auto" (a bookmark when pages turn one at a time, else search), "bookmark", "search" or "none". */
     val readingQuickTool: String = "auto",
     /** The colours read-only files are shown in: one of [READER_THEMES]; "auto" follows the app theme. Never written to the file. */
@@ -380,6 +382,7 @@ data class Preferences(
         .put("show_unsupported", showUnsupported)
         .put("hidden_items", org.json.JSONArray(hiddenItems.sorted()))
         .put("show_hidden", showHidden)
+        .put("key_bindings", org.json.JSONObject(keyBindings))
         .put("reading_quick_tool", readingQuickTool)
         .put("reader_theme", readerTheme)
         .put("reader_custom_paper", readerCustomPaper)
@@ -600,6 +603,7 @@ data class Preferences(
                 showUnsupported = o.optBoolean("show_unsupported", false),
                 hiddenItems = o.optJSONArray("hidden_items")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).ifEmpty { null } }.toSet() }.orEmpty(),
                 showHidden = o.optBoolean("show_hidden", false),
+                keyBindings = o.optJSONObject("key_bindings")?.let { b -> b.keys().asSequence().associateWith { b.optString(it) } }.orEmpty(),
                 readingQuickTool = o.optString("reading_quick_tool", "auto").let { if (it in listOf("bookmark", "search", "none")) it else "auto" },
                 // The old light/dark switch becomes the theme it picked.
                 readerTheme = o.optString("reader_theme", if (!o.has("reader_dark")) "auto" else if (o.optBoolean("reader_dark")) "dark" else "light")

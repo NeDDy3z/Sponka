@@ -1668,6 +1668,10 @@
     <string name="about_faq">FAQ</string>
     <string name="about_tips">Tips &amp; hidden features</string>
     <string name="about_roadmap">Roadmap</string>
+    <string name="pref_card_shortcuts">Keyboard shortcuts</string>
+    <string name="shortcut_press_keys">Press keys...</string>
+    <string name="shortcut_none">Not set</string>
+    <string name="ocr_text_desktop">Handwriting to text recognition is only in the Android app for now. Math recognition works here.</string>
     <string name="ocr_unavailable_fdroid">Handwriting and math recognition aren't in the F-Droid version, because F-Droid doesn't allow the libraries they need. To use them, install Sponka from GitHub or Google Play.</string>
     <string name="ocr_get_github">Get Sponka from GitHub</string>
     <string name="ocr_get_play">Get Sponka on Google Play</string>

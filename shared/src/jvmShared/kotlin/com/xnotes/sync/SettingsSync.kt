@@ -20,9 +20,9 @@ object SettingsSync {
     /** Top-level settings keys that stay device-local (never pulled from the cloud). */
     private val LOCAL_TOP_KEYS = listOf("browse_root", "open_tabs")
 
-    /** Preference keys that stay device-local: the cloud sync config itself and what this device hides. */
+    /** Preference keys that stay device-local: the cloud sync config itself, what this device hides and its keyboard shortcuts. */
     private val LOCAL_PREF_KEYS = listOf(
-        "cloud_service", "cloud_folders", "hidden_items", "show_hidden",
+        "cloud_service", "cloud_folders", "hidden_items", "show_hidden", "key_bindings",
         "sync_auto", "sync_wifi_only", "sync_interval_minutes", "sync_on_app_open", "sync_on_app_close",
     )
 

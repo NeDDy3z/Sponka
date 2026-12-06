@@ -1,9 +1,10 @@
 package com.xnotes.platform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import javax.swing.JFileChooser
 
 actual fun permissionApplies(p: AppPermission): Boolean = false
 
@@ -14,18 +15,33 @@ actual fun rememberPermissionRequest(): (AppPermission) -> Unit = {}
 
 actual fun openAppSettings(context: PlatformContext) {}
 
-// A modal Swing dialog on the UI thread: it runs its own event loop, so the window keeps painting.
 @Composable
-actual fun rememberFolderPicker(onPicked: (Uri?) -> Unit): () -> Unit = {
-    val chooser = JFileChooser().apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY }
-    onPicked(if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.toDocumentUri() else null)
+actual fun rememberFolderPicker(onPicked: (Uri?) -> Unit): () -> Unit {
+    val callback = androidx.compose.runtime.rememberUpdatedState(onPicked)
+    return { NativeDialogs.show({ NativeDialogs.pickFolder(null)?.toDocumentUri() }) { callback.value(it) } }
 }
 
-// shortcut: desktop follows the system language; CMP reads strings for the JVM's default locale only.
+/** Compose resources read strings for the JVM's default locale, so the app language is that locale. */
 actual object AppLanguage {
-    actual val supported: Boolean get() = false
-    actual fun current(context: PlatformContext): String? = null
-    actual fun set(context: PlatformContext, tag: String?) {}
+    private val system: java.util.Locale = java.util.Locale.getDefault()
+
+    /** Bumped on a change, for the window to rebuild its content in the new language. */
+    var version by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+
+    actual val supported: Boolean get() = true
+    actual fun current(context: PlatformContext): String? = context.preferences("app").getString("language", null)
+
+    actual fun set(context: PlatformContext, tag: String?) {
+        context.preferences("app").edit().putString("language", tag).apply()
+        apply(context)
+        version++
+    }
+
+    /** Makes the saved language the JVM's; at startup, before anything reads a string. */
+    fun apply(context: PlatformContext) {
+        java.util.Locale.setDefault(current(context)?.let(java.util.Locale::forLanguageTag) ?: system)
+    }
 }
 
 actual fun appIcon(context: PlatformContext): ImageBitmap? =

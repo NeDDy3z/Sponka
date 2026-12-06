@@ -365,7 +365,7 @@ fun PreferencesPane(
                     PrefCategory.entries.forEachIndexed { i, c ->
                         if (i > 0) CardDivider(start = 36.dp)
                         Row(
-                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { category = c }.padding(vertical = 10.dp),
+                            Modifier.prefRow { category = c }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
@@ -387,16 +387,20 @@ fun PreferencesPane(
                 header(PrefCategory.GENERAL)
                 PrefCard {
                     CheckRow(stringResource(Res.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
-                    CheckRow(stringResource(Res.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
-                    CheckRow(stringResource(Res.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
+                    if (!com.xnotes.Flavor.desktop) {
+                        CheckRow(stringResource(Res.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
+                        CheckRow(stringResource(Res.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedSheetButton(stringResource(Res.string.onboarding_restart)) { confirmOnboarding = true }
                         OutlinedSheetButton(stringResource(Res.string.about), onClick = onOpenAbout)
                     }
                 }
                 PrefCard(stringResource(Res.string.pref_language)) { LanguageSection() }
-                Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_permissions))) {
-                    PrefCard(stringResource(Res.string.pref_permissions)) { PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null) }
+                if (!com.xnotes.Flavor.desktop) {
+                    Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_permissions))) {
+                        PrefCard(stringResource(Res.string.pref_permissions)) { PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null) }
+                    }
                 }
                 Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_port))) {
                     PrefCard(stringResource(Res.string.pref_port)) { PortSection(editor) }
@@ -485,9 +489,13 @@ fun PreferencesPane(
                     PenGestureControls(editor)
                 }
                 PrefCard(stringResource(Res.string.pref_card_gestures)) { GestureControls(prefs, ::update) }
+                if (com.xnotes.Flavor.desktop) PrefCard(stringResource(Res.string.pref_card_shortcuts)) { ShortcutControls(prefs, ::update) }
             }
             if (shown(PrefCategory.OCR)) {
                 header(PrefCategory.OCR)
+                if (com.xnotes.Flavor.desktop && com.xnotes.Flavor.handwriting == null) PrefCard {
+                    Text(stringResource(Res.string.ocr_text_desktop), color = palette.text.toComposeColor(), fontSize = 12.sp)
+                }
                 if (com.xnotes.Flavor.ocr) {
                     if (com.xnotes.Flavor.handwriting != null) PrefCard(stringResource(Res.string.pref_ocr_handwriting_language)) {
                         HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
@@ -495,7 +503,7 @@ fun PreferencesPane(
                     PrefCard(stringResource(Res.string.pref_ocr_math)) {
                         MathAddonControls(prefs, ::update, onTrain = { mathPracticeOpen = true })
                     }
-                } else {
+                } else if (!com.xnotes.Flavor.desktop) {
                     PrefCard { OcrUnavailableNote() }
                 }
             }
@@ -1042,10 +1050,28 @@ internal fun PageColorGridPopup(initial: Rgba?, onDismiss: () -> Unit, onPick: (
     ColorPickerPopup(initial = initial, recents = emptyList(), onDismiss = onDismiss, onPick = onPick)
 }
 
+/** A full-width tappable row: its highlight reaches [PREF_ROW_BLEED] past the card's content edge, rounded, while its content stays aligned. */
+@Composable
+internal fun Modifier.prefRow(role: Role? = null, onClick: () -> Unit): Modifier {
+    val bleed = PREF_ROW_BLEED
+    return this
+        .layout { measurable, constraints ->
+            val extra = (bleed * 2).roundToPx()
+            val wide = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth
+            val placeable = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
+            layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed.roundToPx(), 0) }
+        }
+        .clip(MaterialTheme.shapes.small)
+        .clickable(role = role, onClick = onClick)
+        .padding(horizontal = bleed)
+}
+
+private val PREF_ROW_BLEED = 8.dp
+
 @Composable
 fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(role = Role.Switch) { onChange(!checked) },
+        Modifier.prefRow(Role.Switch) { onChange(!checked) }.heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp).searchAnchor(label))

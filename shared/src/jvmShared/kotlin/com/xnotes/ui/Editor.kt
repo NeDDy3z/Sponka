@@ -349,21 +349,6 @@ private val FIELD_CTRL_KEYS = setOf(
     KeyEvents.KEYCODE_DEL, KeyEvents.KEYCODE_FORWARD_DEL,
 )
 
-/** Ctrl shortcuts that change a note, which a read-only note leaves alone. */
-private val CTRL_EDIT_KEYS = setOf(
-    KeyEvents.KEYCODE_Z, KeyEvents.KEYCODE_X, KeyEvents.KEYCODE_V,
-    KeyEvents.KEYCODE_D, KeyEvents.KEYCODE_G, KeyEvents.KEYCODE_A,
-    KeyEvents.KEYCODE_LEFT_BRACKET, KeyEvents.KEYCODE_RIGHT_BRACKET,
-)
-
-/** Plain keys that change a note or arm a tool, left alone while it is read-only. */
-private val EDIT_KEYS = setOf(
-    KeyEvents.KEYCODE_DEL, KeyEvents.KEYCODE_FORWARD_DEL,
-    KeyEvents.KEYCODE_P, KeyEvents.KEYCODE_C, KeyEvents.KEYCODE_H,
-    KeyEvents.KEYCODE_E, KeyEvents.KEYCODE_V, KeyEvents.KEYCODE_L,
-    KeyEvents.KEYCODE_S, KeyEvents.KEYCODE_T,
-)
-
 /** How far off an address written in a PDF's text a tap may land and still open it. */
 private const val AUTO_LINK_SLOP_DP = 4.0
 
@@ -3339,7 +3324,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** The chrome palette for [p]: the system scheme (default-seeded below Android 12) or a custom seed. */
     private fun buildPalette(p: Preferences, appearance: String = resolvedAppearance(p)): Palette {
         val dark = appearance != "light"
-        val m = when (p.materialMode) {
+        val m = when (if (com.xnotes.Flavor.desktop) MaterialColourMode.CUSTOM else p.materialMode) {
             MaterialColourMode.CUSTOM -> MaterialColors.seeded(p.materialAccent, dark, p.materialStyle, p.materialSurface, p.materialContrast)
             MaterialColourMode.SYSTEM -> dynamicMaterialColors(appContext, dark = dark)
                 ?: MaterialColors.seeded(Preferences.DEFAULT_MATERIAL_ACCENT, dark, surfaceSeed = Preferences.DEFAULT_MATERIAL_SURFACE)
@@ -10138,6 +10123,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     var panelFieldFocused = false
 
     fun handleKeyDown(e: KeyEvent): Boolean {
+        if (shortcutRecording) return false
         // A canvas is on top: it owns the keyboard, and understands only its own shortcuts.
         if (canvasOpen) return infinite.handleKeyDown(e)
         if (panelFieldFocused && (!e.isCtrlPressed || e.keyCode in FIELD_CTRL_KEYS)) return false
@@ -10148,56 +10134,65 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             if (e.keyCode == KeyEvents.KEYCODE_ESCAPE) { escape(); return true }
             return false
         }
-        val ctrl = e.isCtrlPressed
-        val shift = e.isShiftPressed
-        if (readOnly && e.keyCode in (if (ctrl) CTRL_EDIT_KEYS else EDIT_KEYS)) return false
+        Shortcut.match(e, settings.prefs.keyBindings)?.let { shortcut ->
+            if (readOnly && shortcut.edits) return false
+            runShortcut(shortcut)
+            return true
+        }
+        if (e.isCtrlPressed) return false
+        val deleting = e.keyCode == KeyEvents.KEYCODE_DEL || e.keyCode == KeyEvents.KEYCODE_FORWARD_DEL
+        if (readOnly && deleting) return false
         when {
-            ctrl && e.keyCode == KeyEvents.KEYCODE_Z && shift -> redo()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_Z -> undo()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_N -> keyActions.newNote()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_O -> keyActions.open()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_S && shift -> keyActions.saveAs()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_S -> keyActions.save()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_E -> keyActions.exportPdf()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_C && pdfText.selection != null -> copyPdfText()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_C -> controller.copySelection()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_X -> controller.cutSelection()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_V -> controller.pasteAtViewCentre()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_D -> controller.duplicateSelection()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_G -> if (shift) ungroupSelection() else groupSelection()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_A -> selectAll()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_B -> toggleSidebar()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_F -> openSearch()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_COMMA -> keyActions.preferences()
-            ctrl && (e.keyCode == KeyEvents.KEYCODE_PLUS || e.keyCode == KeyEvents.KEYCODE_EQUALS) -> zoomIn()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_MINUS -> zoomOut()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_0 -> fitWidth()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_9 -> fitPage()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_8 -> fitHeight()
-            ctrl && e.keyCode == KeyEvents.KEYCODE_RIGHT_BRACKET ->
-                arrange(if (shift) com.xnotes.core.model.Arrange.FRONT else com.xnotes.core.model.Arrange.FORWARD)
-            ctrl && e.keyCode == KeyEvents.KEYCODE_LEFT_BRACKET ->
-                arrange(if (shift) com.xnotes.core.model.Arrange.BACK else com.xnotes.core.model.Arrange.BACKWARD)
-            ctrl -> return false
-            e.keyCode == KeyEvents.KEYCODE_DEL || e.keyCode == KeyEvents.KEYCODE_FORWARD_DEL -> deleteSelection()
+            deleting -> deleteSelection()
             e.keyCode == KeyEvents.KEYCODE_ESCAPE -> escape()
             e.keyCode == KeyEvents.KEYCODE_PAGE_UP || e.keyCode == KeyEvents.KEYCODE_DPAD_LEFT ||
                 e.keyCode == KeyEvents.KEYCODE_DPAD_UP -> prevPage()
             e.keyCode == KeyEvents.KEYCODE_PAGE_DOWN || e.keyCode == KeyEvents.KEYCODE_DPAD_RIGHT ||
                 e.keyCode == KeyEvents.KEYCODE_DPAD_DOWN -> nextPage()
-            e.keyCode == KeyEvents.KEYCODE_SPACE -> if (shift) prevPage() else nextPage()
-            e.keyCode == KeyEvents.KEYCODE_F11 -> keyActions.fullscreen()
-            e.keyCode == KeyEvents.KEYCODE_P -> selectTool(Tool.PEN)
-            e.keyCode == KeyEvents.KEYCODE_C -> selectTool(Tool.CALLIGRAPHY)
-            e.keyCode == KeyEvents.KEYCODE_H -> selectTool(Tool.HIGHLIGHTER)
-            e.keyCode == KeyEvents.KEYCODE_E -> selectTool(Tool.ERASER)
-            e.keyCode == KeyEvents.KEYCODE_V -> selectTool(Tool.SELECT)
-            e.keyCode == KeyEvents.KEYCODE_L -> selectTool(Tool.LASSO)
-            e.keyCode == KeyEvents.KEYCODE_S -> selectTool(Tool.SHAPE)
-            e.keyCode == KeyEvents.KEYCODE_T -> selectTool(Tool.TEXT)
+            e.keyCode == KeyEvents.KEYCODE_SPACE -> if (e.isShiftPressed) prevPage() else nextPage()
             else -> return false
         }
         return true
+    }
+
+    private fun runShortcut(shortcut: Shortcut) {
+        when (shortcut) {
+            Shortcut.UNDO -> undo()
+            Shortcut.REDO -> redo()
+            Shortcut.NEW_NOTE -> keyActions.newNote()
+            Shortcut.OPEN -> keyActions.open()
+            Shortcut.SAVE -> keyActions.save()
+            Shortcut.SAVE_AS -> keyActions.saveAs()
+            Shortcut.EXPORT_PDF -> keyActions.exportPdf()
+            Shortcut.COPY -> if (pdfText.selection != null) copyPdfText() else controller.copySelection()
+            Shortcut.CUT -> controller.cutSelection()
+            Shortcut.PASTE -> controller.pasteAtViewCentre()
+            Shortcut.DUPLICATE -> controller.duplicateSelection()
+            Shortcut.GROUP -> groupSelection()
+            Shortcut.UNGROUP -> ungroupSelection()
+            Shortcut.SELECT_ALL -> selectAll()
+            Shortcut.SIDEBAR -> toggleSidebar()
+            Shortcut.SEARCH -> openSearch()
+            Shortcut.PREFERENCES -> keyActions.preferences()
+            Shortcut.ZOOM_IN -> zoomIn()
+            Shortcut.ZOOM_OUT -> zoomOut()
+            Shortcut.FIT_WIDTH -> fitWidth()
+            Shortcut.FIT_PAGE -> fitPage()
+            Shortcut.FIT_HEIGHT -> fitHeight()
+            Shortcut.BRING_FORWARD -> arrange(com.xnotes.core.model.Arrange.FORWARD)
+            Shortcut.BRING_TO_FRONT -> arrange(com.xnotes.core.model.Arrange.FRONT)
+            Shortcut.SEND_BACKWARD -> arrange(com.xnotes.core.model.Arrange.BACKWARD)
+            Shortcut.SEND_TO_BACK -> arrange(com.xnotes.core.model.Arrange.BACK)
+            Shortcut.FULLSCREEN -> keyActions.fullscreen()
+            Shortcut.PEN -> selectTool(Tool.PEN)
+            Shortcut.CALLIGRAPHY -> selectTool(Tool.CALLIGRAPHY)
+            Shortcut.HIGHLIGHTER -> selectTool(Tool.HIGHLIGHTER)
+            Shortcut.ERASER -> selectTool(Tool.ERASER)
+            Shortcut.SELECT -> selectTool(Tool.SELECT)
+            Shortcut.LASSO -> selectTool(Tool.LASSO)
+            Shortcut.SHAPE -> selectTool(Tool.SHAPE)
+            Shortcut.TEXT -> selectTool(Tool.TEXT)
+        }
     }
 
     /**

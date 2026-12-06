@@ -13,6 +13,14 @@ import com.xnotes.platform.parseUri
 import com.xnotes.platform.path
 import com.xnotes.platform.sdkInt
 import androidx.compose.foundation.background
+import com.xnotes.platform.keyCode
+import com.xnotes.platform.platformKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -478,7 +486,13 @@ internal fun LanguageSection() {
     val palette = LocalPalette.current
     val context = LocalPlatformContext.current
     Text(stringResource(Res.string.pref_language_disclaimer), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-    if (AppLanguage.supported) {
+    if (com.xnotes.Flavor.desktop) {
+        val current = remember { AppLanguage.current(context) }
+        val names = listOf(stringResource(Res.string.pref_language_system_default)) + APP_LANGUAGES.map(::nativeName)
+        ChoiceDropdown(names, APP_LANGUAGES.indexOf(current) + 1, width = 220.dp) { i ->
+            AppLanguage.set(context, APP_LANGUAGES.getOrNull(i - 1))
+        }
+    } else if (AppLanguage.supported) {
         val current = remember { AppLanguage.current(context) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(stringResource(Res.string.pref_language_system_default), current == null) {
@@ -762,7 +776,9 @@ internal fun GestureControls(prefs: Preferences, update: (Preferences) -> Unit) 
     OptionDropdown(tapOptions, prefs.threeFingerTap) { update(prefs.copy(threeFingerTap = it)) }
     FieldLabel(stringResource(Res.string.pref_four_finger_tap))
     OptionDropdown(tapOptions, prefs.fourFingerTap) { update(prefs.copy(fourFingerTap = it)) }
-    CheckRow(stringResource(Res.string.pref_volume_keys_turn_pages), prefs.volumeKeysTurnPages) { update(prefs.copy(volumeKeysTurnPages = it)) }
+    if (!com.xnotes.Flavor.desktop) {
+        CheckRow(stringResource(Res.string.pref_volume_keys_turn_pages), prefs.volumeKeysTurnPages) { update(prefs.copy(volumeKeysTurnPages = it)) }
+    }
 }
 
 /** UI theme, Material colours and corners; shared by Preferences and onboarding. */
@@ -786,14 +802,17 @@ internal fun ThemeControls(prefs: Preferences, update: (Preferences) -> Unit, up
             }
         }
     }
-    val systemColours = prefs.materialMode == MaterialColourMode.SYSTEM
+    // Desktop has no system colour source, so it always uses the custom colours.
+    val systemColours = !com.xnotes.Flavor.desktop && prefs.materialMode == MaterialColourMode.SYSTEM
     FieldLabel(stringResource(Res.string.material_tone))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(stringResource(Res.string.material_system_colours), systemColours) {
-            update(prefs.copy(materialMode = MaterialColourMode.SYSTEM))
-        }
-        Chip(stringResource(Res.string.material_custom), !systemColours) {
-            update(prefs.copy(materialMode = MaterialColourMode.CUSTOM))
+    if (!com.xnotes.Flavor.desktop) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(stringResource(Res.string.material_system_colours), systemColours) {
+                update(prefs.copy(materialMode = MaterialColourMode.SYSTEM))
+            }
+            Chip(stringResource(Res.string.material_custom), !systemColours) {
+                update(prefs.copy(materialMode = MaterialColourMode.CUSTOM))
+            }
         }
     }
     if (!systemColours) {
@@ -1159,4 +1178,71 @@ private fun PageDragGhost(label: String) {
 @Composable
 private fun ChipDragGhost(chip: @Composable () -> Unit) {
     Box(Modifier.alpha(0.9f)) { chip() }
+}
+
+/** Every rebindable shortcut with its keys: tap the keys and press new ones (Esc cancels). A combo taken from another shortcut leaves that one without it. */
+@Composable
+internal fun ShortcutControls(prefs: Preferences, update: (Preferences) -> Unit) {
+    val palette = LocalPalette.current
+    var recording by remember { mutableStateOf<Shortcut?>(null) }
+    DisposableEffect(recording) {
+        shortcutRecording = recording != null
+        onDispose { shortcutRecording = false }
+    }
+    for (shortcut in Shortcut.entries) {
+        val combos = shortcut.combos(prefs.keyBindings)
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(shortcut.label), color = palette.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp))
+            if (shortcut.name in prefs.keyBindings) {
+                Text(
+                    stringResource(Res.string.reset),
+                    color = palette.accent.toComposeColor(),
+                    fontSize = 12.sp,
+                    modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { update(prefs.copy(keyBindings = prefs.keyBindings - shortcut.name)) }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                )
+            }
+            val on = recording == shortcut
+            val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+            Box(
+                Modifier
+                    .widthIn(min = 120.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background((if (on) palette.selectionBackground else palette.surface).toComposeColor())
+                    .border(1.dp, (if (on) palette.accent else palette.border).toComposeColor(), MaterialTheme.shapes.small)
+                    .focusRequester(focus)
+                    .onFocusChanged { if (!it.isFocused && recording == shortcut) recording = null }
+                    .onPreviewKeyEvent { ke ->
+                        if (!on) return@onPreviewKeyEvent false
+                        if (ke.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent true
+                        val e = ke.platformKeyEvent()
+                        val combo = KeyCombo.of(e)
+                        when {
+                            combo == KeyCombo(com.xnotes.platform.KeyEvents.KEYCODE_ESCAPE) -> recording = null
+                            combo.keyCode == 0 -> Unit // a modifier on its own: wait for the key
+                            else -> {
+                                update(prefs.copy(keyBindings = Shortcut.bind(prefs.keyBindings, shortcut, combo)))
+                                recording = null
+                            }
+                        }
+                        true
+                    }
+                    .focusable()
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { recording = if (on) null else shortcut }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val text = when {
+                    on -> stringResource(Res.string.shortcut_press_keys)
+                    combos.isEmpty() -> stringResource(Res.string.shortcut_none)
+                    else -> combos.joinToString(", ") { it.label }
+                }
+                Text(text, color = (if (on) palette.selectionForeground else if (combos.isEmpty()) palette.textDim else palette.text).toComposeColor(), fontSize = 13.sp, maxLines = 1)
+            }
+            LaunchedEffect(on) { if (on) focus.requestFocus() }
+        }
+    }
+    if (prefs.keyBindings.isNotEmpty()) {
+        OutlinedSheetButton(stringResource(Res.string.reset_to_defaults)) { update(prefs.copy(keyBindings = emptyMap())) }
+    }
 }

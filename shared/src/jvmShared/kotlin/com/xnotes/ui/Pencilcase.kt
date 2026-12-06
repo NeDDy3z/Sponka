@@ -604,14 +604,14 @@ fun PencilcaseButton(editor: Editor) {
 
 /** A box showing the chosen one of [options]; a tap lists them all. */
 @Composable
-private fun ChoiceDropdown(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun ChoiceDropdown(options: List<String>, selected: Int, width: androidx.compose.ui.unit.Dp = 120.dp, onSelect: (Int) -> Unit) {
     val palette = LocalPalette.current
     val shape = MaterialTheme.shapes.small
     var open by remember { mutableStateOf(false) }
     Box {
         Row(
             Modifier
-                .width(120.dp)
+                .width(width)
                 .height(36.dp)
                 .clip(shape)
                 .background(palette.bg.toComposeColor())

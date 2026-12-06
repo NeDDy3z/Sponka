@@ -7,6 +7,8 @@ import com.xnotes.ui.Editor
 
 /** Features that differ per build flavor. The app module fills these in before anything reads them. */
 object Flavor {
+    /** The desktop app: hides what only a phone or tablet has (back button, volume keys, permissions). */
+    var desktop = false
     var ocr = false
     var mathRuntimeBundled = false
     var handwriting: HandwritingRecognizer? = null
