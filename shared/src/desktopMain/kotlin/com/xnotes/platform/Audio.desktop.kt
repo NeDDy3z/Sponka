@@ -156,11 +156,8 @@ actual object RecordingKeepAlive {
     actual fun update(context: PlatformContext, state: RecordingNotice) {}
 }
 
-/**
- * Streams a file the JVM can read (WAV, AIFF) to the default output. A play runs on its own thread
- * from [position]; pause and seek end that run and the next start begins a fresh one there.
- * shortcut: plays at normal speed only and never reports interruptions; add a time-stretcher if speed matters on desktop.
- */
+/** Streams a WAV or AIFF to the default output, one thread per run from [position]; pause and seek end the run. */
+// shortcut: normal speed only, no interruption reports; add a time-stretcher if speed matters on desktop.
 actual class AudioOut actual constructor(
     context: PlatformContext,
     private val file: File,
@@ -174,7 +171,7 @@ actual class AudioOut actual constructor(
     @Volatile private var line: SourceDataLine? = null
     @Volatile private var runFromMs = 0
     @Volatile private var pausedAtMs = 0
-    private var run: Thread? = null
+    @Volatile private var run: Thread? = null
 
     actual fun prepare() {
         worker.execute {
@@ -187,7 +184,9 @@ actual class AudioOut actual constructor(
         if (run != null) return true
         val from = pausedAtMs
         runFromMs = from
-        run = Thread({ play(from) }, "audio-play").apply { start() }
+        val t = Thread({ play(from) }, "audio-play")
+        run = t
+        t.start()
         return true
     }
 
@@ -217,40 +216,49 @@ actual class AudioOut actual constructor(
 
     private fun halt() {
         val t = run ?: return
-        run = null
-        line?.close() // unblocks the write the run may be waiting in
+        synchronized(this) {
+            run = null
+            line?.close() // unblocks the write the run may be waiting in
+        }
         t.join(1000)
     }
 
     private fun play(fromMs: Int) {
+        val me = Thread.currentThread()
+        var l: SourceDataLine? = null
         var finished = false
         try {
             pcm16(AudioSystem.getAudioInputStream(file)).use { stream ->
                 val f = stream.format
                 stream.skipNBytes((fromMs * f.frameRate / 1000).toLong() * f.frameSize)
-                val l = AudioSystem.getSourceDataLine(f).apply { open(f); start() }
-                line = l
+                val opened = AudioSystem.getSourceDataLine(f).apply { open(f); start() }
+                l = opened
+                synchronized(this) {
+                    if (run !== me) return // halted while the line was opening
+                    line = opened
+                }
                 val buf = ByteArray(f.frameSize * 2048)
-                while (l.isOpen) {
+                while (opened.isOpen) {
                     val n = stream.read(buf)
                     if (n <= 0) {
-                        l.drain()
-                        finished = l.isOpen
+                        opened.drain()
+                        finished = opened.isOpen
                         break
                     }
-                    l.write(buf, 0, n)
+                    opened.write(buf, 0, n)
                 }
             }
         } catch (_: Exception) {
             // Closed by a pause or seek, or the file stopped reading.
         } finally {
             if (finished) pausedAtMs = position
-            line?.close()
-            line = null
+            l?.close()
+            synchronized(this) { if (line === l) line = null }
         }
-        if (finished) main.post {
+        if (run === me) main.post {
+            if (run !== me) return@post
             run = null
-            if (!released) onCompleted(this)
+            if (!released) if (finished) onCompleted(this) else onError(this)
         }
     }
 }
