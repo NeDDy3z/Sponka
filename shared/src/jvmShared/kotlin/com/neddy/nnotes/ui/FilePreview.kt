@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -75,7 +77,7 @@ internal fun FilePreview(b: ExplorerBody, e: BrowseEntry, where: String?, action
     val kind = b.kind(e)
     val pages = b.pages(e)
     val landscape = kind == EntryKind.CANVAS
-    Column(modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    Column(modifier.dragVerticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val stacked = maxWidth < 440.dp
             // The first page in its own shape, within an upright or landscape frame to match.
@@ -134,7 +136,8 @@ internal fun FilePreview(b: ExplorerBody, e: BrowseEntry, where: String?, action
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(Res.string.pages), color = palette.textDim.toComposeColor(), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val dragState = rememberLazyListState()
+                LazyRow(state = dragState, modifier = Modifier.dragScroll(dragState, Orientation.Horizontal), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val shown = strip
                     if (shown == null) {
                         items(minOf(pages, PREVIEW_PAGES)) { i -> StripPage(null, i) }

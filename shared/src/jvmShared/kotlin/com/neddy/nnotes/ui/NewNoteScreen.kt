@@ -855,7 +855,7 @@ internal fun NewNoteScreen(
                     if (wide) {
                         Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = GUTTER), horizontalArrangement = Arrangement.spacedBy(GUTTER)) {
                             Column(
-                                Modifier.width(NOTE_W).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 28.dp, bottom = 24.dp),
+                                Modifier.width(NOTE_W).fillMaxHeight().dragVerticalScroll(rememberScrollState()).padding(top = 28.dp, bottom = 24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(22.dp),
                             ) {
@@ -867,8 +867,8 @@ internal fun NewNoteScreen(
                                 if (aiOpen) {
                                     AiHeader()
                                     AiTemplateTab(
-                                        coverOnly, wide = true, onImport = { onImportTemplate(faceKind) },
-                                        modifier = Modifier.fillMaxSize().verticalScroll(aiScroll).padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 40.dp),
+                                        coverOnly, wide = true, onImport = onImportTemplate,
+                                        modifier = Modifier.fillMaxSize().dragVerticalScroll(aiScroll).padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 40.dp),
                                     )
                                 } else {
                                     Toolbar(220.dp, stringResource(Res.string.all_templates))
@@ -887,7 +887,7 @@ internal fun NewNoteScreen(
                                     key(face) {
                                         LazyVerticalGrid(
                                             columns = GridCells.Adaptive(112.dp),
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier = Modifier.dragScroll(grid).fillMaxSize(),
                                             state = grid,
                                             contentPadding = PaddingValues(top = 16.dp, bottom = 40.dp),
                                             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -898,9 +898,11 @@ internal fun NewNoteScreen(
                             }
                         }
                     } else {
+                        val dragState = rememberLazyGridState()
                         LazyVerticalGrid(
+                            state = dragState,
                             columns = GridCells.Adaptive(100.dp),
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            modifier = Modifier.dragScroll(dragState).weight(1f).fillMaxWidth(),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -942,7 +944,7 @@ internal fun NewNoteScreen(
                                 .border(1.dp, border, shape)
                                 .clip(shape)
                                 .pointerInput(Unit) { detectTapGestures { } }
-                                .verticalScroll(rememberScrollState())
+                                .dragVerticalScroll(rememberScrollState())
                                 .padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) { CustomizeContent() }
@@ -962,7 +964,7 @@ internal fun NewNoteScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .heightIn(max = screenH * 0.6f)
-                                    .verticalScroll(rememberScrollState())
+                                    .dragVerticalScroll(rememberScrollState())
                                     .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) { CustomizeContent() }

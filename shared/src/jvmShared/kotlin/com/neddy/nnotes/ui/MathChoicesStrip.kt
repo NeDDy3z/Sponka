@@ -90,7 +90,7 @@ fun MathChoicesStrip(editor: Editor) {
             .clip(MaterialTheme.shapes.medium)
             .background(palette.menuBg.toComposeColor())
             .border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.medium)
-            .horizontalScroll(rememberScrollState())
+            .dragHorizontalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

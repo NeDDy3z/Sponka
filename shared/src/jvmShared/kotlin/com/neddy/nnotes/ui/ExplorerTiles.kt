@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -831,7 +833,8 @@ internal fun HomeShelves(
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
         if (recents.isNotEmpty()) {
             ShelfTitle(stringResource(Res.string.recent), stringResource(Res.string.see_all), onSeeAll)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val dragState = rememberLazyListState()
+            LazyRow(state = dragState, modifier = Modifier.dragScroll(dragState, Orientation.Horizontal), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(recents.take(8).size) { i -> RecentCard(b, recents[i], onOpenRecent) }
             }
             Spacer(Modifier.height(20.dp))
@@ -840,7 +843,8 @@ internal fun HomeShelves(
             ShelfTitle(stringResource(Res.string.pinned))
         }
         if (pinnedNotes.isNotEmpty()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val dragState = rememberLazyListState()
+            LazyRow(state = dragState, modifier = Modifier.dragScroll(dragState, Orientation.Horizontal), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(pinnedNotes, key = { it.documentUri }) { PinnedCard(b, it, wholePins) }
             }
             Spacer(Modifier.height(if (pins.isNotEmpty()) 16.dp else 20.dp))

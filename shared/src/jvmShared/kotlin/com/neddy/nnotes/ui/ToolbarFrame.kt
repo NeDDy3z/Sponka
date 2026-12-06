@@ -549,7 +549,7 @@ internal fun ToolbarFrame(
                 Column(
                     Modifier
                         .weight(1f, fill = !look.floating)
-                        .verticalScroll(rememberScrollState())
+                        .dragVerticalScroll(rememberScrollState())
                         .onSizeChanged { tools = it.height }
                         .padding(vertical = 4.dp)
                         .toolGlide(glide, armed),
@@ -566,7 +566,7 @@ internal fun ToolbarFrame(
                 Row(
                     Modifier
                         .weight(1f, fill = !look.floating)
-                        .horizontalScroll(rememberScrollState())
+                        .dragHorizontalScroll(rememberScrollState())
                         .onSizeChanged { tools = it.width }
                         .padding(horizontal = 4.dp)
                         .toolGlide(glide, armed),

@@ -392,7 +392,7 @@ fun BoxScope.Pencilcase(
                 Column(Modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     handle()
                     Rule(vertical)
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) { buttons() }
+                    Column(Modifier.weight(1f, fill = false).dragVerticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) { buttons() }
                     if (items.isNotEmpty()) {
                         Rule(vertical)
                         toggle()
@@ -405,7 +405,7 @@ fun BoxScope.Pencilcase(
                 Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     handle()
                     Rule(vertical)
-                    Row(Modifier.weight(1f, fill = false).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) { buttons() }
+                    Row(Modifier.weight(1f, fill = false).dragHorizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) { buttons() }
                     if (items.isNotEmpty()) {
                         Rule(vertical)
                         toggle()

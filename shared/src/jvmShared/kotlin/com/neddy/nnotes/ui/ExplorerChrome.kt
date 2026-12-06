@@ -144,7 +144,7 @@ private fun ChipBody(
 internal fun FittedChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.(labelled: Boolean) -> Unit) {
     BoxWithConstraints(modifier) {
         val room = constraints.maxWidth
-        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.dragHorizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             SubcomposeLayout { c ->
                 val loose = Constraints(maxHeight = c.maxHeight)
                 fun pass(labelled: Boolean) = subcompose(labelled) {
@@ -289,7 +289,7 @@ internal fun SelectionBar(
                 )
             }.firstOrNull()?.measure(loose)
             val tools = subcompose("tools") {
-                Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) { actions() }
+                Row(Modifier.dragHorizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) { actions() }
             }.first()
             val room = (c.maxWidth - (all?.width ?: 0)).coerceAtLeast(0)
             // The count gives way first; if the icons still overflow they scroll.
