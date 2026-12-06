@@ -21,6 +21,7 @@ import org.jetbrains.compose.resources.stringResource
 /** How the app sits in the desktop session: the tray, closing to it and starting at login. */
 internal object DesktopSystem {
     private const val CLOSE_TO_TRAY = "closeToTray"
+    private const val QUIT_ON_ALT_F4 = "quitOnAltF4"
     private const val RUN_KEY = """HKCU\Software\Microsoft\Windows\CurrentVersion\Run"""
 
     /** Whether a tray shows the icon: on Linux a StatusNotifier host must run (GNOME needs the AppIndicator extension). */
@@ -39,6 +40,22 @@ internal object DesktopSystem {
     private fun prefs(context: PlatformContext) = context.preferences("desktop")
 
     fun closeToTray(context: PlatformContext) = trayAvailable && prefs(context).getBoolean(CLOSE_TO_TRAY, false)
+
+    fun quitOnAltF4(context: PlatformContext) = prefs(context).getBoolean(QUIT_ON_ALT_F4, true)
+
+    /** Alt is held now; a close request with it down is Alt+F4, since the window manager sends both the same way. */
+    @Volatile
+    var altDown = false
+        private set
+
+    /** Mouse moves count too, so an Alt released in another window does not stay held here. */
+    fun trackAlt() {
+        val mask = java.awt.AWTEvent.KEY_EVENT_MASK or java.awt.AWTEvent.MOUSE_EVENT_MASK or java.awt.AWTEvent.MOUSE_MOTION_EVENT_MASK
+        java.awt.Toolkit.getDefaultToolkit().addAWTEventListener({ e ->
+            altDown = if (e is java.awt.event.KeyEvent && e.keyCode == java.awt.event.KeyEvent.VK_ALT) e.id == java.awt.event.KeyEvent.KEY_PRESSED
+            else (e as java.awt.event.InputEvent).isAltDown
+        }, mask)
+    }
 
     private fun set(context: PlatformContext, key: String, on: Boolean) = prefs(context).edit().putBoolean(key, on).apply()
 
@@ -81,14 +98,15 @@ internal object DesktopSystem {
         val context = LocalPlatformContext.current
         val palette = LocalPalette.current
         if (!trayAvailable) Text(stringResource(Res.string.pref_no_tray), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-        if (launcher != null) {
-            var atLogin by remember { mutableStateOf(launchesAtLogin()) }
-            CheckRow(stringResource(Res.string.pref_launch_at_startup), atLogin) { if (setLaunchAtLogin(it)) atLogin = it }
-        }
+        var atLogin by remember { mutableStateOf(launchesAtLogin()) }
+        CheckRow(stringResource(Res.string.pref_launch_at_startup), atLogin) { if (setLaunchAtLogin(it)) atLogin = it }
+        if (launcher == null) Text(stringResource(Res.string.pref_launch_at_startup_installed), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
         if (trayAvailable) {
             var toTray by remember { mutableStateOf(closeToTray(context)) }
             CheckRow(stringResource(Res.string.pref_close_to_tray), toTray) { set(context, CLOSE_TO_TRAY, it); toTray = it }
         }
+        var altF4 by remember { mutableStateOf(quitOnAltF4(context)) }
+        CheckRow(stringResource(Res.string.pref_quit_on_alt_f4), altF4) { set(context, QUIT_ON_ALT_F4, it); altF4 = it }
     }
 }
 

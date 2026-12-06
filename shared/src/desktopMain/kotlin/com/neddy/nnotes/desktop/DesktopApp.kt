@@ -47,6 +47,7 @@ fun runDesktopApp(args: Array<String>) {
     com.neddy.nnotes.Flavor.desktop = true
     com.neddy.nnotes.platform.AppLanguage.apply(com.neddy.nnotes.platform.DesktopContext)
     com.neddy.nnotes.Flavor.systemSection = { DesktopSystem.Section() }
+    DesktopSystem.trackAlt()
     // Maths only: text recognition is ML Kit, which has no desktop build.
     com.neddy.nnotes.Flavor.ocr = com.neddy.nnotes.platform.MathOcr.supported
     val clientId = System.getProperty("sponka.gdrive.clientId").orEmpty()
@@ -119,7 +120,7 @@ fun runDesktopApp(args: Array<String>) {
                 exitApplication()
             }
         }
-        val close = { if (DesktopSystem.closeToTray(context)) hide() else quit() }
+        val close = { if (DesktopSystem.closeToTray(context) && !(DesktopSystem.altDown && DesktopSystem.quitOnAltF4(context))) hide() else quit() }
         desktopExit = close
         LaunchedEffect(Unit) {
             instance.listen { more ->
