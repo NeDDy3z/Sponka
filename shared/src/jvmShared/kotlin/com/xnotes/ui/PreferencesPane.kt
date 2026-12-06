@@ -401,6 +401,11 @@ fun PreferencesPane(
                 Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_port))) {
                     PrefCard(stringResource(Res.string.pref_port)) { PortSection(editor) }
                 }
+                com.xnotes.Flavor.systemSection?.let { section ->
+                    Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_system))) {
+                        PrefCard(stringResource(Res.string.pref_system)) { section() }
+                    }
+                }
                 com.xnotes.Flavor.updateSection?.let { section ->
                     Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_update))) {
                         PrefCard(stringResource(Res.string.pref_updates)) {

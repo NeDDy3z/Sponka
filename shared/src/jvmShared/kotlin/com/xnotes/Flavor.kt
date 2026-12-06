@@ -13,6 +13,8 @@ object Flavor {
     var cloudServices: List<CloudService> = emptyList()
     var signIn: @Composable (service: CloudService, onBack: () -> Unit, onSignedIn: () -> Unit) -> Unit = { _, _, _ -> }
     var updatePrompt: @Composable (ed: Editor, ready: Boolean, rebuilt: Boolean) -> Unit = { _, _, _ -> }
+    /** The desktop's own preferences (startup, tray); null on Android. */
+    var systemSection: (@Composable () -> Unit)? = null
     /** Null where the build has no updater (F-Droid, desktop). */
     var updateSection: (@Composable (checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) -> Unit)? = null
 }

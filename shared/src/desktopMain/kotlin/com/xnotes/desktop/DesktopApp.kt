@@ -12,6 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import com.kdroid.composetray.tray.api.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
@@ -26,11 +29,13 @@ import com.xnotes.platform.Uri
 import com.xnotes.platform.desktopExit
 import com.xnotes.platform.preferences
 import com.xnotes.platform.toDocumentUri
+import com.xnotes.res.*
 import com.xnotes.sync.SyncManager
 import com.xnotes.ui.Editor
 import com.xnotes.ui.theme.XnotesTheme
 import java.io.File
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The desktop app: one window on the shared editor, [args] being files to open. */
 fun runDesktopApp(args: Array<String>) {
@@ -47,7 +52,9 @@ fun runDesktopApp(args: Array<String>) {
             Editor(context)
         }
         var pending by remember { mutableStateOf<List<Uri>>(files.map { it.toDocumentUri() }) }
-        LaunchedEffect(Unit) { instance.listen { more -> pending = pending + more.map { it.toDocumentUri() } } }
+        com.xnotes.Flavor.systemSection = { DesktopSystem.Section() }
+        var shown by remember { mutableStateOf(!DesktopSystem.inBackground(context)) }
+        var raise by remember { mutableStateOf(0) }
 
         val bounds = remember { context.preferences("window") }
         val state = rememberWindowState(
@@ -56,7 +63,7 @@ fun runDesktopApp(args: Array<String>) {
             placement = if (bounds.getBoolean("maximized", false)) WindowPlacement.Maximized else WindowPlacement.Floating,
         )
         val scope = rememberCoroutineScope()
-        val close: () -> Unit = {
+        val saveBounds = {
             if (state.placement == WindowPlacement.Floating) {
                 bounds.edit()
                     .putInt("w", state.size.width.value.toInt()).putInt("h", state.size.height.value.toInt())
@@ -65,11 +72,31 @@ fun runDesktopApp(args: Array<String>) {
             } else {
                 bounds.edit().putBoolean("maximized", state.placement == WindowPlacement.Maximized).apply()
             }
+        }
+        // Hidden in the tray the app goes on as Android's does in the background: saved, and syncing.
+        val hide: () -> Unit = {
+            saveBounds()
+            ed.persist()
+            com.xnotes.ui.AudioPlayback.pause()
+            ed.leftApp()
+            SyncManager.syncOnAppClose(context)
+            shown = false
+        }
+        val show: () -> Unit = {
+            if (!shown) {
+                shown = true
+                ed.returnedToApp()
+                SyncManager.syncOnAppOpen(context)
+            }
+            raise++
+        }
+        val quit: () -> Unit = {
+            if (shown) saveBounds()
             ed.persist()
             ed.leftApp()
             ed.retire()
             com.xnotes.ui.AudioPlayback.pause()
-            SyncManager.syncOnAppClose(context)
+            // Quitting ends syncing too: a close sync would only start to be cut off by the exit.
             // The saves the editor began run on this thread, so they are awaited without blocking it.
             scope.launch {
                 com.xnotes.ui.RetiredEditors.inProcess.await()
@@ -77,9 +104,34 @@ fun runDesktopApp(args: Array<String>) {
                 exitApplication()
             }
         }
+        val close = { if (DesktopSystem.closeToTray(context)) hide() else quit() }
         desktopExit = close
+        LaunchedEffect(Unit) {
+            instance.listen { more ->
+                pending = pending + more.map { it.toDocumentUri() }
+                show()
+            }
+        }
+        if (DesktopSystem.trayAvailable) {
+            val icon = remember {
+                val bytes = DesktopSystem::class.java.getResourceAsStream("/sponka-tray.png")!!.use { it.readBytes() }
+                BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap())
+            }
+            val openLabel = stringResource(Res.string.systray_open)
+            val quitLabel = stringResource(Res.string.systray_quit)
+            Tray(icon = icon, tooltip = "Sponka", primaryAction = show) {
+                Item(openLabel) { show() }
+                Item(quitLabel) { quit() }
+            }
+        }
 
-        Window(onCloseRequest = close, state = state, title = "Sponka") {
+        Window(onCloseRequest = close, state = state, visible = shown, title = "Sponka") {
+            LaunchedEffect(raise) {
+                if (raise == 0) return@LaunchedEffect
+                state.isMinimized = false
+                window.toFront()
+                window.requestFocus()
+            }
             var beforeFullscreen by remember { mutableStateOf(state.placement) }
             LaunchedEffect(ed.fullscreen) {
                 if (ed.fullscreen) {

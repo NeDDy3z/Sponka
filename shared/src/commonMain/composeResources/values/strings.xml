@@ -1817,4 +1817,13 @@
     <string name="reader_scroll">Scroll</string>
     <string name="reader_two_pages">Two pages</string>
     <string name="default_for_all_files">Default for all files</string>
+    <string name="pref_system">System</string>
+    <string name="search_keywords_system">System startup login autostart boot tray background close minimize</string>
+    <string name="pref_launch_at_startup">Launch at system startup</string>
+    <string name="pref_close_to_tray">Close to the system tray</string>
+    <string name="pref_keep_in_background">Keep running in the background</string>
+    <string name="pref_keep_in_background_help">Sponka starts in the tray without a window and keeps syncing. Quit it from the tray icon.</string>
+    <string name="pref_no_tray">This desktop shows no tray icons, so closing the window quits Sponka.</string>
+    <string name="systray_open">Open Sponka</string>
+    <string name="systray_quit">Quit</string>
 </resources>

@@ -1,6 +1,7 @@
 [versions]
 bouncycastle = "1.79"
 lwjgl = "3.3.6"
+composeNativeTray = "1.3.3"
 agp = "8.12.3"
 kotlin = "2.2.21"
 composeMultiplatform = "1.11.1"
@@ -31,6 +32,7 @@ bcprov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "b
 lwjgl = { group = "org.lwjgl", name = "lwjgl", version.ref = "lwjgl" }
 lwjgl-glfw = { group = "org.lwjgl", name = "lwjgl-glfw", version.ref = "lwjgl" }
 lwjgl-opengl = { group = "org.lwjgl", name = "lwjgl-opengl", version.ref = "lwjgl" }
+compose-native-tray = { group = "io.github.kdroidfilter", name = "composenativetray", version.ref = "composeNativeTray" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }

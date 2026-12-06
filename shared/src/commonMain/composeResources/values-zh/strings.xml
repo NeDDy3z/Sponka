@@ -1784,4 +1784,13 @@
     <string name="tray_battery">电量 %1$d%</string>
     <string name="close_all_tabs_title">关闭所有标签页？</string>
     <string name="close_all_tabs_text">只有屏幕上的标签页和已固定的标签页会保持打开。</string>
+    <string name="pref_system">系统</string>
+    <string name="search_keywords_system">系统 启动 登录 自启动 托盘 后台 关闭 最小化</string>
+    <string name="pref_launch_at_startup">系统启动时运行</string>
+    <string name="pref_close_to_tray">关闭时最小化到系统托盘</string>
+    <string name="pref_keep_in_background">在后台保持运行</string>
+    <string name="pref_keep_in_background_help">Sponka 在托盘中启动，不打开窗口，并继续同步。可从托盘图标退出。</string>
+    <string name="pref_no_tray">此桌面不显示托盘图标，因此关闭窗口会退出 Sponka。</string>
+    <string name="systray_open">打开 Sponka</string>
+    <string name="systray_quit">退出</string>
 </resources>

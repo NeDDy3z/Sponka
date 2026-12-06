@@ -1813,4 +1813,13 @@
     <string name="tray_battery">Batterie %1$d%</string>
     <string name="close_all_tabs_title">Fermer tous les onglets ?</string>
     <string name="close_all_tabs_text">Seuls les onglets à l'écran et les onglets épinglés restent ouverts.</string>
+    <string name="pref_system">Système</string>
+    <string name="search_keywords_system">Système démarrage connexion automatique barre arrière-plan fermer réduire</string>
+    <string name="pref_launch_at_startup">Lancer au démarrage du système</string>
+    <string name="pref_close_to_tray">Fermer dans la barre système</string>
+    <string name="pref_keep_in_background">Continuer en arrière-plan</string>
+    <string name="pref_keep_in_background_help">Sponka démarre dans la barre système sans fenêtre et continue de synchroniser. Quittez-le depuis son icône.</string>
+    <string name="pref_no_tray">Ce bureau n'affiche pas d'icônes dans la barre système, donc fermer la fenêtre quitte Sponka.</string>
+    <string name="systray_open">Ouvrir Sponka</string>
+    <string name="systray_quit">Quitter</string>
 </resources>

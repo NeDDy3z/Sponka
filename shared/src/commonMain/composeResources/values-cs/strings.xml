@@ -1862,4 +1862,13 @@
     <string name="tray_battery">Baterie %1$d%</string>
     <string name="close_all_tabs_title">Zavřít všechny karty?</string>
     <string name="close_all_tabs_text">Otevřené zůstanou jen karty na obrazovce a připnuté karty.</string>
+    <string name="pref_system">Systém</string>
+    <string name="search_keywords_system">Systém spuštění přihlášení automaticky lišta pozadí zavřít minimalizovat</string>
+    <string name="pref_launch_at_startup">Spouštět po startu systému</string>
+    <string name="pref_close_to_tray">Zavírat do systémové lišty</string>
+    <string name="pref_keep_in_background">Nechat běžet na pozadí</string>
+    <string name="pref_keep_in_background_help">Sponka se spustí v liště bez okna a dál synchronizuje. Ukončíte ji z ikony v liště.</string>
+    <string name="pref_no_tray">Tato plocha nezobrazuje ikony v liště, takže zavření okna Sponku ukončí.</string>
+    <string name="systray_open">Otevřít Sponku</string>
+    <string name="systray_quit">Ukončit</string>
 </resources>
