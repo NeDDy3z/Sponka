@@ -42,7 +42,7 @@ compose.desktop {
             description = "Notebook, infinite canvas, e-reader and sketchbook"
             vendor = "Sponka"
             licenseFile.set(rootProject.file("LICENSE"))
-            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.prefs", "java.sql", "jdk.crypto.ec", "jdk.unsupported")
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.prefs", "java.sql", "jdk.accessibility", "jdk.charsets", "jdk.crypto.ec", "jdk.management", "jdk.unsupported")
 
             val icons = project.file("icons")
             fileAssociation("application/x-sponka-note", "xnote", "Sponka note", icons.resolve("sponka-256.png"), icons.resolve("sponka.ico"))
