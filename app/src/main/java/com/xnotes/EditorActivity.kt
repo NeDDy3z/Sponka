@@ -811,7 +811,7 @@ private fun EditorScreen(
 
     /** Close [pane]; in a split that also ends its split tab, as the split was closed on purpose. */
     fun closePane(pane: Editor) = guarded(pane) {
-        if (editor.inSplit) pane.shownUri?.let(editor::unpairTab)
+        if (editor.inSplit || readerSplit.size == 1) pane.shownUri?.let(editor::unpairTab)
         pane.goHome()
     }
 
@@ -1481,7 +1481,7 @@ private fun EditorScreen(
                 if (readerSplit.size == 1 && !besideFits) readerStack.add(readerSplit.removeAt(0))
             }
             // The divider of a split tab on screen is kept with it, once it settles.
-            val shownPair = editor.shownUri?.takeIf { editor.inSplit }?.let(editor::tabPair)
+            val shownPair = editor.shownUri?.takeIf { editor.inSplit || (editor.noteOpen && readerSplit.size == 1) }?.let(editor::tabPair)
             LaunchedEffect(shownPair?.first, editor.splitRatio) {
                 if (shownPair == null) return@LaunchedEffect
                 kotlinx.coroutines.delay(400)
@@ -1543,7 +1543,7 @@ private fun EditorScreen(
                         },
                         onCloseSplit = second?.let { p -> { closePane(p) } },
                         onColor = { t, c -> editor.colorTab(t.uri, c) },
-                        onCloseOthers = { editor.keepOnlyTabs(listOfNotNull(reader?.uri) + editor.openPanes.mapNotNull { it.shownUri }) },
+                        onCloseOthers = { editor.keepOnlyTabs(listOfNotNull(reader?.uri) + readerSplit.map { it.uri } + editor.openPanes.mapNotNull { it.shownUri }) },
                         onOpenNote = { openingNote = true },
                         shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
