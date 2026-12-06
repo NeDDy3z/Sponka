@@ -1,3 +1,5 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose)
@@ -24,8 +26,47 @@ sourceSets.main {
     resources.srcDir(files(project(":shared").layout.buildDirectory.dir("natives-res")).builtBy(":shared:desktopNatives"))
 }
 
+// "0.9.13-1.19.6" is xnotes' version then Sponka's; installers take the Sponka part, three numbers.
+val appVersion = Regex("versionName = \"([^\"]+)\"").find(rootProject.file("app/build.gradle.kts").readText())!!.groupValues[1]
+
 compose.desktop {
     application {
         mainClass = "com.xnotes.desktop.MainKt"
+        jvmArgs += listOf("-Dsponka.version=$appVersion", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+
+        nativeDistributions {
+            // shortcut: macOS later: add TargetFormat.Dmg and a macOS { iconFile = sponka.icns } block.
+            targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Exe)
+            packageName = "Sponka"
+            packageVersion = appVersion.substringAfterLast('-')
+            description = "Notebook, infinite canvas, e-reader and sketchbook"
+            vendor = "Sponka"
+            licenseFile.set(rootProject.file("LICENSE"))
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.prefs", "java.sql", "jdk.crypto.ec", "jdk.unsupported")
+
+            val icons = project.file("icons")
+            fileAssociation("application/x-sponka-note", "xnote", "Sponka note", icons.resolve("sponka-256.png"), icons.resolve("sponka.ico"))
+            fileAssociation("application/x-sponka-canvas", "xcanvas", "Sponka canvas", icons.resolve("sponka-256.png"), icons.resolve("sponka.ico"))
+            // No Linux icon for PDFs: xdg would set it as every PDF's icon system-wide.
+            fileAssociation("application/pdf", "pdf", "PDF document", null, icons.resolve("sponka.ico"))
+
+            linux {
+                packageName = "sponka"
+                iconFile.set(icons.resolve("sponka-512.png"))
+                appCategory = "Office"
+                menuGroup = "Office"
+                shortcut = true
+                rpmLicenseType = "MIT"
+            }
+            windows {
+                iconFile.set(icons.resolve("sponka.ico"))
+                dirChooser = true
+                perUserInstall = true
+                menuGroup = "Sponka"
+                shortcut = true
+                // Fixed so a new installer upgrades the old install instead of adding a second one.
+                upgradeUuid = "3f1f6a3e-6d0b-4c8e-9a52-6b8f0c1d2e47"
+            }
+        }
     }
 }
