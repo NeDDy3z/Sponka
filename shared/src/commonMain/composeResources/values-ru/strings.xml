@@ -1866,8 +1866,6 @@
     <string name="search_keywords_system">Система запуск вход автозапуск трей фон закрыть свернуть</string>
     <string name="pref_launch_at_startup">Запускать при старте системы</string>
     <string name="pref_close_to_tray">Сворачивать в трей при закрытии</string>
-    <string name="pref_keep_in_background">Работать в фоне</string>
-    <string name="pref_keep_in_background_help">Sponka запускается в трее без окна и продолжает синхронизацию. Выйти можно через значок в трее.</string>
     <string name="pref_no_tray">Этот рабочий стол не показывает значки в трее, поэтому закрытие окна завершает Sponka.</string>
     <string name="systray_open">Открыть Sponka</string>
     <string name="systray_quit">Выйти</string>

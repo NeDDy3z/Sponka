@@ -488,10 +488,8 @@ internal fun LanguageSection() {
     Text(stringResource(Res.string.pref_language_disclaimer), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     if (com.xnotes.Flavor.desktop) {
         val current = remember { AppLanguage.current(context) }
-        val names = listOf(stringResource(Res.string.pref_language_system_default)) + APP_LANGUAGES.map(::nativeName)
-        ChoiceDropdown(names, APP_LANGUAGES.indexOf(current) + 1, width = 220.dp) { i ->
-            AppLanguage.set(context, APP_LANGUAGES.getOrNull(i - 1))
-        }
+        val options = listOf("" to stringResource(Res.string.pref_language_system_default)) + APP_LANGUAGES.map { it to nativeName(it) }
+        OptionDropdown(options, current ?: "") { AppLanguage.set(context, it.ifEmpty { null }) }
     } else if (AppLanguage.supported) {
         val current = remember { AppLanguage.current(context) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

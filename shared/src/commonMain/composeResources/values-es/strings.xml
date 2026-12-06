@@ -1841,8 +1841,6 @@
     <string name="search_keywords_system">Sistema inicio sesión arranque bandeja segundo plano cerrar minimizar</string>
     <string name="pref_launch_at_startup">Abrir al iniciar el sistema</string>
     <string name="pref_close_to_tray">Cerrar a la bandeja del sistema</string>
-    <string name="pref_keep_in_background">Seguir en segundo plano</string>
-    <string name="pref_keep_in_background_help">Sponka se inicia en la bandeja sin ventana y sigue sincronizando. Ciérralo desde el icono de la bandeja.</string>
     <string name="pref_no_tray">Este escritorio no muestra iconos en la bandeja, así que cerrar la ventana cierra Sponka.</string>
     <string name="systray_open">Abrir Sponka</string>
     <string name="systray_quit">Salir</string>
