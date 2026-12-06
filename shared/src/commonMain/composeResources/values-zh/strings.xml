@@ -56,6 +56,8 @@
     <string name="toolbar_fullscreen">全屏</string>
     <string name="toolbar_colours">颜色</string>
     <string name="toolbar_minimap">小地图</string>
+    <string name="minimap_show">显示小地图</string>
+    <string name="minimap_touch">触摸以移动和跳转</string>
     <string name="settings">设置</string>
     <string name="back">返回</string>
     <string name="caption_page">页面</string>
@@ -112,6 +114,9 @@
     <string name="caption_intensity">强度</string>
     <string name="caption_straight_line">直线</string>
     <string name="caption_inverse">反向</string>
+    <string name="caption_square_tip">方形笔尖</string>
+    <string name="tip_round">圆形</string>
+    <string name="tip_square">方形</string>
     <string name="caption_stabilization">防抖</string>
     <string name="caption_strength">强度</string>
     <string name="caption_crossover">慢速阈值</string>
@@ -184,6 +189,7 @@
     <string name="caption_switch_back">切换回去</string>
     <string name="caption_erase_markups">擦除 PDF 文本标注</string>
     <string name="caption_scribble_erase">涂抹擦除</string>
+    <string name="caption_split_items">将项目一分为二</string>
     <string name="caption_dynamic_erase">随速度变大</string>
     <string name="caption_erasable_kinds">擦除内容</string>
     <string name="title_select">选择</string>
@@ -1478,6 +1484,9 @@
     <string name="update_is_out">Sponka %1$s 已发布。</string>
     <string name="update_later">稍后</string>
     <string name="update_turn_off">关闭</string>
+    <string name="update_on_play">Google Play 上有更新版本的 Sponka。</string>
+    <string name="update_ready">更新已就绪。重启 Sponka 即可完成。</string>
+    <string name="update_restart">重启</string>
     <string name="sync_syncing_progress">正在同步 %1$s</string>
     <string name="sync_not_synced_yet">%1$s：尚未同步</string>
     <string name="sync_last_synced">上次同步 %1$s</string>
@@ -1532,6 +1541,7 @@
     <string name="select_kind_audio">音频</string>
     <string name="add_link_to_document">添加文档链接</string>
     <string name="caption_select_whole_items">仅完全框选的项目</string>
+    <string name="caption_circle_lasso">圈选</string>
     <string name="caption_snap_to_margins">吸附到边距和中心</string>
     <string name="caption_snap_to_shapes">吸附到形状</string>
     <string name="deselect_all">取消全选</string>
@@ -1679,6 +1689,8 @@
     <string name="close_tab">关闭标签页</string>
     <string name="close_all_tabs">关闭所有标签页</string>
     <string name="move_to_first">移到最前</string>
+    <string name="pin_tab">固定标签页</string>
+    <string name="unpin_tab">取消固定标签页</string>
     <string name="all_tabs">所有标签页</string>
     <string name="tab_options">标签页选项</string>
     <string name="preview_background">切换预览背景</string>
@@ -1771,5 +1783,5 @@
     <string name="tray_cell">%1$s，%2$s</string>
     <string name="tray_battery">电量 %1$d%</string>
     <string name="close_all_tabs_title">关闭所有标签页？</string>
-    <string name="close_all_tabs_text">只有屏幕上的标签页会保持打开。</string>
+    <string name="close_all_tabs_text">只有屏幕上的标签页和已固定的标签页会保持打开。</string>
 </resources>

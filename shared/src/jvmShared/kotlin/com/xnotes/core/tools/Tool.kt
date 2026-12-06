@@ -25,7 +25,10 @@ enum class Tool(val id: String) {
     /** Lays tape over the page to hide what is under it until a tap peels it back. */
     TAPE("tape"),
 
-    /** Notes only: a drag down opens room across the page under the pen, a drag up inside room closes it. */
+    /**
+     * On a note a drag down opens room across the page under the pen, a drag up inside room closes it.
+     * On the canvas a drag opens that much room, moving what lies past the press away across and down.
+     */
     INSERT_SPACE("insert_space");
 
     /** Tools that produce ink via the stroke engine. */

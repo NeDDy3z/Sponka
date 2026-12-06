@@ -17,11 +17,12 @@ import com.xnotes.platform.asZipRead
 import com.xnotes.platform.decodeText
 import com.xnotes.res.*
 import com.xnotes.ui.theme.Palette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.zip.ZipFile
 import kotlin.math.abs
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** A file open in the read-only reader. */
 data class ReaderFile(val uri: String, val name: String)
@@ -47,7 +48,12 @@ internal fun readerColors(p: Palette, background: String = Rgba.toHex(p.paper)) 
 
 /** Prints a reader file as the light reader shows it, into an A4 PDF in the cache (sideways when wide). Null if it will not open. Without [to], each call replaces the last file. */
 internal suspend fun readerFileToPdf(context: PlatformContext, editor: Editor, file: ReaderFile, to: File? = null, preview: Boolean = false): File? {
-    val content = withContext(Dispatchers.IO) { runCatching { readerHtmlBody(context, editor, file, readerLabels(context)) }.getOrNull() } ?: return null
+    // Chromium loads for the print while the file is read, rather than after.
+    val content = kotlinx.coroutines.coroutineScope {
+        val read = async(Dispatchers.IO) { runCatching { cachedReaderHtmlBody(context, editor, file, readerLabels(context)) }.getOrNull() }
+        withContext(Dispatchers.Main) { ReaderPrint.warmUp(context) }
+        read.await()
+    } ?: return null
     // A preview needs the first page only, so a long book prints just its start.
     val body = if (preview) ReaderHtml.previewCut(content.body, PREVIEW_CHARS) else content.body
     val html = ReaderHtml.printPage(body, readerColors(editor.readerPalette(dark = false), "#ffffff"), content.wide)
@@ -65,6 +71,24 @@ private fun raisedOnPaper(p: Palette): Rgba {
     fun luma(c: Rgba) = (c.r * 299 + c.g * 587 + c.b * 114) / 1000
     val gaps = listOf(p.panel, p.bg, p.surface, p.surfaceHi).map { it to abs(luma(it) - luma(p.paper)) }
     return (gaps.filter { it.second >= 14 }.minByOrNull { it.second } ?: gaps.maxBy { it.second }).first
+}
+
+/** Reader files already read, by uri and stamp, so a tab come back to or a convert after reading skips the read and the parse. */
+// shortcut: a fixed 8M-char budget (about 16 MB); size it from the memory class if big files still reload.
+private val readCache = object : com.xnotes.platform.LruCache<String, ReaderContent.Html>(8_000_000) {
+    override fun sizeOf(key: String, value: ReaderContent.Html) = value.body.length
+}
+
+/** [readerHtmlBody] through [readCache]; a body holding an open book zip is not kept, as its reader closes the zip. IO. */
+internal fun cachedReaderHtmlBody(context: PlatformContext, editor: Editor, file: ReaderFile, labels: ReaderHtml.Labels, serveImages: Boolean = false): ReaderContent.Html? {
+    // A book's pictures come inlined or from its zip, and the labels in the app's language: each makes its own entry.
+    val zipped = serveImages && ReaderKind.ofName(file.name) == ReaderKind.EPUB
+    val language = java.util.Locale.getDefault().toLanguageTag()
+    val key = editor.stampOf(file.uri)?.let { "${file.uri}|$zipped|$language|${it.size}|${it.modified}" }
+    key?.let { k -> readCache.get(k)?.let { return it } }
+    val read = readerHtmlBody(context, editor, file, labels, serveImages)
+    if (key != null && read != null && read.zip == null) readCache.put(key, read)
+    return read
 }
 
 /** The HTML body of a reader file; null for an unknown kind. [serveImages] leaves an EPUB's pictures in its open zip rather than inlined. */

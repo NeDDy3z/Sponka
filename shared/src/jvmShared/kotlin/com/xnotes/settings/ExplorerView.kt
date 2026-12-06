@@ -131,4 +131,6 @@ data class OpenTab(
     val pair: String? = null,
     val ratio: Float = 0.5f,
     val swapped: Boolean = false,
+    /** Kept when all tabs are closed. */
+    val pinned: Boolean = false,
 )

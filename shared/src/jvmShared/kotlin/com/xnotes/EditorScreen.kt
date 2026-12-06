@@ -104,6 +104,7 @@ import com.xnotes.ui.importIntoNoteFile
 import com.xnotes.ui.importIntoOpenNote
 import com.xnotes.ui.insertImagePage
 import com.xnotes.ui.keepOnlyTabs
+import com.xnotes.ui.pinTab
 import com.xnotes.ui.moveTab
 import com.xnotes.ui.moveTabFirst
 import com.xnotes.ui.openTabs
@@ -709,6 +710,7 @@ fun EditorScreen(
         editor.focusPane(com.xnotes.ui.Pane.PRIMARY)
         editor.splitRatio = 0.5f
         readerSplit.clear()
+        readerStack.clear()
         scope.launch {
             if (editor.currentUri?.let { editor.isSameDocument(it, noteUri) } != true) openInto(editor, noteUri)
             // A note that would not open leaves the reader on its own, full screen.
@@ -723,7 +725,7 @@ fun EditorScreen(
         val first = readerFileOf(firstUri)
         val second = readerFileOf(secondUri)
         when {
-            first != null && second != null -> { readerSplit.clear(); readerSplit.addAll(listOf(first, second)) }
+            first != null && second != null -> { readerStack.clear(); readerSplit.clear(); readerSplit.addAll(listOf(first, second)) }
             first != null -> guardedAll { openWithReader(secondUri, first) }
             second != null -> guardedAll { openWithReader(firstUri, second) }
             else -> guardedAll { openSplit(firstUri, secondUri) }
@@ -1084,8 +1086,11 @@ fun EditorScreen(
                 BackHandler(enabled = focused.editingField != null) { focused.commitText() }
                 // A live flow caret session ends first (flushing its typing burst).
                 BackHandler(enabled = focused.flowEditingActive) { focused.flowText.endSession() }
+                // A canvas text box or label being typed in is committed, as on a note.
+                val canvasTyping = focused.canvasOpen && focused.infiniteOrNull?.editingField != null
+                BackHandler(enabled = canvasTyping) { focused.infinite.commitText(null) }
                 // Otherwise Back closes that pane (guarded for unsaved edits); the other one stays.
-                BackHandler(enabled = focused.editingField == null && !focused.flowEditingActive && !backDisabled) {
+                BackHandler(enabled = focused.editingField == null && !focused.flowEditingActive && !canvasTyping && !backDisabled) {
                     closePane(focused)
                 }
                 // Read-only is left before the note is.
@@ -1183,7 +1188,7 @@ fun EditorScreen(
                     imagePageLauncher.launch(arrayOf("image/*"))
                 },
             )
-            val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair)
+            val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair, ::openPair)
             // A split reader left with no note beside it goes on alone, full screen.
             val besideFits = editor.noteOpen && editor.secondary?.noteOpen != true
             LaunchedEffect(readerSplit.size, besideFits) {
@@ -1254,6 +1259,7 @@ fun EditorScreen(
                         shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
                         onRename = { renamingTab = it },
+                        onPin = { editor.pinTab(it.uri, !it.pinned) },
                         tray = editor.tray,
                         prefs = editor.preferences,
                         onPrefs = editor::applyHomePreferences,
@@ -1288,6 +1294,8 @@ fun EditorScreen(
                                 onWikiLink = tabActions::followWikiLink,
                             )
                         }
+                        // A tab dragged out of this strip splits beside the file, as over the panes.
+                        com.xnotes.ui.TabDropZones(tabDrop, com.xnotes.platform.isLandscape(), 0.5f)
                     }
                 }
             }
@@ -1814,6 +1822,7 @@ private fun EditorPane(
         }
     }
     // The colour a swatch drag carries rides over the whole pane, toolbar and page alike.
+    val fieldFocused = com.xnotes.ui.nativeFieldFocused()
     Box(modifier) {
         Column(
             modifier = Modifier
@@ -1823,7 +1832,9 @@ private fun EditorPane(
                 .focusRequester(focusRequester)
                 .focusable()
                 .onPreviewKeyEvent { ke ->
-                    ke.type == KeyEventType.KeyDown && editor.handleKeyDown(ke.platformKeyEvent())
+                    // A field in an in-window menu (e.g. the hex colour) gets its own keys, Backspace included.
+                    val menuField = editor.editingField == null && fieldFocused()
+                    ke.type == KeyEventType.KeyDown && !menuField && editor.handleKeyDown(ke.platformKeyEvent())
                 },
         ) {
             val onClose = if (closable) ({ actions.onClosePane(editor) }) else null
@@ -1860,6 +1871,7 @@ private fun EditorPane(
                         com.xnotes.ui.LongPressMenu(canvas, onInsertImageAt = { c -> actions.onInsertCanvasImage(editor, c) })
                         com.xnotes.ui.CanvasDebugOverlay(canvas)
                         com.xnotes.ui.AngleReadoutPill(canvas)
+                        com.xnotes.ui.MinimapLandingMark(canvas)
                         PinchZoomBar(canvas, editor.showZoomBar, editor.favoriteZooms, canvas::setZoom, editor::toggleFavoriteZoom)
                         if (editor.showPencilcase) {
                             Pencilcase(
@@ -1868,7 +1880,7 @@ private fun EditorPane(
                                 onSave = { canvas.pencilcaseSnapshot()?.let(editor::addToPencilcase) },
                                 onPick = canvas::armPencilcase,
                                 selected = canvas.pencilcaseArmed,
-                                canPick = { it.tool != com.xnotes.core.tools.Tool.TABLE },
+                                canPick = { it.tool != com.xnotes.core.tools.Tool.TABLE && it.tool != com.xnotes.core.tools.Tool.MARKUP },
                                 onRemove = editor::removeFromPencilcase,
                                 onMove = editor::movePencilcaseItem,
                                 onRename = editor::renamePencilcaseItem,
@@ -1963,6 +1975,7 @@ private fun EditorPane(
                                     onSave = { editor.pencilcaseSnapshot()?.let(editor::addToPencilcase) },
                                     onPick = editor::armPencilcase,
                                     selected = editor.pencilcaseArmed,
+                                    canPick = { it.tool != com.xnotes.core.tools.Tool.MARKUP || editor.hasPdf },
                                     onRemove = editor::removeFromPencilcase,
                                     onMove = editor::movePencilcaseItem,
                                     onRename = editor::renamePencilcaseItem,

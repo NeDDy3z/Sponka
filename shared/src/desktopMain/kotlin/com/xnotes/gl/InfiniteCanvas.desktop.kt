@@ -72,6 +72,11 @@ actual class InfiniteCanvasView actual constructor(context: PlatformContext) {
             field = value
             publish()
         }
+    actual var minimapScale: Double = 1.0
+        set(value) {
+            field = value
+            publish()
+        }
     actual var contentBounds: Rect? = null
         set(value) {
             field = value
@@ -123,6 +128,7 @@ actual class InfiniteCanvasView actual constructor(context: PlatformContext) {
             insetRight = viewport.insetRight,
             insetBottom = viewport.insetBottom,
             minimapAt = minimapAt,
+            minimapScale = minimapScale,
         )
         gl.requestFrame()
     }

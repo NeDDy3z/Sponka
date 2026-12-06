@@ -107,6 +107,8 @@ data class ToolConfig(
     val switchBackAfterSelect: Boolean = false,
     /** Select/lasso: take only items lying fully inside the band or loop, not ones it merely touches. */
     val selectWholeItems: Boolean = false,
+    /** Lasso: a loop drawn with a pen, then tapped inside, selects what it holds. Only used by [Tool.LASSO]. */
+    val circleLasso: Boolean = false,
     /** Select/lasso: the kinds of item a band or loop picks up. Kept on [Tool.SELECT] for both. */
     val selectKinds: Set<SelectKind> = SelectKind.ALL,
     /** Select: a moved selection snaps to the page's text margins and centre lines. Only [Tool.SELECT]. */
@@ -132,6 +134,8 @@ data class ToolConfig(
      *  is under it. A multiply has nothing to darken on a dark page, where it ends up tinting the
      *  light ink instead of the paper. Only used by [Tool.HIGHLIGHTER]. */
     val highlighterInverse: Boolean = false,
+    /** Highlighter: a square tip with flat ends instead of the round one. Only used by [Tool.HIGHLIGHTER]. */
+    val highlighterSquareTip: Boolean = false,
     /** Text markup tool: what a drag over PDF text does. Only used by [Tool.MARKUP]. */
     val markupMode: MarkupMode = MarkupMode.HIGHLIGHT,
     /** Text markup tool: how deep a new highlight's colour goes, in [MARKUP_INTENSITY_MIN, 1]. Only [Tool.MARKUP]. */
@@ -148,6 +152,8 @@ data class ToolConfig(
     val panGlide: Boolean = true,
     /** Eraser: a pen scribbled over ink erases what it touches. Only used by [Tool.ERASER]. */
     val scribbleErase: Boolean = false,
+    /** Insert space: ink the cut crosses moves or stays whole instead of being cut. Only used by [Tool.INSERT_SPACE]. */
+    val insertWholeStrokes: Boolean = false,
     /** Eraser: grows with how fast it moves, back to its size when slowed. Only used by [Tool.ERASER]. */
     val dynamicErase: Boolean = false,
     /** Eraser: the kinds of item it may take off the page. Only used by [Tool.ERASER]. */

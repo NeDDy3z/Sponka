@@ -56,6 +56,8 @@
     <string name="toolbar_fullscreen">Plein écran</string>
     <string name="toolbar_colours">Couleurs</string>
     <string name="toolbar_minimap">Mini-carte</string>
+    <string name="minimap_show">Afficher la minicarte</string>
+    <string name="minimap_touch">Toucher pour déplacer et sauter</string>
     <string name="settings">Réglages</string>
     <string name="back">Retour</string>
     <string name="caption_page">Page</string>
@@ -109,12 +111,16 @@
     <string name="caption_scale">Échelle</string>
     <string name="caption_snap_to_shapes">Aimanter aux formes</string>
     <string name="caption_select_whole_items">Uniquement les éléments entièrement entourés</string>
+    <string name="caption_circle_lasso">Entourer pour sélectionner</string>
     <string name="caption_snap_to_margins">Aimanter aux marges et au centre</string>
     <string name="caption_dash">Tiret</string>
     <string name="caption_gap">Espacement</string>
     <string name="caption_intensity">Intensité</string>
     <string name="caption_straight_line">Ligne droite</string>
     <string name="caption_inverse">Inverse</string>
+    <string name="caption_square_tip">Pointe carrée</string>
+    <string name="tip_round">Ronde</string>
+    <string name="tip_square">Carrée</string>
     <string name="caption_stabilization">Stabilisation</string>
     <string name="caption_strength">Force</string>
     <string name="caption_crossover">Croisement</string>
@@ -187,6 +193,7 @@
     <string name="caption_switch_back">Revenir à l'outil précédent</string>
     <string name="caption_erase_markups">Effacer les annotations de texte PDF</string>
     <string name="caption_scribble_erase">Gribouiller pour effacer</string>
+    <string name="caption_split_items">Couper les éléments en deux</string>
     <string name="caption_dynamic_erase">Grossir avec la vitesse</string>
     <string name="caption_erasable_kinds">Éléments à effacer</string>
     <string name="title_select">Sélection</string>
@@ -1588,6 +1595,9 @@
     <string name="update_is_out">Sponka %1$s est disponible.</string>
     <string name="update_later">Plus tard</string>
     <string name="update_turn_off">Désactiver</string>
+    <string name="update_on_play">Une version plus récente de Sponka est sur Google Play.</string>
+    <string name="update_ready">La mise à jour est prête. Redémarrez Sponka pour la terminer.</string>
+    <string name="update_restart">Redémarrer</string>
     <string name="sync_syncing_progress">Synchronisation de %1$s</string>
     <string name="sync_not_synced_yet">%1$s : pas encore synchronisé</string>
     <string name="sync_last_synced">Dernière synchronisation : %1$s</string>
@@ -1708,6 +1718,8 @@
     <string name="close_tab">Fermer l'onglet</string>
     <string name="close_all_tabs">Fermer tous les onglets</string>
     <string name="move_to_first">Placer en premier</string>
+    <string name="pin_tab">Épingler l'onglet</string>
+    <string name="unpin_tab">Désépingler l'onglet</string>
     <string name="all_tabs">Tous les onglets</string>
     <string name="tab_options">Options de l'onglet</string>
     <string name="preview_background">Changer le fond de l'aperçu</string>
@@ -1800,5 +1812,5 @@
     <string name="tray_cell">%1$s, %2$s</string>
     <string name="tray_battery">Batterie %1$d%</string>
     <string name="close_all_tabs_title">Fermer tous les onglets ?</string>
-    <string name="close_all_tabs_text">Seuls les onglets à l'écran restent ouverts.</string>
+    <string name="close_all_tabs_text">Seuls les onglets à l'écran et les onglets épinglés restent ouverts.</string>
 </resources>

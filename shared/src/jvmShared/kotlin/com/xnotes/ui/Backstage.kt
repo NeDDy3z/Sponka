@@ -2101,69 +2101,34 @@ private fun ExplorerSection(
                     ExplorerIcon(XnotesIcons.copy, stringResource(Res.string.copy), fg) { clipboard = ClipItem(selection.toList(), false); selection.clear() }
                     SelectionDivider()
                     ExplorerIcon(XnotesIcons.trash, if (prefs.trashDays == 0) stringResource(Res.string.delete) else stringResource(Res.string.move_to_trash), fg) { remove(selection.toList()) }
-                    // The rest wait in a menu, so the bar stays short enough to read at a glance.
+                    // The rest wait in a menu: a lone pick gets its own item menu, several get the parts of it that apply to all.
                     var moreOpen by remember { mutableStateOf(false) }
-                    var colours by remember { mutableStateOf(false) }
-                    LaunchedEffect(moreOpen) { if (!moreOpen) colours = false }
                     Box {
                         ExplorerIcon(XnotesIcons.more, stringResource(Res.string.more), fg) { moreOpen = true }
-                        DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                            if (colours) {
-                                ColorCodeMenuContent({ colours = false }) { c -> moreOpen = false; recolor(selection.toList(), c); selection.clear() }
-                            } else {
-                                // A lone item gets the rest of its own ⋮ here too, since the gallery, timeline and columns draw none.
-                                val one = selection.singleOrNull()
-                                if (one != null && !one.isDir) {
-                                    MenuItem(stringResource(Res.string.preview), XnotesIcons.eye, onClick = { moreOpen = false; selection.clear(); previewing = one })
-                                }
-                                MenuItem(stringResource(Res.string.cut), XnotesIcons.cut, onClick = {
-                                    moreOpen = false
-                                    clipboard = ClipItem(selection.toList(), true)
-                                    selection.clear()
-                                })
-                                MenuItem(stringResource(Res.string.colour_code), XnotesIcons.palette, more = true, onClick = { colours = true })
-                                if (one != null) {
-                                    one.color?.let { c ->
-                                        MenuItem(stringResource(Res.string.name_colour_ellipsis), XnotesIcons.text, onClick = { moreOpen = false; selection.clear(); namingColor = c })
-                                    }
-                                    val pinLabel = if (one.isDir) {
-                                        if (editor.isPinned(one.documentUri)) Res.string.unpin_from_sidebar else Res.string.pin_to_sidebar
-                                    } else {
-                                        if (editor.isNotePinned(one.documentUri)) Res.string.unpin_from_top else Res.string.pin_to_top
-                                    }
-                                    MenuItem(stringResource(pinLabel), XnotesIcons.pin, onClick = {
-                                        moreOpen = false
-                                        selection.clear()
-                                        if (one.isDir) host.menu.togglePin(one) else host.menu.toggleNotePin(one)
-                                    })
-                                    if (!one.isDir) MenuDivider()
-                                }
-                                MenuItem(stringResource(Res.string.share), XnotesIcons.share, enabled = files.size == selection.size, onClick = {
-                                    moreOpen = false
-                                    val uris = files.map { it.documentUri }
-                                    selection.clear()
-                                    if (uris.size == 1) calls.shareFile(uris[0]) else calls.shareFiles(uris)
-                                })
-                                if (one != null && !one.isDir) {
-                                    MenuItem(stringResource(Res.string.save_copy_ellipsis), XnotesIcons.save, onClick = { moreOpen = false; selection.clear(); calls.saveCopyFile(one.documentUri) })
-                                    MenuItem(stringResource(Res.string.export_pdf), XnotesIcons.pdfFile, onClick = { moreOpen = false; selection.clear(); calls.exportFilePdf(one.documentUri) })
-                                    convertLabel(one)?.let { label ->
-                                        MenuItem(stringResource(label), XnotesIcons.exportDoc, onClick = {
-                                            moreOpen = false
-                                            selection.clear()
-                                            editor.convertDocument(one.documentUri) { refreshKey++ }
-                                        })
-                                    }
-                                }
-                                // Notes and PDFs merge: a canvas has no pages, a folder no one order.
-                                val notes = selection.filter { !it.isDir && com.xnotes.core.util.DocumentKind.ofName(it.name).let { k -> k == com.xnotes.core.util.DocumentKind.NOTE || k == com.xnotes.core.util.DocumentKind.PDF } }
-                                if (notes.size >= 2 && notes.size == selection.size) {
-                                    MenuItem(stringResource(Res.string.merge_ellipsis), XnotesIcons.layers, onClick = {
-                                        moreOpen = false
-                                        merging = notes.toList()
-                                    })
-                                }
-                            }
+                        val one = selection.singleOrNull()
+                        if (one != null) {
+                            EntryMenuFor(body, one, moreOpen, onAction = { selection.clear() }) { moreOpen = false }
+                        } else {
+                            val picked = selection.toList()
+                            val hidden = picked.all { editor.isHidden(it.documentUri) }
+                            // Notes and PDFs merge: a canvas has no pages, a folder no one order.
+                            val mergeable = picked.filter { !it.isDir && DocumentKind.ofName(it.name).let { k -> k == DocumentKind.NOTE || k == DocumentKind.PDF } }
+                                .takeIf { it.size >= 2 && it.size == picked.size }
+                            EntryMenu(
+                                moreOpen, { moreOpen = false },
+                                onRename = null,
+                                onCopy = { clipboard = ClipItem(picked, false) },
+                                onCut = { clipboard = ClipItem(picked, true) },
+                                onDelete = { remove(picked) },
+                                onShare = if (files.size == picked.size) ({ calls.shareFiles(files.map { it.documentUri }) }) else null,
+                                onColor = { c -> recolor(picked, c) },
+                                onMoveTo = { moving = picked },
+                                deleteLabel = if (prefs.trashDays == 0) stringResource(Res.string.delete) else stringResource(Res.string.move_to_trash),
+                                hidden = hidden,
+                                onToggleHidden = if (hidden || picked.none { editor.isHidden(it.documentUri) }) ({ picked.forEach(host.menu.toggleHidden) }) else null,
+                                onMerge = mergeable?.let { m -> { merging = m } },
+                                onAction = { selection.clear() },
+                            )
                         }
                     }
                 }
@@ -2581,26 +2546,29 @@ internal fun EntryMenu(
     onToggleHidden: (() -> Unit)? = null,
     onSaveAsTemplate: (() -> Unit)? = null,
     onInfo: (() -> Unit)? = null,
+    onMerge: (() -> Unit)? = null,
+    onAction: () -> Unit = {},
 ) {
     // A submenu (and the colour swatches) swaps the menu's contents in place, with a back row on top;
     // closing the menu resets it so it always reopens on the main list.
     var page by remember { mutableStateOf<StringResource?>(null) }
     var showColors by remember { mutableStateOf(false) }
     LaunchedEffect(expanded) { if (!expanded) { page = null; showColors = false } }
-    val run: (() -> Unit) -> () -> Unit = { f -> { onDismiss(); f() } }
+    val run: (() -> Unit) -> () -> Unit = { f -> { onDismiss(); onAction(); f() } }
     val organize = listOfNotNull(
         onMoveTo?.let { EntryMenuRow(stringResource(Res.string.move_to_folder_ellipsis), XnotesIcons.moveToFolder, run(it)) },
         onCopy?.let { EntryMenuRow(stringResource(Res.string.copy), XnotesIcons.copy, run(it)) },
         onCut?.let { EntryMenuRow(stringResource(Res.string.cut), XnotesIcons.cut, run(it)) },
         onToggleHidden?.let { EntryMenuRow(stringResource(if (hidden) Res.string.unhide else Res.string.hide_on_device), if (hidden) XnotesIcons.eye else XnotesIcons.eyeOff, run(it)) },
+        onMerge?.let { EntryMenuRow(stringResource(Res.string.merge_ellipsis), XnotesIcons.layers, run(it)) },
     )
     val colour = listOfNotNull(
         onColor?.let { EntryMenuRow(stringResource(Res.string.colour_code), XnotesIcons.palette) { showColors = true } },
         onNameColor?.let { EntryMenuRow(stringResource(Res.string.name_colour_ellipsis), XnotesIcons.tag, run(it)) },
     )
     val export = listOfNotNull(
-        onShare?.let { EntryMenuRow(stringResource(Res.string.save_copy_ellipsis), XnotesIcons.save, run { onSaveCopy?.invoke() }) },
-        onShare?.let { EntryMenuRow(stringResource(Res.string.export_pdf), XnotesIcons.pdf, run { onExportPdf?.invoke() }) },
+        onSaveCopy?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(Res.string.save_copy_ellipsis), XnotesIcons.save, run(it)) },
+        onExportPdf?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(Res.string.export_pdf), XnotesIcons.pdf, run(it)) },
         convertLabel?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(it), XnotesIcons.convertText, run { onConvert?.invoke() }) },
         onConvertToNote?.let { EntryMenuRow(stringResource(Res.string.convert_to_note), XnotesIcons.convertText, run(it)) },
         onSaveAsTemplate?.let { EntryMenuRow(stringResource(Res.string.save_as_template), XnotesIcons.layers, run(it)) },
@@ -2614,7 +2582,7 @@ internal fun EntryMenu(
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         val open = groups.firstOrNull { it.title == page }
         when {
-            showColors -> ColorCodeMenuContent({ showColors = false }) { c -> onDismiss(); onColor?.invoke(c) }
+            showColors -> ColorCodeMenuContent({ showColors = false }) { c -> onDismiss(); onAction(); onColor?.invoke(c) }
             open != null -> {
                 MenuBack(stringResource(open.title)) { page = null }
                 for (r in open.rows) MenuItem(r.label, r.icon, onClick = r.action)
@@ -2626,7 +2594,7 @@ internal fun EntryMenu(
                 if (details != null) MenuItem(stringResource(Res.string.file_info), XnotesIcons.info, onClick = run(details))
                 if (onShare != null) MenuItem(stringResource(Res.string.share), XnotesIcons.share, onClick = run(onShare))
                 if (onSyncConflict != null || details != null || onShare != null) MenuDivider()
-                MenuItem(stringResource(Res.string.rename), XnotesIcons.rename, onClick = run { onRename?.invoke() })
+                if (onRename != null) MenuItem(stringResource(Res.string.rename), XnotesIcons.rename, onClick = run(onRename))
                 if (onDescribe != null) MenuItem(stringResource(Res.string.folder_description), XnotesIcons.text, onClick = run(onDescribe))
                 if (onTogglePin != null) MenuItem(stringResource(if (pinned) Res.string.unpin_from_sidebar else Res.string.pin_to_sidebar), XnotesIcons.pin, onClick = run(onTogglePin))
                 if (onToggleNotePin != null) MenuItem(stringResource(if (notePinned) Res.string.unpin_from_top else Res.string.pin_to_top), XnotesIcons.pin, onClick = run(onToggleNotePin))
@@ -2636,8 +2604,10 @@ internal fun EntryMenu(
                     1 -> g.rows[0].let { MenuItem(it.label, it.icon, onClick = it.action) }
                     else -> MenuItem(stringResource(g.title), g.icon, more = true, onClick = { page = g.title })
                 }
-                MenuDivider()
-                MenuItem(deleteLabel, XnotesIcons.trash, danger = true, onClick = run { onDelete?.invoke() })
+                if (onDelete != null) {
+                    MenuDivider()
+                    MenuItem(deleteLabel, XnotesIcons.trash, danger = true, onClick = run(onDelete))
+                }
             }
         }
     }

@@ -160,6 +160,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     var scale by remember(tool) { mutableStateOf(base.scale) }
     var intensity by remember(tool) { mutableStateOf(ToolConversions.highlighterAlphaToIntensity(base.highlighterAlpha).toFloat()) }
     var inverse by remember(tool) { mutableStateOf(base.highlighterInverse) }
+    var squareTip by remember(tool) { mutableStateOf(base.highlighterSquareTip) }
     var faded by remember(tool) { mutableStateOf(base.opacityEnabled) }
     var opacity by remember(tool) { mutableStateOf(ToolConversions.opacityToPercent(base.opacity).toFloat()) }
     var colorOverride by remember(tool) { mutableStateOf(base.colorOverride) }
@@ -168,6 +169,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     var crossover by remember(tool) { mutableStateOf(ToolConversions.dpPerSToCrossover(base.stabilizeCrossover).toFloat()) }
     var snapShapes by remember(tool) { mutableStateOf(editor.snapHeldToShapes) }
     var scribble by remember { mutableStateOf(editor.toolConfig(Tool.ERASER).scribbleErase) }
+    var circle by remember { mutableStateOf(editor.toolConfig(Tool.LASSO).circleLasso) }
 
     fun current(): ToolConfig {
         val m = ToolConversions.sensitivityToMinFactor(sensitivity.toDouble())
@@ -195,6 +197,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             scale = scale,
             highlighterAlpha = ha,
             highlighterInverse = inverse,
+            highlighterSquareTip = squareTip,
             colorOverride = colorOverride,
             stabilize = steady,
             stabilizeTrail = ToolConversions.strengthToTrail(steadyStrength.toDouble()),
@@ -226,6 +229,9 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             }
         }
         MenuCard(buildList<MenuGroup> {
+            if (tool == Tool.HIGHLIGHTER) add {
+                MenuSegmented(listOf(stringResource(Res.string.tip_round), stringResource(Res.string.tip_square)), if (squareTip) 1 else 0) { squareTip = it == 1; emit() }
+            }
             add {
                 StrokePreview(tool, current().copy(rgba = ink), editor, Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp))
                 // "Default" follows the toolbar's active ink colour; a colour picked here pins the tool to it.
@@ -302,6 +308,13 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
                 MenuSwitch(stringResource(Res.string.caption_scribble_erase), scribble) {
                     scribble = it
                     editor.updateToolConfig(Tool.ERASER, editor.toolConfig(Tool.ERASER).copy(scribbleErase = it))
+                }
+            }
+            // Stored on the lasso, whose selection rules a loop follows.
+            if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
+                MenuSwitch(stringResource(Res.string.caption_circle_lasso), circle) {
+                    circle = it
+                    editor.updateToolConfig(Tool.LASSO, editor.toolConfig(Tool.LASSO).copy(circleLasso = it))
                 }
             }
         })
@@ -737,20 +750,24 @@ fun TapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
     }
 }
 
-/** Insert space popup: the colour new room takes. Default leaves it the page's own colour. */
+/** Insert space popup: whether what the cut crosses is split, and on pages the colour new room takes ([rooms]; null on a canvas). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun InsertSpaceConfigPopup(editor: Editor, onDismiss: () -> Unit) {
+fun InsertSpaceConfigPopup(editor: ToolPopupHost, rooms: SwatchStore?, onDismiss: () -> Unit) {
     val base = remember { editor.toolConfig(Tool.INSERT_SPACE) }
     var color by remember { mutableStateOf(base.colorOverride) }
+    var split by remember { mutableStateOf(!base.insertWholeStrokes) }
+
+    fun emit() = editor.updateToolConfig(Tool.INSERT_SPACE, base.copy(colorOverride = color, insertWholeStrokes = !split))
 
     fun pick(next: Rgba?) {
         color = next
-        editor.updateToolConfig(Tool.INSERT_SPACE, base.copy(colorOverride = next))
+        emit()
     }
 
     ToolMenu(stringResource(Res.string.tool_insert_space), onDismiss) {
-        PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 14.dp)) {
+        // A canvas has no rooms to colour, only what moves aside.
+        if (rooms != null) PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 14.dp)) {
             PanelCaption(stringResource(Res.string.caption_colour))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -758,9 +775,10 @@ fun InsertSpaceConfigPopup(editor: Editor, onDismiss: () -> Unit) {
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 PanelChip(stringResource(Res.string.default_choice), color == null) { pick(null) }
-                SwatchCircles(editor, SwatchRole.PAPER, color) { pick(it) }
+                SwatchCircles(rooms, SwatchRole.PAPER, color) { pick(it) }
             }
         }
+        MenuCard(listOf<MenuGroup>({ MenuSwitch(stringResource(Res.string.caption_split_items), split) { split = it; emit() } }))
     }
 }
 
@@ -796,7 +814,7 @@ fun MarkupToolPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
     }
 }
 
-private fun markupIcon(mode: MarkupMode): ImageVector = when (mode) {
+internal fun markupIcon(mode: MarkupMode): ImageVector = when (mode) {
     MarkupMode.SELECT -> XnotesIcons.textSelect
     MarkupMode.HIGHLIGHT -> XnotesIcons.highlight
     MarkupMode.UNDERLINE -> XnotesIcons.underline

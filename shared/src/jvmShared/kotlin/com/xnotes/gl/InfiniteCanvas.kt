@@ -36,6 +36,7 @@ expect class InfiniteCanvasView(context: PlatformContext) {
     val failure: String?
     var minimapVisible: Boolean
     var minimapAt: Pt
+    var minimapScale: Double
     var contentBounds: Rect?
     var accent: Rgba
     var onTwoFingerTap: (() -> Unit)?

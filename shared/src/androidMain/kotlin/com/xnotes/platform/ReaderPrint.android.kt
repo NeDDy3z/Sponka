@@ -12,6 +12,10 @@ import kotlin.coroutines.resume
 
 /** Prints reader HTML to a PDF of A4 pages through the WebView's own print engine, so it keeps the reader's look with real text. */
 actual object ReaderPrint {
+    actual fun warmUp(context: PlatformContext) {
+        runCatching { WebView(context).destroy() }
+    }
+
     actual suspend fun toPdf(context: PlatformContext, html: String, landscape: Boolean, out: File): Boolean = withContext(Dispatchers.Main) {
         val media = PrintAttributes.MediaSize.ISO_A4.let { if (landscape) it.asLandscape() else it }
         suspendCancellableCoroutine { cont ->

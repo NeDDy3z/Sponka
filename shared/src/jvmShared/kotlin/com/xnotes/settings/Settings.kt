@@ -77,6 +77,9 @@ data class Settings(
     val selectionBarLayout: SelectionBarLayout = SelectionBarLayout.DEFAULT,
     /** Whether canvases show the minimap; one switch for every canvas. */
     val canvasMinimap: Boolean = true,
+    /** The minimap's size against its default, and whether touching it navigates or moves it. */
+    val canvasMinimapSize: Double = 1.0,
+    val canvasMinimapTouch: Boolean = true,
     val activeColor: Int = 0,
     /** The tool armed when the app was last paused, re-armed on the next launch. */
     val lastTool: Tool = Tool.DEFAULT,
@@ -178,6 +181,8 @@ data class Settings(
             .put("canvas_toolbar_layout", toolbarLayoutJson(canvasToolbarLayout))
             .put("selection_bar_layout", JSONArray(selectionBarLayout.sections.map { s -> JSONArray(s.map { JSONObject().put("id", it.action.id).put("visible", it.visible) }) }))
             .put("canvas_minimap", canvasMinimap)
+            .put("canvas_minimap_size", canvasMinimapSize)
+            .put("canvas_minimap_touch", canvasMinimapTouch)
             .put("active_color", activeColor)
             .put("last_tool", lastTool.id)
             .put("last_canvas_tool", lastCanvasTool.id)
@@ -197,7 +202,7 @@ data class Settings(
             .put("explorer_view", explorerView.toJson())
             .put("folder_views", JSONObject().apply { folderViews.forEach { (k, v) -> put(k, v.toJson()) } })
             .put("recent_docs", JSONArray().apply { recentDocs.forEach { put(JSONObject().put("uri", it.uri).put("name", it.name).put("opened", it.opened)) } })
-            .put("open_tabs", JSONArray().apply { openTabs.forEach { t -> put(JSONObject().put("uri", t.uri).put("name", t.name).apply { t.color?.let { put("color", rgbaArr(it)) }; if (t.reading) put("reading", true); t.pair?.let { put("pair", it).put("ratio", t.ratio.toDouble()).put("swapped", t.swapped) } }) } })
+            .put("open_tabs", JSONArray().apply { openTabs.forEach { t -> put(JSONObject().put("uri", t.uri).put("name", t.name).apply { t.color?.let { put("color", rgbaArr(it)) }; if (t.reading) put("reading", true); t.pair?.let { put("pair", it).put("ratio", t.ratio.toDouble()).put("swapped", t.swapped) }; if (t.pinned) put("pinned", true) }) } })
             .apply { lastFolder?.let { put("last_folder", it) } }
             .put("render_scale", renderScale)
             .apply { if (!newNoteStyle.isEmpty) put("new_note_style", pageStyleJson(newNoteStyle)) }
@@ -218,6 +223,9 @@ data class Settings(
     }
 
     companion object {
+        /** How small and how big the minimap may be set, against its default size. */
+        val MINIMAP_SIZES = 0.1..2.0
+
         /** The tools the canvas bar can arm; a transient one restored there would show a tool never picked. */
         private val CANVAS_TOOLS = Tool.PENS + Tool.SELECTIONS + listOf(Tool.HIGHLIGHTER, Tool.ERASER, Tool.PAN, Tool.SHAPE, Tool.TAPE, Tool.TEXT_BOX)
 
@@ -253,6 +261,8 @@ data class Settings(
                 ),
                 selectionBarLayout = selectionBarLayout(o.optJSONArray("selection_bar_layout")),
                 canvasMinimap = o.optBoolean("canvas_minimap", true),
+                canvasMinimapSize = o.optDouble("canvas_minimap_size", 1.0).coerceIn(MINIMAP_SIZES.start, MINIMAP_SIZES.endInclusive),
+                canvasMinimapTouch = o.optBoolean("canvas_minimap_touch", true),
                 activeColor = o.optInt("active_color", 0).coerceIn(0, InkPalette.MAX_SWATCHES - 1),
                 // Only tools the toolbar can arm come back; a transient one (e.g. TEXT_BOX) would
                 // leave the bar showing a tool the user never picked.
@@ -382,6 +392,7 @@ data class Settings(
                 OpenTab(
                     uri, o.optString("name", ""), rgba(o.optJSONArray("color")), o.optBoolean("reading", false),
                     o.optString("pair", "").ifEmpty { null }, o.optDouble("ratio", 0.5).toFloat(), o.optBoolean("swapped", false),
+                    o.optBoolean("pinned", false),
                 )
             }
         }
@@ -608,6 +619,7 @@ data class Settings(
             .put("switch_back_after_erase", c.switchBackAfterErase)
             .put("erase_markups", c.eraseMarkups)
             .put("scribble_erase", c.scribbleErase)
+            .put("insert_whole_strokes", c.insertWholeStrokes)
             .put("dynamic_erase", c.dynamicErase)
             .put("erasable_kinds_off", kindsJson(SelectKind.ALL - c.erasableKinds))
             .put("lock_pan_x", c.lockPanX)
@@ -616,12 +628,14 @@ data class Settings(
             .put("pan_glide", c.panGlide)
             .put("switch_back_after_select", c.switchBackAfterSelect)
             .put("select_whole_items", c.selectWholeItems)
+            .put("circle_lasso", c.circleLasso)
             .put("select_kinds_off", kindsJson(SelectKind.ALL - c.selectKinds))
             .put("snap_to_margins", c.snapToMargins)
             .put("straight_line", c.straightLine)
             .put("scale", c.scale)
             .put("highlighter_alpha", c.highlighterAlpha)
             .put("highlighter_inverse", c.highlighterInverse)
+            .put("highlighter_square_tip", c.highlighterSquareTip)
             .put("opacity_enabled", c.opacityEnabled)
             .put("opacity", c.opacity)
             .put("markup_mode", c.markupMode.id)
@@ -662,10 +676,12 @@ data class Settings(
                 switchBackAfterErase = o.optBoolean("switch_back_after_erase", d.switchBackAfterErase),
                 eraseMarkups = o.optBoolean("erase_markups", d.eraseMarkups),
                 scribbleErase = o.optBoolean("scribble_erase", d.scribbleErase),
+                insertWholeStrokes = o.optBoolean("insert_whole_strokes", d.insertWholeStrokes),
                 dynamicErase = o.optBoolean("dynamic_erase", d.dynamicErase),
                 erasableKinds = (kindsOff(o, "erasable_kinds_off") ?: kinds(o, "erasable_kinds"))?.takeIf { it.isNotEmpty() } ?: d.erasableKinds,
                 switchBackAfterSelect = o.optBoolean("switch_back_after_select", d.switchBackAfterSelect),
                 selectWholeItems = o.optBoolean("select_whole_items", d.selectWholeItems),
+                circleLasso = o.optBoolean("circle_lasso", d.circleLasso),
                 selectKinds = (kindsOff(o, "select_kinds_off") ?: kinds(o, "select_kinds")
                     // Saved before highlighter strokes had a kind of their own, they were lines.
                     ?.let { if (!o.has("select_kinds_v2") && SelectKind.INK in it) it + SelectKind.HIGHLIGHTER else it })
@@ -680,6 +696,7 @@ data class Settings(
                 scale = o.optBoolean("scale", d.scale),
                 highlighterAlpha = o.optDouble("highlighter_alpha", d.highlighterAlpha),
                 highlighterInverse = o.optBoolean("highlighter_inverse", d.highlighterInverse),
+                highlighterSquareTip = o.optBoolean("highlighter_square_tip", d.highlighterSquareTip),
                 opacityEnabled = o.optBoolean("opacity_enabled", d.opacityEnabled),
                 opacity = o.optDouble("opacity", d.opacity).coerceIn(ToolConfig.OPACITY_MIN, 1.0),
                 markupMode = if (o.has("markup_mode")) MarkupMode.fromId(o.optString("markup_mode")) else d.markupMode,

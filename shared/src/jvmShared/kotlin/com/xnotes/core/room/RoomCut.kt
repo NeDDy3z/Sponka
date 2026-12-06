@@ -50,9 +50,9 @@ object RoomCut {
     }
 
     /** Open [size] of room down [page] at [at] (page space, from its top), new room in [color], as one done edit; null when nothing opens. */
-    fun open(page: Page, at: Double, size: Double, color: Rgba? = null): Command? {
+    fun open(page: Page, at: Double, size: Double, color: Rgba? = null, wholeStrokes: Boolean = false): Command? {
         if (size <= Rooms.EPS) return null
-        return apply(page, false, at, at, size, Rooms.opened(page.rooms, at, size, color = color))
+        return apply(page, false, at, at, size, Rooms.opened(page.rooms, at, size, color = color), wholeStrokes)
     }
 
     /** Close the strip [from] to [to] of [room] on [page], clamped to it, as one done edit; null when nothing closes. */
@@ -68,10 +68,11 @@ object RoomCut {
 
     /**
      * Each of [page]'s items' fate when room opens at [a] (with [b] the same) or the strip [a] to
-     * [b] closes, along its axis ([sideways] for across the page). The preview asks this every
+     * [b] closes, along its axis ([sideways] for across the page). With [wholeStrokes] ink the cut
+     * crosses is not cut but goes with the side its middle is on. The preview asks this every
      * frame, so it reads the items and changes nothing.
      */
-    fun fates(page: Page, sideways: Boolean, a: Double, b: Double): Map<CanvasItem, Fate> {
+    fun fates(page: Page, sideways: Boolean, a: Double, b: Double, wholeStrokes: Boolean = false): Map<CanvasItem, Fate> {
         val out = IdentityHashMap<CanvasItem, Fate>(page.items.size * 2)
         for (unit in units(page.items)) {
             val (lo, hi) = extent(unit, sideways)
@@ -79,6 +80,7 @@ object RoomCut {
                 hi <= a + EPS -> Fate.STAYS
                 lo >= b - EPS -> Fate.MOVES
                 b > a && lo >= a - EPS && hi <= b + EPS -> Fate.GOES
+                wholeStrokes && unit.size == 1 && unit[0] is Stroke -> if ((lo + hi) / 2 >= a) Fate.MOVES else Fate.STAYS
                 unit.size == 1 && cuttable(unit[0], sideways) -> Fate.CUT
                 else -> Fate.STAYS
             }
@@ -88,13 +90,13 @@ object RoomCut {
     }
 
     /** The items that stay put though the cut runs across them: what [fates] keeps that lies past [a]. */
-    fun anchored(page: Page, sideways: Boolean, a: Double, b: Double): List<CanvasItem> {
-        val fates = fates(page, sideways, a, b)
+    fun anchored(page: Page, sideways: Boolean, a: Double, b: Double, wholeStrokes: Boolean = false): List<CanvasItem> {
+        val fates = fates(page, sideways, a, b, wholeStrokes)
         return page.items.filter { fates[it] == Fate.STAYS && extent(listOf(it), sideways).second > a + EPS }
     }
 
-    private fun apply(page: Page, sideways: Boolean, a: Double, b: Double, shift: Double, rooms: List<Room>): Command {
-        val fates = fates(page, sideways, a, b)
+    private fun apply(page: Page, sideways: Boolean, a: Double, b: Double, shift: Double, rooms: List<Room>, wholeStrokes: Boolean = false): Command {
+        val fates = fates(page, sideways, a, b, wholeStrokes)
         val before = page.items.toList()
         val dx = if (sideways) shift else 0.0
         val dy = if (sideways) 0.0 else shift
@@ -145,6 +147,24 @@ object RoomCut {
         commands += ReshapePages(listOf(page), listOf(shapeBefore), listOf(PageShape.bare(page)))
         return CompositeCommand(commands)
     }
+
+    /**
+     * [item] cut in two across the line at [at] on its axis, neither piece moved: the item itself
+     * keeps the part before the line and the new piece the part after it. Null when it cannot be cut
+     * there, which the caller checks first by its [reach] lying on both sides of [at].
+     */
+    fun split(item: CanvasItem, sideways: Boolean, at: Double): Pair<CanvasItem, CanvasItem>? {
+        if (!cuttable(item, sideways)) return null
+        val kept = when (item) {
+            is Stroke -> cutStroke(item, sideways, at, at, 0.0, 0.0)
+            is ImageItem -> cutPicture(item, sideways, at, at, 0.0, 0.0)
+            else -> return null
+        }
+        return (kept.self ?: return null) to (kept.piece ?: return null)
+    }
+
+    /** How far along its axis what [item] shows reaches, cut ink measured by what still shows. */
+    fun reach(item: CanvasItem, sideways: Boolean): Pair<Double, Double> = extent(listOf(item), sideways)
 
     /** What a cut left of an item: the item itself, changed, if any of it still shows, and a new piece on the far side, moved on. */
     private class Kept(val self: CanvasItem?, val piece: CanvasItem?)

@@ -1,0 +1,1 @@
+* Signed F-Droid build attached to the release

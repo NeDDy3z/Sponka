@@ -105,6 +105,19 @@ class RoomCutTest {
         assertEquals(1, (p.items[0] as Stroke).cuts.size)
     }
 
+    @Test fun withWholeStrokesInkTheCutCrossesGoesWithTheSideItsMiddleIsOn() {
+        val mostlyAbove = line(50.0, 100.0, 170.0)
+        val mostlyBelow = line(80.0, 130.0, 260.0)
+        val p = page(mostlyAbove, mostlyBelow)
+        val cmd = RoomCut.open(p, 150.0, 40.0, wholeStrokes = true)!!
+        assertEquals(listOf<CanvasItem>(mostlyAbove, mostlyBelow), p.items)
+        assertTrue(mostlyAbove.cuts.isEmpty() && mostlyBelow.cuts.isEmpty())
+        assertEquals(100.0, firstY(mostlyAbove), eps)
+        assertEquals(170.0, firstY(mostlyBelow), eps)
+        cmd.undo()
+        assertEquals(130.0, firstY(mostlyBelow), eps)
+    }
+
     @Test fun whatCannotBeCutStaysWithTheUpperBand() {
         val across = box(10.0, 100.0, 90.0, 200.0)
         val text = TextItem(Pt(100.0, 140.0), 100.0, "hi", ink, 12.0, measurer = FakeTextMeasurer())

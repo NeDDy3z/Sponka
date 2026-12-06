@@ -33,6 +33,8 @@ data class FrameState(
     val insetBottom: Double = 0.0,
     /** Where the minimap sits, as [com.xnotes.core.infinite.Minimap.panel] takes it. */
     val minimapAt: com.xnotes.core.geometry.Pt = com.xnotes.core.infinite.Minimap.CORNER,
+    /** How much bigger or smaller than its default the minimap is drawn. */
+    val minimapScale: Double = 1.0,
 ) {
     companion object {
         val EMPTY = FrameState(1.0, 0.0, 0.0, 0, 0, CanvasBackground(), Rgba(255, 255, 255, 255))

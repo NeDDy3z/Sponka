@@ -1,5 +1,6 @@
 package com.xnotes.ui
 
+import com.xnotes.canvas.AngleSnap
 import com.xnotes.platform.FrameCallback
 import com.xnotes.platform.Handler
 import com.xnotes.platform.choreographer
@@ -44,6 +45,7 @@ import com.xnotes.core.model.TapeItem
 import com.xnotes.core.model.TapeMode
 import com.xnotes.core.model.TextItem
 import com.xnotes.core.shapes.ShapeKind
+import com.xnotes.core.stroke.CircleLasso
 import com.xnotes.core.stroke.Sample
 import com.xnotes.core.stroke.Scribble
 import com.xnotes.core.stroke.HighlighterShape
@@ -64,7 +66,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /** What the current gesture is doing. */
-enum class CanvasPointerMode { IDLE, MINIMAP, PAN, PINCH, DRAW, ERASE, SHAPE, BAND, LASSO, MOVE, RESIZE, ROTATE, VERTEX, POLYGON, CONNECT, JOINT, SLIDE, TAPE }
+enum class CanvasPointerMode { IDLE, MINIMAP, PAN, PINCH, DRAW, ERASE, SHAPE, BAND, LASSO, MOVE, RESIZE, ROTATE, VERTEX, POLYGON, CONNECT, JOINT, SLIDE, TAPE, TEXT_DRAG, INSERT_SPACE }
 
 /**
  * Gestures on the infinite canvas.
@@ -95,6 +97,7 @@ class InfiniteInteraction(
     private val onCommitStroke: (Stroke) -> Unit = {},
     /** Pen up on a scribble over ink: take what it touched off, the scribble with it. */
     private val onScribbleErase: (Stroke, List<CanvasItem>) -> Unit = { _, _ -> },
+    /** Circle to lasso: take this loop back off the canvas, as an undoable edit. */
     /** Begin an eraser drag; the host owns the document and the undo stack. */
     private val onEraseBegin: () -> EraseSession? = { null },
     /** The eraser drag ended: push its single undo command. */
@@ -147,6 +150,12 @@ class InfiniteInteraction(
     private val onCommitText: () -> Unit = {},
     /** A tap of the Text box tool, at this content point. */
     private val onTextBoxTap: (Pt) -> Unit = {},
+    /** A drag of the Text box tool across empty canvas, from and to these content points. */
+    private val onTextBoxDrag: (Pt, Pt) -> Unit = { _, _ -> },
+    /** An Insert space drag, from and to these content points. */
+    private val onInsertSpace: (Pt, Pt) -> Unit = { _, _ -> },
+    /** A tap of the Text box tool on the box already selected, which opens it. */
+    private val onTextBoxEdit: () -> Unit = {},
     /** A pan that ended as a tap, at this content point, which an audio pill there may take. */
     private val onAudioTap: (Pt) -> Boolean = { false },
     /** Peel this tape back, or cover it again: a look, never an edit. */
@@ -307,6 +316,10 @@ class InfiniteInteraction(
     // A finger press while a label is open became a pan; a tap there ends the edit.
     private var panMayCommit = false
     private var textBoxTapArmed = false
+
+    /** Where a Text box tool press on the selected box went down, in viewport px: a tap there opens it. */
+    private var textTapAt: Pt? = null
+    private var textDragStart = Pt.ZERO
 
     // This stroke began by dismissing a live selection; a bare tap then leaves no dot.
     private var strokeDismissedSelection = false
@@ -591,9 +604,16 @@ class InfiniteInteraction(
         }
         // A drawing tool grabs a lone shape only by the shape itself; a finger grabs the whole box.
         val onSelection = if (drawing) drawingGrabsSelection(at) else hitsSelection(at)
+        // The Text box tool, as on a note: the selection and any box are grabbed, and a tap on the selected box opens it.
+        val textGrab = tool == Tool.TEXT_BOX && toolType != MotionEvents.TOOL_TYPE_ERASER && buttonTool == null &&
+            (onSelection || grabbableAt(at) is TextItem)
+        textTapAt = Pt(vx, vy).takeIf { textGrab && onSelection && (selection()?.items?.singleOrNull() as? TextItem)?.math == false }
+        // Off every box, a press with something selected only puts it away.
+        if (textGrab || selected) textBoxTapArmed = false
         val effective: Tool = when {
             toolType == MotionEvents.TOOL_TYPE_ERASER -> Tool.ERASER
             buttonTool != null -> buttonTool
+            textGrab -> Tool.SELECT
             // While something is selected, a press on it grabs it rather than inking through it,
             // and a finger may grab it even with finger-draw off. Both are the paged canvas's
             // rules; without them a selection could only be handled by a stylus.
@@ -631,8 +651,18 @@ class InfiniteInteraction(
             effective == Tool.SELECT -> beginSelect(vx, vy)
             effective == Tool.LASSO -> beginLasso(vx, vy)
             effective == Tool.TAPE -> beginTape(vx, vy)
+            effective == Tool.INSERT_SPACE -> beginTextDrag(at, CanvasPointerMode.INSERT_SPACE)
+            // A pen (or a finger that draws) drags out a box; a finger that pans keeps panning, and taps one in.
+            effective == Tool.TEXT_BOX && (toolType != MotionEvents.TOOL_TYPE_FINGER || fingerDraws) -> if (!selected) beginTextDrag(at)
             else -> beginPan(vx, vy, fromPenButton = buttonTool == Tool.PAN)
         }
+    }
+
+    private fun beginTextDrag(at: Pt, dragMode: CanvasPointerMode = CanvasPointerMode.TEXT_DRAG) {
+        textDragStart = at
+        bandRect = Rect(at.x, at.y, 0.0, 0.0)
+        mode = dragMode
+        onSelectionChanged()
     }
 
     // --- long press: grab an item, or the paste menu on empty canvas ---
@@ -652,7 +682,7 @@ class InfiniteInteraction(
         // alone. Everything else hands it over, which is what makes a held finger pick something up
         // without having to reach for the selection tool first.
         val grabbable = tool.isStroke || tool == Tool.PAN || tool == Tool.SELECT ||
-            tool == Tool.LASSO || tool == Tool.SHAPE
+            tool == Tool.LASSO || tool == Tool.SHAPE || tool == Tool.TEXT_BOX
         // A locked item cannot be picked up, so a held finger offers to release it instead. That is
         // the only way back: it is out of reach of the band, the lasso and every tap. The offer
         // stands whatever tool is armed, since no tool can do anything else with one.
@@ -729,6 +759,10 @@ class InfiniteInteraction(
             if (mode == CanvasPointerMode.TAPE) abandonTape()
             // A finger erase yields to a pinch: commit what it already removed rather than lose it.
             if (mode == CanvasPointerMode.ERASE) endErase()
+            if (mode == CanvasPointerMode.TEXT_DRAG || mode == CanvasPointerMode.INSERT_SPACE) {
+                bandRect = null
+                onSelectionChanged()
+            }
             beginPinch(e)
             // The tool waits for the drag to leave tap range, so a two-finger tap leaves no mark.
             twoFingerPendingAt = if (twoFingerTool != null && e.pointerCount == 2) Pt(e.getX(0).toDouble(), e.getY(0).toDouble()) else null
@@ -773,6 +807,11 @@ class InfiniteInteraction(
             CanvasPointerMode.JOINT -> extendJoint(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.SLIDE -> extendSlide(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.BAND -> extendBand(e.getX(0).toDouble(), e.getY(0).toDouble())
+            CanvasPointerMode.TEXT_DRAG, CanvasPointerMode.INSERT_SPACE -> {
+                bandRect = Rect.fromPoints(textDragStart, viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
+                // The band is overlay chrome, so the overlay is rebuilt, as a select band's is.
+                onSelectionChanged()
+            }
             CanvasPointerMode.LASSO -> extendLasso(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.MOVE -> extendMove(e.getX(0).toDouble(), e.getY(0).toDouble())
             CanvasPointerMode.RESIZE -> extendResize(e.getX(0).toDouble(), e.getY(0).toDouble())
@@ -835,7 +874,19 @@ class InfiniteInteraction(
         when (mode) {
             CanvasPointerMode.BAND -> endBand()
             CanvasPointerMode.LASSO -> endLasso()
-            CanvasPointerMode.MOVE -> endMove()
+            CanvasPointerMode.MOVE -> {
+                endMove()
+                val tapAt = textTapAt
+                if (tapAt != null && kotlin.math.hypot(e.getX(0) - tapAt.x, e.getY(0) - tapAt.y) <= TAP_SLOP_PX) onTextBoxEdit()
+            }
+            CanvasPointerMode.TEXT_DRAG -> {
+                bandRect = null
+                onTextBoxDrag(textDragStart, viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
+            }
+            CanvasPointerMode.INSERT_SPACE -> {
+                bandRect = null
+                onInsertSpace(textDragStart, viewport.viewportToContent(Pt(e.getX(0).toDouble(), e.getY(0).toDouble())))
+            }
             CanvasPointerMode.RESIZE, CanvasPointerMode.ROTATE -> endTransform()
             CanvasPointerMode.VERTEX -> endVertex(e.eventTime)
             CanvasPointerMode.JOINT -> endJoint(e.eventTime)
@@ -868,6 +919,10 @@ class InfiniteInteraction(
         if (mode == CanvasPointerMode.SHAPE) abandonShape()
         if (mode == CanvasPointerMode.TAPE) abandonTape()
         if (mode == CanvasPointerMode.CONNECT) abandonConnector()
+        if (mode == CanvasPointerMode.TEXT_DRAG || mode == CanvasPointerMode.INSERT_SPACE) {
+            bandRect = null
+            onSelectionChanged()
+        }
         // A cancelled drag never happened: the model was never touched, so putting the box back and
         // dropping the lift is the whole undo.
         if (mode == CanvasPointerMode.MOVE) {
@@ -880,6 +935,8 @@ class InfiniteInteraction(
         if (mode == CanvasPointerMode.JOINT) abandonJoint()
         if (mode == CanvasPointerMode.SLIDE) abandonSlide()
         if (mode == CanvasPointerMode.POLYGON) showPolygonDraft(null)
+        // A cancelled carry still lands, so the minimap never stays half-way with its mark showing.
+        if (mode == CanvasPointerMode.MINIMAP && minimapDragging) onMinimapDrag(0.0, 0.0, true)
         if (mode == CanvasPointerMode.RESIZE || mode == CanvasPointerMode.ROTATE) onAngleReadout(null)
         if ((mode == CanvasPointerMode.ROTATE || mode == CanvasPointerMode.RESIZE) && liftedTransform) {
             selection()?.previewBack()
@@ -1026,8 +1083,24 @@ class InfiniteInteraction(
         // frame can land between the two and blink.
         stroke.finished = true
         simplifyForCommit(stroke)
+        if (circleSelect(stroke)) return
         if (scribbleErase(stroke)) return
         onCommitStroke(stroke)
+    }
+
+    /** Circle to select: a pen loop around something selects what it holds, and the loop never lands as ink. */
+    private fun circleSelect(stroke: Stroke): Boolean {
+        if (!configFor(Tool.LASSO).circleLasso || wandEnabled || !stroke.tool.isStroke || stroke.tool == Tool.HIGHLIGHTER) return false
+        val sel = selection() ?: return false
+        val dpPerUnit = viewport.zoom / devicePxPerDp().coerceAtLeast(1e-9)
+        val ring = CircleLasso.loop(List(stroke.sampleCount) { Pt(stroke.xAt(it), stroke.yAt(it)) }, dpPerUnit) ?: return false
+        val members = SelectionMath.lassoMembers(itemsIn(Rect.bounding(ring)), ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds)
+        if (members.isEmpty()) return false
+        onWetStroke(null)
+        sel.select(members)
+        onSelectionChanged()
+        requestRender()
+        return true
     }
 
     /** Scribble to erase: when [stroke] reads as a scribble over ink, erase that instead of committing it. */
@@ -1574,6 +1647,7 @@ class InfiniteInteraction(
     // --- a lone connector's own handles ---
 
     private fun beginJoint(edit: ConnectorEdit, at: Pt) {
+        connectorSnap.reset()
         jointEdit = edit
         jointFollow = selection()?.followOf(listOf(edit.connector), rigid = false, pin = false) ?: GlueFollow.NONE
         jointDownAt = at
@@ -1594,7 +1668,14 @@ class InfiniteInteraction(
         val margin = routeMargin()
         val c = edit.connector
         val area = Glue.routeArea(c.start.at, c.end.at, margin).union(Glue.routeArea(at, at, margin))
+        val pivot = ConnectorEdit.pivot(c, edit.grab, edit.index)
         edit.drag(at, itemsIn(area), reach, margin)
+        // A straight run snaps to angle steps about its neighbour, unless an end is gluing.
+        if (pivot != null && edit.hot == null) {
+            val snapped = ResizeMath.snapAbout(pivot, at, connectorSnap)
+            if (snapped != at) edit.drag(snapped, itemsIn(area), reach, margin)
+        }
+        showConnectorAngle(pivot, handleAt(edit))
         jointFollow.follow(Affine.IDENTITY)
         connectHot = listOfNotNull(edit.hot?.point?.at)
         selection()?.itemChanged(c)
@@ -1603,8 +1684,30 @@ class InfiniteInteraction(
         requestRender()
     }
 
+    /** Where [edit]'s handle now is. */
+    private fun handleAt(edit: ConnectorEdit): Pt {
+        val c = edit.connector
+        return when (edit.grab) {
+            ConnectorEdit.Grab.START -> c.start.at
+            ConnectorEdit.Grab.WAYPOINT, ConnectorEdit.Grab.MIDPOINT -> c.waypoints.getOrNull(edit.index) ?: c.end.at
+            else -> c.end.at
+        }
+    }
+
+    private val connectorSnap = AngleSnap()
+
+    /** The angle of the straight run from [pivot] to the dragged [pen], beside the pen, with a guide when it sits on a step. */
+    private fun showConnectorAngle(pivot: Pt?, pen: Pt) {
+        if (pivot == null || pivot.distanceTo(pen) < 1e-9) return onAngleReadout(null)
+        val a = viewport.contentToViewport(pivot)
+        val b = viewport.contentToViewport(pen)
+        val snapped = ResizeMath.onSnapStep(atan2(pen.y - pivot.y, pen.x - pivot.x))
+        onAngleReadout(AngleReadout(b, ResizeMath.angleDeg(a, b), if (snapped) snapGuide(a, b) else null))
+    }
+
     /** Finger up: a drag is one undo step; a tap changes nothing, and a second on a waypoint removes it. */
     private fun endJoint(eventTime: Long) {
+        onAngleReadout(null)
         val edit = jointEdit ?: return
         val c = edit.connector
         val removing = !jointMoved && edit.grab == ConnectorEdit.Grab.WAYPOINT && edit.index == lastWaypointTap &&
@@ -1635,6 +1738,7 @@ class InfiniteInteraction(
     }
 
     private fun abandonJoint() {
+        onAngleReadout(null)
         val edit = jointEdit ?: return
         edit.restore()
         jointFollow.restore()
@@ -1920,6 +2024,7 @@ class InfiniteInteraction(
         val width = cfg.strokeWidth
         val draft = ConnectorDraft.startAt(at, glueTargetsNear(at, reach), reach) { cfg.startConnector(it, inkColor(), width) } ?: return
         connectorDraft = draft
+        connectorSnap.reset()
         mode = CanvasPointerMode.CONNECT
         setInteractive(false, false)
         connectHot = listOfNotNull(draft.connector.start.takeIf { it.glued }?.at)
@@ -1934,7 +2039,13 @@ class InfiniteInteraction(
         val reach = OverlayTessellator.DOT_TOUCH_PX / viewport.zoom
         val margin = routeMargin()
         val area = Glue.routeArea(draft.connector.start.at, at, margin).union(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+        val pivot = ConnectorEdit.pivot(draft.connector, ConnectorEdit.Grab.END, 0)
         draft.drag(at, itemsIn(area), reach, margin)
+        if (pivot != null && draft.hot == null) {
+            val snapped = ResizeMath.snapAbout(pivot, at, connectorSnap)
+            if (snapped != at) draft.drag(snapped, itemsIn(area), reach, margin)
+        }
+        showConnectorAngle(pivot, draft.connector.end.at)
         connectHot = listOfNotNull(draft.connector.start.takeIf { it.glued }?.at, draft.hot?.point?.at)
         onPendingShape(draft.connector)
         requestRender()
@@ -1942,6 +2053,7 @@ class InfiniteInteraction(
 
     /** Pen up: a connector worth keeping goes in and stays selected; a tap picks up what is under it. */
     private fun endConnector() {
+        onAngleReadout(null)
         val draft = connectorDraft ?: return
         connectorDraft = null
         connectHot = emptyList()
@@ -1957,6 +2069,7 @@ class InfiniteInteraction(
     }
 
     private fun abandonConnector() {
+        onAngleReadout(null)
         connectorDraft = null
         connectHot = emptyList()
         onPendingShape(null)

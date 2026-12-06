@@ -56,6 +56,8 @@
     <string name="toolbar_fullscreen">Pantalla completa</string>
     <string name="toolbar_colours">Colores</string>
     <string name="toolbar_minimap">Minimapa</string>
+    <string name="minimap_show">Mostrar minimapa</string>
+    <string name="minimap_touch">Tocar para mover y saltar</string>
     <string name="settings">Ajustes</string>
     <string name="back">Atrás</string>
     <string name="caption_page">Página</string>
@@ -112,12 +114,16 @@
     <string name="caption_scale">Escala</string>
     <string name="caption_snap_to_shapes">Ajustar a formas</string>
     <string name="caption_select_whole_items">Solo elementos totalmente encerrados</string>
+    <string name="caption_circle_lasso">Rodear para seleccionar</string>
     <string name="caption_snap_to_margins">Ajustar a márgenes y centro</string>
     <string name="caption_dash">Guion</string>
     <string name="caption_gap">Espacio</string>
     <string name="caption_intensity">Intensidad</string>
     <string name="caption_straight_line">Línea recta</string>
     <string name="caption_inverse">Inverso</string>
+    <string name="caption_square_tip">Punta cuadrada</string>
+    <string name="tip_round">Redonda</string>
+    <string name="tip_square">Cuadrada</string>
     <string name="caption_neon">Neón</string>
     <string name="stroke_preview">Vista previa del trazo</string>
     <string name="tape_straight">Recta</string>
@@ -187,6 +193,7 @@
     <string name="caption_switch_back">Volver a la herramienta anterior</string>
     <string name="caption_erase_markups">Borrar marcado de texto PDF</string>
     <string name="caption_scribble_erase">Garabatear para borrar</string>
+    <string name="caption_split_items">Partir elementos por la mitad</string>
     <string name="caption_dynamic_erase">Crecer con la velocidad</string>
     <string name="caption_erasable_kinds">Qué borrar</string>
     <string name="title_select">Seleccionar</string>
@@ -1611,6 +1618,9 @@
     <string name="update_is_out">Ya está disponible Sponka %1$s.</string>
     <string name="update_later">Más tarde</string>
     <string name="update_turn_off">Desactivar</string>
+    <string name="update_on_play">Hay una versión más nueva de Sponka en Google Play.</string>
+    <string name="update_ready">La actualización está lista. Reinicia Sponka para terminarla.</string>
+    <string name="update_restart">Reiniciar</string>
     <string name="sync_syncing_progress">Sincronizando %1$s</string>
     <string name="sync_not_synced_yet">%1$s: aún no sincronizado</string>
     <string name="sync_last_synced">Última sincronización: %1$s</string>
@@ -1732,6 +1742,8 @@
     <string name="close_tab">Cerrar pestaña</string>
     <string name="close_all_tabs">Cerrar todas las pestañas</string>
     <string name="move_to_first">Mover al principio</string>
+    <string name="pin_tab">Fijar pestaña</string>
+    <string name="unpin_tab">Dejar de fijar pestaña</string>
     <string name="all_tabs">Todas las pestañas</string>
     <string name="tab_options">Opciones de pestaña</string>
     <string name="preview_background">Cambiar fondo de la vista previa</string>
@@ -1824,5 +1836,5 @@
     <string name="tray_cell">%1$s, %2$s</string>
     <string name="tray_battery">Batería %1$d%</string>
     <string name="close_all_tabs_title">¿Cerrar todas las pestañas?</string>
-    <string name="close_all_tabs_text">Solo quedan abiertas las pestañas en pantalla.</string>
+    <string name="close_all_tabs_text">Solo quedan abiertas las pestañas en pantalla y las fijadas.</string>
 </resources>

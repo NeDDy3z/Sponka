@@ -56,6 +56,8 @@
     <string name="toolbar_fullscreen">На весь екран</string>
     <string name="toolbar_colours">Кольори</string>
     <string name="toolbar_minimap">Мінікарта</string>
+    <string name="minimap_show">Показувати мінікарту</string>
+    <string name="minimap_touch">Дотик для переміщення і переходу</string>
     <string name="settings">Налаштування</string>
     <string name="back">Назад</string>
     <string name="caption_page">Сторінка</string>
@@ -126,12 +128,16 @@
     <string name="caption_scale">Масштаб</string>
     <string name="caption_snap_to_shapes">Прилипати до фігур</string>
     <string name="caption_select_whole_items">Лише повністю охоплені елементи</string>
+    <string name="caption_circle_lasso">Обвести для вибору</string>
     <string name="caption_snap_to_margins">Прилипати до полів і центру</string>
     <string name="caption_dash">Штрих</string>
     <string name="caption_gap">Проміжок</string>
     <string name="caption_intensity">Інтенсивність</string>
     <string name="caption_straight_line">Пряма лінія</string>
     <string name="caption_inverse">Інверсія</string>
+    <string name="caption_square_tip">Квадратний наконечник</string>
+    <string name="tip_round">Круглий</string>
+    <string name="tip_square">Квадратний</string>
     <string name="caption_stabilization">Стабілізація</string>
     <string name="caption_strength">Сила</string>
     <string name="caption_crossover">Перетин</string>
@@ -204,6 +210,7 @@
     <string name="caption_switch_back">Повертатися назад</string>
     <string name="caption_erase_markups">Стирати розмітку тексту PDF</string>
     <string name="caption_scribble_erase">Закреслити, щоб стерти</string>
+    <string name="caption_split_items">Розрізати елементи навпіл</string>
     <string name="caption_dynamic_erase">Збільшувати зі швидкістю</string>
     <string name="caption_erasable_kinds">Що стирати</string>
     <string name="title_select">Виділення</string>
@@ -1635,6 +1642,9 @@
     <string name="update_is_out">Вийшла Sponka %1$s.</string>
     <string name="update_later">Пізніше</string>
     <string name="update_turn_off">Вимкнути</string>
+    <string name="update_on_play">У Google Play є новіша версія Sponka.</string>
+    <string name="update_ready">Оновлення готове. Перезапустіть Sponka, щоб завершити його.</string>
+    <string name="update_restart">Перезапустити</string>
     <string name="sync_syncing_progress">Синхронізація %1$s</string>
     <string name="sync_not_synced_yet">%1$s: ще не синхронізовано</string>
     <string name="sync_last_synced">Остання синхронізація: %1$s</string>
@@ -1757,6 +1767,8 @@
     <string name="close_tab">Закрити вкладку</string>
     <string name="close_all_tabs">Закрити всі вкладки</string>
     <string name="move_to_first">Перемістити на початок</string>
+    <string name="pin_tab">Закріпити вкладку</string>
+    <string name="unpin_tab">Відкріпити вкладку</string>
     <string name="all_tabs">Усі вкладки</string>
     <string name="tab_options">Параметри вкладки</string>
     <string name="preview_background">Змінити тло перегляду</string>
@@ -1849,5 +1861,5 @@
     <string name="tray_cell">%1$s, %2$s</string>
     <string name="tray_battery">Батарея %1$d%</string>
     <string name="close_all_tabs_title">Закрити всі вкладки?</string>
-    <string name="close_all_tabs_text">Відкритими залишаться лише вкладки на екрані.</string>
+    <string name="close_all_tabs_text">Відкритими залишаться лише вкладки на екрані та закріплені вкладки.</string>
 </resources>

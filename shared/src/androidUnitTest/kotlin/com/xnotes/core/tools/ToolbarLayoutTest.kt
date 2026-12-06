@@ -272,14 +272,11 @@ class ToolbarLayoutTest {
         assertTrue(ToolbarItem.TAPE in ToolbarLayout.CANVAS_ITEMS)
     }
 
-    @Test fun insertSpaceSlotsInRightAfterSelectOnTheNoteBarOnly() {
-        val note = ToolbarLayout.fromRaw(listOf(listOf("pan" to true, "select" to true, "screenshot" to true)))
-        val items = note.items()
-        assertEquals(items.indexOf(ToolbarItem.SELECT) + 1, items.indexOf(ToolbarItem.INSERT_SPACE))
-        assertTrue(ToolbarItem.INSERT_SPACE !in ToolbarLayout.CANVAS_ITEMS)
-        assertTrue(ToolbarItem.INSERT_SPACE !in ToolbarLayout.CANVAS_DEFAULT.items())
-        val canvas = ToolbarLayout.fromRaw(listOf(listOf("select" to true, "insert_space" to true)), ToolbarLayout.CANVAS_ITEMS, ToolbarLayout.CANVAS_DEFAULT)
-        assertTrue(ToolbarItem.INSERT_SPACE !in canvas.items())
+    @Test fun insertSpaceSlotsInRightAfterSelectOnBothBars() {
+        val note = ToolbarLayout.fromRaw(listOf(listOf("pan" to true, "select" to true, "screenshot" to true))).items()
+        assertEquals(note.indexOf(ToolbarItem.SELECT) + 1, note.indexOf(ToolbarItem.INSERT_SPACE))
+        val canvas = ToolbarLayout.fromRaw(listOf(listOf("pan" to true, "select" to true, "wand" to true)), ToolbarLayout.CANVAS_ITEMS, ToolbarLayout.CANVAS_DEFAULT).items()
+        assertEquals(canvas.indexOf(ToolbarItem.SELECT) + 1, canvas.indexOf(ToolbarItem.INSERT_SPACE))
     }
 
     @Test fun addPageJoinsHiddenAfterSearch() {

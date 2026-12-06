@@ -102,7 +102,7 @@ import com.xnotes.ui.theme.Palette
 /** How near ink a finger tap during playback may land to play from it, in dp. */
 private const val INK_TAP_DP = 8.0
 
-class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHost, LongPressMenuHost, TextEditHost, ToastHost, ColorDropHost, AudioHost, CropHost, ZoomPillHost {
+class InfiniteEditor(context: PlatformContext, private val textMeasurer: com.xnotes.platform.SystemTextMeasurer = com.xnotes.platform.SystemTextMeasurer()) : ToolPopupHost, SelectionMenuHost, LongPressMenuHost, TextEditHost, ToastHost, ColorDropHost, AudioHost, CropHost, ZoomPillHost {
 
     private val appContext = context.applicationContext
 
@@ -152,7 +152,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         onCommitSelection = { commitSelection(it) },
         onLiftSelection = { items, at -> scene.setLift(items, at) },
         devicePxPerDp = { devicePxPerDp },
-        onMinimapPress = { vx, vy -> minimapVisible && minimapPanel().contains(Pt(vx, vy)) },
+        onMinimapPress = { vx, vy -> minimapVisible && minimapTouchable && minimapPanel().contains(Pt(vx, vy)) },
         onMinimapTap = { vx, vy -> minimapTap(vx, vy) },
         onMinimapDrag = { dx, dy, done -> dragMinimap(dx, dy, done) },
         onContextMenu = { vp, content, locked -> contextMenu = ContextMenuTarget(vp.x, vp.y, content, locked) },
@@ -161,6 +161,9 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         onDoubleTap = { vp, toolType, selectedBefore -> onDoubleTap(vp, toolType, selectedBefore) },
         isEditingText = { editingText },
         onTextBoxTap = { tapTextBox(it) },
+        onTextBoxDrag = { from, to -> dragTextBox(from, to) },
+        onInsertSpace = { from, to -> insertSpace(from, to) },
+        onTextBoxEdit = { editSelectedTextBox() },
         onCommitText = { commitText() },
         onAudioTap = { tapAudio(it) },
         onPeelTape = { peelTape(it) },
@@ -252,6 +255,30 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         minimapVisible = visible
         view.minimapVisible = visible
     }
+
+    /** The minimap's size factor and whether a touch on it navigates or moves it, rather than reaching the canvas. */
+    var minimapScale by mutableStateOf(1.0)
+        private set
+    var minimapTouchable by mutableStateOf(true)
+        private set
+
+    /** Fired when the user changed the minimap's size or touch, so the host can remember it for every canvas. */
+    var onMinimapStyled: ((Double, Boolean) -> Unit)? = null
+
+    fun styleMinimap(scale: Double, touchable: Boolean) {
+        showMinimapStyle(scale, touchable)
+        onMinimapStyled?.invoke(scale, touchable)
+    }
+
+    fun showMinimapStyle(scale: Double, touchable: Boolean) {
+        minimapScale = scale
+        minimapTouchable = touchable
+        view.minimapScale = scale
+    }
+
+    /** Where a carried minimap would land, in view pixels, while it is being dragged. */
+    var minimapLanding by mutableStateOf<Rect?>(null)
+        private set
 
     /**
      * Disappearing ink: strokes are held on screen and melt away instead of joining the document.
@@ -552,7 +579,10 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
      * them to.
      */
     /** Only text needs a measurer to clone, and the canvas has none; this satisfies the signature. */
-    private val textMeasurer = com.xnotes.platform.SystemTextMeasurer()
+    // Boxes following the theme take the dark or light text that reads on this paper, as on a note.
+    init {
+        textMeasurer.autoTextColor = { if (view.paperColor.luminance() < 0.5) com.xnotes.core.text.TextFlow.DEFAULT_COLOR else Rgba(28, 28, 28, 255) }
+    }
 
     /** Where the floating menu sits, or null while a gesture is running or nothing is selected. */
     override var selectionMenuRect: Rect? by mutableStateOf(null)
@@ -1029,7 +1059,8 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         if (editingText) return
         when (val target = interaction.labelTargetAt(vp, toolType, selectedBefore)) {
             is Labelled -> startLabelEdit(target)
-            is TextItem -> startBoxEdit(target, isNew = false)
+            // A formula is edited as LaTeX from its selection menu, not typed in.
+            is TextItem -> if (!target.math) startBoxEdit(target, isNew = false)
             else -> Unit
         }
     }
@@ -1042,15 +1073,69 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
 
     private class BoxBefore(val paras: List<Paragraph>, val text: String, val base: BoxBase)
 
-    /** The Text box tool's tap: type in the box under it, or start a new one hugging its text there. */
+    /** The Text box tool's tap on empty canvas: a new box hugging its text, its first line there. Boxes themselves are grabbed, as on a note. */
     private fun tapTextBox(at: Pt) {
-        val reach = 1.0 / viewport.zoom
-        val hit = document.itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
-            .lastOrNull { it is TextItem && !it.locked && it.contains(at) } as? TextItem
-        if (hit != null) return startBoxEdit(hit, isNew = false)
         val d = boxDefaults()
         val line = textMeasurer.lineHeight(com.xnotes.core.pal.FontSpec(d.sizePt, d.face))
-        val box = TextItem(Pt(at.x, at.y - line / 2.0), text = "", rgba = d.color ?: inkColor, pointSize = d.sizePt, face = d.face, measurer = textMeasurer, autoWidth = true)
+        val box = TextItem(Pt(at.x, at.y - line / 2.0), text = "", rgba = d.color, pointSize = d.sizePt, face = d.face, measurer = textMeasurer, autoWidth = true)
+        box.box = d.box
+        startBoxEdit(box, isNew = true)
+    }
+
+    /** Open the room an Insert space drag from [from] to [to] marked, as one undo step; connectors glued to what moves follow. */
+    private fun insertSpace(from: Pt, to: Pt) {
+        val slop = com.xnotes.canvas.InteractionController.TAP_SLOP / viewport.zoom
+        if (maxOf(kotlin.math.abs(to.x - from.x), kotlin.math.abs(to.y - from.y)) < slop) return
+        val split = !configFor(Tool.INSERT_SPACE).insertWholeStrokes
+        val axes = listOf(true to to.x - from.x, false to to.y - from.y)
+        fun fate(item: CanvasItem, sideways: Boolean, d: Double): com.xnotes.core.infinite.CanvasInsertSpace.Fate {
+            val (lo, hi) = com.xnotes.core.room.RoomCut.reach(item, sideways)
+            // A grouped item is never cut, so its group does not come apart in pieces.
+            val cuttable = item.group == null && (item is Stroke || item is ImageItem)
+            return com.xnotes.core.infinite.CanvasInsertSpace.fate(lo, hi, if (sideways) from.x else from.y, d, cuttable, split)
+        }
+        // Glued connectors are left to follow what they are glued to.
+        val items = document.items.filterNot { it is com.xnotes.core.model.ConnectorItem && (it.start.target != null || it.end.target != null) }.toMutableList()
+        val touched = items.filter { item -> axes.any { (sideways, d) -> fate(item, sideways, d) != com.xnotes.core.infinite.CanvasInsertSpace.Fate.STAYS } }
+        if (touched.isEmpty()) return
+        // Built before anything changes, as it notes where each glued connector started.
+        val follow = selection.followOf(touched, rigid = false, pin = true)
+        val before = java.util.IdentityHashMap<CanvasItem, com.xnotes.core.model.GeometrySnapshot>()
+        for (item in touched) before[item] = item.snapshotGeometry()
+        val pieces = ArrayList<CanvasItem>()
+        // One axis after the other: moving across leaves what lies down the page as it was, and the pieces of the first cut meet the second.
+        for ((sideways, d) in axes) {
+            if (d == 0.0) continue
+            val dx = if (sideways) d else 0.0
+            val dy = if (sideways) 0.0 else d
+            for (item in items.toList()) when (fate(item, sideways, d)) {
+                com.xnotes.core.infinite.CanvasInsertSpace.Fate.STAYS -> Unit
+                com.xnotes.core.infinite.CanvasInsertSpace.Fate.MOVES -> item.translate(dx, dy)
+                com.xnotes.core.infinite.CanvasInsertSpace.Fate.CUT -> {
+                    val (near, far) = com.xnotes.core.room.RoomCut.split(item, sideways, if (sideways) from.x else from.y) ?: continue
+                    pieces += far
+                    items += far
+                    (if (d > 0) far else near).translate(dx, dy)
+                }
+            }
+        }
+        for (piece in pieces) document.add(piece)
+        follow.follow(com.xnotes.core.geometry.Affine.IDENTITY)
+        val changed = touched + follow.items
+        document.itemsChanged(changed)
+        val transform = selection.commandFor(changed, touched.map { before[it]!! } + follow.startSnapshots)
+        history.push(if (pieces.isEmpty()) transform else com.xnotes.core.history.CompositeCommand(listOf(AddCanvasItems(document, pieces), transform)))
+        markDirty()
+        refresh()
+    }
+
+    /** A drag of the Text box tool across empty canvas draws the box, its text wrapping at that width; a short one is a tap. */
+    private fun dragTextBox(from: Pt, to: Pt) {
+        val rect = Rect.fromPoints(from, to)
+        if (rect.w * viewport.zoom < com.xnotes.canvas.InteractionController.TEXT_DRAG_SLOP) return tapTextBox(from)
+        val d = boxDefaults()
+        val w = (rect.w - 2 * TextItem.PAD_X).coerceAtLeast(com.xnotes.canvas.InteractionController.MIN_BOX_TEXT_WIDTH)
+        val box = TextItem(Pt(rect.left + TextItem.PAD_X, rect.top + TextItem.PAD_Y), w, "", d.color, d.sizePt, d.face, textMeasurer)
         box.box = d.box
         startBoxEdit(box, isNew = true)
     }
@@ -1093,7 +1178,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
                 refresh()
             }
             else -> {
-                val words = if (box.text == before.text) before.paras else box.flow.paragraphs.toList()
+                val words = if (box.text == before.text) before.paras else TextItem.keepUnchanged(before.paras, box.flow.paragraphs.toList())
                 val base = BoxBase.of(box)
                 box.flow.paragraphs.clear()
                 box.flow.paragraphs.addAll(before.paras)
@@ -1106,13 +1191,24 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
                     )
                     val command = OnCanvas(document, BoxEdit(box, edit), listOf(box))
                     command.redo()
-                    history.push(command)
+                    history.push(followTyped(box)?.let { CompositeCommand(listOf(command, it)) } ?: command)
                     markDirty()
                     refresh()
                 }
             }
         }
+        // The box stays selected, as on a note, so it can be moved or opened again at once.
+        if (document.holds(box)) selection.select(listOf(box))
+        publishOverlay()
         view.publish()
+    }
+
+    /** A box that grew or shrank as it was typed in takes the connectors glued to it along. */
+    private fun followTyped(box: TextItem): Command? {
+        val follow = selection.followOf(listOf(box), rigid = false, pin = false)
+        if (follow.isEmpty) return null
+        follow.follow(Affine.IDENTITY)
+        return selection.commandFor(follow.items, follow.startSnapshots)
     }
 
     /**
@@ -1340,7 +1436,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
 
     /** Arm [item]'s tool with its saved setup and ink; the ink goes through its swatch when one matches. */
     fun armPencilcase(item: com.xnotes.core.tools.PencilcaseItem) {
-        if (item.tool == Tool.TABLE) return // a canvas has no tables
+        if (item.tool == Tool.TABLE || item.tool == Tool.MARKUP) return // a canvas has no tables or PDF text
         armTool(item.tool)
         if (item.tool == Tool.SHAPE) updateShapeConfig(item.shape) else updateToolConfig(item.tool, item.config)
         if (item.tool == Tool.ERASER) return
@@ -1893,8 +1989,17 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
             for (p in marks + hot) bounds = (bounds ?: Rect(p.x, p.y, 0.0, 0.0)).union(Rect(p.x - pad, p.y - pad, 2 * pad, 2 * pad))
         }
         interaction.bandRect?.let {
-            parts += OverlayTessellator.band(it, zoom, accent, StrokeTessellator.DEFAULT_TOLERANCE, devicePxPerDp)
-            bounds = it.outset(4.0 / zoom)
+            if (interaction.mode == CanvasPointerMode.INSERT_SPACE) {
+                // The lines run across the view and stop short of its sides.
+                val view = viewport.visibleContentRect()
+                val m = INSERT_LINE_INSET_DP * devicePxPerDp / zoom
+                val span = Rect(view.left + m, view.top + m, (view.w - 2 * m).coerceAtLeast(0.0), (view.h - 2 * m).coerceAtLeast(0.0))
+                parts += OverlayTessellator.spaceLines(it, span, zoom, accent, StrokeTessellator.DEFAULT_TOLERANCE, devicePxPerDp)
+                bounds = view
+            } else {
+                parts += OverlayTessellator.band(it, zoom, accent, StrokeTessellator.DEFAULT_TOLERANCE, devicePxPerDp)
+                bounds = it.outset(4.0 / zoom)
+            }
         }
         val margin = OverlayTessellator.FRAME_MARGIN_PX / zoom
         interaction.connectorChrome()?.let { cc ->
@@ -2176,6 +2281,55 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         if (v.contains(b.topLeft) && v.contains(Pt(b.right, b.bottom))) return
         viewport.centerOn(b.centerX, b.centerY)
         onViewChanged()
+    }
+
+    override fun selectedTextBox(): TextItem? = (selection.items.singleOrNull() as? TextItem)?.takeUnless { it.locked }
+
+    override fun editSelectedTextBox() {
+        val box = selectedTextBox()?.takeUnless { it.math } ?: return
+        if (tool != Tool.TEXT_BOX) armTool(Tool.TEXT_BOX)
+        startBoxEdit(box, isNew = false)
+    }
+
+    override val selectionIsText: Boolean get() = selectedTextBox()?.math == false
+    override fun editSelectionText() = editSelectedTextBox()
+
+    private var boxStyleWas: Pair<TextItem, com.xnotes.core.model.BoxStyle>? = null
+
+    /** Frame the selected box; a [preview] skips history, and the next call records all since as one step. */
+    override fun setSelectedBoxStyle(style: com.xnotes.core.model.BoxStyle, preview: Boolean) {
+        val box = selectedTextBox() ?: return
+        val was = boxStyleWas?.takeIf { it.first === box }?.second ?: box.box
+        box.box = style
+        boxStyleWas = if (preview) box to was else null
+        if (!preview && style != was) {
+            history.push(OnCanvas(document, com.xnotes.core.history.RestyleBox(box, was, style), listOf(box)))
+            markDirty()
+        }
+        selection.itemChanged(box)
+        refresh()
+        publishOverlay()
+    }
+
+    override val selectionMath: String? get() = selectedTextBox()?.takeIf { it.math }?.text
+
+    /** Retype the selected formula's LaTeX as one undo step; false when it does not set. */
+    override fun setSelectionMath(latex: String): Boolean {
+        val box = selectedTextBox()?.takeIf { it.math } ?: return false
+        val old = box.text
+        box.text = latex
+        val set = box.mathBox()
+        if (set == null) {
+            box.text = old
+            return false
+        }
+        box.width = set.width
+        history.push(OnCanvas(document, com.xnotes.core.history.EditText(box, old, latex, null), listOf(box)))
+        selection.itemChanged(box)
+        markDirty()
+        refresh()
+        publishOverlay()
+        return true
     }
 
     override fun selectedAudio(): com.xnotes.core.model.AudioItem? = selection.items.singleOrNull() as? com.xnotes.core.model.AudioItem
@@ -2551,7 +2705,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
     /** Adopt the chrome's palette, so the paper and the selection accent match the rest of the app. */
     fun applyPalette(palette: Palette) {
         this.palette = palette
-        view.paperColor = document.background.paperColor ?: palette.paper
+        setPaper(document.background.paperColor ?: palette.paper)
         view.accent = palette.accent
         // The pills are meshed in the accent, so a new one means new triangles for each.
         val look = com.xnotes.core.model.AudioLook.current
@@ -2588,6 +2742,8 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         interaction.resetGestureState()
         view.background = next.background
         view.paperColor = next.background.paperColor ?: view.paperColor
+        // Its boxes were laid out as read, before this paper was known.
+        for (item in next.items) if (item is TextItem) item.reflow()
         rebuildScene()
         appliedInitialView = false
         applyInitialView()
@@ -2667,13 +2823,16 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         markDirty()
     }
 
-    private fun minimapPanel() = Minimap.panel(viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, view.minimapAt)
+    private fun minimapPanel() = Minimap.panel(viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, view.minimapAt, minimapScale)
 
     /** A held minimap follows the finger, and on release sticks to a near edge and is remembered. */
     private fun dragMinimap(dx: Double, dy: Double, done: Boolean) {
         val panel = minimapPanel()
-        val at = Minimap.placeAt(panel.left + dx, panel.top + dy, viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, snap = done)
+        fun place(snap: Boolean) = Minimap.placeAt(panel.left + dx, panel.top + dy, viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, snap, minimapScale)
+        val at = place(done)
         view.minimapAt = at
+        minimapLanding = if (done) null else place(true).takeIf { it != at }
+            ?.let { Minimap.panel(viewport.widthPx, viewport.heightPx, viewport.insetRight, viewport.insetBottom, it, minimapScale) }
         if (done) minimapStore.edit().putFloat("rx", at.x.toFloat()).putFloat("ry", at.y.toFloat()).apply()
     }
 
@@ -2693,8 +2852,16 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
     fun setBackground(background: CanvasBackground) {
         document.background = background
         view.background = background
-        view.paperColor = background.paperColor ?: view.paperColor
+        setPaper(background.paperColor ?: view.paperColor)
         markDirty()
+    }
+
+    /** Boxes following the theme take their text colour from the paper, so a new one reflows them. */
+    private fun setPaper(color: Rgba) {
+        if (color == view.paperColor) return
+        view.paperColor = color
+        for (item in document.items) if (item is TextItem) { item.reflow(); pushItem(item) }
+        view.publish()
     }
 
     // --- history ---
@@ -2741,6 +2908,9 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
     }
 
     companion object {
+        /** How far short of the view's sides the canvas Insert space lines stop, in dp. */
+        const val INSERT_LINE_INSET_DP = 24.0
+
         /** Zoom step for the keyboard, matching a comfortable notch of a pinch. */
         const val ZOOM_STEP = 1.25
 

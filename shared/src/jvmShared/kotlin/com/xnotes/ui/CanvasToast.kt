@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xnotes.core.geometry.Pt
@@ -113,4 +115,13 @@ fun AngleReadoutPill(canvas: InfiniteEditor) {
             .border(1.dp, palette.border.toComposeColor(), shape)
             .padding(horizontal = 10.dp, vertical = 5.dp),
     )
+}
+
+/** Where the carried minimap would land, outlined as the pencilcase shows its own landing. */
+@Composable
+fun MinimapLandingMark(canvas: InfiniteEditor) {
+    val r = canvas.minimapLanding ?: return
+    Box(Modifier.fillMaxSize()) {
+        SnapMark(Offset(r.left.toFloat(), r.top.toFloat()), IntSize(r.w.toInt(), r.h.toInt()), Alignment.TopStart)
+    }
 }

@@ -400,6 +400,13 @@ object ResizeMath {
         return resizeOpenShape(start, end, handle, pen, step = null)
     }
 
+    /** [p] turned about [pivot] onto the angle step [snap] pulls it to, or [p] itself when none does. */
+    fun snapAbout(pivot: Pt, p: Pt, snap: AngleSnap): Pt {
+        val angle = atan2(p.y - pivot.y, p.x - pivot.x)
+        val snapped = snap.snap(angle)
+        return if (snapped == angle) p else pointAlong(pivot, p, snapped)
+    }
+
     /** How close (rad) an angle must come to a [step] to be pulled onto it: wide for big steps, a third of a small one. */
     fun snapWindow(step: Double): Double = minOf(ANGLE_SNAP_RAD, step / 3.0)
 

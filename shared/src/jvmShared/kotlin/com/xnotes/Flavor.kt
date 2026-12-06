@@ -7,14 +7,14 @@ import com.xnotes.ui.Editor
 
 /** Features that differ per build flavor. The app module fills these in before anything reads them. */
 object Flavor {
-    var selfUpdate = false
     var ocr = false
     var mathRuntimeBundled = false
     var handwriting: HandwritingRecognizer? = null
     var cloudServices: List<CloudService> = emptyList()
     var signIn: @Composable (service: CloudService, onBack: () -> Unit, onSignedIn: () -> Unit) -> Unit = { _, _, _ -> }
     var updatePrompt: @Composable (ed: Editor, ready: Boolean, rebuilt: Boolean) -> Unit = { _, _, _ -> }
-    var updateSection: @Composable (checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) -> Unit = { _, _ -> }
+    /** Null where the build has no updater (F-Droid, desktop). */
+    var updateSection: (@Composable (checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) -> Unit)? = null
 }
 
 /** Handwriting to text. Every call blocks, so run it off the main thread. */

@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+
+private var focusedFields = 0
+
+@Composable
+internal actual fun nativeFieldFocused(): () -> Boolean = { focusedFields > 0 }
 
 @Composable
 internal actual fun NativeField(
@@ -51,6 +57,7 @@ internal actual fun NativeField(
         focus.requestFocus()
         field = field.copy(selection = TextRange(0, field.text.length))
     }
+    DisposableEffect(Unit) { onDispose { if (focused) focusedFields-- } }
     BasicTextField(
         value = field,
         onValueChange = { next ->
@@ -61,6 +68,7 @@ internal actual fun NativeField(
         },
         modifier = modifier.focusRequester(focus).onFocusChanged {
             if (focused && !it.isFocused) onBlur?.invoke()
+            if (focused != it.isFocused) focusedFields += if (it.isFocused) 1 else -1
             focused = it.isFocused
         },
         singleLine = true,

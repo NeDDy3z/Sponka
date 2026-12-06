@@ -401,10 +401,10 @@ fun PreferencesPane(
                 Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_port))) {
                     PrefCard(stringResource(Res.string.pref_port)) { PortSection(editor) }
                 }
-                if (com.xnotes.Flavor.selfUpdate) {
+                com.xnotes.Flavor.updateSection?.let { section ->
                     Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_update))) {
                         PrefCard(stringResource(Res.string.pref_updates)) {
-                            com.xnotes.Flavor.updateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
+                            section(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
                         }
                     }
                 }
@@ -475,7 +475,10 @@ fun PreferencesPane(
             if (shown(PrefCategory.INPUT)) {
                 header(PrefCategory.INPUT)
                 PrefCard(stringResource(Res.string.pref_card_touch)) { TouchControls(prefs, ::update) }
-                PrefCard(stringResource(Res.string.pref_card_stylus)) { StylusControls(prefs, ::update) }
+                PrefCard(stringResource(Res.string.pref_card_stylus)) {
+                    StylusControls(prefs, ::update)
+                    PenGestureControls(editor)
+                }
                 PrefCard(stringResource(Res.string.pref_card_gestures)) { GestureControls(prefs, ::update) }
             }
             if (shown(PrefCategory.OCR)) {

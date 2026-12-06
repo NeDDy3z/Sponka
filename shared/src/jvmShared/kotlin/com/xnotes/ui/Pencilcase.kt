@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -514,9 +515,10 @@ private fun ItemButton(item: PencilcaseItem, widthMark: String, description: Str
     val bar = MenuDefaults.containerColor.luminance()
     val lum = tint.luminance()
     val blends = (maxOf(lum, bar) + 0.05f) / (minOf(lum, bar) + 0.05f) < 1.6f
+    val selectedBg = palette.selectionBackground.toComposeColor()
     Box(
         Modifier
-            .then(if (selected) Modifier.background(palette.selectionBackground.toComposeColor(), CircleShape) else Modifier)
+            .then(if (selected) Modifier.drawBehind { drawCircle(selectedBg, radius = size.minDimension / 2 - 4.dp.toPx()) } else Modifier)
             .clip(MaterialTheme.shapes.extraSmall).clickable(enabled = enabled, onClick = onClick).padding(8.dp),
     ) {
         Icon(
@@ -640,6 +642,7 @@ private fun pencilcaseIcon(item: PencilcaseItem): ImageVector = when (val tool =
     Tool.ERASER -> XnotesIcons.eraser
     Tool.TAPE -> XnotesIcons.tape
     Tool.TABLE -> XnotesIcons.table
+    Tool.MARKUP -> markupIcon(item.config.markupMode)
     Tool.SHAPE -> ShapePresets.byKey(item.shape.preset)?.let(ShapeIcons::of)
         ?: ConnectorPresets.byKey(item.shape.preset)?.let(ShapeIcons::connector)
         ?: XnotesIcons.shape

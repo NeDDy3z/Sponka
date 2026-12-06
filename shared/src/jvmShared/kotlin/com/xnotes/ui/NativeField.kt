@@ -21,3 +21,7 @@ internal expect fun NativeField(
     onDone: (() -> Unit)? = null,
     onBlur: (() -> Unit)? = null,
 )
+
+/** Whether a [NativeField] has the keyboard, so the editor leaves its keys alone. */
+@Composable
+internal expect fun nativeFieldFocused(): () -> Boolean

@@ -57,6 +57,8 @@
     <string name="toolbar_fullscreen">Full screen</string>
     <string name="toolbar_colours">Colours</string>
     <string name="toolbar_minimap">Minimap</string>
+    <string name="minimap_show">Show minimap</string>
+    <string name="minimap_touch">Touch to move and jump</string>
     <string name="settings">Settings</string>
     <string name="back">Back</string>
     <string name="caption_page">Page</string>
@@ -125,12 +127,16 @@
     <string name="caption_scale">Scale</string>
     <string name="caption_snap_to_shapes">Snap to shapes</string>
     <string name="caption_select_whole_items">Only fully enclosed items</string>
+    <string name="caption_circle_lasso">Circle to select</string>
     <string name="caption_snap_to_margins">Snap to margins and centre</string>
     <string name="caption_dash">Dash</string>
     <string name="caption_gap">Gap</string>
     <string name="caption_intensity">Intensity</string>
     <string name="caption_straight_line">Straight line</string>
     <string name="caption_inverse">Inverse</string>
+    <string name="caption_square_tip">Square tip</string>
+    <string name="tip_round">Round</string>
+    <string name="tip_square">Square</string>
     <string name="caption_stabilization">Stabilization</string>
     <string name="caption_strength">Strength</string>
     <string name="caption_crossover">Crossover</string>
@@ -203,6 +209,7 @@
     <string name="caption_switch_back">Switch back</string>
     <string name="caption_erase_markups">Erase PDF text markups</string>
     <string name="caption_scribble_erase">Scribble to erase</string>
+    <string name="caption_split_items">Split items in half</string>
     <string name="caption_limited_grid">Keep grid squares fixed</string>
     <string name="caption_dynamic_erase">Grow with speed</string>
     <string name="caption_erasable_kinds">What to erase</string>
@@ -1636,6 +1643,9 @@
     <string name="update_is_out">Sponka %1$s is out.</string>
     <string name="update_later">Later</string>
     <string name="update_turn_off">Turn off</string>
+    <string name="update_on_play">A newer Sponka is on Google Play.</string>
+    <string name="update_ready">The update is ready. Restart Sponka to finish it.</string>
+    <string name="update_restart">Restart</string>
     <string name="sync_syncing_progress">Syncing %1$s</string>
     <string name="sync_not_synced_yet">%1$s: not synced yet</string>
     <string name="sync_last_synced">Last synced %1$s</string>
@@ -1756,8 +1766,10 @@
     <string name="close_tab">Close tab</string>
     <string name="close_all_tabs">Close all tabs</string>
     <string name="close_all_tabs_title">Close all tabs?</string>
-    <string name="close_all_tabs_text">Only the tabs on screen stay open.</string>
+    <string name="close_all_tabs_text">Only the tabs on screen and pinned tabs stay open.</string>
     <string name="move_to_first">Move to first</string>
+    <string name="pin_tab">Pin tab</string>
+    <string name="unpin_tab">Unpin tab</string>
     <string name="all_tabs">All tabs</string>
     <string name="tab_options">Tab options</string>
     <string name="preview_background">Switch preview background</string>

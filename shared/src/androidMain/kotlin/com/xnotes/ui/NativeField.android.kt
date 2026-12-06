@@ -109,3 +109,8 @@ private class PickerEditText(context: PlatformContext) : EditText(context) {
     }
 }
 
+@Composable
+internal actual fun nativeFieldFocused(): () -> Boolean {
+    val view = androidx.compose.ui.platform.LocalView.current
+    return { view.findFocus() is EditText }
+}

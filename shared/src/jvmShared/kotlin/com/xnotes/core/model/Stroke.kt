@@ -9,11 +9,14 @@ import com.xnotes.core.pal.FillRule
 import com.xnotes.core.pal.Pen
 import com.xnotes.core.pal.Renderer
 import com.xnotes.core.stroke.Sample
+import com.xnotes.core.stroke.SquareTip
 import com.xnotes.core.stroke.StrokeEngine
 import com.xnotes.core.stroke.StrokeGeometry
 import com.xnotes.core.stroke.WetRibbon
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConfig
+import com.xnotes.core.vector.VectorContour
+import com.xnotes.core.vector.VectorSeg
 import kotlin.math.hypot
 import kotlin.math.max
 
@@ -521,8 +524,14 @@ class Stroke(
     // the body bridging them. Round caps and joins come for free on every pen, and the union of
     // convex pieces can't hole the way one self-overlapping outline does at a sharp turn.
     private fun paintFills(r: Renderer, g: StrokeGeometry, color: Rgba) {
+        if (squareTip) {
+            val hulls = SquareTip.hulls(g).filter { it.size >= 3 }
+            return r.fillPath(hulls.map { h -> VectorContour(h[0], h.drop(1).map { VectorSeg.Line(it) }, true) }, color)
+        }
         r.fillDiskRibbon(g.centerline, g.halfWidths, color)
     }
+
+    val squareTip get() = tool == Tool.HIGHLIGHTER && config.highlighterSquareTip
 
     /**
      * Paint just the opaque highlighter ribbon (full alpha, no blend) into [r]. The canvas

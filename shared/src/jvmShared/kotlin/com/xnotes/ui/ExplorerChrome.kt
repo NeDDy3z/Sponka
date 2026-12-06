@@ -459,9 +459,7 @@ internal fun ViewOptionsMenu(
             }
             if (layout == ExplorerLayout.GRID || layout == ExplorerLayout.GALLERY || layout == ExplorerLayout.TIMELINE) {
                 add {
-                    // The Timeline's cards carry only the kind and the colour code.
-                    val full = layout != ExplorerLayout.TIMELINE
-                    val shown = if (full) listOf(view.showKind, showExtensions, view.showPages, view.showTime, view.showSize, view.showColour) else listOf(view.showKind, view.showColour)
+                    val shown = listOf(view.showKind, showExtensions, view.showPages, view.showTime, view.showSize, view.showColour)
                     ViewPicker(stringResource(Res.string.opt_show_on_tiles), stringResource(Res.string.shown_of, shown.count { it }, shown.size), listWidth = 200.dp) {
                         @Composable
                         fun mark(label: String, on: Boolean, flip: () -> ExplorerView) = DropdownMenuItem(
@@ -470,17 +468,15 @@ internal fun ViewOptionsMenu(
                             leadingIcon = { RowCheck(on) },
                         )
                         mark(stringResource(Res.string.group_kind), view.showKind) { view.copy(showKind = !view.showKind) }
-                        if (full) {
-                            // The names' extensions are one setting for every folder, the sidebar's too.
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.show_file_extension)) },
-                                onClick = { onShowExtensions(!showExtensions) },
-                                leadingIcon = { RowCheck(showExtensions) },
-                            )
-                            mark(stringResource(Res.string.show_page_count), view.showPages) { view.copy(showPages = !view.showPages) }
-                            mark(stringResource(Res.string.show_time), view.showTime) { view.copy(showTime = !view.showTime) }
-                            mark(stringResource(Res.string.sort_size), view.showSize) { view.copy(showSize = !view.showSize) }
-                        }
+                        // The names' extensions are one setting for every folder, the sidebar's too.
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.show_file_extension)) },
+                            onClick = { onShowExtensions(!showExtensions) },
+                            leadingIcon = { RowCheck(showExtensions) },
+                        )
+                        mark(stringResource(Res.string.show_page_count), view.showPages) { view.copy(showPages = !view.showPages) }
+                        mark(stringResource(Res.string.show_time), view.showTime) { view.copy(showTime = !view.showTime) }
+                        mark(stringResource(Res.string.sort_size), view.showSize) { view.copy(showSize = !view.showSize) }
                         mark(stringResource(Res.string.colour_code), view.showColour) { view.copy(showColour = !view.showColour) }
                     }
                 }

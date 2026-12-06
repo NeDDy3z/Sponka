@@ -1,5 +1,5 @@
 # Manual release: approve + check, build (GitHub apk and/or Play aab), push bump + tag (or reuse an existing tag), GitHub draft, Play closed testing, publish the draft.
-# F-Droid builds and signs from the tag itself, so it is not built here.
+# The github build also makes the fdroid APK: F-Droid rebuilds it from the tag and, when they match, ships this signed copy.
 # The Approval environment holds the only reviewer gate; Release holds the secrets.
 # Notes come from docs/release-notes.md, which must change between releases.
 name: Release
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version name, e.g. 0.9.13-1.19.6"
+        description: "Version name, e.g. 0.9.13-1.19.9"
         required: true
         type: string
       prerelease:
@@ -160,7 +160,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --no-daemon ${{ matrix.store == 'github' && ':shared:testReleaseUnitTest assembleGithubRelease' || 'bundlePlayRelease' }}
+          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --no-daemon ${{ matrix.store == 'github' && ':shared:testReleaseUnitTest assembleGithubRelease assembleFdroidRelease' || 'bundlePlayRelease' }}
           ccache -s
 
       - name: Collect outputs
@@ -168,6 +168,7 @@ jobs:
           mkdir out
           if [[ "${{ matrix.store }}" == github ]]; then
             cp app/build/outputs/apk/github/release/app-github-release.apk "out/sponka-$VERSION.apk"
+            cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "out/sponka-$VERSION-fdroid.apk"
           else
             cp app/build/outputs/bundle/playRelease/app-play-release.aab "out/sponka-$VERSION.aab"
           fi
@@ -227,7 +228,7 @@ jobs:
           [[ "${{ inputs.prerelease }}" == "true" ]] && flags=(--prerelease)
           for i in 1 2 3; do
             gh release delete "v$VERSION" --yes 2>/dev/null || true
-            gh release create "v$VERSION" "sponka-$VERSION.apk" --draft \
+            gh release create "v$VERSION" "sponka-$VERSION.apk" "sponka-$VERSION-fdroid.apk" --draft \
               --title "$VERSION" --verify-tag --notes-file docs/release-notes.md "${flags[@]}" \
               && exit 0
             sleep 20

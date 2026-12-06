@@ -352,7 +352,7 @@ internal fun convertLabel(e: BrowseEntry): StringResource? = if (e.isDir) null e
 
 /** An entry's overflow menu, with the file-only block for notes, PDFs and canvases and the pin toggle for folders. */
 @Composable
-internal fun EntryMenuFor(b: ExplorerBody, e: BrowseEntry, expanded: Boolean, onDismiss: () -> Unit) {
+internal fun EntryMenuFor(b: ExplorerBody, e: BrowseEntry, expanded: Boolean, onAction: () -> Unit = {}, onDismiss: () -> Unit) {
     val m = b.host.menu
     var info by remember { mutableStateOf(false) }
     if (info) FileInfoDialog(b, e) { info = false }
@@ -382,6 +382,7 @@ internal fun EntryMenuFor(b: ExplorerBody, e: BrowseEntry, expanded: Boolean, on
         onToggleHidden = { m.toggleHidden(e) },
         onSaveAsTemplate = if (DocumentKind.ofName(e.name).let { it == DocumentKind.NOTE || it == DocumentKind.CANVAS }) ({ m.saveAsTemplate(e) }) else null,
         onInfo = if (e.isDir) null else ({ info = true }),
+        onAction = onAction,
     )
 }
 
@@ -702,12 +703,19 @@ internal fun GalleryItem(b: ExplorerBody, e: BrowseEntry, shelf: Dp) {
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
-            if (code != null) Box(Modifier.size(8.dp).clip(CircleShape).background(code))
-            ConflictMarked(e) { Text(b.label(e), color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // As wide as the menu button, so the name stays centred under the page.
+            if (!selecting) Spacer(Modifier.width(32.dp))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
+                    if (code != null) Box(Modifier.size(8.dp).clip(CircleShape).background(code))
+                    ConflictMarked(e) { Text(b.label(e), color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(b.metaText(e), color = palette.textDim.toComposeColor(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+            if (!selecting) EntryMenuButton(b, e, palette.textDim.toComposeColor())
         }
-        Spacer(Modifier.height(3.dp))
-        Text(b.metaText(e), color = palette.textDim.toComposeColor(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -738,17 +746,26 @@ internal fun TimelineCard(b: ExplorerBody, e: BrowseEntry, side: Dp) {
             }
             ExportRing(e, Modifier.align(Alignment.TopEnd).padding(6.dp))
             if (selecting) CheckRing(selected, Modifier.align(Alignment.TopStart).padding(6.dp))
+            val pages = b.pages(e)
+            if (b.view.showPages && pages > 1) TileBadge(XnotesIcons.pages, "$pages", Modifier.align(Alignment.BottomEnd).padding(6.dp))
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            ConflictMarked(e) { Text(b.label(e), color = palette.text.toComposeColor(), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(formatClock(b.words, b.view.timelineTime(e), b.clock24, b.zone), color = palette.textDim.toComposeColor(), fontSize = 11.5.sp, maxLines = 1)
-                val where = b.whereOf?.invoke(e)
-                if (where != null) {
-                    Icon(XnotesIcons.folder, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(12.dp))
-                    Text(where, color = palette.textDim.toComposeColor(), fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                ConflictMarked(e) { Text(b.label(e), color = palette.text.toComposeColor(), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    val meta = listOfNotNull(
+                        formatClock(b.words, b.view.timelineTime(e), b.clock24, b.zone).takeIf { b.view.showTime && it.isNotEmpty() },
+                        formatSize(e.size).takeIf { b.view.showSize && !e.isDir },
+                    ).joinToString(" · ")
+                    if (meta.isNotEmpty()) Text(meta, color = palette.textDim.toComposeColor(), fontSize = 11.5.sp, maxLines = 1)
+                    val where = b.whereOf?.invoke(e)
+                    if (where != null) {
+                        Icon(XnotesIcons.folder, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(12.dp))
+                        Text(where, color = palette.textDim.toComposeColor(), fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
+            if (!selecting) EntryMenuButton(b, e, palette.textDim.toComposeColor())
         }
     }
 }

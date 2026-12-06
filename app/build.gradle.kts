@@ -30,9 +30,9 @@ android {
         applicationId = "com.neddy.nnotes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 136
+        versionCode = 139
         // <upstream xnotes version>-<n-notes fork version>
-        versionName = "0.9.13-1.19.6"
+        versionName = "0.9.13-1.19.9"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
@@ -87,6 +87,8 @@ android {
             // non-reproducible artefact, the baseline profile, is dropped below (see ArtProfile).
             isMinifyEnabled = true
             isShrinkResources = true
+            // The release workflow builds before committing the version bump, so the recorded git revision never matches the tag F-Droid builds from.
+            vcsInfo.include = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -170,6 +172,7 @@ dependencies {
     "playImplementation"(libs.mlkit.digital.ink)
     "githubImplementation"(libs.play.services.auth)
     "playImplementation"(libs.play.services.auth)
+    "playImplementation"(libs.play.app.update)
     "githubImplementation"(libs.onnxruntime.android)
     "playImplementation"(libs.onnxruntime.android)
 }

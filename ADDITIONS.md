@@ -14,7 +14,7 @@
 - **Images in notes**: add images or photos as pages, import many at once, or drop them in from other apps.
 - **Animated GIFs**: GIFs play on the page.
 - **Receive from xnotes**: open notes and canvases shared from xnotes.
-- **Tabs**: sponka's own tabs instead of the xnotes ones. Colour-code them, reorder them, pair two into a split, swap sides, and open a file beside a note.
+- **Tabs**: Sponka's own tabs instead of the xnotes ones. Colour-code them, reorder them, pair two into a split, swap sides, and open a file beside a note.
 - **Tab tools and settings**: the tabs menu has Tools to pick and reorder the xnotes tray tools (timer, Pomodoro, stopwatch, time and battery, hide toolbar), and Tab preferences for the tab width: fit, full name or fixed.
 - **Show or hide tabs**: with one tab the strip is hidden until Show tabs in the gear panel, with several it shows until Hide tabs.
 - **Back closes the note**: Back closes the open note instead of going Home and setting every tab aside like xnotes.
@@ -104,6 +104,6 @@
 
 Crossed-out items are now in xnotes too.
 
-## Opening sponka notes in xnotes
+## Opening Sponka notes in xnotes
 
-Notes open in xnotes, but some sponka data is lost when xnotes saves them: links, page text margins, text colour, function graph formulas, math boxes (they become plain text) and table cells (only the grid lines stay).
+Notes open in xnotes, but some Sponka data is lost when xnotes saves them: links, page text margins, text colour, function graph formulas, math boxes (they become plain text) and table cells (only the grid lines stay).

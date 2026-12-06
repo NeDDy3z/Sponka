@@ -79,6 +79,7 @@ import com.xnotes.core.shapes.ConnectorPresets
 import com.xnotes.core.shapes.ShapePresets
 import com.xnotes.core.shapes.reorderedKeys
 import com.xnotes.core.tools.InkPalette
+import com.xnotes.core.tools.Tool
 import com.xnotes.platform.MathLlm
 import com.xnotes.platform.MathModel
 import com.xnotes.platform.MathOcr
@@ -735,6 +736,21 @@ internal fun StylusControls(prefs: Preferences, update: (Preferences) -> Unit) {
     }
     FieldLabel(stringResource(Res.string.pref_stylus_double_tap))
     OptionDropdown(tapOptions, prefs.stylusDoubleTap) { update(prefs.copy(stylusDoubleTap = it)) }
+}
+
+/** The pen gestures that stand in for a tool, kept on the eraser's and the lasso's own settings, as the pen menu sets them. */
+@Composable
+internal fun PenGestureControls(editor: Editor) {
+    var scribble by remember { mutableStateOf(editor.toolConfig(Tool.ERASER).scribbleErase) }
+    var circle by remember { mutableStateOf(editor.toolConfig(Tool.LASSO).circleLasso) }
+    CheckRow(stringResource(Res.string.caption_scribble_erase), scribble) {
+        scribble = it
+        editor.updateToolConfig(Tool.ERASER, editor.toolConfig(Tool.ERASER).copy(scribbleErase = it))
+    }
+    CheckRow(stringResource(Res.string.caption_circle_lasso), circle) {
+        circle = it
+        editor.updateToolConfig(Tool.LASSO, editor.toolConfig(Tool.LASSO).copy(circleLasso = it))
+    }
 }
 
 @Composable

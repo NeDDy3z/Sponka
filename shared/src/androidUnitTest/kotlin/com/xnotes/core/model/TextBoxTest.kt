@@ -352,4 +352,16 @@ class TextBoxTest {
         assertEquals(b.translate(7.0, -3.0), t.bounds())
         assertTrue(t.autoWidth)
     }
+
+    @Test fun aPlainRetypeKeepsTheParagraphsItDidNotChange() {
+        fun para(t: String) = com.xnotes.core.text.Paragraph(mutableListOf(com.xnotes.core.text.Run(t)))
+        val before = listOf(para("one"), para("two"), para("three"))
+        val edited = listOf(para("one"), para("2"), para("three"))
+        val kept = TextItem.keepUnchanged(before, edited)
+        assertTrue(kept[0] === before[0] && kept[1] === edited[1] && kept[2] === before[2])
+        val inserted = listOf(para("one"), para("new"), para("two"), para("three"))
+        assertEquals(listOf(true, false, true, true), TextItem.keepUnchanged(before, inserted).map { p -> before.any { it === p } })
+        val deleted = TextItem.keepUnchanged(before, listOf(para("one"), para("three")))
+        assertTrue(deleted.size == 2 && deleted[0] === before[0] && deleted[1] === before[2])
+    }
 }

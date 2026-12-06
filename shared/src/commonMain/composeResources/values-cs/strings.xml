@@ -56,6 +56,8 @@
     <string name="toolbar_fullscreen">Celá obrazovka</string>
     <string name="toolbar_colours">Barvy</string>
     <string name="toolbar_minimap">Minimapa</string>
+    <string name="minimap_show">Zobrazit minimapu</string>
+    <string name="minimap_touch">Dotykem posouvat a přecházet</string>
     <string name="settings">Nastavení</string>
     <string name="back">Zpět</string>
     <string name="caption_page">Stránka</string>
@@ -112,12 +114,16 @@
     <string name="caption_scale">Měřítko</string>
     <string name="caption_snap_to_shapes">Přichytit k tvarům</string>
     <string name="caption_select_whole_items">Jen zcela ohraničené prvky</string>
+    <string name="caption_circle_lasso">Zakroužkovat pro výběr</string>
     <string name="caption_snap_to_margins">Přichytit k okrajům a středu</string>
     <string name="caption_dash">Čárka</string>
     <string name="caption_gap">Mezera</string>
     <string name="caption_intensity">Intenzita</string>
     <string name="caption_straight_line">Rovná čára</string>
     <string name="caption_inverse">Inverzní</string>
+    <string name="caption_square_tip">Hranatý hrot</string>
+    <string name="tip_round">Kulatý</string>
+    <string name="tip_square">Hranatý</string>
     <string name="caption_neon">Neon</string>
     <string name="stroke_preview">Náhled tahu</string>
     <string name="tape_straight">Rovná</string>
@@ -187,6 +193,7 @@
     <string name="caption_switch_back">Přepnout zpět</string>
     <string name="caption_erase_markups">Mazat značení textu v PDF</string>
     <string name="caption_scribble_erase">Mazat čmáráním</string>
+    <string name="caption_split_items">Rozdělit položky napůl</string>
     <string name="caption_dynamic_erase">Zvětšovat s rychlostí</string>
     <string name="caption_erasable_kinds">Co mazat</string>
     <string name="title_select">Výběr</string>
@@ -1635,6 +1642,9 @@
     <string name="update_is_out">Vyšlo Sponka %1$s.</string>
     <string name="update_later">Později</string>
     <string name="update_turn_off">Vypnout</string>
+    <string name="update_on_play">Na Google Play je novější Sponka.</string>
+    <string name="update_ready">Aktualizace je připravená. Restartujte Sponku, aby se dokončila.</string>
+    <string name="update_restart">Restartovat</string>
     <string name="sync_syncing_progress">Synchronizace %1$s</string>
     <string name="sync_not_synced_yet">%1$s: zatím nesynchronizováno</string>
     <string name="sync_last_synced">Naposledy synchronizováno %1$s</string>
@@ -1757,6 +1767,8 @@
     <string name="close_tab">Zavřít kartu</string>
     <string name="close_all_tabs">Zavřít všechny karty</string>
     <string name="move_to_first">Přesunout na začátek</string>
+    <string name="pin_tab">Připnout kartu</string>
+    <string name="unpin_tab">Odepnout kartu</string>
     <string name="all_tabs">Všechny karty</string>
     <string name="tab_options">Možnosti karty</string>
     <string name="preview_background">Přepnout pozadí náhledu</string>
@@ -1849,5 +1861,5 @@
     <string name="tray_cell">%1$s, %2$s</string>
     <string name="tray_battery">Baterie %1$d%</string>
     <string name="close_all_tabs_title">Zavřít všechny karty?</string>
-    <string name="close_all_tabs_text">Otevřené zůstanou jen karty na obrazovce.</string>
+    <string name="close_all_tabs_text">Otevřené zůstanou jen karty na obrazovce a připnuté karty.</string>
 </resources>

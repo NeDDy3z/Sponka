@@ -96,7 +96,7 @@ internal actual fun ReaderScreen(
         // The book's zip is closed however this ends, even when the reader is left while it still loads.
         try {
             value = withContext(Dispatchers.IO) {
-                val c = runCatching { readerHtmlBody(context, editor, file, readerLabels(context), serveImages = true) }.getOrNull() ?: ReaderContent.Failed
+                val c = runCatching { cachedReaderHtmlBody(context, editor, file, readerLabels(context), serveImages = true) }.getOrNull() ?: ReaderContent.Failed
                 read = c
                 c to ((c as? ReaderContent.Html)?.let { if (ReaderKind.isBook(file.name)) ReaderHtml.pageChunks(it.body, BOOK_PART, longest = 100_000) else ReaderHtml.pageChunks(it.body) } ?: listOf(""))
             }
