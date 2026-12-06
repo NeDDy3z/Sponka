@@ -1,4 +1,5 @@
 # Manual release: approve + check, build (GitHub apk and/or Play aab), push bump + tag (or reuse an existing tag), GitHub draft, Play closed testing, publish the draft.
+# With GitHub checked, the desktop installers (Linux and Windows, x86_64 and arm64) are built and attached too.
 # The github build also makes the fdroid APK: F-Droid rebuilds it from the tag and, when they match, ships this signed copy.
 # The Approval environment holds the only reviewer gate; Release holds the secrets.
 # Notes come from docs/release-notes.md, which must change between releases.
@@ -179,12 +180,21 @@ jobs:
           name: sponka-${{ inputs.version }}-${{ matrix.store }}
           path: out/*
 
+  desktop:
+    needs: check
+    if: ${{ inputs.github && github.triggering_actor == github.repository_owner }}
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      ref: ${{ needs.check.outputs.sha }}
+      version: ${{ inputs.version }}
+    secrets: inherit
+
   # Pushed before any upload, so a failed upload can be re-run without reusing a used versionCode.
   # --atomic: if master moved since the check, neither master nor the tag is updated.
   # The deploy key is a bypass actor on the master and tag rulesets.
   tag:
-    needs: [check, build]
-    if: github.triggering_actor == github.repository_owner
+    needs: [check, build, desktop]
+    if: ${{ !cancelled() && github.triggering_actor == github.repository_owner && needs.build.result == 'success' && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment: Release
     steps:
@@ -219,6 +229,12 @@ jobs:
         with:
           name: sponka-${{ inputs.version }}-github
 
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sponka-desktop-*
+          path: desktop
+          merge-multiple: true
+
       # Delete first so a retry after a half-made draft starts clean; the check job refuses a published release.
       - name: Create draft release
         env:
@@ -228,7 +244,7 @@ jobs:
           [[ "${{ inputs.prerelease }}" == "true" ]] && flags=(--prerelease)
           for i in 1 2 3; do
             gh release delete "v$VERSION" --yes 2>/dev/null || true
-            gh release create "v$VERSION" "sponka-$VERSION.apk" "sponka-$VERSION-fdroid.apk" --draft \
+            gh release create "v$VERSION" "sponka-$VERSION.apk" "sponka-$VERSION-fdroid.apk" desktop/* --draft \
               --title "$VERSION" --verify-tag --notes-file docs/release-notes.md "${flags[@]}" \
               && exit 0
             sleep 20
