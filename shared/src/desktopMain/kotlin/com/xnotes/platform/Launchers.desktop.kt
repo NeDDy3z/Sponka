@@ -3,11 +3,8 @@ package com.xnotes.platform
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import java.awt.FileDialog
-import java.awt.Frame
-import java.io.File
 
-/** On desktop a request runs straight away and blocks the UI until a modal file dialog closes. */
+/** On desktop a request runs on its own thread (file dialogs block it) and reports back on the UI thread. */
 actual abstract class ActivityResultContract<I, O> {
     abstract fun run(input: I): O
 }
@@ -21,7 +18,7 @@ actual fun <I, O> rememberLauncherForActivityResult(contract: ActivityResultCont
     val callback = rememberUpdatedState(onResult)
     return remember(contract::class) {
         object : ActivityResultLauncher<I>() {
-            override fun launch(input: I) = callback.value(contract.run(input))
+            override fun launch(input: I) = NativeDialogs.show({ contract.run(input) }) { callback.value(it) }
         }
     }
 }
@@ -30,28 +27,18 @@ private fun <I, O> contract(run: (I) -> O) = object : ActivityResultContract<I, 
     override fun run(input: I): O = run(input)
 }
 
-private fun dialog(mode: Int, name: String? = null, multiple: Boolean = false): List<File> {
-    val d = FileDialog(null as Frame?, null, mode)
-    d.isMultipleMode = multiple
-    if (name != null) d.file = name
-    d.isVisible = true
-    return d.files.toList()
-}
-
 // shortcut: the MIME types are not turned into a file filter; every file shows.
 internal actual fun createDocumentContract(mime: String): ActivityResultContract<String, Uri?> =
-    contract { name -> dialog(FileDialog.SAVE, name).firstOrNull()?.toDocumentUri() }
+    contract { name -> NativeDialogs.save(name)?.toDocumentUri() }
 
 internal actual fun openDocumentContract(): ActivityResultContract<Array<String>, Uri?> =
-    contract { _ -> dialog(FileDialog.LOAD).firstOrNull()?.toDocumentUri() }
+    contract { _ -> NativeDialogs.open(multiple = false).firstOrNull()?.toDocumentUri() }
 
 internal actual fun openDocumentsContract(): ActivityResultContract<Array<String>, List<Uri>> =
-    contract { _ -> dialog(FileDialog.LOAD, multiple = true).map { it.toDocumentUri() } }
+    contract { _ -> NativeDialogs.open(multiple = true).map { it.toDocumentUri() } }
 
-internal actual fun openTreeContract(): ActivityResultContract<Uri?, Uri?> = contract { start ->
-    val chooser = javax.swing.JFileChooser(start?.toFile()).apply { fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY }
-    if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) chooser.selectedFile.toDocumentUri() else null
-}
+internal actual fun openTreeContract(): ActivityResultContract<Uri?, Uri?> =
+    contract { start -> NativeDialogs.pickFolder(start?.toFile())?.toDocumentUri() }
 
 // shortcut: no camera capture on desktop; the request reports nothing taken.
 internal actual fun takePictureContract(): ActivityResultContract<Uri, Boolean> = contract { _ -> false }

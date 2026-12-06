@@ -12,8 +12,9 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-// Desktop documents are plain files: a document's URI is its file: URI, its ID its absolute path, and a
-// tree is a folder. A children URI is the folder's URI with ?children.
+// Desktop documents are plain files: a document's URI is its file: URI, its ID its absolute path with
+// forward slashes (shared code joins and splits IDs at '/'), and a tree is a folder. A children URI is the
+// folder's URI with ?children.
 
 actual abstract class Uri {
     actual abstract fun getAuthority(): String?
@@ -89,7 +90,7 @@ private fun mimeOf(f: File): String =
     else runCatching { Files.probeContentType(f.toPath()) }.getOrNull() ?: "application/octet-stream"
 
 private fun column(f: File, name: String): Any? = when (name) {
-    DocumentsContract.Document.COLUMN_DOCUMENT_ID -> f.absolutePath
+    DocumentsContract.Document.COLUMN_DOCUMENT_ID -> f.absoluteFile.invariantSeparatorsPath
     DocumentsContract.Document.COLUMN_DISPLAY_NAME -> f.name
     DocumentsContract.Document.COLUMN_MIME_TYPE -> mimeOf(f)
     DocumentsContract.Document.COLUMN_SIZE -> if (f.isFile) f.length() else null
@@ -144,9 +145,9 @@ internal actual fun buildDocumentUriUsingTree(treeUri: Uri, documentId: String):
 internal actual fun buildChildDocumentsUriUsingTree(treeUri: Uri, parentDocumentId: String): Uri =
     DesktopUri(File(parentDocumentId).toDocumentUri().toString() + "?children")
 
-internal actual fun getDocumentId(documentUri: Uri): String = documentUri.requireFile().absolutePath
+internal actual fun getDocumentId(documentUri: Uri): String = documentUri.requireFile().absoluteFile.invariantSeparatorsPath
 
-internal actual fun getTreeDocumentId(documentUri: Uri): String = documentUri.requireFile().absolutePath
+internal actual fun getTreeDocumentId(documentUri: Uri): String = documentUri.requireFile().absoluteFile.invariantSeparatorsPath
 
 /** [name] in [dir], or "name (n).ext" when that is taken, as Android's storage provider names it. */
 private fun freeName(dir: File, name: String): File {
@@ -183,7 +184,9 @@ internal actual fun copyDocument(resolver: ContentResolver, sourceDocumentUri: U
 internal actual fun moveDocument(resolver: ContentResolver, sourceDocumentUri: Uri, sourceParentDocumentUri: Uri, targetParentDocumentUri: Uri): Uri? {
     val src = sourceDocumentUri.toFile() ?: return null
     val to = freeName(targetParentDocumentUri.toFile() ?: return null, src.name)
+    // An atomic move fails across file systems; a plain one copies and deletes there.
     return runCatching { Files.move(src.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE); to.toDocumentUri() }.getOrNull()
+        ?: runCatching { Files.move(src.toPath(), to.toPath()); to.toDocumentUri() }.getOrNull()
 }
 
 // shortcut: a tree URI here does not record its root, so the path above a folder is unknown; callers fall back.
