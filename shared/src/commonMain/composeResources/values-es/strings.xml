@@ -1788,6 +1788,7 @@
     <string name="remove_bookmark_here">Quitar marcador</string>
     <string name="find_in_page">Buscar en la página</string>
     <string name="reader_open_failed">No se pudo abrir este archivo.</string>
+    <string name="reader_engine_needed">Para mostrar este archivo en el escritorio hace falta Chromium, que se descarga una vez (unos %1$d MB).</string>
     <string name="reader_close">Cerrar lector</string>
     <string name="reader_theme">Tema</string>
     <string name="theme_sepia">Sepia</string>

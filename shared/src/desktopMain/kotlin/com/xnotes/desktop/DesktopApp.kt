@@ -117,6 +117,7 @@ fun runDesktopApp(args: Array<String>) {
             scope.launch {
                 com.xnotes.ui.RetiredEditors.inProcess.await()
                 instance.release()
+                com.xnotes.platform.Chromium.stop()
                 exitApplication()
             }
         }

@@ -1813,6 +1813,7 @@
     <string name="remove_bookmark_here">Прибрати закладку</string>
     <string name="find_in_page">Знайти на сторінці</string>
     <string name="reader_open_failed">Не вдалося відкрити цей файл.</string>
+    <string name="reader_engine_needed">Щоб показати цей файл на комп\'ютері, потрібен Chromium; він завантажується один раз (близько %1$d МБ).</string>
     <string name="reader_close">Закрити читач</string>
     <string name="reader_theme">Тема</string>
     <string name="theme_sepia">Сепія</string>

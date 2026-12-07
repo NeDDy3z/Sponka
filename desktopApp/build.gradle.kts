@@ -32,7 +32,9 @@ val appVersion = Regex("versionName = \"([^\"]+)\"").find(rootProject.file("app/
 compose.desktop {
     application {
         mainClass = "com.xnotes.desktop.MainKt"
-        jvmArgs += listOf("-Dsponka.version=$appVersion", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+        jvmArgs += listOf("-Dsponka.version=$appVersion", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED",
+            // Chromium (jcefmaven) reaches into AWT peers.
+            "--add-opens=java.desktop/sun.awt=ALL-UNNAMED", "--add-opens=java.desktop/java.awt.peer=ALL-UNNAMED")
         // A Google "Desktop app" OAuth client; its secret is not secret, Google says, since every install carries it.
         for ((key, env) in listOf("clientId" to "GDRIVE_DESKTOP_CLIENT_ID", "clientSecret" to "GDRIVE_DESKTOP_CLIENT_SECRET")) {
             val value = (findProperty("gdrive.desktop.$key") as String?) ?: System.getenv(env)

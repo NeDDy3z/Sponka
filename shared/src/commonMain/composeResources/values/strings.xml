@@ -1817,6 +1817,7 @@
     <string name="remove_bookmark_here">Remove bookmark</string>
     <string name="find_in_page">Find in page</string>
     <string name="reader_open_failed">Couldn't open this file.</string>
+    <string name="reader_engine_needed">Showing this file on desktop needs Chromium, downloaded once (about %1$d MB).</string>
     <string name="reader_close">Close reader</string>
     <string name="reader_theme">Theme</string>
     <string name="theme_sepia">Sepia</string>

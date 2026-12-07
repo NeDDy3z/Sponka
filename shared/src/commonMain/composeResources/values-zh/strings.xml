@@ -1735,6 +1735,7 @@
     <string name="remove_bookmark_here">移除书签</string>
     <string name="find_in_page">页内查找</string>
     <string name="reader_open_failed">无法打开此文件。</string>
+    <string name="reader_engine_needed">在桌面上显示此文件需要 Chromium，只需下载一次（约 %1$d MB）。</string>
     <string name="reader_close">关闭阅读器</string>
     <string name="reader_theme">主题</string>
     <string name="theme_sepia">棕褐</string>

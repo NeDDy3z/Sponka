@@ -1813,6 +1813,7 @@
     <string name="remove_bookmark_here">Odebrat záložku</string>
     <string name="find_in_page">Najít na stránce</string>
     <string name="reader_open_failed">Tento soubor se nepodařilo otevřít.</string>
+    <string name="reader_engine_needed">Zobrazení tohoto souboru na počítači potřebuje Chromium, stáhne se jednou (asi %1$d MB).</string>
     <string name="reader_close">Zavřít čtečku</string>
     <string name="reader_theme">Motiv</string>
     <string name="theme_sepia">Sépie</string>

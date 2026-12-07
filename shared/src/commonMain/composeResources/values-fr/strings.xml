@@ -1764,6 +1764,7 @@
     <string name="remove_bookmark_here">Retirer le signet</string>
     <string name="find_in_page">Rechercher dans la page</string>
     <string name="reader_open_failed">Impossible d'ouvrir ce fichier.</string>
+    <string name="reader_engine_needed">Pour afficher ce fichier sur ordinateur, Chromium est nécessaire ; il est téléchargé une fois (environ %1$d Mo).</string>
     <string name="reader_close">Fermer le lecteur</string>
     <string name="reader_theme">Thème</string>
     <string name="theme_sepia">Sépia</string>
