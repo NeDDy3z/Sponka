@@ -74,6 +74,7 @@ kotlin {
                 implementation(libs.lwjgl.opengl)
                 implementation(libs.lwjgl.tinyfd)
                 implementation(libs.compose.native.tray)
+                implementation(libs.jcefmaven)
                 runtimeOnly(files(onnxClasses))
                 // shortcut: natives for every supported OS ship in every package; split per platform if size matters.
                 for (os in listOf("linux", "linux-arm64", "windows", "windows-arm64")) {
@@ -201,3 +202,6 @@ android {
 dependencies {
     "debugImplementation"(libs.androidx.ui.tooling)
 }
+
+// The one Java class (OffscreenBrowser) targets the same JVM as the Kotlin beside it.
+tasks.named<JavaCompile>("compileDesktopMainJava") { options.release.set(17) }

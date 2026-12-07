@@ -117,6 +117,7 @@ fun runDesktopApp(args: Array<String>) {
             scope.launch {
                 com.neddy.nnotes.ui.RetiredEditors.inProcess.await()
                 instance.release()
+                com.neddy.nnotes.platform.Chromium.stop()
                 exitApplication()
             }
         }
