@@ -92,7 +92,7 @@ The GitHub version updates itself from inside the app. If you prefer, you can al
 
 ### Versioning
 
-Releases follow `{xnotes version}-{Sponka version}` (for example, `0.9.10-1.12.1`): the upstream xnotes base version followed by Sponka's build revision.
+Releases follow `{major}.{minor}.{patch}` (for example, `1.19.11`). Releases up to `0.9.13-1.19.10` were named `{xnotes version}-{Sponka version}`.
 
 ### Build it yourself
 
