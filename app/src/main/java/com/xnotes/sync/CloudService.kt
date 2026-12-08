@@ -5,6 +5,7 @@ import com.xnotes.sync.dropbox.DropboxService
 import com.xnotes.sync.filen.FilenService
 import com.xnotes.sync.gdrive.flavorCloudServices
 import com.xnotes.sync.nextcloud.NextcloudService
+import com.xnotes.sync.webdav.WebDavService
 
 /** A cloud provider notes can sync with. It owns its sign-in and hands the shared [SyncEngine] a [CloudStorage]. */
 interface CloudService {
@@ -80,7 +81,7 @@ private inline fun <T> withTemp(block: (java.io.File) -> T): T {
 object CloudServices {
     const val NONE = "none"
 
-    val all: List<CloudService> = (listOf(FilenService, NextcloudService, DropboxService) + flavorCloudServices).sortedBy { it.displayName.lowercase() }
+    val all: List<CloudService> = (listOf(FilenService, NextcloudService, WebDavService, DropboxService) + flavorCloudServices).sortedBy { it.displayName.lowercase() }
 
     fun byId(id: String): CloudService? = all.firstOrNull { it.id == id }
 }

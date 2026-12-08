@@ -1521,6 +1521,7 @@
     <string name="sync_user_name">Ім\'я користувача</string>
     <string name="sync_app_password">Пароль застосунку</string>
     <string name="sync_nextcloud_app_password_hint">Створіть пароль застосунку в Nextcloud: Налаштування - Безпека - Пристрої та сеанси.</string>
+    <string name="sync_webdav_hint">Введіть повну адресу теки WebDAV, наприклад https://example.com/dav/.</string>
     <string name="sync_dropbox_hint">Відкрийте Dropbox у браузері, дозвольте доступ і вставте код, який покаже Dropbox.</string>
     <string name="sync_dropbox_open">Відкрити Dropbox</string>
     <string name="sync_dropbox_code">Код із Dropbox</string>

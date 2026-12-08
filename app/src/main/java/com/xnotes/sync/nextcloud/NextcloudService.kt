@@ -49,7 +49,7 @@ object NextcloudService : CloudService {
 }
 
 /** Folder ids are hrefs; a file id is its href plus the etag it was listed with, so a delete only hits that version. */
-private class NextcloudStorage(private val dav: NextcloudDav) : CloudStorage {
+internal class NextcloudStorage(private val dav: NextcloudDav) : CloudStorage {
     class File(val entry: NextcloudDav.Entry) : CloudStorage.RemoteFile {
         override val id get() = "${entry.href}#${entry.etag}"
         override val name get() = nameOf(entry.href)
