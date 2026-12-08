@@ -15,4 +15,12 @@ class MinimapSliderTest {
     @Test fun aSizeComesBackToItsOwnPlace() {
         for (s in listOf(0.1, 0.55, 1.0, 1.5, 2.0)) assertEquals(s, minimapSize(minimapSlider(s)), 1e-9)
     }
+
+    @Test fun theButtonsMoveOneNotchFromEverySize() {
+        for (i in 2..40) {
+            val s = i / 20.0
+            if (i < 40) assertEquals(s + 0.05, minimapSize((minimapSlider(s) + MINIMAP_BUTTON_STEP).coerceAtMost(1f)), 1e-9)
+            if (i > 2) assertEquals(s - 0.05, minimapSize(minimapSlider(s) - MINIMAP_BUTTON_STEP), 1e-9)
+        }
+    }
 }

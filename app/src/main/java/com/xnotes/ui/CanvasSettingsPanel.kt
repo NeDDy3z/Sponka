@@ -154,9 +154,13 @@ private fun MinimapPage(editor: InfiniteEditor, onBack: () -> Unit) {
             "${(editor.minimapScale * 100).roundToInt()}%",
             minimapSlider(editor.minimapScale),
             0f..1f,
+            buttonStep = MINIMAP_BUTTON_STEP,
         ) { editor.styleMinimap(minimapSize(it), editor.minimapTouchable) }
     }
 }
+
+/** One 5% notch of the slider's upper half; a lower notch is a bit longer, and rounding still lands on its neighbour. */
+internal const val MINIMAP_BUTTON_STEP = 0.5f / 20f
 
 /** The minimap's size at slider position [p]: the lowest size at 0, the default 100% in the exact middle, the top at 1, in 5% steps. */
 internal fun minimapSize(p: Float): Double {
