@@ -1007,6 +1007,11 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                     }
                 },
                 Tool.SHAPE to buildList<MenuGroup> {
+                    // Heads apply to every selected line, arrow and connector; a closed shape keeps none.
+                    look?.let { l ->
+                        l.headStart?.let { h -> add { HeadRow(stringResource(R.string.caption_head_start), h, atStart = true) { head -> restyleShapes { it.copy(headStart = it.headStart?.let { head }) } } } }
+                        l.headEnd?.let { h -> add { HeadRow(stringResource(R.string.caption_head_end), h, atStart = false) { head -> restyleShapes { it.copy(headEnd = it.headEnd?.let { head }) } } } }
+                    }
                     effects.dashed?.let { on ->
                         add {
                             MenuSwitch(stringResource(R.string.caption_dashed), on) { host.setSelectionEffects(dashed = it); effects = host.selectionEffects() }

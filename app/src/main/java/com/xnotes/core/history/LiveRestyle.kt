@@ -4,12 +4,20 @@ import com.xnotes.core.model.CanvasItem
 import com.xnotes.core.model.ConnectorItem
 import com.xnotes.core.model.ShapeItem
 import com.xnotes.core.model.Stroke
+import com.xnotes.core.shapes.Head
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConfig
 import com.xnotes.core.tools.ToolDefaults
 
-/** A drawn shape's or connector's dashes, glow and fill. */
-data class ShapeLook(val dashLength: Double, val dashGap: Double, val neonStrength: Double, val fill: com.xnotes.core.model.Rgba?)
+/** A drawn shape's or connector's dashes, glow, fill and end heads (null when it has no open ends). */
+data class ShapeLook(
+    val dashLength: Double,
+    val dashGap: Double,
+    val neonStrength: Double,
+    val fill: com.xnotes.core.model.Rgba?,
+    val headStart: Head? = null,
+    val headEnd: Head? = null,
+)
 
 /** A pen stroke's kind of pen and the style it was drawn with. */
 data class PenLook(val tool: Tool, val config: ToolConfig) {
@@ -67,15 +75,26 @@ class LiveRestyle<S>(private val read: (CanvasItem) -> S?, private val write: (C
             read = { item ->
                 when (item) {
                     is ShapeItem -> if (item.isFill || item.shape == com.xnotes.core.shapes.ShapeKind.GLYPHS) null
-                        else ShapeLook(item.dashLength, item.dashGap, item.neonStrength, item.fillRgba)
-                    is ConnectorItem -> ShapeLook(item.dashLength, item.dashGap, item.neonStrength, null)
+                        else ShapeLook(
+                            item.dashLength, item.dashGap, item.neonStrength, item.fillRgba,
+                            item.headStart.takeIf { item.shape.isOpen }, item.headEnd.takeIf { item.shape.isOpen },
+                        )
+                    is ConnectorItem -> ShapeLook(item.dashLength, item.dashGap, item.neonStrength, null, item.headStart, item.headEnd)
                     else -> null
                 }
             },
             write = { item, look ->
                 when (item) {
-                    is ShapeItem -> { item.dashLength = look.dashLength; item.dashGap = look.dashGap; item.neonStrength = look.neonStrength; item.fillRgba = look.fill }
-                    is ConnectorItem -> { item.dashLength = look.dashLength; item.dashGap = look.dashGap; item.neonStrength = look.neonStrength }
+                    is ShapeItem -> {
+                        item.dashLength = look.dashLength; item.dashGap = look.dashGap; item.neonStrength = look.neonStrength; item.fillRgba = look.fill
+                        look.headStart?.let { item.headStart = it }
+                        look.headEnd?.let { item.headEnd = it }
+                    }
+                    is ConnectorItem -> {
+                        item.dashLength = look.dashLength; item.dashGap = look.dashGap; item.neonStrength = look.neonStrength
+                        look.headStart?.let { item.headStart = it }
+                        look.headEnd?.let { item.headEnd = it }
+                    }
                     else -> {}
                 }
             },

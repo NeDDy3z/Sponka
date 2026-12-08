@@ -267,7 +267,7 @@ private fun Swatch(color: Rgba, selected: Boolean, label: String?, mark: Boolean
 
 /** One end's head: a segment for each, drawn on a short line. */
 @Composable
-private fun HeadRow(caption: String, chosen: Head, atStart: Boolean, onPick: (Head) -> Unit) {
+internal fun HeadRow(caption: String, chosen: Head, atStart: Boolean, onPick: (Head) -> Unit) {
     val heads = Head.entries
     Column(Modifier.padding(10.dp)) {
         PanelCaption(caption)

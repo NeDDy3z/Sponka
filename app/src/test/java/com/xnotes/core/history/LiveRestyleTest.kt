@@ -1,6 +1,11 @@
 package com.xnotes.core.history
 
+import com.xnotes.core.geometry.Pt
+import com.xnotes.core.model.Rgba
+import com.xnotes.core.model.ShapeItem
 import com.xnotes.core.model.Stroke
+import com.xnotes.core.shapes.Head
+import com.xnotes.core.shapes.ShapeKind
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConfig
 import org.junit.Assert.assertEquals
@@ -32,5 +37,19 @@ class LiveRestyleTest {
         assertFalse(stroke.config.neon)
         step!!.undo()
         assertEquals(Tool.CALLIGRAPHY, stroke.tool)
+    }
+
+    @Test fun headsChangeOnOpenShapesOnlyAndUndo() {
+        val ink = Rgba(0, 0, 0)
+        val line = ShapeItem(ShapeKind.LINE, Pt.ZERO, Pt(10.0, 0.0), ink)
+        val box = ShapeItem(ShapeKind.RECTANGLE, Pt.ZERO, Pt(10.0, 10.0), ink)
+        val shapes = LiveRestyle.shapes()
+        assertNull(shapes.first(listOf(box))!!.headEnd)
+        val step = shapes.apply(listOf(line, box), preview = false) { it.copy(headEnd = it.headEnd?.let { Head.OPEN }) }
+        assertEquals(Head.OPEN, line.headEnd)
+        assertEquals(Head.NONE, line.headStart)
+        assertNull(shapes.first(listOf(box))!!.headEnd)
+        step!!.undo()
+        assertEquals(Head.NONE, line.headEnd)
     }
 }
