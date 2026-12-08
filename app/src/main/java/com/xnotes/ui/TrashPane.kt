@@ -132,7 +132,23 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
         if (selection.isNotEmpty()) {
             BackHandler { selection.clear() }
             SelectionBar(selection.size, onClear = { selection.clear() }, onSelectAll = { selection.clear(); selection.addAll(shown) }) {
-                ExplorerIcon(XnotesIcons.trash, stringResource(R.string.delete_permanently), palette.selectionForeground.toComposeColor()) { confirmDelete = selection.toList() }
+                val fg = palette.selectionForeground.toComposeColor()
+                ExplorerIcon(XnotesIcons.restore, stringResource(R.string.restore), fg, enabled = !busy) {
+                    val r = root ?: return@ExplorerIcon
+                    val picked = selection.toList()
+                    busy = true
+                    scope.launch {
+                        val failed = withContext(Dispatchers.IO) { picked.filterNot { editor.restoreTrash(r, it) } }
+                        busy = false
+                        refresh++
+                        when {
+                            failed.isNotEmpty() -> editor.say(context.getString(R.string.err_restore_item, label(failed.first())))
+                            picked.size == 1 -> editor.say(context.getString(R.string.restored_item, label(picked.first())))
+                        }
+                    }
+                }
+                SelectionDivider()
+                ExplorerIcon(XnotesIcons.trash, stringResource(R.string.delete_permanently), fg) { confirmDelete = selection.toList() }
             }
         } else Row(
             Modifier.fillMaxWidth().clip(bannerShape).background(palette.surface.toComposeColor())
