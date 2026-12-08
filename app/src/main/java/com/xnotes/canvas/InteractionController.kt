@@ -5514,10 +5514,15 @@ class InteractionController(
             screenshotRect?.let { shot ->
                 r.strokeRect(shot, chromePen(1.6))
                 // Once frozen, its handles stay on screen: the capture can be adjusted, not redrawn.
+                // Drawn as the selection's marks, so both frames adjust the same way.
                 if (mode != PointerMode.SHOT) {
-                    val side = HANDLE_SIZE / state.zoom
+                    val sel = state.selectionAccent()
+                    val box = com.xnotes.core.geometry.Obb.fromAabb(shot)
+                    val markPen = Pen(sel, ResizeMath.MARK_WIDTH_PX, cosmetic = true)
                     for (h in ResizeMath.boxHandles(shot)) {
-                        r.fillRect(Rect(h.content.x - side / 2, h.content.y - side / 2, side, side), state.selectionAccent())
+                        val mark = ResizeMath.handleMark(box, h.id, ResizeMath.MARK_GAP_PX / state.zoom, ResizeMath.MARK_ARM_PX / state.zoom) ?: continue
+                        r.strokePolyline(mark, markPen)
+                        for (end in listOf(mark.first(), mark.last())) r.fillCircle(end, ResizeMath.MARK_WIDTH_PX / 2 / state.zoom, sel)
                     }
                 }
             }
