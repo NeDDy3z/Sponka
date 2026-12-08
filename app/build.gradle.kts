@@ -27,8 +27,8 @@ android {
         applicationId = "com.neddy.nnotes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 140
-        versionName = "1.19.10"
+        versionCode = 141
+        versionName = "1.19.11"
         buildConfigField("String", "UPSTREAM_VERSION_NAME", "\"0.9.13\"")
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
