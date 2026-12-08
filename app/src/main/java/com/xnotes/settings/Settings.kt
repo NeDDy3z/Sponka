@@ -721,6 +721,7 @@ data class Settings(
             .put("perfect", c.perfect)
             .put("keep_selected", c.keepSelected)
             .apply { if (c.fromCentre) put("from_centre", true) }
+            .apply { if (!c.scale) put("scale", false) }
             .put("shape_page", c.shapePage)
             .put("connector_page", c.connectorPage)
 
@@ -745,6 +746,7 @@ data class Settings(
                 perfect = o.optBoolean("perfect", false),
                 keepSelected = o.optBoolean("keep_selected", true),
                 fromCentre = o.optBoolean("from_centre", false),
+                scale = o.optBoolean("scale", true),
                 headStart = com.xnotes.core.shapes.Head.fromId(o.optString("head_start", chip.headStart.id)),
                 headEnd = com.xnotes.core.shapes.Head.fromId(o.optString("head_end", chip.headEnd.id)),
                 shapePage = o.optInt("shape_page", com.xnotes.core.shapes.ShapePresets.pageOf(chip)),

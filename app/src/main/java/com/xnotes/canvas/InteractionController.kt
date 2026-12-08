@@ -3006,7 +3006,7 @@ class InteractionController(
         // A draft this press finished left its polygon selected; the new shape takes over from it.
         clearSelection()
         val startLocal = state.toPageSpace(pageIndex, content)
-        pendingShape = shapeConfig.startShape(startLocal, inkColor, shapeConfig.strokeWidth)
+        pendingShape = shapeConfig.atZoom(state.zoom).let { it.startShape(startLocal, inkColor, it.strokeWidth) }
         shapeAnchor = startLocal
         shapeAspect = pendingShape?.function?.naturalAspect()?.takeIf { it > 1e-9 }?.let { 1.0 / it }
         shapePageIndex = pageIndex
@@ -3194,9 +3194,9 @@ class InteractionController(
         val pi = state.pageIndexAtContent(content) ?: return
         val page = state.document.pages[pi]
         clearSelection()
-        val width = shapeConfig.strokeWidth
+        val cfg = shapeConfig.atZoom(state.zoom)
         val draft = ConnectorDraft.startAt(state.toPageSpace(pi, content), page.items, dotReach()) {
-            shapeConfig.startConnector(it, inkColor, width)
+            cfg.startConnector(it, inkColor, cfg.strokeWidth)
         } ?: return
         connectorDraft = draft
         connectorPage = pi
@@ -3310,7 +3310,7 @@ class InteractionController(
         val pi = polygonPage ?: return
         if (state.pageRects.getOrNull(pi) == null) return
         val pts = draft.preview(content?.let { state.toPageSpace(pi, it) })
-        pendingShape = if (pts.size >= 2) shapeConfig.copy(fill = false).placedShape(pts, false, inkColor, shapeConfig.strokeWidth) else null
+        pendingShape = if (pts.size >= 2) shapeConfig.atZoom(state.zoom).let { it.copy(fill = false).placedShape(pts, false, inkColor, it.strokeWidth) } else null
         shapePageIndex = pi
         requestRender()
     }
@@ -3337,7 +3337,7 @@ class InteractionController(
         shapePageIndex = null
         if (draft != null && pi != null && draft.points.size >= (if (closed) 3 else 2)) {
             val page = state.document.pages[pi]
-            val shape = shapeConfig.placedShape(draft.points, closed, inkColor, shapeConfig.strokeWidth)
+            val shape = shapeConfig.atZoom(state.zoom).let { it.placedShape(draft.points, closed, inkColor, it.strokeWidth) }
             page.items.add(shape)
             state.appendToCache(page, shape)
             history.push(AddItem(page, shape))

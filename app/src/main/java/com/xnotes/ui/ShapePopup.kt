@@ -122,6 +122,8 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             }
         })
         MenuCard(buildList<MenuGroup> {
+            // SCALE off: a new shape keeps a constant on-screen thickness whatever zoom you draw at.
+            add { MenuSwitch(stringResource(R.string.caption_scale), config.scale) { emit(config.copy(scale = it)) } }
             add { MenuSwitch(stringResource(R.string.caption_keep_selected), config.keepSelected) { emit(config.copy(keepSelected = it)) } }
         })
     }

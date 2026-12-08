@@ -1767,7 +1767,7 @@ class InfiniteInteraction(
     /** Show the draft as a line through its corners, with a band out to [at] while pressed. */
     private fun showPolygonDraft(at: Pt?) {
         val draft = polygonDraft ?: return
-        val cfg = shapeConfig()
+        val cfg = shapeConfig().atZoom(viewport.zoom)
         val pts = draft.preview(at)
         pendingShape = if (pts.size >= 2) {
             cfg.copy(fill = false).placedShape(pts, false, inkColor(), cfg.strokeWidth)
@@ -1794,7 +1794,7 @@ class InfiniteInteraction(
         pendingShape = null
         onPendingShape(null)
         if (draft.points.size >= (if (closed) 3 else 2)) {
-            val cfg = shapeConfig()
+            val cfg = shapeConfig().atZoom(viewport.zoom)
             val shape = cfg.placedShape(draft.points, closed, inkColor(), cfg.strokeWidth)
             onCommitShape(shape)
             if (cfg.keepSelected) selection()?.select(listOf(shape))
@@ -1819,7 +1819,7 @@ class InfiniteInteraction(
     }
 
     private fun beginShape(vx: Double, vy: Double) {
-        val cfg = shapeConfig()
+        val cfg = shapeConfig().atZoom(viewport.zoom)
         val at = viewport.viewportToContent(Pt(vx, vy))
         pendingShape = cfg.startShape(at, inkColor(), cfg.strokeWidth)
         shapeAnchor = at
@@ -2007,7 +2007,7 @@ class InfiniteInteraction(
 
     /** A press with a connector chip: the connector sets off, glued to the point under the pen if there is one. */
     private fun beginConnector(vx: Double, vy: Double) {
-        val cfg = shapeConfig()
+        val cfg = shapeConfig().atZoom(viewport.zoom)
         val at = viewport.viewportToContent(Pt(vx, vy))
         val reach = OverlayTessellator.DOT_TOUCH_PX / viewport.zoom
         val width = cfg.strokeWidth
