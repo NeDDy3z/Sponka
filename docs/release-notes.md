@@ -6,5 +6,6 @@
 - Group button switches to Ungroup right away
 - Screenshot frame has the same handles as the selection
 - Sidebar page menus match the home item menu
+- Dropped xnotes version from version names
 - Fixed minimap size +/- buttons
 - Fixed split tabs with read-only files, which now show a lock icon

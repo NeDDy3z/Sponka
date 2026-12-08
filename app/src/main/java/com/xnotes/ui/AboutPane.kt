@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xnotes.BuildConfig
 import com.xnotes.R
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
@@ -127,14 +128,14 @@ fun AboutPane() {
             // The fork's own feedback channel: issues land on the n-notes repo.
             LinkCard(
                 stringResource(R.string.help_make_n_notes_better),
-                AboutLink(XnotesIcons.github, stringResource(R.string.star_on_github)) { open(N_REPO_URL) },
+                AboutLink(XnotesIcons.star, stringResource(R.string.star_on_github)) { open(N_REPO_URL) },
                 AboutLink(XnotesIcons.bug, stringResource(R.string.report_bug)) { open(bugReportUrl(N_ISSUES_URL, version)) },
                 AboutLink(XnotesIcons.idea, stringResource(R.string.request_feature)) { open(featureRequestUrl(N_ISSUES_URL)) },
             )
             for ((title, people) in listOf(R.string.about_team to TEAM, R.string.about_special_thanks to THANKS)) {
                 LinkCard(stringResource(title), *people.map { login -> AboutLink(XnotesIcons.github, "@$login") { open("https://github.com/$login") } }.toTypedArray())
             }
-            LinkCard(null, AboutLink(XnotesIcons.github, stringResource(R.string.about_based_on) + "xnotes") { open(XNOTES_REPO_URL) })
+            LinkCard(null, AboutLink(XnotesIcons.github, stringResource(R.string.about_based_on) + "xnotes ${BuildConfig.UPSTREAM_VERSION_NAME}") { open(XNOTES_REPO_URL) })
         }
     }
 }
