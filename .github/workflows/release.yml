@@ -160,7 +160,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --no-daemon ${{ matrix.store == 'github' && 'testGithubReleaseUnitTest assembleGithubRelease assembleFdroidRelease' || 'bundlePlayRelease' }}
+          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --no-daemon ${{ matrix.store == 'github' && 'lintGithubDebug testGithubReleaseUnitTest assembleGithubRelease assembleFdroidRelease' || 'bundlePlayRelease' }}
           ccache -s
 
       - name: Collect outputs
