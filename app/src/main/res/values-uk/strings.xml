@@ -211,6 +211,7 @@
     <string name="caption_erase_markups">Стирати розмітку тексту PDF</string>
     <string name="caption_scribble_erase">Закреслити, щоб стерти</string>
     <string name="caption_split_items">Розрізати елементи навпіл</string>
+    <string name="caption_limited_grid">Фіксувати розмір клітинок сітки</string>
     <string name="caption_dynamic_erase">Збільшувати зі швидкістю</string>
     <string name="caption_erasable_kinds">Що стирати</string>
     <string name="title_select">Виділення</string>
@@ -744,6 +745,7 @@
     <string name="view_options">Параметри перегляду</string>
     <string name="move_to_folder">Перемістити до папки</string>
     <string name="move_here">Перемістити сюди</string>
+    <string name="drag_to_move">Перетягніть, щоб перемістити</string>
     <string name="preview">Попередній перегляд</string>
     <string name="move_to_folder_ellipsis">Перемістити до папки…</string>
     <string name="name_colour_ellipsis">Назвати колір…</string>

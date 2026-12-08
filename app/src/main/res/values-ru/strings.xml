@@ -211,6 +211,7 @@
     <string name="caption_erase_markups">Стирать разметку текста PDF</string>
     <string name="caption_scribble_erase">Стирать зачёркиванием</string>
     <string name="caption_split_items">Разрезать элементы пополам</string>
+    <string name="caption_limited_grid">Фиксировать размер клеток сетки</string>
     <string name="caption_dynamic_erase">Увеличивать со скоростью</string>
     <string name="caption_erasable_kinds">Что стирать</string>
     <string name="title_select">Выбор</string>
@@ -744,6 +745,7 @@
     <string name="view_options">Параметры просмотра</string>
     <string name="move_to_folder">Переместить в папку</string>
     <string name="move_here">Переместить сюда</string>
+    <string name="drag_to_move">Перетащите, чтобы переместить</string>
     <string name="preview">Просмотр</string>
     <string name="move_to_folder_ellipsis">Переместить в папку…</string>
     <string name="name_colour_ellipsis">Назвать цвет…</string>
