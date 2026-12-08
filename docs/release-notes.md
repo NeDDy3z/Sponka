@@ -1,1 +1,10 @@
-- Fixed F-Droid reproducible build
+- German translation
+- Scale toggle for shapes, like pens have
+- Change arrow heads in Change Style
+- Press and hold in Trash to delete or restore many items at once
+- Update prompt shows the release notes
+- Group button switches to Ungroup right away
+- Screenshot frame has the same handles as the selection
+- Sidebar page menus match the home item menu
+- Fixed minimap size +/- buttons
+- Fixed split tabs with read-only files, which now show a lock icon
