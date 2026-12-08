@@ -13,7 +13,7 @@ object UpdateChecker {
 
     sealed interface Status {
         data class UpToDate(val version: String) : Status
-        data class Available(val version: String, val releaseUrl: String, val apkUrl: String?) : Status
+        data class Available(val version: String, val releaseUrl: String, val apkUrl: String?, val notes: String = "") : Status
     }
 
     suspend fun check(currentVersionName: String): Result<Status> = withContext(Dispatchers.IO) {
@@ -37,7 +37,7 @@ object UpdateChecker {
                         ?.optString("browser_download_url")?.ifEmpty { null }
                 }
                 if (isNewer(parseVersion(latest), parseVersion(currentVersionName)))
-                    Status.Available(latest, releaseUrl, apkUrl)
+                    Status.Available(latest, releaseUrl, apkUrl, json.optString("body").trim())
                 else
                     Status.UpToDate(currentVersionName)
             } finally {

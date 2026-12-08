@@ -1590,6 +1590,7 @@
     <string name="update_downloading">Téléchargement de la mise à jour... %1$d%%</string>
     <string name="update_download_failed">Échec du téléchargement</string>
     <string name="update_view_release">Voir la version</string>
+    <string name="release_notes">Notes de version</string>
     <string name="update_available">Mise à jour disponible</string>
     <string name="update_is_out">Sponka %1$s est disponible.</string>
     <string name="update_later">Plus tard</string>

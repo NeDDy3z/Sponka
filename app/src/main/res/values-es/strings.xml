@@ -1613,6 +1613,7 @@
     <string name="update_downloading">Descargando actualización... %1$d%%</string>
     <string name="update_download_failed">La descarga falló</string>
     <string name="update_view_release">Ver versión</string>
+    <string name="release_notes">Notas de la versión</string>
     <string name="update_available">Actualización disponible</string>
     <string name="update_is_out">Ya está disponible Sponka %1$s.</string>
     <string name="update_later">Más tarde</string>

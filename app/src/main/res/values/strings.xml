@@ -1638,6 +1638,7 @@
     <string name="update_downloading">Downloading update... %1$d%%</string>
     <string name="update_download_failed">Download failed</string>
     <string name="update_view_release">View release</string>
+    <string name="release_notes">Release notes</string>
     <string name="update_available">Update available</string>
     <string name="update_is_out">Sponka %1$s is out.</string>
     <string name="update_later">Later</string>

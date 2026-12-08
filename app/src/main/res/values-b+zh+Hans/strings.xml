@@ -1479,6 +1479,7 @@
     <string name="update_downloading">正在下载更新... %1$d%%</string>
     <string name="update_download_failed">下载失败</string>
     <string name="update_view_release">查看发布页面</string>
+    <string name="release_notes">版本说明</string>
     <string name="update_available">有可用更新</string>
     <string name="update_is_out">Sponka %1$s 已发布。</string>
     <string name="update_later">稍后</string>

@@ -1637,6 +1637,7 @@
     <string name="update_downloading">Загрузка обновления... %1$d%%</string>
     <string name="update_download_failed">Не удалось скачать</string>
     <string name="update_view_release">Открыть релиз</string>
+    <string name="release_notes">Примечания к выпуску</string>
     <string name="update_available">Доступно обновление</string>
     <string name="update_is_out">Вышла Sponka %1$s.</string>
     <string name="update_later">Позже</string>
