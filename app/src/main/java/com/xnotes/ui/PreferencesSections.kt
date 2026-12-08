@@ -465,7 +465,7 @@ internal fun PortSection(editor: Editor) {
 }
 
 /** Locales the app ships strings for; keep in sync with the res/values-* folders. */
-private val APP_LANGUAGES = listOf("en", "cs", "es", "fr", "ru", "uk", "zh-Hans")
+private val APP_LANGUAGES = listOf("en", "cs", "de", "es", "fr", "ru", "uk", "zh-Hans")
 private const val OCR_GITHUB_URL = "https://github.com/NeDDy3z/Sponka/releases"
 private const val OCR_PLAY_URL = "https://play.google.com/store/apps/details?id=com.neddy.nnotes"
 private const val LANGUAGE_REQUEST_URL = "https://github.com/NeDDy3z/Sponka/issues/new?title=Language+request%3A+"
