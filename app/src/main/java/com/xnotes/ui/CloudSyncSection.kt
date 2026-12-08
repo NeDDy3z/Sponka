@@ -69,6 +69,7 @@ import com.xnotes.sync.dropbox.DropboxService
 import com.xnotes.sync.filen.FilenService
 import com.xnotes.sync.gdrive.FlavorSignIn
 import com.xnotes.sync.nextcloud.NextcloudService
+import com.xnotes.sync.webdav.WebDavService
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.WarningColor
@@ -268,7 +269,8 @@ private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Pref
 private fun ServiceSignIn(service: CloudService, onBack: () -> Unit, onSignedIn: () -> Unit) {
     when (service) {
         FilenService -> FilenSignIn(onBack, onSignedIn)
-        NextcloudService -> NextcloudSignIn(onBack, onSignedIn)
+        NextcloudService -> DavSignIn(R.string.sync_app_password, R.string.sync_nextcloud_app_password_hint, NextcloudService::signIn, onBack, onSignedIn)
+        WebDavService -> DavSignIn(R.string.sync_password, R.string.sync_webdav_hint, WebDavService::signIn, onBack, onSignedIn)
         DropboxService -> DropboxSignIn(onBack, onSignedIn)
         else -> FlavorSignIn(service, onBack, onSignedIn)
     }
@@ -317,7 +319,13 @@ private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
 }
 
 @Composable
-private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
+private fun DavSignIn(
+    passwordLabel: Int,
+    hint: Int,
+    signIn: suspend (android.content.Context, String, String, String, Boolean) -> Result<Unit>,
+    onBack: () -> Unit,
+    onSignedIn: () -> Unit,
+) {
     val palette = LocalPalette.current
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -332,9 +340,9 @@ private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
 
     DialogField(server, { server = it }, label = stringResource(R.string.sync_server_address), keyboard = KeyboardType.Uri)
     DialogField(user, { user = it }, label = stringResource(R.string.sync_user_name))
-    DialogField(password, { password = it }, label = stringResource(R.string.sync_app_password), keyboard = KeyboardType.Password, mask = true)
+    DialogField(password, { password = it }, label = stringResource(passwordLabel), keyboard = KeyboardType.Password, mask = true)
     Text(
-        stringResource(R.string.sync_nextcloud_app_password_hint),
+        stringResource(hint),
         color = palette.textDim.toComposeColor(), fontSize = 12.sp,
     )
     PanelToggle(stringResource(R.string.sync_https_only), httpsOnly) { if (it) httpsOnly = true else confirmHttp = true }
@@ -342,7 +350,7 @@ private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
         error = null
         busy = true
         scope.launch {
-            val result = NextcloudService.signIn(context, server, user, password, httpsOnly)
+            val result = signIn(context, server, user, password, httpsOnly)
             busy = false
             result.fold({ onSignedIn() }, { error = it.message ?: resources.getString(R.string.sync_sign_in_failed) })
         }

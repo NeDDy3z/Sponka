@@ -1481,6 +1481,7 @@
     <string name="sync_user_name">Nombre de usuario</string>
     <string name="sync_app_password">Contraseña de aplicación</string>
     <string name="sync_nextcloud_app_password_hint">Crea una contraseña de aplicación en Nextcloud, en Ajustes - Seguridad - Dispositivos y sesiones.</string>
+    <string name="sync_webdav_hint">Introduce la dirección completa de la carpeta WebDAV, por ejemplo https://example.com/dav/.</string>
     <string name="sync_dropbox_hint">Abre Dropbox en el navegador, permite el acceso y pega el código que muestra Dropbox.</string>
     <string name="sync_dropbox_open">Abrir Dropbox</string>
     <string name="sync_dropbox_code">Código de Dropbox</string>
