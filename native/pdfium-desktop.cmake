@@ -41,7 +41,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 elseif(WIN32)
   set(_pdfium_zlib_os ARMV8_OS_WINDOWS X86_WINDOWS)
   # What GN's win configs define, and the POSIX-only ones of the Android lists dropped.
-  set(_pdfium_os_defines NOMINMAX UNICODE _UNICODE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS
+  set(_pdfium_os_defines WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS
     _HAS_EXCEPTIONS=0 _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   set(_pdfium_drop_defines _GNU_SOURCE HAVE_SYS_UIO_H _FORTIFY_SOURCE=2)
   pdfium_swap_sources(core_fxge

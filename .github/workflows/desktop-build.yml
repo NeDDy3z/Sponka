@@ -106,6 +106,15 @@ jobs:
         with:
           arch: ${{ matrix.arch }}
 
+      # The image's MSVC STL demands Clang 22+, the x64 image's LLVM may be older.
+      - name: Update LLVM
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          clang-cl --version
+          (( $(clang-cl --version | sed -nE 's/.*version ([0-9]+).*/\1/p' | head -1) >= 22 )) || choco upgrade llvm -y --no-progress
+          clang-cl --version
+
       - name: Package (Linux)
         if: runner.os == 'Linux'
         env:
@@ -115,7 +124,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           GDRIVE_DESKTOP_CLIENT_ID: ${{ secrets.GDRIVE_DESKTOP_CLIENT_ID }}
           GDRIVE_DESKTOP_CLIENT_SECRET: ${{ secrets.GDRIVE_DESKTOP_CLIENT_SECRET }}
-        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g ${{ matrix.tasks }} -Pappimagetool="$APPIMAGETOOL"
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx3g -Pkotlin.daemon.jvmargs=-Xmx2g ${{ matrix.tasks }} -Pappimagetool="$APPIMAGETOOL"
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
@@ -126,7 +135,7 @@ jobs:
           GDRIVE_DESKTOP_CLIENT_ID: ${{ secrets.GDRIVE_DESKTOP_CLIENT_ID }}
           GDRIVE_DESKTOP_CLIENT_SECRET: ${{ secrets.GDRIVE_DESKTOP_CLIENT_SECRET }}
         shell: bash
-        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g ${{ matrix.tasks }}
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx3g -Pkotlin.daemon.jvmargs=-Xmx2g ${{ matrix.tasks }}
 
       # The exe is named by its MSI version and no arch; the release holds both arches.
       - name: Name the exe by version and arch
