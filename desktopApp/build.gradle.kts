@@ -27,7 +27,7 @@ sourceSets.main {
 }
 
 // "0.9.13-1.19.6" is xnotes' version then Sponka's; installers take the Sponka part, three numbers.
-val appVersion = Regex("versionName = \"([^\"]+)\"").find(rootProject.file("app/build.gradle.kts").readText())!!.groupValues[1]
+val appVersion = Regex("versionName = \"([^\"]+)\"").find(rootProject.file("androidApp/build.gradle.kts").readText())!!.groupValues[1]
 
 compose.desktop {
     application {

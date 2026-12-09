@@ -49,7 +49,7 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ inputs.version }}
-        run: sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"$VERSION\"/" app/build.gradle.kts
+        run: sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"$VERSION\"/" androidApp/build.gradle.kts
 
       # The packaged app bundles this JDK's runtime.
       - uses: actions/setup-java@v6

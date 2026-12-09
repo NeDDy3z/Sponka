@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Regenerates the vendored PDFium tree (app/src/main/cpp/pdfium), its CMake lists
-# (app/src/main/cpp/pdfium.cmake) and its THIRD_PARTY entries from one pinned
+# Regenerates the vendored PDFium tree (native/pdfium), its CMake lists
+# (native/pdfium.cmake) and its THIRD_PARTY entries from one pinned
 # PDFium commit.
 #
 # Dev machine only. The Gradle and F-Droid builds compile the committed tree and
@@ -51,9 +51,9 @@ TOOLS=$ROOT/tools
 WORK=${PDFIUM_WORK:-$HOME/.cache/xnotes-pdfium}
 SRC=$WORK/src
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}
-NDK_VERSION=$(sed -n 's/^ *ndkVersion = "\(.*\)"$/\1/p' "$ROOT/app/build.gradle.kts")
+NDK_VERSION=$(sed -n 's/^ *ndkVersion = "\(.*\)"$/\1/p' "$ROOT/androidApp/build.gradle.kts")
 NDK=$SDK/ndk/$NDK_VERSION
-MIN_SDK=$(sed -n 's/^ *minSdk = \([0-9]*\)$/\1/p' "$ROOT/app/build.gradle.kts")
+MIN_SDK=$(sed -n 's/^ *minSdk = \([0-9]*\)$/\1/p' "$ROOT/androidApp/build.gradle.kts")
 # Android ABI name, GN cpu name.
 ABIS=("arm64-v8a arm64" "armeabi-v7a arm" "x86_64 x64")
 
@@ -154,9 +154,9 @@ done
 
 # Probe: build every reachable source once per ABI with the pinned NDK and
 # CMake, rooted at the whole public API, keeping the link maps.
-CMAKE_DIR=$SDK/cmake/$(sed -n 's/^ *version = "\(3\.[0-9.]*\)"$/\1/p' "$ROOT/app/build.gradle.kts")/bin
+CMAKE_DIR=$SDK/cmake/$(sed -n 's/^ *version = "\(3\.[0-9.]*\)"$/\1/p' "$ROOT/androidApp/build.gradle.kts")/bin
 LLVM=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
-DEST=$ROOT/app/src/main/cpp
+DEST=$ROOT/native
 
 probe_build() {  # <build dir> <pdfium dir> <pdfium.cmake> <abi>
     "$CMAKE_DIR/cmake" -G Ninja -S "$WORK/probe" -B "$1" \
@@ -185,7 +185,7 @@ done
 # defines exactly the same symbols.
 python3 "$TOOLS/pdfium_vendor.py" vendor "$SRC" "$WORK" "$DEST" "$CMAKE_DIR/ninja" \
     "$PDFIUM_REV" "$PDFIUM_BRANCH" ${PATCHES[@]+"${PATCHES[@]}"}
-# The desktop builds (app/src/main/cpp/pdfium-desktop.cmake) also compile these
+# The desktop builds (native/pdfium-desktop.cmake) also compile these
 # platform files, which no Android link reaches.
 for f in core/fxge/linux core/fxge/win32 core/fxcrt/win \
         core/fxcrt/cfx_fileaccess_windows.cpp core/fxcrt/cfx_fileaccess_windows.h \
