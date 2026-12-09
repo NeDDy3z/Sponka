@@ -25,4 +25,11 @@ class NextcloudDavTest {
         assertEquals("My note+1.xnote", NextcloudDav.decode(e[1].href.substringAfterLast('/')))
         assertEquals("My%20note%2B1.xnote", NextcloudDav.encode("My note+1.xnote"))
     }
+
+    @Test
+    fun absoluteHrefKeepsOnlyItsPath() {
+        val xml = """<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"><d:response><d:href>https://host:8080/dav/Notes/a%20b.xnote</d:href>
+            <d:propstat><d:prop><d:resourcetype/><d:getcontentlength>5</d:getcontentlength></d:prop></d:propstat></d:response></d:multistatus>"""
+        assertEquals("/dav/Notes/a%20b.xnote", NextcloudDav.parse(KXmlParser(), xml.byteInputStream()).single().href)
+    }
 }

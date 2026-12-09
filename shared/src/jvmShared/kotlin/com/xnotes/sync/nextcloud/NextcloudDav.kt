@@ -61,9 +61,9 @@ class NextcloudDav(private val server: String, user: String, appPassword: String
         if (r.isSuccessful) return r
         r.close()
         throw IOException(when (r.code) {
-            401 -> "Wrong user name or app password"
+            401 -> "Wrong user name or password"
             412 -> "Changed in the cloud meanwhile, it syncs again on the next run"
-            else -> "Nextcloud answered HTTP ${r.code}"
+            else -> "The server answered HTTP ${r.code}"
         })
     }
 
@@ -100,7 +100,7 @@ class NextcloudDav(private val server: String, user: String, appPassword: String
                         when (p.name) {
                             "response" -> if (href.isNotEmpty()) out.add(Entry(href, folder, size, modified, etag))
                             else -> if (v.isNotEmpty()) when (p.name) {
-                                "href" -> href = v
+                                "href" -> href = if ("://" in v) URL(v).path else v
                                 "getcontentlength" -> size = v.toLongOrNull() ?: 0
                                 "getlastmodified" -> modified = ZonedDateTime.parse(v, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()
                                 "getetag" -> etag = v

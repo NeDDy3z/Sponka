@@ -961,7 +961,6 @@
     <string name="pages_already_empty">Those pages are already empty.</string>
     <string name="erase">Erase</string>
     <string name="rotate_ellipsis">Rotate…</string>
-    <string name="rotate_clockwise">Rotate clockwise</string>
     <string name="page_size">Page size</string>
     <string name="page_size_ellipsis">Page size…</string>
     <string name="apply">Apply</string>
@@ -1521,6 +1520,7 @@
     <string name="sync_user_name">User name</string>
     <string name="sync_app_password">App password</string>
     <string name="sync_nextcloud_app_password_hint">Create an app password in Nextcloud under Settings - Security - Devices &amp; sessions.</string>
+    <string name="sync_webdav_hint">Enter the full WebDAV folder address, for example https://example.com/dav/.</string>
     <string name="sync_dropbox_hint">Open Dropbox in the browser, allow access, then paste the code Dropbox shows.</string>
     <string name="sync_dropbox_open">Open Dropbox</string>
     <string name="sync_dropbox_code">Code from Dropbox</string>
@@ -1641,6 +1641,7 @@
     <string name="update_downloading">Downloading update... %1$d%</string>
     <string name="update_download_failed">Download failed</string>
     <string name="update_view_release">View release</string>
+    <string name="release_notes">Release notes</string>
     <string name="update_available">Update available</string>
     <string name="update_is_out">Sponka %1$s is out.</string>
     <string name="update_later">Later</string>

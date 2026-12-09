@@ -45,6 +45,7 @@ private const val N_ISSUES_URL = "https://github.com/NeDDy3z/Sponka/issues/new"
 private const val N_WIKI_URL = "https://github.com/NeDDy3z/Sponka/wiki"
 private const val N_ROADMAP_URL = "https://github.com/users/NeDDy3z/projects/6"
 private const val XNOTES_REPO_URL = "https://github.com/shardulvs/xnotes-android"
+private const val XNOTES_VERSION = "0.9.13"
 
 // GitHub logins shown on the About pane.
 private val TEAM = listOf("NeDDy3z", "failure-404")
@@ -113,14 +114,14 @@ fun AboutPane() {
             // The fork's own feedback channel: issues land on the n-notes repo.
             LinkCard(
                 stringResource(Res.string.help_make_n_notes_better),
-                AboutLink(XnotesIcons.github, stringResource(Res.string.star_on_github)) { open(N_REPO_URL) },
+                AboutLink(XnotesIcons.star, stringResource(Res.string.star_on_github)) { open(N_REPO_URL) },
                 AboutLink(XnotesIcons.bug, stringResource(Res.string.report_bug)) { open(bugReportUrl(N_ISSUES_URL, version)) },
                 AboutLink(XnotesIcons.idea, stringResource(Res.string.request_feature)) { open(featureRequestUrl(N_ISSUES_URL)) },
             )
             for ((title, people) in listOf(Res.string.about_team to TEAM, Res.string.about_special_thanks to THANKS)) {
                 LinkCard(stringResource(title), *people.map { login -> AboutLink(XnotesIcons.github, "@$login") { open("https://github.com/$login") } }.toTypedArray())
             }
-            LinkCard(null, AboutLink(XnotesIcons.github, stringResource(Res.string.about_based_on) + "xnotes") { open(XNOTES_REPO_URL) })
+            LinkCard(null, AboutLink(XnotesIcons.github, stringResource(Res.string.about_based_on) + "xnotes $XNOTES_VERSION") { open(XNOTES_REPO_URL) })
         }
     }
 }

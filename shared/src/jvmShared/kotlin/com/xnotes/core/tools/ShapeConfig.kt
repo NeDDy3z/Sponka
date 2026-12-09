@@ -38,6 +38,8 @@ data class ShapeConfig(
     val keepSelected: Boolean = true,
     /** A shape dragged out grows about the press point instead of from a corner; lines and arrows are not affected. */
     val fromCentre: Boolean = false,
+    /** Off: a new shape keeps the same on-screen thickness and dashes whatever zoom it is drawn at. */
+    val scale: Boolean = true,
     /** A counted chip's point or side count; 0 takes the chip's own. */
     val n: Int = 0,
     /** The heads an open chip draws with. */
@@ -59,6 +61,10 @@ data class ShapeConfig(
     /** What the chosen function chip plots, or null when the chip is not a function. */
     val function: FunctionSpec? get() =
         preset.takeIf { it.startsWith(ShapePresets.FUNCTION_PREFIX) }?.let { FunctionSpec.preset(it.removePrefix(ShapePresets.FUNCTION_PREFIX)) }
+
+    /** This config with its width and dashes in content units for drawing at [zoom]. */
+    fun atZoom(zoom: Double): ShapeConfig =
+        if (scale) this else copy(strokeWidth = strokeWidth / zoom, dashLength = dashLength / zoom, dashGap = dashGap / zoom)
 
     /** The point or side count a new shape gets. */
     val count: Int get() = if (n > 0 && chip.counted) n else chip.n

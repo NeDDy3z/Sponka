@@ -3017,7 +3017,7 @@ class InteractionController(
         // A draft this press finished left its polygon selected; the new shape takes over from it.
         clearSelection()
         val startLocal = state.toPageSpace(pageIndex, content)
-        pendingShape = shapeConfig.startShape(startLocal, inkColor, shapeConfig.strokeWidth)
+        pendingShape = shapeConfig.atZoom(state.zoom).let { it.startShape(startLocal, inkColor, it.strokeWidth) }
         shapeAnchor = startLocal
         shapeAspect = pendingShape?.function?.naturalAspect()?.takeIf { it > 1e-9 }?.let { 1.0 / it }
         shapePageIndex = pageIndex
@@ -3205,9 +3205,9 @@ class InteractionController(
         val pi = state.pageIndexAtContent(content) ?: return
         val page = state.document.pages[pi]
         clearSelection()
-        val width = shapeConfig.strokeWidth
+        val cfg = shapeConfig.atZoom(state.zoom)
         val draft = ConnectorDraft.startAt(state.toPageSpace(pi, content), page.items, dotReach()) {
-            shapeConfig.startConnector(it, inkColor, width)
+            cfg.startConnector(it, inkColor, cfg.strokeWidth)
         } ?: return
         connectorDraft = draft
         connectorPage = pi
@@ -3321,7 +3321,7 @@ class InteractionController(
         val pi = polygonPage ?: return
         if (state.pageRects.getOrNull(pi) == null) return
         val pts = draft.preview(content?.let { state.toPageSpace(pi, it) })
-        pendingShape = if (pts.size >= 2) shapeConfig.copy(fill = false).placedShape(pts, false, inkColor, shapeConfig.strokeWidth) else null
+        pendingShape = if (pts.size >= 2) shapeConfig.atZoom(state.zoom).let { it.copy(fill = false).placedShape(pts, false, inkColor, it.strokeWidth) } else null
         shapePageIndex = pi
         requestRender()
     }
@@ -3348,7 +3348,7 @@ class InteractionController(
         shapePageIndex = null
         if (draft != null && pi != null && draft.points.size >= (if (closed) 3 else 2)) {
             val page = state.document.pages[pi]
-            val shape = shapeConfig.placedShape(draft.points, closed, inkColor, shapeConfig.strokeWidth)
+            val shape = shapeConfig.atZoom(state.zoom).let { it.placedShape(draft.points, closed, inkColor, it.strokeWidth) }
             page.items.add(shape)
             state.appendToCache(page, shape)
             history.push(AddItem(page, shape))
@@ -5525,10 +5525,15 @@ class InteractionController(
             screenshotRect?.let { shot ->
                 r.strokeRect(shot, chromePen(1.6))
                 // Once frozen, its handles stay on screen: the capture can be adjusted, not redrawn.
+                // Drawn as the selection's marks, so both frames adjust the same way.
                 if (mode != PointerMode.SHOT) {
-                    val side = HANDLE_SIZE / state.zoom
+                    val sel = state.selectionAccent()
+                    val box = com.xnotes.core.geometry.Obb.fromAabb(shot)
+                    val markPen = Pen(sel, ResizeMath.MARK_WIDTH_PX, cosmetic = true)
                     for (h in ResizeMath.boxHandles(shot)) {
-                        r.fillRect(Rect(h.content.x - side / 2, h.content.y - side / 2, side, side), state.selectionAccent())
+                        val mark = ResizeMath.handleMark(box, h.id, ResizeMath.MARK_GAP_PX / state.zoom, ResizeMath.MARK_ARM_PX / state.zoom) ?: continue
+                        r.strokePolyline(mark, markPen)
+                        for (end in listOf(mark.first(), mark.last())) r.fillCircle(end, ResizeMath.MARK_WIDTH_PX / 2 / state.zoom, sel)
                     }
                 }
             }

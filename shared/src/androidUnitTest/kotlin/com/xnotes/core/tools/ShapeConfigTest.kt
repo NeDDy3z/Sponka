@@ -168,5 +168,13 @@ class ShapeConfigTest {
         assertEquals(2.5, c.strokeWidth, 0.0)
         assertNull(ShapeConfig().startConnector(ConnectorEnd(Pt.ZERO), ink, 2.0))
     }
-}
 
+    @Test fun unscaledShapesKeepTheirOnScreenWidthAtAnyZoom() {
+        val c = ShapeConfig(strokeWidth = 4.0, dashLength = 10.0, dashGap = 8.0)
+        assertSame(c, c.atZoom(2.0))
+        val off = c.copy(scale = false).atZoom(2.0)
+        assertEquals(2.0, off.strokeWidth, 0.0)
+        assertEquals(5.0, off.dashLength, 0.0)
+        assertEquals(4.0, off.dashGap, 0.0)
+    }
+}

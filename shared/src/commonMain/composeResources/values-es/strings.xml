@@ -194,6 +194,7 @@
     <string name="caption_erase_markups">Borrar marcado de texto PDF</string>
     <string name="caption_scribble_erase">Garabatear para borrar</string>
     <string name="caption_split_items">Partir elementos por la mitad</string>
+    <string name="caption_limited_grid">Mantener fijas las casillas de la cuadrícula</string>
     <string name="caption_dynamic_erase">Crecer con la velocidad</string>
     <string name="caption_erasable_kinds">Qué borrar</string>
     <string name="title_select">Seleccionar</string>
@@ -730,6 +731,7 @@
     <string name="view_options">Opciones de vista</string>
     <string name="move_to_folder">Mover a carpeta</string>
     <string name="move_here">Mover aquí</string>
+    <string name="drag_to_move">Arrastra para mover</string>
     <string name="preview">Vista previa</string>
     <string name="move_to_folder_ellipsis">Mover a carpeta…</string>
     <string name="name_colour_ellipsis">Nombrar color…</string>
@@ -917,7 +919,6 @@
     <string name="pages_already_empty">Esas páginas ya están vacías.</string>
     <string name="erase">Borrar</string>
     <string name="rotate_ellipsis">Girar…</string>
-    <string name="rotate_clockwise">Girar a la derecha</string>
     <string name="page_size">Tamaño de página</string>
     <string name="page_size_ellipsis">Tamaño de página…</string>
     <string name="apply">Aplicar</string>
@@ -1489,6 +1490,7 @@
     <string name="sync_user_name">Nombre de usuario</string>
     <string name="sync_app_password">Contraseña de aplicación</string>
     <string name="sync_nextcloud_app_password_hint">Crea una contraseña de aplicación en Nextcloud, en Ajustes - Seguridad - Dispositivos y sesiones.</string>
+    <string name="sync_webdav_hint">Introduce la dirección completa de la carpeta WebDAV, por ejemplo https://example.com/dav/.</string>
     <string name="sync_dropbox_hint">Abre Dropbox en el navegador, permite el acceso y pega el código que muestra Dropbox.</string>
     <string name="sync_dropbox_open">Abrir Dropbox</string>
     <string name="sync_dropbox_code">Código de Dropbox</string>
@@ -1625,6 +1627,7 @@
     <string name="update_downloading">Descargando actualización... %1$d%</string>
     <string name="update_download_failed">La descarga falló</string>
     <string name="update_view_release">Ver versión</string>
+    <string name="release_notes">Notas de la versión</string>
     <string name="update_available">Actualización disponible</string>
     <string name="update_is_out">Ya está disponible Sponka %1$s.</string>
     <string name="update_later">Más tarde</string>

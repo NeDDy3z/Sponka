@@ -41,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -313,6 +314,8 @@ fun SelectionMenu(
     var mathDialogOpen by remember { mutableStateOf(false) }
     var renamingAudio by remember { mutableStateOf<com.xnotes.core.model.AudioItem?>(null) }
     var sizeDialogOpen by remember { mutableStateOf(false) }
+    // Grouping changes nothing the bar observes, so each run bumps this to swap Group and Ungroup.
+    var regrouped by remember { mutableIntStateOf(0) }
 
     val audio = host.selectedAudio()
     val size = host.selectionSize()
@@ -348,8 +351,8 @@ fun SelectionMenu(
         SelectionAction.CAPTION -> host.selectionCanCaption
         SelectionAction.LABEL -> host.canLabelSelection()
         SelectionAction.REROUTE -> host.canRerouteSelection()
-        SelectionAction.GROUP -> host.canGroupSelection()
-        SelectionAction.UNGROUP -> host.canUngroupSelection()
+        SelectionAction.GROUP -> regrouped >= 0 && host.canGroupSelection()
+        SelectionAction.UNGROUP -> regrouped >= 0 && host.canUngroupSelection()
         SelectionAction.SHARE_IMAGE -> onShareImage != null
         else -> true
     }
@@ -390,8 +393,8 @@ fun SelectionMenu(
             SelectionAction.CAPTION -> host.captionSelection()
             SelectionAction.LABEL -> host.labelSelection()
             SelectionAction.REROUTE -> host.rerouteSelection()
-            SelectionAction.GROUP -> host.groupSelection()
-            SelectionAction.UNGROUP -> host.ungroupSelection()
+            SelectionAction.GROUP -> { host.groupSelection(); regrouped++ }
+            SelectionAction.UNGROUP -> { host.ungroupSelection(); regrouped++ }
             SelectionAction.COPY_IMAGE -> host.copySelectionAsImage()
             SelectionAction.SHARE_IMAGE -> host.selectionImageForShare()?.let { onShareImage?.invoke(it) }
             SelectionAction.SAVE_STICKER -> { host.saveSelectionAsSticker(); host.dismissSelectionMenu() }
@@ -468,7 +471,11 @@ fun SelectionMenu(
                         if (rows != null) {
                             for ((text, onClick) in rows) MenuItem(text, onClick = { overflowOpen = false; onClick() })
                         } else {
-                            MenuItem(label(a), a.icon, danger = a == SelectionAction.DELETE, onClick = { overflowOpen = false; run(a) })
+                            MenuItem(label(a), a.icon, danger = a == SelectionAction.DELETE, onClick = {
+                                // Group and Ungroup keep the menu open, so the next action is one tap away.
+                                if (a != SelectionAction.GROUP && a != SelectionAction.UNGROUP) overflowOpen = false
+                                run(a)
+                            })
                         }
                     }
                 }
@@ -998,6 +1005,11 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                     }
                 },
                 Tool.SHAPE to buildList<MenuGroup> {
+                    // Heads apply to every selected line, arrow and connector; a closed shape keeps none.
+                    look?.let { l ->
+                        l.headStart?.let { h -> add { HeadRow(stringResource(Res.string.caption_head_start), h, atStart = true) { head -> restyleShapes { it.copy(headStart = it.headStart?.let { head }) } } } }
+                        l.headEnd?.let { h -> add { HeadRow(stringResource(Res.string.caption_head_end), h, atStart = false) { head -> restyleShapes { it.copy(headEnd = it.headEnd?.let { head }) } } } }
+                    }
                     effects.dashed?.let { on ->
                         add {
                             MenuSwitch(stringResource(Res.string.caption_dashed), on) { host.setSelectionEffects(dashed = it); effects = host.selectionEffects() }

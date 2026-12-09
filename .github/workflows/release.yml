@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version name, e.g. 0.9.13-1.19.9"
+        description: "Version name, e.g. 1.19.11"
         required: true
         type: string
       prerelease:
@@ -77,7 +77,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad version: $VERSION"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad version: $VERSION"; exit 1; }
           # An existing tag is reused as is (no bump), e.g. to publish an earlier GitHub-only release to Play.
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
             [[ "$(git show "v$VERSION:app/build.gradle.kts" | grep -oP 'versionName = "\K[^"]+')" == "$VERSION" ]] \
@@ -161,7 +161,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --no-daemon ${{ matrix.store == 'github' && ':shared:testReleaseUnitTest assembleGithubRelease assembleFdroidRelease' || 'bundlePlayRelease' }}
+          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --no-daemon ${{ matrix.store == 'github' && 'lintGithubDebug :shared:testReleaseUnitTest assembleGithubRelease assembleFdroidRelease' || 'bundlePlayRelease' }}
           ccache -s
 
       - name: Collect outputs

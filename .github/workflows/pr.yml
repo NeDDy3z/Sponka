@@ -34,7 +34,7 @@ jobs:
         env:
           CC: clang
           CXX: clang++
-        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --continue :shared:testDebugUnitTest :shared:desktopTest compileGithubDebugKotlin compilePlayDebugKotlin compileFdroidDebugKotlin
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g -Pkotlin.daemon.jvmargs=-Xmx4g --continue :shared:testDebugUnitTest :shared:desktopTest compileGithubDebugKotlin compilePlayDebugKotlin compileFdroidDebugKotlin
 
       - uses: actions/upload-artifact@v7
         if: failure()

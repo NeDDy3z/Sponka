@@ -1,8 +1,11 @@
 package com.xnotes.ui
 
+import com.xnotes.platform.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -74,13 +78,15 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
     var refresh by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var confirmEmpty by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf<TrashItem?>(null) }
+    var confirmDelete by remember { mutableStateOf<List<TrashItem>?>(null) }
+    val selection = remember(root) { mutableStateListOf<TrashItem>() }
     var busy by remember { mutableStateOf(false) }
     val items by produceState<List<TrashItem>?>(null, root, refresh) {
         value = if (root == null) emptyList() else withContext(Dispatchers.IO) {
             editor.purgeExpiredTrash(root, prefs.trashDays)
             editor.listTrash(root)
         }
+        selection.clear()
     }
     val rootName by produceState(root?.let { editor.cachedRootName(it) }, root) {
         value = root?.let { r -> withContext(Dispatchers.IO) { editor.browseRootName(r) } }
@@ -124,7 +130,28 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
         }
         Spacer(Modifier.height(8.dp))
         val bannerShape = MaterialTheme.shapes.medium
-        Row(
+        if (selection.isNotEmpty()) {
+            BackHandler { selection.clear() }
+            SelectionBar(selection.size, onClear = { selection.clear() }, onSelectAll = { selection.clear(); selection.addAll(shown) }) {
+                val fg = palette.selectionForeground.toComposeColor()
+                ExplorerIcon(XnotesIcons.restore, stringResource(Res.string.restore), fg, enabled = !busy) {
+                    val r = root ?: return@ExplorerIcon
+                    val picked = selection.toList()
+                    busy = true
+                    scope.launch {
+                        val failed = withContext(Dispatchers.IO) { picked.filterNot { editor.restoreTrash(r, it) } }
+                        busy = false
+                        refresh++
+                        when {
+                            failed.isNotEmpty() -> editor.say(str(Res.string.err_restore_item, label(failed.first())))
+                            picked.size == 1 -> editor.say(str(Res.string.restored_item, label(picked.first())))
+                        }
+                    }
+                }
+                SelectionDivider()
+                ExplorerIcon(XnotesIcons.trash, stringResource(Res.string.delete_permanently), fg) { confirmDelete = selection.toList() }
+            }
+        } else Row(
             Modifier.fillMaxWidth().clip(bannerShape).background(palette.surface.toComposeColor())
                 .border(1.dp, palette.border.toComposeColor(), bannerShape).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -155,7 +182,7 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                 shown.isEmpty() -> EmptyPane(stringResource(Res.string.trash_no_match, query.trim()))
                 else -> Column(Modifier.fillMaxSize()) {
                     Row(Modifier.fillMaxWidth().height(36.dp).padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TrashHead(stringResource(Res.string.sort_name), Modifier.weight(1f).padding(start = 54.dp))
+                        TrashHead(stringResource(Res.string.sort_name), Modifier.weight(1f).padding(start = 54.dp + if (selection.isNotEmpty()) 32.dp else 0.dp))
                         if (wide) {
                             TrashHead(stringResource(Res.string.trash_was_in), Modifier.width(170.dp))
                             TrashHead(stringResource(Res.string.trash_deleted), Modifier.width(150.dp), on = true)
@@ -180,7 +207,10 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                                         editor.say(if (ok) str(Res.string.restored_item, label(item)) else str(Res.string.err_restore_item, label(item)))
                                     }
                                 },
-                                onDelete = { confirmDelete = item },
+                                onDelete = { confirmDelete = listOf(item) },
+                                selecting = selection.isNotEmpty(),
+                                selected = item in selection,
+                                onToggle = { if (!selection.remove(item)) selection.add(item) },
                             )
                             Hairline()
                         }
@@ -212,17 +242,23 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
             },
         )
     }
-    confirmDelete?.let { item ->
+    confirmDelete?.let { targets ->
         if (root == null) return@let
         SheetDialog(
             title = stringResource(Res.string.delete_permanently_confirm),
             onDismiss = { confirmDelete = null },
-            text = stringResource(Res.string.delete_permanently_body, label(item)),
+            text = targets.singleOrNull()?.let { stringResource(Res.string.delete_permanently_body, label(it)) }
+                ?: pluralStringResource(Res.plurals.delete_items_confirm, targets.size, targets.size),
             foot = {
                 ConfirmButtons(stringResource(Res.string.delete), { confirmDelete = null }, ButtonKind.DESTROY) {
                     confirmDelete = null
+                    busy = true
                     scope.launch {
-                        withContext(Dispatchers.IO) { editor.deleteTrash(root, item) }
+                        withContext(Dispatchers.IO) {
+                            targets.forEach { editor.deleteTrash(root, it, recount = false) }
+                            editor.refreshTrashCount(root)
+                        }
+                        busy = false
                         refresh++
                     }
                 }
@@ -239,6 +275,7 @@ private fun TrashHead(text: String, modifier: Modifier, on: Boolean = false) {
     Text(text, color = (if (on) palette.accent else palette.textDim).toComposeColor(), fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = modifier)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrashRow(
     editor: Editor,
@@ -251,6 +288,9 @@ private fun TrashRow(
     days: Int,
     onRestore: () -> Unit,
     onDelete: () -> Unit,
+    selecting: Boolean,
+    selected: Boolean,
+    onToggle: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val words = rememberExplorerWords()
@@ -260,7 +300,17 @@ private fun TrashRow(
     val wasIn = item.path.lastOrNull() ?: rootName
     val deleted = formatWhen(words, item.deleted, now, "day", true, clock24, zone)
     val left = if (days > 0) (days - ((now - item.deleted) / 86_400_000L).toInt()).coerceAtLeast(0) else null
-    Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().height(60.dp)
+            .background(if (selected) palette.selectionBackground.toComposeColor() else androidx.compose.ui.graphics.Color.Transparent)
+            .combinedClickable(onClick = { if (selecting) onToggle() }, onLongClick = onToggle)
+            .padding(start = 8.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (selecting) {
+            RowCheck(selected)
+            Spacer(Modifier.width(14.dp))
+        }
         val shape = MaterialTheme.shapes.small
         if (e.isDir) {
             Box(Modifier.size(40.dp).clip(shape).background(palette.surface.toComposeColor()), contentAlignment = Alignment.Center) {
@@ -289,7 +339,7 @@ private fun TrashRow(
                 fontSize = 13.sp, maxLines = 1, modifier = Modifier.width(110.dp),
             )
         }
-        Row(Modifier.width(150.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
+        if (selecting) Spacer(Modifier.width(150.dp)) else Row(Modifier.width(150.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
             Row(
                 Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onRestore).padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

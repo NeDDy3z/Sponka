@@ -1,5 +1,4 @@
 # Contributing to Sponka
-_Disclaimer: this file is 1:1 copied (with tiny changes) from the original repository_
 
 Thank you for taking the time to improve Sponka.
 

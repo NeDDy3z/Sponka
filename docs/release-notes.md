@@ -1,12 +1,11 @@
-- Insert space on the canvas, with an option to split items in half
-- Insert space shows start and end lines and opens upwards on pages
-- Circle something with the pen to select it
-- Scribble to erase and circle to select in stylus settings
-- Angle readout and snapping for straight connectors
-- Round or square highlighter tip
-- Text markup tools can be saved to the pencilcase
-- Bigger template dialog with previews and grid/list view
-- Item menus in gallery and timeline, timeline got all tile options
-- Home selection menu matches the item menu, multi-select keeps shared actions
-- Minimap settings with size and touch options, landing mark when moving it
-- Google Play build checks for updates
+- German translation
+- Scale toggle for shapes, like pens have
+- Change arrow heads in Change Style
+- Press and hold in Trash to delete or restore many items at once
+- Update prompt shows the release notes
+- Group button switches to Ungroup right away
+- Screenshot frame has the same handles as the selection
+- Sidebar page menus match the home item menu
+- Dropped xnotes version from version names
+- Fixed minimap size +/- buttons
+- Fixed split tabs with read-only files, which now show a lock icon

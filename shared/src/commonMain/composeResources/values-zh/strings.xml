@@ -190,6 +190,7 @@
     <string name="caption_erase_markups">擦除 PDF 文本标注</string>
     <string name="caption_scribble_erase">涂抹擦除</string>
     <string name="caption_split_items">将项目一分为二</string>
+    <string name="caption_limited_grid">固定网格方块大小</string>
     <string name="caption_dynamic_erase">随速度变大</string>
     <string name="caption_erasable_kinds">擦除内容</string>
     <string name="title_select">选择</string>
@@ -669,6 +670,7 @@
     <string name="view_options">视图选项</string>
     <string name="move_to_folder">移动到文件夹</string>
     <string name="move_here">移到此处</string>
+    <string name="drag_to_move">拖动以移动</string>
     <string name="preview">预览</string>
     <string name="move_to_folder_ellipsis">移动到文件夹…</string>
     <string name="name_colour_ellipsis">为颜色命名…</string>
@@ -858,7 +860,6 @@
     <string name="share_ellipsis">分享…</string>
     <string name="rotate_ellipsis">旋转…</string>
     <string name="back_rotate">旋转</string>
-    <string name="rotate_clockwise">顺时针旋转</string>
     <string name="rotate_right">向右</string>
     <string name="rotate_left">向左</string>
     <string name="rotate_upside_down">上下颠倒</string>
@@ -1357,6 +1358,7 @@
     <string name="sync_user_name">用户名</string>
     <string name="sync_app_password">应用密码</string>
     <string name="sync_nextcloud_app_password_hint">请在 Nextcloud 的“设置 - 安全 - 设备和会话”中创建应用密码。</string>
+    <string name="sync_webdav_hint">请输入 WebDAV 文件夹的完整地址，例如 https://example.com/dav/。</string>
     <string name="sync_dropbox_hint">在浏览器中打开 Dropbox，允许访问，然后粘贴 Dropbox 显示的代码。</string>
     <string name="sync_dropbox_open">打开 Dropbox</string>
     <string name="sync_dropbox_code">Dropbox 代码</string>
@@ -1491,6 +1493,7 @@
     <string name="update_downloading">正在下载更新... %1$d%</string>
     <string name="update_download_failed">下载失败</string>
     <string name="update_view_release">查看发布页面</string>
+    <string name="release_notes">版本说明</string>
     <string name="update_available">有可用更新</string>
     <string name="update_is_out">Sponka %1$s 已发布。</string>
     <string name="update_later">稍后</string>

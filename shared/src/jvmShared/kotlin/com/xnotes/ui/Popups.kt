@@ -908,6 +908,7 @@ internal fun StepSlider(
     onValueChangeFinished: (() -> Unit)? = null,
     colors: androidx.compose.material3.SliderColors = SliderDefaults.colors(),
     interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+    buttonStep: Float? = null,
 ) {
     @Composable
     fun bar(m: Modifier) = Slider(
@@ -917,7 +918,7 @@ internal fun StepSlider(
     if (!LocalSliderButtons.current) return bar(modifier)
     val span = valueRange.endInclusive - valueRange.start
     // Continuous sliders get whole units when wide enough (callers often round to them), else a hundredth.
-    val step = if (steps > 0) span / (steps + 1) else if (span >= 20f) 1f else span / 100f
+    val step = buttonStep ?: if (steps > 0) span / (steps + 1) else if (span >= 20f) 1f else span / 100f
     val tint = (if (enabled) LocalPalette.current.text else LocalPalette.current.textDim).toComposeColor()
     @Composable
     fun button(icon: androidx.compose.ui.graphics.vector.ImageVector, sign: Int) = Box(

@@ -211,6 +211,7 @@
     <string name="caption_erase_markups">Стирати розмітку тексту PDF</string>
     <string name="caption_scribble_erase">Закреслити, щоб стерти</string>
     <string name="caption_split_items">Розрізати елементи навпіл</string>
+    <string name="caption_limited_grid">Фіксувати розмір клітинок сітки</string>
     <string name="caption_dynamic_erase">Збільшувати зі швидкістю</string>
     <string name="caption_erasable_kinds">Що стирати</string>
     <string name="title_select">Виділення</string>
@@ -753,6 +754,7 @@
     <string name="view_options">Параметри перегляду</string>
     <string name="move_to_folder">Перемістити до папки</string>
     <string name="move_here">Перемістити сюди</string>
+    <string name="drag_to_move">Перетягніть, щоб перемістити</string>
     <string name="preview">Попередній перегляд</string>
     <string name="move_to_folder_ellipsis">Перемістити до папки…</string>
     <string name="name_colour_ellipsis">Назвати колір…</string>
@@ -953,7 +955,6 @@
     <string name="pages_already_empty">Ці сторінки вже порожні.</string>
     <string name="erase">Стерти</string>
     <string name="rotate_ellipsis">Повернути…</string>
-    <string name="rotate_clockwise">Повернути за годинниковою стрілкою</string>
     <string name="page_size">Розмір сторінки</string>
     <string name="page_size_ellipsis">Розмір сторінки…</string>
     <string name="apply">Застосувати</string>
@@ -1529,6 +1530,7 @@
     <string name="sync_user_name">Ім'я користувача</string>
     <string name="sync_app_password">Пароль застосунку</string>
     <string name="sync_nextcloud_app_password_hint">Створіть пароль застосунку в Nextcloud: Налаштування - Безпека - Пристрої та сеанси.</string>
+    <string name="sync_webdav_hint">Введіть повну адресу теки WebDAV, наприклад https://example.com/dav/.</string>
     <string name="sync_dropbox_hint">Відкрийте Dropbox у браузері, дозвольте доступ і вставте код, який покаже Dropbox.</string>
     <string name="sync_dropbox_open">Відкрити Dropbox</string>
     <string name="sync_dropbox_code">Код із Dropbox</string>
@@ -1649,6 +1651,7 @@
     <string name="update_downloading">Завантаження оновлення... %1$d%</string>
     <string name="update_download_failed">Не вдалося завантажити</string>
     <string name="update_view_release">Переглянути випуск</string>
+    <string name="release_notes">Примітки до випуску</string>
     <string name="update_available">Доступне оновлення</string>
     <string name="update_is_out">Вийшла Sponka %1$s.</string>
     <string name="update_later">Пізніше</string>

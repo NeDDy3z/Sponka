@@ -122,6 +122,8 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             }
         })
         MenuCard(buildList<MenuGroup> {
+            // SCALE off: a new shape keeps a constant on-screen thickness whatever zoom you draw at.
+            add { MenuSwitch(stringResource(Res.string.caption_scale), config.scale) { emit(config.copy(scale = it)) } }
             add { MenuSwitch(stringResource(Res.string.caption_keep_selected), config.keepSelected) { emit(config.copy(keepSelected = it)) } }
         })
     }
@@ -265,7 +267,7 @@ private fun Swatch(color: Rgba, selected: Boolean, label: String?, mark: Boolean
 
 /** One end's head: a segment for each, drawn on a short line. */
 @Composable
-private fun HeadRow(caption: String, chosen: Head, atStart: Boolean, onPick: (Head) -> Unit) {
+internal fun HeadRow(caption: String, chosen: Head, atStart: Boolean, onPick: (Head) -> Unit) {
     val heads = Head.entries
     Column(Modifier.padding(10.dp)) {
         PanelCaption(caption)

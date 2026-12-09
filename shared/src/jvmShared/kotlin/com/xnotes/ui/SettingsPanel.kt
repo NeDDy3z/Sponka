@@ -370,6 +370,7 @@ internal fun PanelSlider(
     range: ClosedFloatingPointRange<Float>,
     enabled: Boolean = true,
     onChangeFinished: (() -> Unit)? = null,
+    buttonStep: Float? = null,
     onChange: (Float) -> Unit,
 ) {
     PanelCaption(label) { CaptionValue(value) }
@@ -380,6 +381,7 @@ internal fun PanelSlider(
         valueRange = range,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().height(32.dp),
+        buttonStep = buttonStep,
     )
 }
 
