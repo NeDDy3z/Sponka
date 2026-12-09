@@ -62,7 +62,7 @@ jobs:
         if: always()
         with:
           name: lint-report
-          path: app/build/reports/lint-results-githubDebug.html
+          path: androidApp/build/reports/lint-results-githubDebug.html
 
   # Same ccache setup as release.yml; debug flags differ, so it keeps its own cache.
   apk:
@@ -102,5 +102,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: sponka-debug-apk
-          path: app/build/outputs/apk/github/debug/*.apk
+          path: androidApp/build/outputs/apk/github/debug/*.apk
           retention-days: 7

@@ -80,7 +80,7 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad version: $VERSION"; exit 1; }
           # An existing tag is reused as is (no bump), e.g. to publish an earlier GitHub-only release to Play.
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            [[ "$(git show "v$VERSION:app/build.gradle.kts" | grep -oP 'versionName = "\K[^"]+')" == "$VERSION" ]] \
+            [[ "$(git show "v$VERSION:androidApp/build.gradle.kts" | grep -oP 'versionName = "\K[^"]+')" == "$VERSION" ]] \
               || { echo "::error::Tag v$VERSION does not carry version $VERSION"; exit 1; }
             if [[ "${{ inputs.github }}" == true && "$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null)" == false ]]; then
               echo "::error::v$VERSION is already released on GitHub: uncheck GitHub"; exit 1
@@ -88,10 +88,10 @@ jobs:
             echo "Reusing tag v$VERSION"
             echo "reuse=true" >> "$GITHUB_OUTPUT"
             echo "sha=$(git rev-parse "v$VERSION^{commit}")" >> "$GITHUB_OUTPUT"
-            echo "code=$(git show "v$VERSION:app/build.gradle.kts" | grep -oP 'versionCode = \K[0-9]+')" >> "$GITHUB_OUTPUT"
+            echo "code=$(git show "v$VERSION:androidApp/build.gradle.kts" | grep -oP 'versionCode = \K[0-9]+')" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          current=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          current=$(grep -oP 'versionName = "\K[^"]+' androidApp/build.gradle.kts)
           if [[ "$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -1)" != "$VERSION" || "$current" == "$VERSION" ]]; then
             echo "Version $VERSION is not higher than $current"; exit 1
           fi
@@ -99,7 +99,7 @@ jobs:
           last=$(gh release view --json tagName -q .tagName)
           if git diff --quiet "$last" -- docs/release-notes.md; then echo "docs/release-notes.md has not changed since $last"; exit 1; fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "code=$(( $(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts) + 1 ))" >> "$GITHUB_OUTPUT"
+          echo "code=$(( $(grep -oP 'versionCode = \K[0-9]+' androidApp/build.gradle.kts) + 1 ))" >> "$GITHUB_OUTPUT"
 
   build:
     needs: check
@@ -143,7 +143,7 @@ jobs:
           restore-keys: ccache-
 
       - name: Bump version
-        run: sed -i -E 's/versionCode = [0-9]+/versionCode = ${{ needs.check.outputs.code }}/; s/versionName = "[^"]+"/versionName = "${{ inputs.version }}"/' app/build.gradle.kts
+        run: sed -i -E 's/versionCode = [0-9]+/versionCode = ${{ needs.check.outputs.code }}/; s/versionName = "[^"]+"/versionName = "${{ inputs.version }}"/' androidApp/build.gradle.kts
 
       # Passwords and alias go in as env vars: keystore.properties would mangle backslashes.
       - name: Write signing config
@@ -152,7 +152,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           [[ -n "$KEYSTORE_BASE64" && -n "$KEY_ALIAS" ]] || { echo "Signing secrets are empty"; exit 1; }
-          echo "$KEYSTORE_BASE64" | base64 -d > app/release.jks
+          echo "$KEYSTORE_BASE64" | base64 -d > androidApp/release.jks
           echo 'storeFile=release.jks' > keystore.properties
 
       - name: Build
@@ -168,12 +168,12 @@ jobs:
         run: |
           mkdir out
           if [[ "${{ matrix.store }}" == github ]]; then
-            cp app/build/outputs/apk/github/release/app-github-release.apk "out/sponka-$VERSION.apk"
-            cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "out/sponka-$VERSION-fdroid.apk"
+            cp androidApp/build/outputs/apk/github/release/androidApp-github-release.apk "out/sponka-$VERSION.apk"
+            cp androidApp/build/outputs/apk/fdroid/release/androidApp-fdroid-release.apk "out/sponka-$VERSION-fdroid.apk"
           else
-            cp app/build/outputs/bundle/playRelease/app-play-release.aab "out/sponka-$VERSION.aab"
+            cp androidApp/build/outputs/bundle/playRelease/androidApp-play-release.aab "out/sponka-$VERSION.aab"
           fi
-          cp app/build/outputs/mapping/${{ matrix.store }}Release/mapping.txt "out/sponka-$VERSION-${{ matrix.store }}-mapping.txt"
+          cp androidApp/build/outputs/mapping/${{ matrix.store }}Release/mapping.txt "out/sponka-$VERSION-${{ matrix.store }}-mapping.txt"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -206,7 +206,7 @@ jobs:
       - name: Push version bump and tag
         if: needs.check.outputs.reuse != 'true'
         run: |
-          sed -i -E 's/versionCode = [0-9]+/versionCode = ${{ needs.check.outputs.code }}/; s/versionName = "[^"]+"/versionName = "${{ inputs.version }}"/' app/build.gradle.kts
+          sed -i -E 's/versionCode = [0-9]+/versionCode = ${{ needs.check.outputs.code }}/; s/versionName = "[^"]+"/versionName = "${{ inputs.version }}"/' androidApp/build.gradle.kts
           sed -i -E 's/(Version name, e\.g\. )[^"]+/\1${{ inputs.version }}/' .github/workflows/release.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

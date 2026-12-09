@@ -20,8 +20,10 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "xnotes"
-include(":app")
+include(":androidApp")
 include(":shared")
 include(":desktopApp")
 include(":pdfbox-desktop")
+project(":pdfbox-desktop").projectDir = file("thirdparty/pdfbox-desktop")
 include(":materialcolor")
+project(":materialcolor").projectDir = file("thirdparty/materialcolor")

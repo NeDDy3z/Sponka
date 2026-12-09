@@ -303,7 +303,7 @@ add_library(pdfium_probe SHARED api.cpp)
 target_include_directories(pdfium_probe PRIVATE "${PDFIUM_DIR}")
 target_compile_options(pdfium_probe PRIVATE -std=c++20 -g0)
 target_link_libraries(pdfium_probe PRIVATE ${PDFIUM_LIBRARIES})
-# Linked like the app (app/src/main/cpp/CMakeLists.txt), which exports only its
+# Linked like the app (native/CMakeLists.txt), which exports only its
 # JNI entry points: here only the API table. Plus the link map.
 file(WRITE ${CMAKE_BINARY_DIR}/exports.ver "{ global: xnotes_pdfium_api; local: *; };")
 target_link_options(pdfium_probe PRIVATE -Wl,--gc-sections -Wl,--build-id=none

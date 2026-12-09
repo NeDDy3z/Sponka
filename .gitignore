@@ -8,9 +8,9 @@ CLAUDE.md
 build/
 **/build/
 # PDFium's build/ headers are vendored sources, not build output.
-!app/src/main/cpp/pdfium/build/
+!native/pdfium/build/
 # Signed release bundles and APKs from Android Studio.
-/app/release/
+/androidApp/release/
 
 # --- Android Studio / IntelliJ ---
 .idea/

@@ -30,7 +30,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            // api: the flavor code in :app reads strings too.
+            // api: the flavor code in :androidApp reads strings too.
             api(libs.compose.components.resources)
         }
         // Code both JVM platforms share: it may use the JDK, org.json and the other JVM libraries.
@@ -122,7 +122,7 @@ kotlin {
 
 // Desktop JNI libraries, built for the host from the same sources as the APK's. Needs CMake and
 // Clang (clang-cl on Windows): pick them with CC, CXX and CMAKE_GENERATOR.
-val nativeSources = rootProject.file("app/src/main/cpp")
+val nativeSources = rootProject.file("native")
 val nativeBuildDir = layout.buildDirectory.dir("natives-cmake")
 val hostNatives = run {
     val os = System.getProperty("os.name").lowercase().let {
@@ -170,7 +170,7 @@ tasks.named<Test>("desktopTest") {
 }
 
 compose.resources {
-    // The flavor code in :app reads strings too.
+    // The flavor code in :androidApp reads strings too.
     publicResClass = true
     packageOfResClass = "com.xnotes.res"
     generateResClass = always
