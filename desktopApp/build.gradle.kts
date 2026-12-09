@@ -26,7 +26,7 @@ sourceSets.main {
     resources.srcDir(files(project(":shared").layout.buildDirectory.dir("natives-res")).builtBy(":shared:desktopNatives"))
 }
 
-// "0.9.13-1.19.6" is xnotes' version then Sponka's, "1.19.12-desktop" a labeled pre-release; installers take the last three numbers.
+// "0.9.13-1.19.6" is xnotes' version then Sponka's, "1.20.0-alpha.1" a pre-release; installers take the last three numbers.
 val appVersion = Regex("versionName = \"([^\"]+)\"").find(rootProject.file("androidApp/build.gradle.kts").readText())!!.groupValues[1]
 val installerVersion = Regex("""\d+\.\d+\.\d+""").findAll(appVersion).last().value
 
