@@ -73,6 +73,8 @@ foreach(lib ${PDFIUM_LIBRARIES})
   set_property(TARGET ${lib} PROPERTY COMPILE_DEFINITIONS ${defines} ${_pdfium_os_defines})
   if(MSVC)
     get_target_property(options ${lib} COMPILE_OPTIONS)
+    # DLLs are always position independent; clang-cl rejects the flag.
+    list(REMOVE_ITEM options -fPIC)
     # clang-cl: hand GN's clang flags straight to the clang driver.
     string(REGEX REPLACE "(^|;|>:)-" "\\1/clang:-" options "${options}")
     list(APPEND options /utf-8)

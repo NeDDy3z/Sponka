@@ -85,6 +85,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Gradle configures the Android modules too; only the x64 runner images ship the SDK.
+      - uses: android-actions/setup-android@v4
+        if: contains(matrix.os, 'arm')
+        with:
+          packages: platforms;android-36
+
       - name: Linux packaging tools
         if: runner.os == 'Linux'
         run: |
