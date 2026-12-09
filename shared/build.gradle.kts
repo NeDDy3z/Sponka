@@ -147,7 +147,8 @@ val configureNatives by tasks.registering(Exec::class) {
 // CMake keeps its own build incremental, so these two always run.
 val buildNatives by tasks.registering(Exec::class) {
     dependsOn(configureNatives)
-    commandLine("cmake", "--build", nativeBuildDir.get().asFile, "--parallel", "--config", "Release")
+    // A bare --parallel is an unlimited "make -j" on Linux: every PDFium file at once runs CI runners out of memory.
+    commandLine("cmake", "--build", nativeBuildDir.get().asFile, "--parallel", Runtime.getRuntime().availableProcessors(), "--config", "Release")
 }
 val desktopNatives by tasks.registering(Sync::class) {
     dependsOn(buildNatives)
