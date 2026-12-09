@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version name, e.g. 1.19.11 (pre-release may add a label: 1.19.12-desktop)"
+        description: "Version name, e.g. 1.19.11 (pre-release may add a label: 1.20.0-alpha.1, -beta.2, -rc.1)"
         required: true
         type: string
       branch:
@@ -112,9 +112,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9]+)?$ ]] || { echo "::error::Bad version: $VERSION (use 1.2.3 or 1.2.3-label)"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?$ ]] || { echo "::error::Bad version: $VERSION (use 1.2.3, 1.2.3-alpha.1, 1.2.3-beta.2 etc)"; exit 1; }
           if [[ "$VERSION" == *-* && "${{ inputs.type }}" != pre-release ]]; then
-            echo "::error::A label like -desktop is only for pre-releases: the Android updater reads full releases"; exit 1
+            echo "::error::A label like -alpha.1 is only for pre-releases: the Android updater reads full releases"; exit 1
           fi
           # An existing tag is reused as is (no bump), e.g. to publish an earlier GitHub-only release to Play.
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
@@ -128,10 +128,11 @@ jobs:
             echo "code=$(git show "v$VERSION:androidApp/build.gradle.kts" | grep -oP 'versionCode = \K[0-9]+')" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Labels are ignored: 1.19.12-desktop counts as 1.19.12, and the old "0.9.13-1.19.6" as 1.19.6.
-          current=$(grep -oP 'versionName = "\K[^"]+' androidApp/build.gradle.kts | grep -oP '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)
-          number=${VERSION%%-*}
-          if [[ "$(printf '%s\n%s\n' "$current" "$number" | sort -V | tail -1)" != "$number" || "$current" == "$number" ]]; then
+          # Semver order: 1.20.0-alpha.1 < 1.20.0-alpha.2 < 1.20.0-beta.1 < 1.20.0. The old "0.9.13-1.19.6" counts as 1.19.6.
+          # sort -V sorts "~" before anything, so the label goes in as "~alpha.1".
+          current=$(grep -oP 'versionName = "\K[^"]+' androidApp/build.gradle.kts | grep -oP '[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?' | tail -1)
+          a=${current/-/\~}; b=${VERSION/-/\~}
+          if [[ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | tail -1)" != "$b" || "$a" == "$b" ]]; then
             echo "Version $VERSION is not higher than $current"; exit 1
           fi
           # Latest non-prerelease, so notes reused from a prerelease still pass.
