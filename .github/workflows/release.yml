@@ -128,6 +128,9 @@ jobs:
           if [[ "$VERSION" == *-* && "${{ inputs.type }}" != pre-release ]]; then
             echo "::error::A label like -alpha.1 is only for pre-releases: the Android updater reads full releases"; exit 1
           fi
+          if [[ "$VERSION" == *-* && "${{ inputs.desktop_windows }}" == true && "$VERSION" != *.*.0-* ]]; then
+            echo "::error::Windows installers can only order pre-releases of X.Y.0 below the release"; exit 1
+          fi
           # An existing tag is reused as is (no bump), e.g. to publish an earlier GitHub-only release to Play.
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
             [[ "$(git show "v$VERSION:androidApp/build.gradle.kts" | grep -oP 'versionName = "\K[^"]+')" == "$VERSION" ]] \
@@ -143,6 +146,7 @@ jobs:
           fi
           # Semver order: 1.20.0-alpha.1 < 1.20.0-alpha.2 < 1.20.0-beta.1 < 1.20.0. The old "0.9.13-1.19.6" counts as 1.19.6.
           # sort -V sorts "~" before anything, so the label goes in as "~alpha.1".
+          [[ -f androidApp/build.gradle.kts ]] || { echo "::error::${{ inputs.branch }} has no androidApp/build.gradle.kts"; exit 1; }
           current=$(grep -oP 'versionName = "\K[^"]+' androidApp/build.gradle.kts | grep -oP '[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?' | tail -1)
           a=${current/-/\~}; b=${VERSION/-/\~}
           if [[ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | tail -1)" != "$b" || "$a" == "$b" ]]; then
