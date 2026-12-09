@@ -5,7 +5,7 @@
 # The Approval environment holds the only reviewer gate; Release holds the secrets.
 # Notes come from docs/release-notes.md, which must change between releases.
 name: Release
-run-name: Release ${{ inputs.version }} from ${{ inputs.branch }}
+run-name: Release ${{ inputs.version }} from ${{ inputs.branch }} (${{ inputs.type }}${{ inputs.draft && ', draft' || '' }})
 
 on:
   workflow_dispatch:
@@ -61,6 +61,7 @@ env:
 jobs:
   # Every job checks who started or re-ran it, so only the repo owner can release.
   check:
+    name: Check
     if: github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     environment: Approval
@@ -80,8 +81,19 @@ jobs:
           LINUX: ${{ inputs.desktop_linux }}
           WINDOWS: ${{ inputs.desktop_windows }}
           TYPE: ${{ inputs.type }}
+          DRAFT: ${{ inputs.draft }}
           REPO_URL: https://github.com/${{ github.repository }}
         run: |
+          on() { [[ "$1" == true ]] && echo "yes" || echo "-"; }
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ### Release $VERSION from $BRANCH ($TYPE$([[ "$DRAFT" == true ]] && echo ", draft"))
+          | Target | Built |
+          |---|---|
+          | Android: GitHub + F-Droid APK | $(on "$ANDROID_GITHUB") |
+          | Android: Google Play | $(on "$ANDROID_PLAY") |
+          | Desktop: Linux | $(on "$LINUX") |
+          | Desktop: Windows | $(on "$WINDOWS") |
+          EOF
           [[ -n "${BRANCH// }" ]] || { echo "::error::Branch is empty"; exit 1; }
           git ls-remote --exit-code --heads "$REPO_URL" "$BRANCH" >/dev/null || { echo "::error::No branch $BRANCH"; exit 1; }
           desktop=false; [[ "$LINUX" == true || "$WINDOWS" == true ]] && desktop=true
@@ -119,7 +131,8 @@ jobs:
           # An existing tag is reused as is (no bump), e.g. to publish an earlier GitHub-only release to Play.
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
             [[ "$(git show "v$VERSION:androidApp/build.gradle.kts" | grep -oP 'versionName = "\K[^"]+')" == "$VERSION" ]] \
-              || { echo "::error::Tag v$VERSION does not carry version $VERSION"; exit 1; }            if [[ "${{ steps.targets.outputs.gh_release }}" == true &&"$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null)" == false ]]; then
+              || { echo "::error::Tag v$VERSION does not carry version $VERSION"; exit 1; }
+            if [[ "${{ steps.targets.outputs.gh_release }}" == true && "$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null)" == false ]]; then
               echo "::error::v$VERSION is already released on GitHub: uncheck GitHub"; exit 1
             fi
             echo "Reusing tag v$VERSION"
@@ -147,7 +160,7 @@ jobs:
     strategy:
       matrix:
         store: ${{ fromJSON(needs.check.outputs.stores) }}
-    name: build (${{ matrix.store }})
+    name: Android ${{ matrix.store }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: Release
@@ -221,6 +234,7 @@ jobs:
           path: out/*
 
   desktop:
+    name: ${{ (inputs.desktop_linux || inputs.desktop_windows) && 'Desktop' || 'Desktop (off)' }}
     needs: check
     if: ${{ needs.check.outputs.desktop == 'true' && github.triggering_actor == github.repository_owner }}
     uses: ./.github/workflows/desktop-build.yml
@@ -236,6 +250,7 @@ jobs:
   # The deploy key is a bypass actor on the master and tag rulesets.
   # check guarantees at least one target, so build and desktop can't both be skipped.
   tag:
+    name: Tag v${{ inputs.version }} on ${{ inputs.branch }}
     needs: [check, build, desktop]
     if: ${{ !cancelled() && github.triggering_actor == github.repository_owner && needs.check.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped') }}
     runs-on: ubuntu-latest
@@ -260,6 +275,7 @@ jobs:
   # With both stores, nothing goes public unless both can: the GitHub release waits as a draft,
   # Play uploads (the step that cannot be undone), then the draft is published.
   draft-github:
+    name: ${{ (inputs.android_github || inputs.desktop_linux || inputs.desktop_windows) && 'GitHub draft' || 'GitHub (off)' }}
     needs: [check, tag]
     if: ${{ needs.check.outputs.gh_release == 'true' && github.triggering_actor == github.repository_owner }}
     runs-on: ubuntu-latest
@@ -307,6 +323,7 @@ jobs:
           exit 1
 
   publish-play:
+    name: ${{ inputs.android_play && (inputs.draft && 'Play draft' || 'Publish to Play') || 'Play (off)' }}
     needs: [tag, draft-github]
     if: ${{ !cancelled() && inputs.android_play && github.triggering_actor == github.repository_owner && needs.tag.result == 'success' && (needs.draft-github.result == 'success' || needs.draft-github.result == 'skipped') }}
     runs-on: ubuntu-latest
@@ -352,6 +369,7 @@ jobs:
           whatsNewDirectory: whatsnew
 
   publish-github:
+    name: ${{ inputs.draft && 'Publish GitHub (off, draft)' || 'Publish GitHub' }}
     needs: [draft-github, publish-play]
     if: ${{ !cancelled() && !inputs.draft && github.triggering_actor == github.repository_owner && needs.draft-github.result == 'success' && (needs.publish-play.result == 'success' || needs.publish-play.result == 'skipped') }}
     runs-on: ubuntu-latest
