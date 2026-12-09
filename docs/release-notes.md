@@ -1,13 +1,4 @@
-- New cloud sync setup, choose what to sync
-- Recording goes on when switching notes
-- Trash for deleted pages
-- Merge and split table cells
-- Inline code and remove formatting
-- Open old .doc and .xls files
-- Tabs stay loaded
-- Sort templates, fixed import
-- More LaTeX commands and circuit symbols
-- New look of preferences
-- Edit home sidebar sections
-- 5 new languages
-- Fixed connectors, grain paper, links, SVGs, page panel scrollbar and handwriting on some devices
+> [!WARNING]
+> Early-alpha desktop version test. The only tested build is the Linux .rpm, try the others at your own risk.
+
+- First desktop builds for Linux and Windows
