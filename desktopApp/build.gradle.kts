@@ -26,8 +26,9 @@ sourceSets.main {
     resources.srcDir(files(project(":shared").layout.buildDirectory.dir("natives-res")).builtBy(":shared:desktopNatives"))
 }
 
-// "0.9.13-1.19.6" is xnotes' version then Sponka's; installers take the Sponka part, three numbers.
+// "0.9.13-1.19.6" is xnotes' version then Sponka's, "1.19.12-desktop" a labeled pre-release; installers take the last three numbers.
 val appVersion = Regex("versionName = \"([^\"]+)\"").find(rootProject.file("androidApp/build.gradle.kts").readText())!!.groupValues[1]
+val installerVersion = Regex("""\d+\.\d+\.\d+""").findAll(appVersion).last().value
 
 compose.desktop {
     application {
@@ -45,7 +46,7 @@ compose.desktop {
             // shortcut: macOS later: add TargetFormat.Dmg and a macOS { iconFile = sponka.icns } block.
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Exe)
             packageName = "Sponka"
-            packageVersion = appVersion.substringAfterLast('-')
+            packageVersion = installerVersion
             description = "Notebook, infinite canvas, e-reader and sketchbook"
             vendor = "Sponka"
             licenseFile.set(rootProject.file("LICENSE"))
@@ -90,7 +91,7 @@ val packageAppImageManual by tasks.registering(Exec::class) {
         "aarch64", "arm64" -> "aarch64"
         else -> System.getProperty("os.arch")
     }
-    val version = appVersion.substringAfterLast('-')
+    val version = installerVersion
     val tool = (findProperty("appimagetool") as String?) ?: "appimagetool"
     doFirst {
         val dir = appDir.get().asFile
