@@ -26,9 +26,20 @@ sourceSets.main {
     resources.srcDir(files(project(":shared").layout.buildDirectory.dir("natives-res")).builtBy(":shared:desktopNatives"))
 }
 
-// "0.9.13-1.19.6" is xnotes' version then Sponka's, "1.20.0-alpha.1" a pre-release; installers take the last three numbers.
+// "0.9.13-1.19.6" is xnotes' version then Sponka's, "1.20.0-alpha.1" a pre-release; installers use the last three numbers and the label.
 val appVersion = Regex("versionName = \"([^\"]+)\"").find(rootProject.file("androidApp/build.gradle.kts").readText())!!.groupValues[1]
-val installerVersion = Regex("""\d+\.\d+\.\d+""").findAll(appVersion).last().value
+val baseVersion = Regex("""\d+\.\d+\.\d+""").findAll(appVersion).last().value
+val preLabel = appVersion.substringAfterLast("$baseVersion-", "")
+// A pre-release must sort below its release, or installing the release over it fails. deb and rpm sort "~" first.
+val linuxVersion = if (preLabel.isEmpty()) baseVersion else "$baseVersion~$preLabel"
+// MSI compares only MAJOR(255).MINOR(255).BUILD(65535), so X.Y.0-beta.2 goes just under X.Y.0 as X.(Y-1).65102.
+// release.yml allows Windows pre-releases only of X.Y.0.
+val windowsVersion = if (preLabel.isEmpty()) baseVersion else {
+    val (major, minor) = baseVersion.split(".").map(String::toInt)
+    val build = 65000 + 100 * listOf("alpha", "beta", "rc").indexOf(preLabel.substringBefore('.')).coerceAtLeast(0) +
+        (preLabel.substringAfter('.', "").toIntOrNull() ?: 0)
+    if (minor > 0) "$major.${minor - 1}.$build" else "${major - 1}.255.$build"
+}
 
 compose.desktop {
     application {
@@ -46,7 +57,7 @@ compose.desktop {
             // shortcut: macOS later: add TargetFormat.Dmg and a macOS { iconFile = sponka.icns } block.
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Exe)
             packageName = "Sponka"
-            packageVersion = installerVersion
+            packageVersion = baseVersion
             description = "Notebook, infinite canvas, e-reader and sketchbook"
             vendor = "Sponka"
             licenseFile.set(rootProject.file("LICENSE"))
@@ -65,6 +76,8 @@ compose.desktop {
                 menuGroup = "Office"
                 shortcut = true
                 rpmLicenseType = "MIT"
+                debPackageVersion = linuxVersion
+                rpmPackageVersion = linuxVersion
             }
             windows {
                 iconFile.set(icons.resolve("sponka.ico"))
@@ -74,6 +87,7 @@ compose.desktop {
                 shortcut = true
                 // Fixed so a new installer upgrades the old install instead of adding a second one.
                 upgradeUuid = "3f1f6a3e-6d0b-4c8e-9a52-6b8f0c1d2e47"
+                exePackageVersion = windowsVersion
             }
         }
     }
@@ -91,7 +105,7 @@ val packageAppImageManual by tasks.registering(Exec::class) {
         "aarch64", "arm64" -> "aarch64"
         else -> System.getProperty("os.arch")
     }
-    val version = installerVersion
+    val version = appVersion
     val tool = (findProperty("appimagetool") as String?) ?: "appimagetool"
     doFirst {
         val dir = appDir.get().asFile

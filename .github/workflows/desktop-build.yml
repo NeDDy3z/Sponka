@@ -128,11 +128,13 @@ jobs:
         shell: bash
         run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g ${{ matrix.tasks }}
 
-      # The exe name has no arch, and the release holds both.
-      - name: Name the exe by arch
+      # The exe is named by its MSI version and no arch; the release holds both arches.
+      - name: Name the exe by version and arch
         if: runner.os == 'Windows'
         shell: bash
-        run: for f in desktopApp/build/compose/binaries/main/exe/*.exe; do mv "$f" "${f%.exe}-${{ matrix.arch }}.exe"; done
+        run: |
+          v=$(grep -oP 'versionName = "\K[^"]+' androidApp/build.gradle.kts | grep -oP '[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?' | tail -1)
+          for f in desktopApp/build/compose/binaries/main/exe/*.exe; do mv "$f" "$(dirname "$f")/Sponka-$v-${{ matrix.arch }}.exe"; done
 
       - uses: actions/upload-artifact@v7
         with:
