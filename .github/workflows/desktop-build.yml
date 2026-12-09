@@ -1,9 +1,18 @@
 # Builds the desktop installers: deb, rpm and AppImage on Linux, exe on Windows, x86_64 and arm64.
-# Run by hand, or by the release with its commit and version.
+# Run by hand, or by the release with its commit, version and OSes.
 name: Desktop build
 
 on:
   workflow_dispatch:
+    inputs:
+      linux:
+        description: "Linux (deb, rpm, AppImage)"
+        type: boolean
+        default: true
+      windows:
+        description: "Windows (exe)"
+        type: boolean
+        default: true
   workflow_call:
     inputs:
       ref:
@@ -12,28 +21,44 @@ on:
       version:
         type: string
         required: true
+      linux:
+        type: boolean
+        default: true
+      windows:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 jobs:
+  # A matrix can't drop include entries by input, so the list is filtered here.
+  targets:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.filter.outputs.matrix }}
+    steps:
+      - id: filter
+        env:
+          LINUX: ${{ inputs.linux }}
+          WINDOWS: ${{ inputs.windows }}
+        run: |
+          all='[
+            {"family": "linux", "os": "ubuntu-latest", "tasks": "packageDeb packageRpm packageAppImageManual", "arch": "x86_64"},
+            {"family": "linux", "os": "ubuntu-24.04-arm", "tasks": "packageDeb packageRpm packageAppImageManual", "arch": "aarch64"},
+            {"family": "windows", "os": "windows-latest", "tasks": "packageExe", "arch": "x64"},
+            {"family": "windows", "os": "windows-11-arm", "tasks": "packageExe", "arch": "arm64"}
+          ]'
+          matrix=$(jq -c --arg l "$LINUX" --arg w "$WINDOWS" \
+            '{include: map(select((.family == "linux" and $l == "true") or (.family == "windows" and $w == "true")))}' <<<"$all")
+          [[ "$matrix" != '{"include":[]}' ]] || { echo "::error::Nothing to build: check Linux, Windows or both"; exit 1; }
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   package:
+    needs: targets
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            tasks: packageDeb packageRpm packageAppImageManual
-            arch: x86_64
-          - os: ubuntu-24.04-arm
-            tasks: packageDeb packageRpm packageAppImageManual
-            arch: aarch64
-          - os: windows-latest
-            tasks: packageExe
-            arch: x64
-          - os: windows-11-arm
-            tasks: packageExe
-            arch: arm64
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
