@@ -1,10 +1,11 @@
-# Manual release: approve + check, build (GitHub apk and/or Play aab), push bump + tag (or reuse an existing tag), GitHub draft, Play closed testing, publish the draft.
-# With GitHub checked, the desktop installers (Linux and Windows, x86_64 and arm64) are built and attached too.
+# Manual release: approve + check, build the checked targets, push bump + tag to the chosen branch (or reuse an existing tag), GitHub draft, Play closed testing, publish the draft.
+# Desktop installers (Linux and/or Windows, x86_64 and arm64) go on the GitHub release. A full release must carry the Android APKs, since the app's updater reads the latest release.
 # The github build also makes the fdroid APK: F-Droid rebuilds it from the tag and, when they match, ships this signed copy.
+# With draft checked, the GitHub release stays a draft and Play gets a draft release.
 # The Approval environment holds the only reviewer gate; Release holds the secrets.
 # Notes come from docs/release-notes.md, which must change between releases.
 name: Release
-run-name: Release ${{ inputs.version }}
+run-name: Release ${{ inputs.version }} from ${{ inputs.branch }}
 
 on:
   workflow_dispatch:
@@ -13,20 +14,37 @@ on:
         description: "Version name, e.g. 1.19.11"
         required: true
         type: string
-      prerelease:
-        description: "Pre-release (play is skipped)"
-        required: false
+      branch:
+        description: "Branch to build and push the version bump to"
+        required: true
+        default: master
+        type: string
+      android_github:
+        description: "Android: GitHub APK (+ F-Droid APK)"
+        default: true
+        type: boolean
+      android_play:
+        description: "Android: Google Play"
+        default: true
+        type: boolean
+      desktop_linux:
+        description: "Desktop: Linux (deb, rpm, AppImage)"
+        default: true
+        type: boolean
+      desktop_windows:
+        description: "Desktop: Windows (exe)"
+        default: true
+        type: boolean
+      type:
+        description: "Release type"
+        default: release
+        type: choice
+        options:
+          - release
+          - pre-release
+      draft:
+        description: "Draft: upload but don't publish"
         default: false
-        type: boolean
-      github:
-        description: "Publish on GitHub"
-        required: false
-        default: true
-        type: boolean
-      play:
-        description: "Publish on Google Play"
-        required: false
-        default: true
         type: boolean
 
 concurrency:
@@ -38,6 +56,7 @@ permissions:
 
 env:
   VERSION: ${{ inputs.version }}
+  BRANCH: ${{ inputs.branch }}
 
 jobs:
   # Every job checks who started or re-ran it, so only the repo owner can release.
@@ -49,27 +68,43 @@ jobs:
       sha: ${{ steps.check.outputs.sha }}
       code: ${{ steps.check.outputs.code }}
       reuse: ${{ steps.check.outputs.reuse }}
-      stores: ${{ steps.stores.outputs.stores }}
+      stores: ${{ steps.targets.outputs.stores }}
+      gh_release: ${{ steps.targets.outputs.gh_release }}
+      desktop: ${{ steps.targets.outputs.desktop }}
     steps:
       - name: Check targets
-        id: stores
+        id: targets
         env:
-          GITHUB_ON: ${{ inputs.github }}
-          PLAY_ON: ${{ inputs.play }}
-          PRERELEASE: ${{ inputs.prerelease }}
+          ANDROID_GITHUB: ${{ inputs.android_github }}
+          ANDROID_PLAY: ${{ inputs.android_play }}
+          LINUX: ${{ inputs.desktop_linux }}
+          WINDOWS: ${{ inputs.desktop_windows }}
+          TYPE: ${{ inputs.type }}
+          REPO_URL: https://github.com/${{ github.repository }}
         run: |
-          [[ "$GITHUB_ON" == true || "$PLAY_ON" == true ]] || { echo "::error::Nothing to publish: check GitHub, Google Play or both"; exit 1; }
-          if [[ "$PRERELEASE" == true && "$GITHUB_ON" != true ]]; then
-            echo "::error::A pre-release is not uploaded to Google Play, so with only Play checked there is nothing to publish"; exit 1
+          [[ -n "${BRANCH// }" ]] || { echo "::error::Branch is empty"; exit 1; }
+          git ls-remote --exit-code --heads "$REPO_URL" "$BRANCH" >/dev/null || { echo "::error::No branch $BRANCH"; exit 1; }
+          desktop=false; [[ "$LINUX" == true || "$WINDOWS" == true ]] && desktop=true
+          gh_release=false; [[ "$ANDROID_GITHUB" == true || "$desktop" == true ]] && gh_release=true
+          [[ "$gh_release" == true || "$ANDROID_PLAY" == true ]] || { echo "::error::Nothing to build: check at least one target"; exit 1; }
+          if [[ "$ANDROID_PLAY" == true && "$TYPE" == pre-release ]]; then
+            echo "::error::Google Play has no pre-release: uncheck Play or pick release"; exit 1
+          fi
+          if [[ "$TYPE" == release && "$gh_release" == true && "$ANDROID_GITHUB" != true ]]; then
+            echo "::error::A full GitHub release becomes latest, which the Android updater reads: check Android GitHub or pick pre-release"; exit 1
           fi
           stores=()
-          [[ "$GITHUB_ON" == true ]] && stores+=('"github"')
-          [[ "$PLAY_ON" == true && "$PRERELEASE" != true ]] && stores+=('"play"')
-          echo "stores=[$(IFS=,; echo "${stores[*]}")]" >> "$GITHUB_OUTPUT"
+          [[ "$ANDROID_GITHUB" == true ]] && stores+=('"github"')
+          [[ "$ANDROID_PLAY" == true ]] && stores+=('"play"')
+          {
+            echo "stores=[$(IFS=,; echo "${stores[*]}")]"
+            echo "gh_release=$gh_release"
+            echo "desktop=$desktop"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
         with:
-          ref: master
+          ref: ${{ inputs.branch }}
           fetch-depth: 0
 
       - name: Check version
@@ -81,8 +116,7 @@ jobs:
           # An existing tag is reused as is (no bump), e.g. to publish an earlier GitHub-only release to Play.
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
             [[ "$(git show "v$VERSION:androidApp/build.gradle.kts" | grep -oP 'versionName = "\K[^"]+')" == "$VERSION" ]] \
-              || { echo "::error::Tag v$VERSION does not carry version $VERSION"; exit 1; }
-            if [[ "${{ inputs.github }}" == true && "$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null)" == false ]]; then
+              || { echo "::error::Tag v$VERSION does not carry version $VERSION"; exit 1; }            if [[ "${{ steps.targets.outputs.gh_release }}" == true &&"$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null)" == false ]]; then
               echo "::error::v$VERSION is already released on GitHub: uncheck GitHub"; exit 1
             fi
             echo "Reusing tag v$VERSION"
@@ -103,7 +137,7 @@ jobs:
 
   build:
     needs: check
-    if: github.triggering_actor == github.repository_owner
+    if: ${{ github.triggering_actor == github.repository_owner && needs.check.outputs.stores != '[]' }}
     strategy:
       matrix:
         store: ${{ fromJSON(needs.check.outputs.stores) }}
@@ -182,19 +216,22 @@ jobs:
 
   desktop:
     needs: check
-    if: ${{ inputs.github && github.triggering_actor == github.repository_owner }}
+    if: ${{ needs.check.outputs.desktop == 'true' && github.triggering_actor == github.repository_owner }}
     uses: ./.github/workflows/desktop-build.yml
     with:
       ref: ${{ needs.check.outputs.sha }}
       version: ${{ inputs.version }}
+      linux: ${{ inputs.desktop_linux }}
+      windows: ${{ inputs.desktop_windows }}
     secrets: inherit
 
   # Pushed before any upload, so a failed upload can be re-run without reusing a used versionCode.
-  # --atomic: if master moved since the check, neither master nor the tag is updated.
+  # --atomic: if the branch moved since the check, neither the branch nor the tag is updated.
   # The deploy key is a bypass actor on the master and tag rulesets.
+  # check guarantees at least one target, so build and desktop can't both be skipped.
   tag:
     needs: [check, build, desktop]
-    if: ${{ !cancelled() && github.triggering_actor == github.repository_owner && needs.build.result == 'success' && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped') }}
+    if: ${{ !cancelled() && github.triggering_actor == github.repository_owner && needs.check.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment: Release
     steps:
@@ -212,13 +249,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Bumped the version to $VERSION"
           git tag "v$VERSION"
-          git push --atomic origin HEAD:master "v$VERSION"
+          git push --atomic origin "HEAD:refs/heads/$BRANCH" "v$VERSION"
 
   # With both stores, nothing goes public unless both can: the GitHub release waits as a draft,
   # Play uploads (the step that cannot be undone), then the draft is published.
   draft-github:
-    needs: tag
-    if: ${{ inputs.github && github.triggering_actor == github.repository_owner }}
+    needs: [check, tag]
+    if: ${{ needs.check.outputs.gh_release == 'true' && github.triggering_actor == github.repository_owner }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -226,10 +263,12 @@ jobs:
           ref: v${{ inputs.version }}
 
       - uses: actions/download-artifact@v8
+        if: inputs.android_github
         with:
           name: sponka-${{ inputs.version }}-github
 
       - uses: actions/download-artifact@v8
+        if: needs.check.outputs.desktop == 'true'
         with:
           pattern: sponka-desktop-*
           path: desktop
@@ -240,11 +279,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          files=()
+          if [[ "${{ inputs.android_github }}" == true ]]; then
+            # F-Droid ships this signed copy, so a GitHub release never goes out without it.
+            for f in "sponka-$VERSION.apk" "sponka-$VERSION-fdroid.apk"; do
+              [[ -f "$f" ]] || { echo "::error::$f is missing"; exit 1; }
+              files+=("$f")
+            done
+          fi
+          shopt -s nullglob
+          files+=(desktop/*)
           flags=()
-          [[ "${{ inputs.prerelease }}" == "true" ]] && flags=(--prerelease)
+          [[ "${{ inputs.type }}" == pre-release ]] && flags=(--prerelease)
           for i in 1 2 3; do
             gh release delete "v$VERSION" --yes 2>/dev/null || true
-            gh release create "v$VERSION" "sponka-$VERSION.apk" "sponka-$VERSION-fdroid.apk" desktop/* --draft \
+            gh release create "v$VERSION" "${files[@]}" --draft \
               --title "$VERSION" --verify-tag --notes-file docs/release-notes.md "${flags[@]}" \
               && exit 0
             sleep 20
@@ -253,7 +302,7 @@ jobs:
 
   publish-play:
     needs: [tag, draft-github]
-    if: ${{ !cancelled() && inputs.play && !inputs.prerelease && github.triggering_actor == github.repository_owner && needs.tag.result == 'success' && (needs.draft-github.result == 'success' || needs.draft-github.result == 'skipped') }}
+    if: ${{ !cancelled() && inputs.android_play && github.triggering_actor == github.repository_owner && needs.tag.result == 'success' && (needs.draft-github.result == 'success' || needs.draft-github.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment: Release
     steps:
@@ -292,13 +341,13 @@ jobs:
           releaseFiles: out/sponka-${{ inputs.version }}.aab
           releaseName: ${{ inputs.version }}
           tracks: alpha
-          status: completed
+          status: ${{ inputs.draft && 'draft' || 'completed' }}
           mappingFile: out/sponka-${{ inputs.version }}-play-mapping.txt
           whatsNewDirectory: whatsnew
 
   publish-github:
     needs: [draft-github, publish-play]
-    if: ${{ !cancelled() && inputs.github && github.triggering_actor == github.repository_owner && needs.draft-github.result == 'success' && (needs.publish-play.result == 'success' || needs.publish-play.result == 'skipped') }}
+    if: ${{ !cancelled() && !inputs.draft && github.triggering_actor == github.repository_owner && needs.draft-github.result == 'success' && (needs.publish-play.result == 'success' || needs.publish-play.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Publish GitHub release
@@ -307,7 +356,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           flags=(--latest)
-          [[ "${{ inputs.prerelease }}" == "true" ]] && flags=(--latest=false)
+          [[ "${{ inputs.type }}" == pre-release ]] && flags=(--latest=false)
           for i in 1 2 3; do
             gh release edit "v$VERSION" --draft=false "${flags[@]}" && exit 0
             sleep 20
