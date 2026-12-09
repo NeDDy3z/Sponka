@@ -55,6 +55,7 @@ jobs:
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   package:
+    name: ${{ matrix.family }} ${{ matrix.arch }}
     needs: targets
     strategy:
       fail-fast: false
