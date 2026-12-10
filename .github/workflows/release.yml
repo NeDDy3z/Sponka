@@ -266,7 +266,7 @@ jobs:
   publish-github:
     name: ${{ inputs.draft && 'GitHub draft' || 'Publish GitHub' }}
     needs: [check, tag]
-    if: ${{ needs.check.outputs.gh_release == 'true' && github.triggering_actor == github.repository_owner }}
+    if: ${{ !cancelled() && needs.tag.result == 'success' && needs.check.outputs.gh_release == 'true' && github.triggering_actor == github.repository_owner }}
     runs-on: ubuntu-latest
     environment:
       name: GitHub
@@ -327,7 +327,7 @@ jobs:
   publish-play:
     name: ${{ inputs.draft && 'Play draft' || 'Publish to Play' }}
     needs: [check, tag]
-    if: ${{ inputs.android_play && github.triggering_actor == github.repository_owner }}
+    if: ${{ !cancelled() && needs.tag.result == 'success' && inputs.android_play && github.triggering_actor == github.repository_owner }}
     runs-on: ubuntu-latest
     environment: Release
     steps:
