@@ -314,7 +314,7 @@ jobs:
             done
           fi
           shopt -s nullglob
-          files+=(desktop/*)
+          files+=(desktop/*/*)
           flags=()
           [[ "${{ inputs.type }}" == pre-release ]] && flags=(--prerelease)
           for i in 1 2 3; do
