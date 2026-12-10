@@ -1,7 +1,8 @@
 # Manual release: approve + check, run the checks, build the checked targets, push bump + tag to the chosen branch (or reuse an existing tag),
-# then publish to GitHub and Google Play side by side: one failing doesn't hold the other back.
+# then publish to every store side by side: one failing doesn't hold the others back.
+# The GitHub release carries every build but Play's: the GitHub and F-Droid APKs and the desktop installers.
 # A failed publish: "Re-run failed jobs" on the run. A store skipped earlier: run again with the same version, the existing tag is reused.
-# Desktop installers (Linux and/or Windows, x86_64 and arm64) go on the GitHub release. A full release must carry the Android APKs, since the app's updater reads the latest release.
+# Desktop installers (Linux and Windows, x86_64 and arm64) go on the GitHub release. A full release must carry the Android APKs, since the app's updater reads the latest release.
 # The github build also makes the fdroid APK: F-Droid rebuilds it from the tag and, when they match, ships this signed copy.
 # Unchecked sign makes a dry run: every check, then debug builds kept on the run. No approval, no tag, nothing published.
 # With draft checked, the GitHub release stays a draft and Play gets a draft release.
@@ -38,12 +39,8 @@ on:
         description: "Android: Google Play"
         default: true
         type: boolean
-      desktop_linux:
-        description: "Desktop: Linux (deb, rpm, AppImage)"
-        default: true
-        type: boolean
-      desktop_windows:
-        description: "Desktop: Windows (exe)"
+      desktop:
+        description: "Desktop: Linux (deb, rpm, AppImage) and Windows (exe)"
         default: true
         type: boolean
       type:
@@ -94,8 +91,7 @@ jobs:
         env:
           ANDROID_GITHUB: ${{ inputs.android_github }}
           ANDROID_PLAY: ${{ inputs.android_play }}
-          LINUX: ${{ inputs.desktop_linux }}
-          WINDOWS: ${{ inputs.desktop_windows }}
+          DESKTOP: ${{ inputs.desktop }}
           TYPE: ${{ inputs.type }}
           DRAFT: ${{ inputs.draft }}
           SIGN: ${{ inputs.sign }}
@@ -109,14 +105,13 @@ jobs:
           |---|---|
           | Android: GitHub + F-Droid APK | $(on "$ANDROID_GITHUB") |
           | Android: Google Play | $(on "$ANDROID_PLAY") |
-          | Desktop: Linux | $(on "$LINUX") |
-          | Desktop: Windows | $(on "$WINDOWS") |
+          | Desktop: Linux + Windows | $(on "$DESKTOP") |
           | Signed and published | $(on "$SIGN") |
           | Tests and lint | $([[ "$SKIP_CHECKS" == true ]] && echo "skipped" || echo "yes") |
           EOF
           [[ -n "${BRANCH// }" ]] || { echo "::error::Branch is empty"; exit 1; }
           git ls-remote --exit-code --heads "$REPO_URL" "$BRANCH" >/dev/null || { echo "::error::No branch $BRANCH"; exit 1; }
-          desktop=false; [[ "$LINUX" == true || "$WINDOWS" == true ]] && desktop=true
+          desktop=$DESKTOP
           gh_release=false; [[ "$ANDROID_GITHUB" == true || "$desktop" == true ]] && gh_release=true
           [[ "$gh_release" == true || "$ANDROID_PLAY" == true ]] || { echo "::error::Nothing to build: check at least one target"; exit 1; }
           if [[ "$ANDROID_PLAY" == true && "$TYPE" == pre-release ]]; then
@@ -149,7 +144,7 @@ jobs:
           if [[ "$VERSION" == *-* && "${{ inputs.type }}" != pre-release ]]; then
             echo "::error::A label like -alpha.1 is only for pre-releases: the Android updater reads full releases"; exit 1
           fi
-          if [[ "$VERSION" == *-* && "${{ inputs.desktop_windows }}" == true && "$VERSION" != *.*.0-* ]]; then
+          if [[ "$VERSION" == *-* && "${{ inputs.desktop }}" == true && "$VERSION" != *.*.0-* ]]; then
             echo "::error::Windows installers can only order pre-releases of X.Y.0 below the release"; exit 1
           fi
           has_notes=false; [[ -n "${NOTES//[[:space:]]/}" ]] && has_notes=true
@@ -217,8 +212,6 @@ jobs:
     with:
       ref: ${{ needs.check.outputs.sha }}
       version: ${{ inputs.version }}
-      linux: ${{ inputs.desktop_linux }}
-      windows: ${{ inputs.desktop_windows }}
     secrets: inherit
 
   # Pushed before any upload, so a failed upload can be re-run without reusing a used versionCode.
@@ -358,3 +351,29 @@ jobs:
           status: ${{ inputs.draft && 'draft' || 'completed' }}
           mappingFile: out/sponka-${{ inputs.version }}-play-mapping.txt
           whatsNewDirectory: whatsnew
+
+  # Not set up yet: these never run. To add one, give it a checkbox, put it in its if, and replace the step.
+  # Each takes the Linux installers from the desktop build, like publish-github.
+  publish-flathub:
+    name: Flathub (not set up)
+    needs: [check, tag]
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Flathub publishing is not set up"
+
+  publish-copr:
+    name: Fedora COPR (not set up)
+    needs: [check, tag]
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "COPR publishing is not set up"
+
+  publish-ppa:
+    name: Ubuntu PPA (not set up)
+    needs: [check, tag]
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "PPA publishing is not set up"

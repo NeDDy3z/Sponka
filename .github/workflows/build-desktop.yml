@@ -1,20 +1,12 @@
 # Builds the desktop installers: deb, rpm and AppImage on Linux, exe on Windows, x86_64 and arm64.
-# Run by hand, by PR checks, or by the release with its commit, version and OSes.
+# Run by hand, by PR checks (Linux x86_64 only), or by the release with its commit and version.
 name: Desktop build
 
 on:
   workflow_dispatch:
     inputs:
-      linux:
-        description: "Linux (deb, rpm, AppImage)"
-        type: boolean
-        default: true
-      windows:
-        description: "Windows (exe)"
-        type: boolean
-        default: true
-      arm:
-        description: "Also arm64 (aarch64)"
+      all:
+        description: "Every platform (unchecked: Linux x86_64 only)"
         type: boolean
         default: true
   workflow_call:
@@ -25,13 +17,8 @@ on:
       version:
         type: string
         default: ""
-      linux:
-        type: boolean
-        default: true
-      windows:
-        type: boolean
-        default: true
-      arm:
+      all:
+        description: "Every platform, false builds Linux x86_64 only"
         type: boolean
         default: true
 
@@ -39,37 +26,17 @@ permissions:
   contents: read
 
 jobs:
-  # A matrix can't drop include entries by input, so the list is filtered here.
-  targets:
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.filter.outputs.matrix }}
-    steps:
-      - id: filter
-        env:
-          LINUX: ${{ inputs.linux }}
-          WINDOWS: ${{ inputs.windows }}
-          ARM: ${{ inputs.arm }}
-        run: |
-          all='[
-            {"family": "linux", "os": "ubuntu-latest", "tasks": "packageDeb packageRpm packageAppImageManual", "arch": "x86_64"},
-            {"family": "linux", "os": "ubuntu-24.04-arm", "tasks": "packageDeb packageRpm packageAppImageManual", "arch": "aarch64"},
-            {"family": "windows", "os": "windows-latest", "tasks": "packageExe", "arch": "x64"},
-            {"family": "windows", "os": "windows-11-arm", "tasks": "packageExe", "arch": "arm64"}
-          ]'
-          matrix=$(jq -c --arg l "$LINUX" --arg w "$WINDOWS" --arg a "$ARM" \
-            '{include: map(select((.family == "linux" and $l == "true") or (.family == "windows" and $w == "true")) | select($a == "true" or (.os | contains("arm") | not)))}' <<<"$all")
-          [[ "$matrix" != '{"include":[]}' ]] || { echo "::error::Nothing to build: check Linux, Windows or both"; exit 1; }
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-
   package:
-    name: ${{ matrix.family }} ${{ matrix.arch }}
-    needs: targets
+    name: ${{ startsWith(matrix.os, 'windows') && 'windows' || 'linux' }} ${{ contains(matrix.os, 'arm') && 'arm64' || 'x64' }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+      matrix:
+        os: ${{ fromJSON(inputs.all && '["ubuntu-latest", "ubuntu-24.04-arm", "windows-latest", "windows-11-arm"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    # Each tool names the arch its own way: appimagetool and the AppImage say aarch64, MSVC says arm64.
+    env:
+      ARCH: ${{ startsWith(matrix.os, 'windows') && (contains(matrix.os, 'arm') && 'arm64' || 'x64') || (contains(matrix.os, 'arm') && 'aarch64' || 'x86_64') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -104,7 +71,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y rpm fakeroot ninja-build clang
-          curl -fsSL -o "$RUNNER_TEMP/appimagetool" "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.arch }}.AppImage"
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$ARCH.AppImage"
           chmod +x "$RUNNER_TEMP/appimagetool"
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
 
@@ -112,7 +79,7 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
         with:
-          arch: ${{ matrix.arch }}
+          arch: ${{ env.ARCH }}
 
       # The image's MSVC STL demands Clang 22+, the x64 image's LLVM may be older.
       - name: Update LLVM
@@ -132,7 +99,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           GDRIVE_DESKTOP_CLIENT_ID: ${{ secrets.GDRIVE_DESKTOP_CLIENT_ID }}
           GDRIVE_DESKTOP_CLIENT_SECRET: ${{ secrets.GDRIVE_DESKTOP_CLIENT_SECRET }}
-        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g ${{ matrix.tasks }} -Pappimagetool="$APPIMAGETOOL"
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g packageDeb packageRpm packageAppImageManual -Pappimagetool="$APPIMAGETOOL"
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
@@ -143,7 +110,7 @@ jobs:
           GDRIVE_DESKTOP_CLIENT_ID: ${{ secrets.GDRIVE_DESKTOP_CLIENT_ID }}
           GDRIVE_DESKTOP_CLIENT_SECRET: ${{ secrets.GDRIVE_DESKTOP_CLIENT_SECRET }}
         shell: bash
-        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g ${{ matrix.tasks }}
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g packageExe
 
       # The exe is named by its MSI version and no arch; the release holds both arches.
       - name: Name the exe by version and arch
@@ -151,7 +118,7 @@ jobs:
         shell: bash
         run: |
           v=$(grep -oP 'versionName = "\K[^"]+' androidApp/build.gradle.kts | grep -oP '[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?' | tail -1)
-          for f in desktopApp/build/compose/binaries/main/exe/*.exe; do mv "$f" "$(dirname "$f")/Sponka-$v-${{ matrix.arch }}.exe"; done
+          for f in desktopApp/build/compose/binaries/main/exe/*.exe; do mv "$f" "$(dirname "$f")/Sponka-$v-$ARCH.exe"; done
 
       - name: Check installers
         shell: bash
@@ -167,7 +134,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: sponka-desktop-${{ runner.os }}-${{ matrix.arch }}
+          name: sponka-desktop-${{ runner.os }}-${{ env.ARCH }}
           path: |
             desktopApp/build/compose/binaries/main/deb/*.deb
             desktopApp/build/compose/binaries/main/rpm/*.rpm
