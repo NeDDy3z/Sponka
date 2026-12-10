@@ -77,7 +77,7 @@ env:
 jobs:
   # Every job checks who started or re-ran it, so only the repo owner can release.
   check:
-    name: Check
+    name: Pre-Check
     if: github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     environment: ${{ inputs.sign && 'Approval' || '' }}
