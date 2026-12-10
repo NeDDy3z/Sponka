@@ -1,4 +1,8 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
+import java.net.URI
+import java.nio.file.FileSystems
+import java.nio.file.Files
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -90,6 +94,21 @@ compose.desktop {
                 exePackageVersion = windowsVersion
             }
         }
+    }
+}
+
+// An rpm upgrade runs the old package's %preun after the new %post, so it removed the menu entry; %posttrans adds it back.
+// shortcut: Compose has no option for jpackage's --resource-dir, so the spec goes in through its private field; drop when it does.
+tasks.withType<AbstractJPackageTask>().matching { it.name == "packageRpm" }.configureEach {
+    doFirst {
+        val field = AbstractJPackageTask::class.java.getDeclaredField("jpackageResources").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val resources = field.get(this) as Provider<Directory>
+        val template = FileSystems.newFileSystem(URI("jrt:/"), mapOf("java.home" to javaHome.get())).use {
+            Files.readString(it.getPath("modules/jdk.jpackage/jdk/jpackage/internal/resources/template.spec"))
+        }
+        // The task clears the dir before it reads the path, so the spec is written on each read.
+        field.set(this, resources.map { dir -> dir.also { it.file("sponka.spec").asFile.writeText("$template\n%posttrans\npackage_type=rpm\nDESKTOP_COMMANDS_INSTALL\n") } })
     }
 }
 
