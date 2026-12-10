@@ -1,12 +1,20 @@
 # Builds the desktop installers: deb, rpm and AppImage on Linux, exe on Windows, x86_64 and arm64.
-# Run by hand, by PR checks (Linux x86_64 only), or by the release with its commit and version.
+# Run by hand, by PR checks (Linux x86_64 only), or by the release with its commit, version and OSes.
 name: Desktop build
 
 on:
   workflow_dispatch:
     inputs:
-      all:
-        description: "Every platform (unchecked: Linux x86_64 only)"
+      linux:
+        description: "Linux (deb, rpm, AppImage)"
+        type: boolean
+        default: true
+      windows:
+        description: "Windows (exe)"
+        type: boolean
+        default: true
+      arm:
+        description: "Also arm64 (off: x86_64 only)"
         type: boolean
         default: true
   workflow_call:
@@ -17,8 +25,16 @@ on:
       version:
         type: string
         default: ""
-      all:
-        description: "Every platform, false builds Linux x86_64 only"
+      linux:
+        description: "Linux (deb, rpm, AppImage)"
+        type: boolean
+        default: true
+      windows:
+        description: "Windows (exe)"
+        type: boolean
+        default: true
+      arm:
+        description: "Also arm64 (off: x86_64 only)"
         type: boolean
         default: true
 
@@ -31,7 +47,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.all && '["ubuntu-latest", "ubuntu-24.04-arm", "windows-latest", "windows-11-arm"]' || '["ubuntu-latest"]') }}
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+        # Unchecked platforms drop out here; "none" matches nothing, so a checked one stays.
+        exclude:
+          - os: ${{ !inputs.linux && 'ubuntu-latest' || 'none' }}
+          - os: ${{ (!inputs.linux || !inputs.arm) && 'ubuntu-24.04-arm' || 'none' }}
+          - os: ${{ !inputs.windows && 'windows-latest' || 'none' }}
+          - os: ${{ (!inputs.windows || !inputs.arm) && 'windows-11-arm' || 'none' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     # Each tool names the arch its own way: appimagetool and the AppImage say aarch64, MSVC says arm64.
