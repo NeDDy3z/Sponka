@@ -268,6 +268,9 @@ jobs:
     needs: [check, tag]
     if: ${{ needs.check.outputs.gh_release == 'true' && github.triggering_actor == github.repository_owner }}
     runs-on: ubuntu-latest
+    environment:
+      name: GitHub
+      url: https://github.com/${{ github.repository }}/releases/tag/v${{ inputs.version }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -361,12 +364,14 @@ jobs:
           whatsNewDirectory: whatsnew
 
   # Not set up yet: these never run. To add one, give it a checkbox, put it in its if, and replace the step.
-  # Each takes the Linux installers from the desktop build, like publish-github.
+  # Each takes the Linux installers from the desktop build, like publish-github. Its environment holds that store's secrets.
+  # Every store has its own environment, which also gives it its own node in the run graph.
   publish-flathub:
     name: Flathub (not set up)
     needs: [check, tag]
     if: false
     runs-on: ubuntu-latest
+    environment: Flathub
     steps:
       - run: echo "Flathub publishing is not set up"
 
@@ -375,6 +380,7 @@ jobs:
     needs: [check, tag]
     if: false
     runs-on: ubuntu-latest
+    environment: COPR
     steps:
       - run: echo "COPR publishing is not set up"
 
@@ -383,5 +389,6 @@ jobs:
     needs: [check, tag]
     if: false
     runs-on: ubuntu-latest
+    environment: PPA
     steps:
       - run: echo "PPA publishing is not set up"
