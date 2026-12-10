@@ -1,7 +1,6 @@
 package com.xnotes.ui.theme
 
-import com.xnotes.platform.VersionCodes
-import com.xnotes.platform.sdkInt
+import android.os.Build
 import com.xnotes.platform.PlatformContext
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -11,7 +10,7 @@ import com.xnotes.core.model.Rgba
 
 /** Snapshot the system Material You scheme as [MaterialColors], neutral surfaces in light; null below Android 12. */
 actual fun dynamicMaterialColors(context: PlatformContext, dark: Boolean): MaterialColors? {
-    if (sdkInt < VersionCodes.S) return null
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
     val s = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     fun rgba(c: Color): Rgba {
         val argb = c.toArgb()

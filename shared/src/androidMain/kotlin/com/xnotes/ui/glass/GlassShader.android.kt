@@ -1,6 +1,6 @@
 package com.xnotes.ui.glass
 
-import com.xnotes.platform.sdkInt
+import android.os.Build
 import android.graphics.RuntimeShader
 import com.xnotes.platform.Log
 import androidx.annotation.RequiresApi
@@ -66,7 +66,7 @@ half4 main(float2 xy) {
 
 /** Whether this device runs the glass shader: Android 13 or later, and its driver compiles it. */
 internal actual val glassShaded: Boolean by lazy {
-    sdkInt >= 33 && runCatching { RuntimeShader(GLASS_AGSL) }
+    Build.VERSION.SDK_INT >= 33 && runCatching { RuntimeShader(GLASS_AGSL) }
         .onFailure { Log.w("xnotes", "glass shader failed; blurring without it", it) }
         .isSuccess
 }

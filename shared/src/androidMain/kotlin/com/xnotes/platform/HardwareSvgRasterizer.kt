@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import android.os.Build
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorSpace
@@ -27,7 +28,7 @@ import androidx.annotation.RequiresApi
 object HardwareSvgRasterizer {
 
     /** True when this device can rasterize offscreen on the GPU at all. */
-    val supported: Boolean = sdkInt >= VersionCodes.Q
+    val supported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
     private var reader: ImageReader? = null
     private var renderer: HardwareRenderer? = null
@@ -43,7 +44,7 @@ object HardwareSvgRasterizer {
      */
     @Synchronized
     fun render(w: Int, h: Int, draw: (Canvas) -> Unit): Bitmap? {
-        if (sdkInt < VersionCodes.Q) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         if (w <= 0 || h <= 0 || failures >= MAX_FAILURES) return null
         val bmp = runCatching { renderQ(w, h, draw) }.getOrNull()
         if (bmp == null) {
@@ -55,7 +56,7 @@ object HardwareSvgRasterizer {
         return bmp
     }
 
-    @RequiresApi(VersionCodes.Q)
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun renderQ(w: Int, h: Int, draw: (Canvas) -> Unit): Bitmap? {
         ensure(w, h)
         val r = renderer ?: return null
@@ -85,7 +86,7 @@ object HardwareSvgRasterizer {
         }
     }
 
-    @RequiresApi(VersionCodes.Q)
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun ensure(w: Int, h: Int) {
         if (sizeW == w && sizeH == h && renderer != null && reader != null && node != null) return
         release()
@@ -104,7 +105,7 @@ object HardwareSvgRasterizer {
     }
 
     private fun release() {
-        if (sdkInt >= VersionCodes.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             runCatching { renderer?.destroy() }
             runCatching { reader?.close() }
         }

@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import android.os.Build
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
@@ -47,7 +48,7 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer, MathPacing {
 
     /** The platform blend for [blend], or null when it has none (SRC_OVER, or below API 29). */
     private fun nativeBlend(blend: BlendMode): android.graphics.BlendMode? {
-        if (sdkInt < VersionCodes.Q) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         return when (blend) {
             BlendMode.MULTIPLY -> android.graphics.BlendMode.MULTIPLY
             BlendMode.SCREEN -> android.graphics.BlendMode.SCREEN

@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import android.os.Build
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -430,7 +431,7 @@ internal actual class PdfText actual constructor(private val doc: PDDocument) {
 
         // The ICU property arrives with API 28; before that the pictograph blocks cover nearly all.
         private fun emojiPresentation(cp: Int): Boolean =
-            if (sdkInt >= 28) {
+            if (Build.VERSION.SDK_INT >= 28) {
                 UCharacter.hasBinaryProperty(cp, UProperty.EMOJI_PRESENTATION)
             } else {
                 cp in 0x1F300..0x1FAFF
@@ -446,7 +447,7 @@ internal object PathOps {
      * px, which is still far below anything a reader could see. False when nothing was written.
      */
     fun append(sb: StringBuilder, path: Path, k: Double, tolerance: Float): Boolean =
-        if (sdkInt >= 34) iterate(sb, path, k) else flatten(sb, path, k, tolerance)
+        if (Build.VERSION.SDK_INT >= 34) iterate(sb, path, k) else flatten(sb, path, k, tolerance)
 
     private fun pt(sb: StringBuilder, x: Float, y: Float, k: Double) {
         PdfNumbers.append(sb, x * k, 1)

@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import android.os.Build
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -35,7 +36,7 @@ class RecordingService : Service() {
                     stopSelf()
                     return START_NOT_STICKY
                 }
-                val type = if (sdkInt >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
+                val type = if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
                 ServiceCompat.startForeground(this, NOTIFICATION_ID, build(this, state), type)
             }
         }

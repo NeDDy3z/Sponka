@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import android.os.Build
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -18,7 +19,7 @@ private fun manifest(p: AppPermission) = when (p) {
 }
 
 // Before Android 13 notifications need no permission.
-actual fun permissionApplies(p: AppPermission): Boolean = p != AppPermission.NOTIFICATIONS || sdkInt >= 33
+actual fun permissionApplies(p: AppPermission): Boolean = p != AppPermission.NOTIFICATIONS || Build.VERSION.SDK_INT >= 33
 
 actual fun permissionGranted(context: PlatformContext, p: AppPermission): Boolean =
     !permissionApplies(p) || ContextCompat.checkSelfPermission(context, manifest(p)) == PackageManager.PERMISSION_GRANTED
@@ -47,12 +48,14 @@ actual fun rememberFolderPicker(onPicked: (Uri?) -> Unit): () -> Unit {
 }
 
 actual object AppLanguage {
-    actual val supported: Boolean get() = sdkInt >= 33
+    actual val supported: Boolean get() = Build.VERSION.SDK_INT >= 33
 
     actual fun current(context: PlatformContext): String? =
-        context.getSystemService(android.app.LocaleManager::class.java).applicationLocales.get(0)?.language
+        if (Build.VERSION.SDK_INT < 33) null
+        else context.getSystemService(android.app.LocaleManager::class.java).applicationLocales.get(0)?.language
 
     actual fun set(context: PlatformContext, tag: String?) {
+        if (Build.VERSION.SDK_INT < 33) return
         context.getSystemService(android.app.LocaleManager::class.java).applicationLocales =
             if (tag == null) android.os.LocaleList.getEmptyLocaleList() else android.os.LocaleList.forLanguageTags(tag)
     }

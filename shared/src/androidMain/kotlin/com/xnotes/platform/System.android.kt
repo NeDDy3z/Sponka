@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import android.os.Build
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.ConnectivityManager
@@ -34,9 +35,9 @@ actual fun appVersion(context: PlatformContext): String = runCatching {
  *  cutout API; such devices fall back to fullscreen by default. Also false for a context with no
  *  display of its own, which cannot answer the question. */
 actual fun deviceHasDisplayCutout(context: PlatformContext): Boolean {
-    if (sdkInt < VersionCodes.Q) return false
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
     val display = runCatching {
-        if (sdkInt >= VersionCodes.R) context.display
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) context.display
         else @Suppress("DEPRECATION")
             (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay
     }.getOrNull()
@@ -59,7 +60,7 @@ actual typealias TextApp = android.content.ComponentName
 actual fun textApps(context: PlatformContext): List<Pair<String, TextApp>> {
     val pm = context.packageManager
     val query = Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
-    val found = if (sdkInt >= 33) {
+    val found = if (Build.VERSION.SDK_INT >= 33) {
         pm.queryIntentActivities(query, android.content.pm.PackageManager.ResolveInfoFlags.of(0))
     } else {
         @Suppress("DEPRECATION")
@@ -104,7 +105,7 @@ actual fun shareText(context: PlatformContext, text: String) {
     runCatching { context.startActivity(Intent.createChooser(send, null)) }
 }
 
-actual fun systemDescription(): String = "Android ${android.os.Build.VERSION.RELEASE} (API $sdkInt)"
+actual fun systemDescription(): String = "Android ${android.os.Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
 
 actual fun hardwareModel(): String = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
 

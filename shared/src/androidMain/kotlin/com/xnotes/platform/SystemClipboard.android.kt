@@ -22,7 +22,7 @@ actual object SystemClipboard {
     /** SVG markup sitting on the clipboard as plain text (copied source), as insertable bytes. */
     private fun svgBytes(clip: android.content.ClipData): ByteArray? {
         val text = clip.getItemAt(0).text?.toString() ?: return null
-        val t = text.trimStart('﻿').trimStart()
+        val t = text.trimStart('\uFEFF').trimStart()
         val looksSvg = t.startsWith("<svg") || ((t.startsWith("<?xml") || t.startsWith("<!")) && t.contains("<svg"))
         return if (looksSvg) text.toByteArray() else null
     }

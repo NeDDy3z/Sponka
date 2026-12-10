@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import android.os.Build
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
@@ -18,7 +19,7 @@ internal actual fun cropRasterFile(file: File, part: Rect, dir: File): ImageData
     ) sample *= 2
     val opts = BitmapFactory.Options().apply { inSampleSize = sample }
     val bmp = runCatching {
-        val decoder = if (sdkInt >= 31) {
+        val decoder = if (Build.VERSION.SDK_INT >= 31) {
             BitmapRegionDecoder.newInstance(file.path)
         } else {
             @Suppress("DEPRECATION") BitmapRegionDecoder.newInstance(file.path, false)
@@ -27,7 +28,7 @@ internal actual fun cropRasterFile(file: File, part: Rect, dir: File): ImageData
     }.getOrNull() ?: wholeThenCut(file, region, sample) ?: return null
     val (format, quality) = when (bounds.outMimeType) {
         "image/jpeg", "image/heif", "image/heic" -> Bitmap.CompressFormat.JPEG to CROP_JPEG_QUALITY
-        "image/webp" -> (if (sdkInt >= 30) Bitmap.CompressFormat.WEBP_LOSSLESS else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP) to 100
+        "image/webp" -> (if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSLESS else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP) to 100
         else -> Bitmap.CompressFormat.PNG to 100
     }
     val out = File.createTempFile("img", null, dir)

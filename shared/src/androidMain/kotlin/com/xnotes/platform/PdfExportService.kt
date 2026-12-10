@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import android.os.Build
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -27,7 +28,7 @@ class PdfExportService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         PdfExports.init(this)
-        val type = if (sdkInt >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
+        val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
         // Once asked to start in the foreground it has to, even when there turns out to be nothing left to do.
         val shown = runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, PdfExportKeepAlive.notification(this), type) }.isSuccess
         if (shown) PdfExportKeepAlive.attached(this) else finish()

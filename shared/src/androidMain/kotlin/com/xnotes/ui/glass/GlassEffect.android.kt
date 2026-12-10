@@ -1,5 +1,6 @@
 package com.xnotes.ui.glass
 
+import android.os.Build
 import android.graphics.BlurMaskFilter
 import android.graphics.Shader
 import androidx.compose.ui.geometry.Size
@@ -16,7 +17,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.xnotes.core.glass.GlassTuning
-import com.xnotes.platform.sdkInt
 import kotlin.math.min
 
 private class ShadowPaint(alpha: Float) : android.graphics.Paint(ANTI_ALIAS_FLAG) {
@@ -48,7 +48,7 @@ internal actual fun glassRenderEffect(
     blurPx: Float, size: Size, radius: Float, sides: GlassSides, sheet: Boolean, t: GlassTuning, dark: Boolean, density: Float,
 ): RenderEffect {
     val blur = android.graphics.RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
-    val effect = if (glassShaded && sdkInt >= 33) {
+    val effect = if (glassShaded && Build.VERSION.SDK_INT >= 33) {
         // A sheet's rim is wider, so it still reads as a curved edge on a shape ten times a bar's size.
         val bezel = min((if (sheet) 24f else 16f) * density, min(size.width, size.height) / 2f - 1f).coerceAtLeast(1f)
         val tint = if (dark) floatArrayOf(DARK_TINT.red, DARK_TINT.green, DARK_TINT.blue) else floatArrayOf(1f, 1f, 1f)

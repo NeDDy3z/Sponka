@@ -1,5 +1,6 @@
 package com.xnotes.platform
 
+import android.os.Build
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -12,7 +13,7 @@ class MathDownloadService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val type = if (sdkInt >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
+        val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
         // Once asked to start in the foreground it has to, even when the download already ended.
         val shown = runCatching { ServiceCompat.startForeground(this, MathOcr.NOTIFICATION_ID, MathOcr.notification(this), type) }.isSuccess
         if (shown) MathOcr.attached(this) else finish()

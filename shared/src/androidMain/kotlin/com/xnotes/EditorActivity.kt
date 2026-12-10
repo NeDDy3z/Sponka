@@ -1,9 +1,8 @@
 package com.xnotes
 
+import android.os.Build
 import com.xnotes.platform.deviceHasDisplayCutout
 import com.xnotes.platform.cacheDir
-import com.xnotes.platform.VersionCodes
-import com.xnotes.platform.sdkInt
 import android.content.Context
 import com.xnotes.platform.PlatformContext
 import android.content.Intent

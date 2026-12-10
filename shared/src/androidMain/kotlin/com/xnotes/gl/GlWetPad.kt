@@ -1,8 +1,8 @@
 package com.xnotes.gl
 
+import android.os.Build
 import com.xnotes.platform.Handler
 import com.xnotes.platform.choreographer
-import com.xnotes.platform.sdkInt
 import com.xnotes.platform.PlatformContext
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -241,7 +241,7 @@ actual class GlWetPad(context: PlatformContext, onTop: Boolean) : SurfaceView(co
      * this layer's queue, so nothing syncs it. Before Android 12 there is no such sync.
      */
     private fun openLayer(parent: SurfaceControl?, w: Int, h: Int): Surface? {
-        if (sdkInt < 31 || parent == null) return null
+        if (Build.VERSION.SDK_INT < 31 || parent == null) return null
         val child = SurfaceControl.Builder()
             .setName("xnotes-wet-pad")
             .setParent(parent)
@@ -256,7 +256,7 @@ actual class GlWetPad(context: PlatformContext, onTop: Boolean) : SurfaceView(co
 
     /** The SurfaceView's layer, which [layer] hangs under. The view's, so read on the main thread. */
     private fun parentLayer(): SurfaceControl? =
-        if (sdkInt >= 31) surfaceControl?.takeIf { it.isValid } else null
+        if (Build.VERSION.SDK_INT >= 31) surfaceControl?.takeIf { it.isValid } else null
 
     /**
      * Whether the display has turned since [layer] was opened, in which case it is opened again.
@@ -280,7 +280,7 @@ actual class GlWetPad(context: PlatformContext, onTop: Boolean) : SurfaceView(co
     private fun closeLayer() {
         val surface = target
         target = null
-        if (sdkInt < 31) return
+        if (Build.VERSION.SDK_INT < 31) return
         val child = layer ?: return
         layer = null
         // Ours to release only because the layer is: the holder's surface belongs to SurfaceView.
@@ -464,7 +464,7 @@ actual class GlWetPad(context: PlatformContext, onTop: Boolean) : SurfaceView(co
      * Below API 29 there is no handle to do it with, and the timed wipe is what is left.
      */
     private fun setLayerVisible(visible: Boolean) {
-        if (sdkInt < 29) return
+        if (Build.VERSION.SDK_INT < 29) return
         val control = (layer ?: surfaceControl)?.takeIf { it.isValid } ?: return
         SurfaceControl.Transaction().use { t ->
             t.setVisibility(control, visible)
@@ -652,7 +652,7 @@ actual class GlWetPad(context: PlatformContext, onTop: Boolean) : SurfaceView(co
         ink.forget()
         mainHandler.post { onSurfaceLost?.invoke() }
         destroyEgl()
-        val fresh = parent != null && parent.isValid && layer != null
+        val fresh = Build.VERSION.SDK_INT >= 31 && parent != null && parent.isValid && layer != null
         if (fresh) {
             closeLayer()
             surface = openLayer(parent, w, h) ?: return fail("no layer to reopen")
@@ -668,7 +668,7 @@ actual class GlWetPad(context: PlatformContext, onTop: Boolean) : SurfaceView(co
 
     /** SurfaceView sizes its own queue, so the pad's layer is the pad's to size. */
     private fun sizeLayer(w: Int, h: Int) {
-        if (sdkInt < 31) return
+        if (Build.VERSION.SDK_INT < 31) return
         val child = layer?.takeIf { it.isValid } ?: return
         SurfaceControl.Transaction().use { it.setBufferSize(child, w, h).apply() }
     }
