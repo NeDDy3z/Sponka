@@ -1,6 +1,6 @@
 package com.neddy.nnotes.gl
 
-import com.neddy.nnotes.platform.sdkInt
+import android.os.Build
 import com.neddy.nnotes.platform.PlatformContext
 import android.opengl.GLSurfaceView
 import android.util.AttributeSet
@@ -286,7 +286,7 @@ actual class InfiniteCanvasView(
      * front buffer is not known until it has been meshed once, which is well past its first event.
      */
     actual fun setUnbufferedStylus(on: Boolean) {
-        if (sdkInt < 30) return
+        if (Build.VERSION.SDK_INT < 30) return
         requestUnbufferedDispatch(
             if (on) android.view.InputDevice.SOURCE_STYLUS else android.view.InputDevice.SOURCE_CLASS_NONE,
         )

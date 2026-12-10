@@ -1,9 +1,8 @@
 package com.neddy.nnotes
 
+import android.os.Build
 import com.neddy.nnotes.platform.deviceHasDisplayCutout
 import com.neddy.nnotes.platform.cacheDir
-import com.neddy.nnotes.platform.VersionCodes
-import com.neddy.nnotes.platform.sdkInt
 import android.content.Context
 import com.neddy.nnotes.platform.PlatformContext
 import android.content.Intent

@@ -1,8 +1,8 @@
 package com.neddy.nnotes.canvas
 
+import android.os.Build
 import com.neddy.nnotes.platform.Handler
 import com.neddy.nnotes.platform.mainLooper
-import com.neddy.nnotes.platform.sdkInt
 import com.neddy.nnotes.platform.PlatformContext
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -889,7 +889,7 @@ actual class CanvasView actual constructor(context: PlatformContext) : View(cont
             action()
         }
         // A detached view has no live observer to register with, and the timer covers it.
-        if (sdkInt >= 29 && isAttachedToWindow) {
+        if (Build.VERSION.SDK_INT >= 29 && isAttachedToWindow) {
             runCatching { viewTreeObserver.registerFrameCommitCallback(once) }
         }
         mainHandler.postDelayed(once, FRAME_COMMIT_TIMEOUT_MS)
@@ -904,8 +904,10 @@ actual class CanvasView actual constructor(context: PlatformContext) : View(cont
      * so a batch is pure delay; on the ordinary path it is doing a job, since one frame's samples
      * collapse into one repaint and a stroke re-filled per sample gets slower as it grows.
      */
+    // The annotation lists only SOURCE_CLASS_*, but a full source like SOURCE_STYLUS is what is meant here.
+    @android.annotation.SuppressLint("WrongConstant")
     actual fun setUnbufferedStylus(on: Boolean) {
-        if (sdkInt < 30) return
+        if (Build.VERSION.SDK_INT < 30) return
         requestUnbufferedDispatch(
             if (on) android.view.InputDevice.SOURCE_STYLUS else android.view.InputDevice.SOURCE_CLASS_NONE,
         )
