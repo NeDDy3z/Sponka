@@ -111,10 +111,10 @@ val packageAppImageManual by tasks.registering(Exec::class) {
         val dir = appDir.get().asFile
         dir.deleteRecursively()
         copy { from(app); into(dir.resolve("Sponka")) }
-        dir.resolve("Sponka/bin/Sponka").setExecutable(true)
+        dir.resolve("Sponka/bin/Sponka").setExecutable(true, false)
         dir.resolve("AppRun").apply {
             writeText("#!/bin/sh\nexec \"\$(dirname \"\$(readlink -f \"\$0\")\")/Sponka/bin/Sponka\" \"\$@\"\n")
-            setExecutable(true)
+            setExecutable(true, false)
         }
         dir.resolve("sponka.desktop").writeText(
             """

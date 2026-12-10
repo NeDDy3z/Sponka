@@ -148,7 +148,7 @@ val configureNatives by tasks.registering(Exec::class) {
 val buildNatives by tasks.registering(Exec::class) {
     dependsOn(configureNatives)
     // A bare --parallel is an unlimited "make -j" on Linux: every PDFium file at once runs CI runners out of memory.
-    commandLine("cmake", "--build", nativeBuildDir.get().asFile, "--parallel", Runtime.getRuntime().availableProcessors(), "--config", "Release")
+    commandLine("cmake", "--build", nativeBuildDir.get().asFile, "--parallel", Runtime.getRuntime().availableProcessors(), "--config", "Release", "--target", "xnotests", "xnotespdf")
 }
 val desktopNatives by tasks.registering(Sync::class) {
     dependsOn(buildNatives)
