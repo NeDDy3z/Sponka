@@ -32,5 +32,4 @@ jobs:
     name: Desktop
     uses: ./.github/workflows/build-desktop.yml
     with:
-      windows: ${{ inputs.all_desktop == true }}
-      arm: ${{ inputs.all_desktop == true }}
+      all: ${{ inputs.all_desktop == true }}
