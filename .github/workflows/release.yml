@@ -281,7 +281,7 @@ jobs:
   draft-github:
     name: ${{ (inputs.android_github || inputs.desktop_linux || inputs.desktop_windows) && 'GitHub draft' || 'GitHub (off)' }}
     needs: [check, tag]
-    if: ${{ needs.check.outputs.gh_release == 'true' && github.triggering_actor == github.repository_owner }}
+    if: ${{ !cancelled() && needs.tag.result == 'success' && needs.check.outputs.gh_release == 'true' && github.triggering_actor == github.repository_owner }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
