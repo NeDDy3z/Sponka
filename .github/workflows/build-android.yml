@@ -1,0 +1,166 @@
+# Builds the Android app for the given stores: github (with the fdroid APK) and/or play.
+# sign=true: signed release builds (APKs, Play bundle) and checks their certificate and version. Needs the Release environment.
+# sign=false: debug builds to try on a device, no secrets. They are never published.
+name: Android build
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit to build, empty for the triggering one"
+        type: string
+        default: ""
+      version:
+        description: "Version name to build with, empty keeps the one in the repo"
+        type: string
+        default: ""
+      code:
+        description: "Version code to build with, empty keeps the one in the repo"
+        type: string
+        default: ""
+      stores:
+        description: 'JSON list of stores, e.g. ["github", "play"]'
+        type: string
+        default: '["github"]'
+      sign:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        store: ${{ fromJSON(inputs.stores) }}
+    name: Android ${{ matrix.store }}${{ !inputs.sign && ' (debug)' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: ${{ inputs.sign && 'Release' || '' }}
+    # ccache: the native code rarely changes, and its 3 ABIs otherwise rebuild one after another for ~13 minutes.
+    # The NDK is reinstalled each run, so compilers are matched by content, not mtime.
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      VERSION: ${{ inputs.version }}
+      NAME: sponka-${{ inputs.version || 'dev' }}
+      STORE: ${{ matrix.store }}
+      SIGN: ${{ inputs.sign }}
+    steps:
+      - name: Check signing secrets
+        if: inputs.sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          SIGNING_CERT_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
+        run: |
+          missing=()
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD SIGNING_CERT_SHA256; do
+            [[ -n "${!v}" ]] || missing+=("$v")
+          done
+          (( ${#missing[@]} == 0 )) || { echo "::error::Missing in the Release environment or repo variables: ${missing[*]}"; exit 1; }
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Install NDK, CMake and ccache
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
+          command -v ccache >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ccache; }
+
+      # Native code is the same for every store, so any store's cache is a match. Debug flags differ, so debug keeps its own.
+      - uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-${{ inputs.sign && 'release' || 'debug' }}-${{ github.run_id }}-${{ matrix.store }}
+          restore-keys: ccache-${{ inputs.sign && 'release' || 'debug' }}-
+
+      - name: Bump version
+        if: inputs.version != '' && inputs.code != ''
+        run: sed -i -E 's/versionCode = [0-9]+/versionCode = ${{ inputs.code }}/; s/versionName = "[^"]+"/versionName = "${{ inputs.version }}"/' androidApp/build.gradle.kts
+
+      # Passwords and alias go in as env vars: keystore.properties would mangle backslashes.
+      - name: Write signing config
+        if: inputs.sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > androidApp/release.jks
+          echo 'storeFile=release.jks' > keystore.properties
+
+      - name: Build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          case "$STORE-$SIGN" in
+            github-true) tasks="assembleGithubRelease assembleFdroidRelease" ;;
+            github-false) tasks="assembleGithubDebug assembleFdroidDebug" ;;
+            play-true) tasks="bundlePlayRelease" ;;
+            play-false) tasks="assemblePlayDebug" ;;
+          esac
+          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --no-daemon $tasks
+          ccache -s
+
+      - name: Collect outputs
+        run: |
+          mkdir out
+          apk=androidApp/build/outputs/apk
+          if [[ "$SIGN" != true ]]; then
+            flavors=("$STORE"); [[ "$STORE" == github ]] && flavors+=(fdroid)
+            for f in "${flavors[@]}"; do cp "$apk/$f/debug/androidApp-$f-debug.apk" "out/$NAME-$f-debug.apk"; done
+          elif [[ "$STORE" == github ]]; then
+            cp "$apk/github/release/androidApp-github-release.apk" "out/$NAME.apk"
+            cp "$apk/fdroid/release/androidApp-fdroid-release.apk" "out/$NAME-fdroid.apk"
+          else
+            cp androidApp/build/outputs/bundle/playRelease/androidApp-play-release.aab "out/$NAME.aab"
+          fi
+          if [[ "$SIGN" == true ]]; then
+            cp "androidApp/build/outputs/mapping/${STORE}Release/mapping.txt" "out/$NAME-$STORE-mapping.txt"
+          fi
+
+      # Catches a wrong keystore and a version bump that didn't take.
+      - name: Check signature and version
+        if: inputs.sign
+        env:
+          CODE: ${{ inputs.code }}
+          SIGNING_CERT_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
+        run: |
+          expected=$(tr -d ': ' <<<"${SIGNING_CERT_SHA256,,}")
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          shopt -s nullglob
+          for f in out/*.apk; do
+            "$bt/apksigner" verify "$f"
+            cert=$("$bt/apksigner" verify --print-certs "$f" | grep -m1 -oP 'Signer #1 certificate SHA-256 digest: \K\S+')
+            [[ "$cert" == "$expected" ]] || { echo "::error::$f is signed by $cert, expected $expected"; exit 1; }
+            badging=$("$bt/aapt2" dump badging "$f" | head -1)
+            if [[ -n "$VERSION" ]]; then
+              [[ "$badging" == *"versionCode='$CODE'"* && "$badging" == *"versionName='$VERSION'"* ]] \
+                || { echo "::error::$f has $badging, expected $VERSION ($CODE)"; exit 1; }
+            fi
+          done
+          for f in out/*.aab; do
+            jarsigner -verify -strict "$f" | grep -qx "jar verified." || { echo "::error::$f is not signed"; exit 1; }
+            cert=$(keytool -printcert -jarfile "$f" | grep -m1 -oP 'SHA256: \K\S+' | tr -d ':')
+            [[ "${cert,,}" == "$expected" ]] || { echo "::error::$f is signed by ${cert,,}, expected $expected"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sponka-${{ inputs.version || 'dev' }}-${{ matrix.store }}${{ !inputs.sign && '-debug' || '' }}
+          path: out/*
+          retention-days: ${{ inputs.sign && 90 || 7 }}

@@ -1,9 +1,15 @@
-# Runs on every PR (and by hand): unit tests, all flavors compile, lint, and a debug apk to try on a device.
+# Runs on every PR (and by hand): checks, a debug apk to try on a device, and a Linux x64 desktop build.
+# Started by hand, it can build every desktop platform.
 name: PR checks
 
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      all_desktop:
+        description: "Desktop: every platform (Linux and Windows, x86_64 and arm64)"
+        type: boolean
+        default: false
 
 concurrency:
   group: pr-${{ github.event.pull_request.number || github.ref }}
@@ -13,94 +19,18 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
 
-      - uses: gradle/actions/wrapper-validation@v5
+  android:
+    name: Android
+    uses: ./.github/workflows/build-android.yml
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@v5
-
-      # Tests run once in :shared, on Android and desktop; each flavor just has to compile.
-      # The desktop tests build the JNI libraries with the runner's CMake and Clang.
-      - name: Unit tests and flavor compile
-        env:
-          CC: clang
-          CXX: clang++
-        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g -Pkotlin.daemon.jvmargs=-Xmx4g --continue :shared:testDebugUnitTest :shared:desktopTest compileGithubDebugKotlin compilePlayDebugKotlin compileFdroidDebugKotlin
-
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: test-reports
-          path: shared/build/reports/tests/
-
-  lint:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@v5
-
-      - name: Lint
-        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g lintGithubDebug
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: lint-report
-          path: androidApp/build/reports/lint-results-githubDebug.html
-
-  # Same ccache setup as release.yml; debug flags differ, so it keeps its own cache.
-  apk:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_COMPILERCHECK: content
-      CMAKE_C_COMPILER_LAUNCHER: ccache
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@v5
-
-      - name: Install NDK, CMake and ccache
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
-          command -v ccache >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ccache; }
-
-      - uses: actions/cache@v6
-        with:
-          path: .ccache
-          key: ccache-debug-${{ github.run_id }}
-          restore-keys: ccache-debug-
-
-      - name: Build debug apk
-        run: |
-          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g assembleGithubDebug
-          ccache -s
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: sponka-debug-apk
-          path: androidApp/build/outputs/apk/github/debug/*.apk
-          retention-days: 7
+  # No secrets: test builds go without the Google Drive client.
+  desktop:
+    name: Desktop
+    uses: ./.github/workflows/build-desktop.yml
+    with:
+      windows: ${{ inputs.all_desktop == true }}
+      arm: ${{ inputs.all_desktop == true }}

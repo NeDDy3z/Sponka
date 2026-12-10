@@ -1,11 +1,14 @@
-# Manual release: approve + check, build the checked targets, push bump + tag to the chosen branch (or reuse an existing tag), GitHub draft, Play closed testing, publish the draft.
+# Manual release: approve + check, run the checks, build the checked targets, push bump + tag to the chosen branch (or reuse an existing tag),
+# then publish to GitHub and Google Play side by side: one failing doesn't hold the other back.
+# A failed publish: "Re-run failed jobs" on the run. A store skipped earlier: run again with the same version, the existing tag is reused.
 # Desktop installers (Linux and/or Windows, x86_64 and arm64) go on the GitHub release. A full release must carry the Android APKs, since the app's updater reads the latest release.
 # The github build also makes the fdroid APK: F-Droid rebuilds it from the tag and, when they match, ships this signed copy.
+# Unchecked sign makes a dry run: every check, then debug builds kept on the run. No approval, no tag, nothing published.
 # With draft checked, the GitHub release stays a draft and Play gets a draft release.
 # The Approval environment holds the only reviewer gate; Release holds the secrets.
-# Notes come from docs/release-notes.md, which must change between releases.
+# Notes come from the notes input (written to docs/release-notes.md) or that file, and must change between releases.
 name: Release
-run-name: Release ${{ inputs.version }} from ${{ inputs.branch }} (${{ inputs.type }}${{ inputs.draft && ', draft' || '' }})
+run-name: Release ${{ inputs.version }} from ${{ inputs.branch }} (${{ inputs.type }}${{ inputs.draft && ', draft' || '' }}${{ !inputs.sign && ', dry run' || '' }})
 
 on:
   workflow_dispatch:
@@ -19,6 +22,14 @@ on:
         required: true
         default: master
         type: string
+      notes:
+        description: "Release notes, \\n for a new line (empty: docs/release-notes.md)"
+        default: ""
+        type: string
+      sign:
+        description: "Sign and publish (unchecked: dry run with debug builds)"
+        default: true
+        type: boolean
       android_github:
         description: "Android: GitHub APK (+ F-Droid APK)"
         default: true
@@ -46,9 +57,14 @@ on:
         description: "Draft: upload but don't publish"
         default: false
         type: boolean
+      skip_checks:
+        description: "Skip tests and lint"
+        default: false
+        type: boolean
 
+# Dry runs queue apart, so one can't replace a real release waiting in the queue.
 concurrency:
-  group: release
+  group: release-${{ inputs.sign && 'real' || 'dry' }}
   cancel-in-progress: false
 
 permissions:
@@ -64,7 +80,7 @@ jobs:
     name: Check
     if: github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
-    environment: Approval
+    environment: ${{ inputs.sign && 'Approval' || '' }}
     outputs:
       sha: ${{ steps.check.outputs.sha }}
       code: ${{ steps.check.outputs.code }}
@@ -82,17 +98,21 @@ jobs:
           WINDOWS: ${{ inputs.desktop_windows }}
           TYPE: ${{ inputs.type }}
           DRAFT: ${{ inputs.draft }}
+          SIGN: ${{ inputs.sign }}
+          SKIP_CHECKS: ${{ inputs.skip_checks }}
           REPO_URL: https://github.com/${{ github.repository }}
         run: |
           on() { [[ "$1" == true ]] && echo "yes" || echo "-"; }
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
-          ### Release $VERSION from $BRANCH ($TYPE$([[ "$DRAFT" == true ]] && echo ", draft"))
+          ### Release $VERSION from $BRANCH ($TYPE$([[ "$DRAFT" == true ]] && echo ", draft")$([[ "$SIGN" != true ]] && echo ", dry run"))
           | Target | Built |
           |---|---|
           | Android: GitHub + F-Droid APK | $(on "$ANDROID_GITHUB") |
           | Android: Google Play | $(on "$ANDROID_PLAY") |
           | Desktop: Linux | $(on "$LINUX") |
           | Desktop: Windows | $(on "$WINDOWS") |
+          | Signed and published | $(on "$SIGN") |
+          | Tests and lint | $([[ "$SKIP_CHECKS" == true ]] && echo "skipped" || echo "yes") |
           EOF
           [[ -n "${BRANCH// }" ]] || { echo "::error::Branch is empty"; exit 1; }
           git ls-remote --exit-code --heads "$REPO_URL" "$BRANCH" >/dev/null || { echo "::error::No branch $BRANCH"; exit 1; }
@@ -119,10 +139,11 @@ jobs:
           ref: ${{ inputs.branch }}
           fetch-depth: 0
 
-      - name: Check version
+      - name: Check version and notes
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
         run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?$ ]] || { echo "::error::Bad version: $VERSION (use 1.2.3, 1.2.3-alpha.1, 1.2.3-beta.2 etc)"; exit 1; }
           if [[ "$VERSION" == *-* && "${{ inputs.type }}" != pre-release ]]; then
@@ -131,12 +152,14 @@ jobs:
           if [[ "$VERSION" == *-* && "${{ inputs.desktop_windows }}" == true && "$VERSION" != *.*.0-* ]]; then
             echo "::error::Windows installers can only order pre-releases of X.Y.0 below the release"; exit 1
           fi
+          has_notes=false; [[ -n "${NOTES//[[:space:]]/}" ]] && has_notes=true
           # An existing tag is reused as is (no bump), e.g. to publish an earlier GitHub-only release to Play.
           if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            [[ "$has_notes" == false ]] || { echo "::error::v$VERSION exists and keeps its notes: leave the notes input empty"; exit 1; }
             [[ "$(git show "v$VERSION:androidApp/build.gradle.kts" | grep -oP 'versionName = "\K[^"]+')" == "$VERSION" ]] \
               || { echo "::error::Tag v$VERSION does not carry version $VERSION"; exit 1; }
             if [[ "${{ steps.targets.outputs.gh_release }}" == true && "$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null)" == false ]]; then
-              echo "::error::v$VERSION is already released on GitHub: uncheck GitHub"; exit 1
+              echo "::error::v$VERSION is already released on GitHub: uncheck GitHub (to retry a failed publish, use Re-run failed jobs on its run)"; exit 1
             fi
             echo "Reusing tag v$VERSION"
             echo "reuse=true" >> "$GITHUB_OUTPUT"
@@ -150,98 +173,47 @@ jobs:
           current=$(grep -oP 'versionName = "\K[^"]+' androidApp/build.gradle.kts | grep -oP '[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?' | tail -1)
           a=${current/-/\~}; b=${VERSION/-/\~}
           if [[ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | tail -1)" != "$b" || "$a" == "$b" ]]; then
-            echo "Version $VERSION is not higher than $current"; exit 1
+            echo "::error::Version $VERSION is not higher than $current"; exit 1
           fi
           # Latest non-prerelease, so notes reused from a prerelease still pass.
           last=$(gh release view --json tagName -q .tagName)
-          if git diff --quiet "$last" -- docs/release-notes.md; then echo "docs/release-notes.md has not changed since $last"; exit 1; fi
+          if [[ "$has_notes" == true ]]; then
+            printf '%s\n' "${NOTES//\\n/$'\n'}" > "$RUNNER_TEMP/notes.md"
+            if git show "$last:docs/release-notes.md" | cmp -s - "$RUNNER_TEMP/notes.md"; then
+              echo "::error::The notes input is the same as the notes of $last"; exit 1
+            fi
+          elif git diff --quiet "$last" -- docs/release-notes.md; then
+            echo "::error::docs/release-notes.md has not changed since $last: change it or fill in the notes input"; exit 1
+          fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "code=$(( $(grep -oP 'versionCode = \K[0-9]+' androidApp/build.gradle.kts) + 1 ))" >> "$GITHUB_OUTPUT"
 
-  build:
+  checks:
+    name: Checks
     needs: check
-    if: ${{ github.triggering_actor == github.repository_owner && needs.check.outputs.stores != '[]' }}
-    strategy:
-      matrix:
-        store: ${{ fromJSON(needs.check.outputs.stores) }}
-    name: Android ${{ matrix.store }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    environment: Release
-    # ccache: the native code rarely changes, and its 3 ABIs otherwise rebuild one after another for ~13 minutes.
-    # The NDK is reinstalled each run, so compilers are matched by content, not mtime.
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_COMPILERCHECK: content
-      CMAKE_C_COMPILER_LAUNCHER: ccache
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.check.outputs.sha }}
+    if: ${{ !inputs.skip_checks && github.triggering_actor == github.repository_owner }}
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ needs.check.outputs.sha }}
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@v5
-
-      - name: Install NDK, CMake and ccache
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
-          command -v ccache >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ccache; }
-
-      # Native code is the same for every store, so any store's cache is a match.
-      - uses: actions/cache@v6
-        with:
-          path: .ccache
-          key: ccache-${{ github.run_id }}-${{ matrix.store }}
-          restore-keys: ccache-
-
-      - name: Bump version
-        run: sed -i -E 's/versionCode = [0-9]+/versionCode = ${{ needs.check.outputs.code }}/; s/versionName = "[^"]+"/versionName = "${{ inputs.version }}"/' androidApp/build.gradle.kts
-
-      # Passwords and alias go in as env vars: keystore.properties would mangle backslashes.
-      - name: Write signing config
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        run: |
-          [[ -n "$KEYSTORE_BASE64" && -n "$KEY_ALIAS" ]] || { echo "Signing secrets are empty"; exit 1; }
-          echo "$KEYSTORE_BASE64" | base64 -d > androidApp/release.jks
-          echo 'storeFile=release.jks' > keystore.properties
-
-      - name: Build
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --no-daemon ${{ matrix.store == 'github' && 'lintGithubDebug :shared:testReleaseUnitTest assembleGithubRelease assembleFdroidRelease' || 'bundlePlayRelease' }}
-          ccache -s
-
-      - name: Collect outputs
-        run: |
-          mkdir out
-          if [[ "${{ matrix.store }}" == github ]]; then
-            cp androidApp/build/outputs/apk/github/release/androidApp-github-release.apk "out/sponka-$VERSION.apk"
-            cp androidApp/build/outputs/apk/fdroid/release/androidApp-fdroid-release.apk "out/sponka-$VERSION-fdroid.apk"
-          else
-            cp androidApp/build/outputs/bundle/playRelease/androidApp-play-release.aab "out/sponka-$VERSION.aab"
-          fi
-          cp androidApp/build/outputs/mapping/${{ matrix.store }}Release/mapping.txt "out/sponka-$VERSION-${{ matrix.store }}-mapping.txt"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: sponka-${{ inputs.version }}-${{ matrix.store }}
-          path: out/*
+  android:
+    name: Android
+    needs: [check, checks]
+    if: ${{ !cancelled() && github.triggering_actor == github.repository_owner && needs.check.result == 'success' && (needs.checks.result == 'success' || needs.checks.result == 'skipped') && needs.check.outputs.stores != '[]' }}
+    uses: ./.github/workflows/build-android.yml
+    with:
+      ref: ${{ needs.check.outputs.sha }}
+      version: ${{ inputs.version }}
+      code: ${{ needs.check.outputs.code }}
+      stores: ${{ needs.check.outputs.stores }}
+      sign: ${{ inputs.sign }}
+    secrets: inherit
 
   desktop:
-    name: ${{ (inputs.desktop_linux || inputs.desktop_windows) && 'Desktop' || 'Desktop (off)' }}
-    needs: check
-    if: ${{ needs.check.outputs.desktop == 'true' && github.triggering_actor == github.repository_owner }}
-    uses: ./.github/workflows/desktop-build.yml
+    name: Desktop
+    needs: [check, checks]
+    if: ${{ !cancelled() && github.triggering_actor == github.repository_owner && needs.check.result == 'success' && (needs.checks.result == 'success' || needs.checks.result == 'skipped') && needs.check.outputs.desktop == 'true' }}
+    uses: ./.github/workflows/build-desktop.yml
     with:
       ref: ${{ needs.check.outputs.sha }}
       version: ${{ inputs.version }}
@@ -252,11 +224,11 @@ jobs:
   # Pushed before any upload, so a failed upload can be re-run without reusing a used versionCode.
   # --atomic: if the branch moved since the check, neither the branch nor the tag is updated.
   # The deploy key is a bypass actor on the master and tag rulesets.
-  # check guarantees at least one target, so build and desktop can't both be skipped.
+  # check guarantees at least one target, so android and desktop can't both be skipped.
   tag:
     name: Tag v${{ inputs.version }} on ${{ inputs.branch }}
-    needs: [check, build, desktop]
-    if: ${{ !cancelled() && github.triggering_actor == github.repository_owner && needs.check.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped') }}
+    needs: [check, checks, android, desktop]
+    if: ${{ !cancelled() && inputs.sign && github.triggering_actor == github.repository_owner && needs.check.result == 'success' && (needs.checks.result == 'success' || needs.checks.result == 'skipped') && (needs.android.result == 'success' || needs.android.result == 'skipped') && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment: Release
     steps:
@@ -265,24 +237,38 @@ jobs:
           ref: ${{ needs.check.outputs.sha }}
           ssh-key: ${{ secrets.DEPLOY_KEY }}
 
-      - name: Push version bump and tag
+      # The scripts come from this workflow's commit: the branch or tag may predate them.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          path: ci
+
+      - name: Push version bump, notes and tag
         if: needs.check.outputs.reuse != 'true'
+        env:
+          NOTES: ${{ inputs.notes }}
+          CODE: ${{ needs.check.outputs.code }}
         run: |
           sed -i -E 's/versionCode = [0-9]+/versionCode = ${{ needs.check.outputs.code }}/; s/versionName = "[^"]+"/versionName = "${{ inputs.version }}"/' androidApp/build.gradle.kts
           [[ "$VERSION" == *-* ]] || sed -i -E 's/(Version name, e\.g\. )[^ "]+/\1${{ inputs.version }}/' .github/workflows/release.yml
+          [[ -z "${NOTES//[[:space:]]/}" ]] || printf '%s\n' "${NOTES//\\n/$'\n'}" > docs/release-notes.md
+          changelog="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+          python3 ci/.github/scripts/cut-notes.py docs/release-notes.md "$changelog"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$changelog"
           git commit -am "Bumped the version to $VERSION"
           git tag "v$VERSION"
           git push --atomic origin "HEAD:refs/heads/$BRANCH" "v$VERSION"
 
-  # With both stores, nothing goes public unless both can: the GitHub release waits as a draft,
-  # Play uploads (the step that cannot be undone), then the draft is published.
-  draft-github:
-    name: ${{ (inputs.android_github || inputs.desktop_linux || inputs.desktop_windows) && 'GitHub draft' || 'GitHub (off)' }}
+  # Delete first so a retry after a half-made draft starts clean; the check job refuses a published release.
+  publish-github:
+    name: ${{ inputs.draft && 'GitHub draft' || 'Publish GitHub' }}
     needs: [check, tag]
-    if: ${{ !cancelled() && needs.tag.result == 'success' && needs.check.outputs.gh_release == 'true' && github.triggering_actor == github.repository_owner }}
+    if: ${{ needs.check.outputs.gh_release == 'true' && github.triggering_actor == github.repository_owner }}
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -300,10 +286,7 @@ jobs:
           path: desktop
           merge-multiple: true
 
-      # Delete first so a retry after a half-made draft starts clean; the check job refuses a published release.
       - name: Create draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           files=()
           if [[ "${{ inputs.android_github }}" == true ]]; then
@@ -326,16 +309,32 @@ jobs:
           done
           exit 1
 
+      - name: Publish GitHub release
+        if: ${{ !inputs.draft }}
+        run: |
+          flags=(--latest)
+          [[ "${{ inputs.type }}" == pre-release ]] && flags=(--latest=false)
+          for i in 1 2 3; do
+            gh release edit "v$VERSION" --draft=false "${flags[@]}" && exit 0
+            sleep 20
+          done
+          exit 1
+
   publish-play:
-    name: ${{ inputs.android_play && (inputs.draft && 'Play draft' || 'Publish to Play') || 'Play (off)' }}
-    needs: [tag, draft-github]
-    if: ${{ !cancelled() && inputs.android_play && github.triggering_actor == github.repository_owner && needs.tag.result == 'success' && (needs.draft-github.result == 'success' || needs.draft-github.result == 'skipped') }}
+    name: ${{ inputs.draft && 'Play draft' || 'Publish to Play' }}
+    needs: [check, tag]
+    if: ${{ inputs.android_play && github.triggering_actor == github.repository_owner }}
     runs-on: ubuntu-latest
     environment: Release
     steps:
       - uses: actions/checkout@v7
         with:
           ref: v${{ inputs.version }}
+
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          path: ci
 
       - uses: actions/download-artifact@v8
         with:
@@ -345,19 +344,7 @@ jobs:
       - name: Write release notes
         run: |
           mkdir whatsnew
-          # Play allows 500 characters: keep whole lines up to that, or cut the first line.
-          python3 - <<'PY'
-          text = open("docs/release-notes.md", encoding="utf-8").read()
-          out = ""
-          for line in text.splitlines(keepends=True):
-              if len(out) + len(line) > 500:
-                  break
-              out += line
-          if not out.strip():
-              out = text[:497] + "..."
-          open("whatsnew/whatsnew-en-US", "w", encoding="utf-8").write(out)
-          PY
-          if ! cmp -s docs/release-notes.md whatsnew/whatsnew-en-US; then echo "::warning::Release notes cut to 500 characters for Play"; fi
+          python3 ci/.github/scripts/cut-notes.py docs/release-notes.md whatsnew/whatsnew-en-US
 
       # For production: set tracks to production, or promote the alpha release in the Play Console.
       # Staged rollout: status inProgress plus userFraction, e.g. 0.1.
@@ -371,22 +358,3 @@ jobs:
           status: ${{ inputs.draft && 'draft' || 'completed' }}
           mappingFile: out/sponka-${{ inputs.version }}-play-mapping.txt
           whatsNewDirectory: whatsnew
-
-  publish-github:
-    name: ${{ inputs.draft && 'Publish GitHub (off, draft)' || 'Publish GitHub' }}
-    needs: [draft-github, publish-play]
-    if: ${{ !cancelled() && !inputs.draft && github.triggering_actor == github.repository_owner && needs.draft-github.result == 'success' && (needs.publish-play.result == 'success' || needs.publish-play.result == 'skipped') }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Publish GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          flags=(--latest)
-          [[ "${{ inputs.type }}" == pre-release ]] && flags=(--latest=false)
-          for i in 1 2 3; do
-            gh release edit "v$VERSION" --draft=false "${flags[@]}" && exit 0
-            sleep 20
-          done
-          exit 1
