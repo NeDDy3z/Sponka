@@ -111,7 +111,8 @@ if(MSVC)
   target_compile_definitions(nnotespdf PRIVATE NOMINMAX _HAS_EXCEPTIONS=0)
   target_link_libraries(nnotespdf PRIVATE ${PDFIUM_LIBRARIES} ${PDFIUM_SYSTEM_LIBRARIES})
   # JNIEXPORT marks the only exports.
-  target_link_options(nnotespdf PRIVATE ${NNOTES_LINK_OPTIONS})
+  # shortcut: refs from dead code the vendored lists pruned (ELF gc-sections drops them, lld-link does not); add the libs if a warning ever names a live path.
+  target_link_options(nnotespdf PRIVATE ${NNOTES_LINK_OPTIONS} /FORCE:UNRESOLVED)
 else()
   target_compile_options(nnotespdf PRIVATE -std=c++20 -fno-exceptions -fno-rtti
       ${NNOTES_SIZE_OPTIONS} "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=")
