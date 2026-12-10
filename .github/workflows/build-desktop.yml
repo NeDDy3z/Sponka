@@ -1,5 +1,5 @@
 # Builds the desktop installers: deb, rpm and AppImage on Linux, exe on Windows, x86_64 and arm64.
-# Run by hand, or by the release with its commit, version and OSes.
+# Run by hand, by PR checks, or by the release with its commit, version and OSes.
 name: Desktop build
 
 on:
@@ -13,18 +13,25 @@ on:
         description: "Windows (exe)"
         type: boolean
         default: true
+      arm:
+        description: "Also arm64 (aarch64)"
+        type: boolean
+        default: true
   workflow_call:
     inputs:
       ref:
         type: string
-        required: true
+        default: ""
       version:
         type: string
-        required: true
+        default: ""
       linux:
         type: boolean
         default: true
       windows:
+        type: boolean
+        default: true
+      arm:
         type: boolean
         default: true
 
@@ -42,6 +49,7 @@ jobs:
         env:
           LINUX: ${{ inputs.linux }}
           WINDOWS: ${{ inputs.windows }}
+          ARM: ${{ inputs.arm }}
         run: |
           all='[
             {"family": "linux", "os": "ubuntu-latest", "tasks": "packageDeb packageRpm packageAppImageManual", "arch": "x86_64"},
@@ -49,8 +57,8 @@ jobs:
             {"family": "windows", "os": "windows-latest", "tasks": "packageExe", "arch": "x64"},
             {"family": "windows", "os": "windows-11-arm", "tasks": "packageExe", "arch": "arm64"}
           ]'
-          matrix=$(jq -c --arg l "$LINUX" --arg w "$WINDOWS" \
-            '{include: map(select((.family == "linux" and $l == "true") or (.family == "windows" and $w == "true")))}' <<<"$all")
+          matrix=$(jq -c --arg l "$LINUX" --arg w "$WINDOWS" --arg a "$ARM" \
+            '{include: map(select((.family == "linux" and $l == "true") or (.family == "windows" and $w == "true")) | select($a == "true" or (.os | contains("arm") | not)))}' <<<"$all")
           [[ "$matrix" != '{"include":[]}' ]] || { echo "::error::Nothing to build: check Linux, Windows or both"; exit 1; }
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
@@ -144,6 +152,18 @@ jobs:
         run: |
           v=$(grep -oP 'versionName = "\K[^"]+' androidApp/build.gradle.kts | grep -oP '[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+(\.[0-9]+)?)?' | tail -1)
           for f in desktopApp/build/compose/binaries/main/exe/*.exe; do mv "$f" "$(dirname "$f")/Sponka-$v-${{ matrix.arch }}.exe"; done
+
+      - name: Check installers
+        shell: bash
+        run: |
+          shopt -s nullglob
+          d=desktopApp/build/compose/binaries/main
+          one() { local kind=$1; shift; (( $# == 1 )) || { echo "::error::Expected one $kind, found $#: $*"; exit 1; }; }
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            one deb $d/deb/*.deb; one rpm $d/rpm/*.rpm; one AppImage $d/appimage/*.AppImage
+          else
+            one exe $d/exe/*.exe
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
