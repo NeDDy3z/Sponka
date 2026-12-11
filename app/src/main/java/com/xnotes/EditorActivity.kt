@@ -516,6 +516,10 @@ private fun EditorScreen(
     // A PDF "Save as" destination. The note is already rendered into [pendingExportTemp]
     // (off-thread, behind the progress dialog), so the picker just chooses where to copy it —
     // shared by the open-note export, the explorer-file export, and side-panel page saves.
+    // Explorer files exported to PDF one after another: each renders, then asks where to go, until a picker is cancelled.
+    var pdfQueue by remember { mutableStateOf(emptyList<String>()) }
+    var pdfQueueWaits by remember { mutableStateOf(false) }
+    lateinit var nextPdfExport: () -> Unit
     val savePdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
@@ -526,6 +530,11 @@ private fun EditorScreen(
                 editor.message = if (ok) context.getString(R.string.exported_pdf) else context.getString(R.string.err_export_pdf)
             }
             temp.delete() // discard the temp whether saved or the picker was dismissed
+        }
+        if (pdfQueueWaits) {
+            pdfQueueWaits = false
+            if (uri == null) pdfQueue = emptyList()
+            nextPdfExport()
         }
     }
 
@@ -551,7 +560,9 @@ private fun EditorScreen(
     val exportPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { exportPicked(it) }
     val exportZipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { exportPicked(it) }
 
-    // Save a copy of an explorer file (a note or a canvas) elsewhere.
+    // Save a copy of an explorer file (a note or a canvas) elsewhere; several picks ask one after another, until one is cancelled.
+    var saveCopyQueue by remember { mutableStateOf(emptyList<String>()) }
+    lateinit var nextSaveCopy: () -> Unit
     val saveCopyLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
@@ -560,6 +571,8 @@ private fun EditorScreen(
             runCatching { resolver.openOutputStream(uri)?.use { o -> editor.copyFileTo(src, o) } }
                 .onFailure { editor.message = context.getString(R.string.err_save_copy) }
         }
+        if (uri == null) saveCopyQueue = emptyList()
+        nextSaveCopy()
     }
 
     // Save a single selected page as a PNG.
@@ -1069,6 +1082,22 @@ private fun EditorScreen(
         }
     }
 
+    nextSaveCopy = {
+        saveCopyQueue.firstOrNull()?.let { src ->
+            saveCopyQueue = saveCopyQueue.drop(1)
+            pendingSaveCopyUri = src
+            saveCopyLauncher.launch("${stemOf(src)}${kindOf(src).suffix}")
+        }
+    }
+    nextPdfExport = {
+        pdfQueue.firstOrNull()?.let { uri ->
+            pdfQueue = pdfQueue.drop(1)
+            runPdfExport(stemOf(uri), shareDir = false, counting = countingOf(uri),
+                render = { o, prog, cancel -> editor.exportFileToPdf(uri, o, prog, cancel) },
+                onReady = { temp -> pendingExportTemp = temp; pdfQueueWaits = true; savePdfLauncher.launch("${stemOf(uri)}.pdf") })
+        }
+    }
+
     fun launchShare(file: java.io.File, stem: String, mime: String) {
         val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
@@ -1335,12 +1364,8 @@ private fun EditorScreen(
                         showShareChooser = true
                     }
                 },
-                onSaveCopyFile = { uri -> pendingSaveCopyUri = uri; saveCopyLauncher.launch("${stemOf(uri)}${kindOf(uri).suffix}") },
-                onExportFilePdf = { uri ->
-                    runPdfExport(stemOf(uri), shareDir = false, counting = countingOf(uri),
-                        render = { o, prog, cancel -> editor.exportFileToPdf(uri, o, prog, cancel) },
-                        onReady = { temp -> pendingExportTemp = temp; savePdfLauncher.launch("${stemOf(uri)}.pdf") })
-                },
+                onSaveCopyFile = { uris -> saveCopyQueue = uris; nextSaveCopy() },
+                onExportFilePdf = { uris -> pdfQueue = uris; nextPdfExport() },
                 onOpenSplit = { first, second -> openPair(first, second) },
                 onShareFiles = { uris -> shareFiles(uris) },
                 onImportIntoNote = { note ->

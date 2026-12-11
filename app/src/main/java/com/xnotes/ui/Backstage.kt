@@ -204,8 +204,8 @@ fun Backstage(
     onOpenFile: (String) -> Unit,
     onPickRoot: () -> Unit,
     onShareFile: (String) -> Unit,
-    onSaveCopyFile: (String) -> Unit,
-    onExportFilePdf: (String) -> Unit,
+    onSaveCopyFile: (List<String>) -> Unit,
+    onExportFilePdf: (List<String>) -> Unit,
     /** Home is the app's root: back from here leaves the app rather than dropping into the editor. */
     onExitApp: () -> Unit,
     /** Preferences asked to import a Helix code theme. */
@@ -1000,8 +1000,9 @@ private class ExplorerCalls(
     val importPdf: () -> Unit,
     val shareFile: (String) -> Unit,
     val shareFiles: (List<String>) -> Unit,
-    val saveCopyFile: (String) -> Unit,
-    val exportFilePdf: (String) -> Unit,
+    /** Asks where to save each file in turn, one picker after another. */
+    val saveCopyFile: (List<String>) -> Unit,
+    val exportFilePdf: (List<String>) -> Unit,
     val openSplit: (String, String) -> Unit,
     /** Opens a file beside the note last open, or null when there is none to pair it with. */
     val openBeside: (String) -> (() -> Unit)?,
@@ -1547,6 +1548,21 @@ private fun ExplorerSection(
             refreshKey++
         }
     }
+    // One after another: each conversion holds the busy screen, and a cancel stops the rest.
+    fun convertAll(entries: List<BrowseEntry>) {
+        val e = entries.firstOrNull() ?: return
+        editor.convertDocument(e.documentUri) { refreshKey++; if (!editor.importCancelled.get()) convertAll(entries.drop(1)) }
+    }
+
+    fun saveTemplates(entries: List<BrowseEntry>) {
+        val root = editor.browseRoot ?: return
+        scope.launch {
+            val ok = entries.all { e -> withContext(Dispatchers.IO) { editor.saveAsNoteTemplate(root, e.documentUri) } }
+            if (ok) editor.message = resources.getString(R.string.saved_as_template) else opError = resources.getString(R.string.err_save_template)
+            refreshKey++
+        }
+    }
+
     val host = remember(root) {
         TileHost(
             isSelected = { e -> selection.any { it.documentUri == e.documentUri } },
@@ -1592,21 +1608,15 @@ private fun ExplorerSection(
                     }
                 },
                 share = { callsNow.value.shareFile(it.documentUri) },
-                saveCopy = { callsNow.value.saveCopyFile(it.documentUri) },
-                exportPdf = { callsNow.value.exportFilePdf(it.documentUri) },
-                convert = { e -> editor.convertDocument(e.documentUri) { refreshKey++ } },
+                saveCopy = { callsNow.value.saveCopyFile(listOf(it.documentUri)) },
+                exportPdf = { callsNow.value.exportFilePdf(listOf(it.documentUri)) },
+                convert = { e -> convertAll(listOf(e)) },
                 preview = { previewing = it },
                 convertToNote = { convertToNote(ReaderFile(it.documentUri, it.name), it.parentDocId) },
                 importInto = { callsNow.value.importInto(it.documentUri) },
                 syncConflict = { conflictOf = it },
                 toggleHidden = { e -> editor.setHidden(e.documentUri, !editor.isHidden(e.documentUri)); refreshKey++ },
-                saveAsTemplate = { e ->
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) { editor.saveAsNoteTemplate(root, e.documentUri) }
-                        if (ok) editor.message = resources.getString(R.string.saved_as_template) else opError = resources.getString(R.string.err_save_template)
-                        refreshKey++
-                    }
-                },
+                saveAsTemplate = { e -> saveTemplates(listOf(e)) },
             ),
         )
     }
@@ -1650,7 +1660,7 @@ private fun ExplorerSection(
         open = { previewing = null; calls.openFile(e.documentUri) },
         openBeside = calls.openBeside(e.documentUri)?.let { go -> { previewing = null; go() } },
         share = { calls.shareFile(e.documentUri) },
-        exportPdf = { calls.exportFilePdf(e.documentUri) },
+        exportPdf = { calls.exportFilePdf(listOf(e.documentUri)) },
         color = { c -> recolor(listOf(e), c) },
     )
 
@@ -2152,9 +2162,12 @@ private fun ExplorerSection(
                             EntryMenuFor(body, one, moreOpen, onAction = { selection.clear() }) { moreOpen = false }
                         } else {
                             val picked = selection.toList()
-                            val folderName = stringResource(R.string.folder)
                             val hidden = picked.all { editor.isHidden(it.documentUri) }
                             // Notes and PDFs merge: a canvas has no pages, a folder no one order.
+                            // An export row shows when it fits every pick, as it would for each one alone.
+                            val editable = picked.all { !it.isDir && DocumentKind.ofName(it.name) != null }
+                            val convertAs = picked.map { convertLabel(it) }.distinct().singleOrNull()
+                            val templatable = picked.all { !it.isDir && DocumentKind.ofName(it.name).let { k -> k == DocumentKind.NOTE || k == DocumentKind.CANVAS } }
                             val mergeable = picked.filter { !it.isDir && DocumentKind.ofName(it.name).let { k -> k == DocumentKind.NOTE || k == DocumentKind.PDF } }
                                 .takeIf { it.size >= 2 && it.size == picked.size }
                             EntryMenu(
@@ -2164,8 +2177,11 @@ private fun ExplorerSection(
                                 onCut = { clipboard = ClipItem(picked, true) },
                                 onDelete = { remove(picked) },
                                 onShare = if (files.size == picked.size) ({ calls.shareFiles(files.map { it.documentUri }) }) else null,
-                                // Several picks export together, as the floating Export button does: one zip under the folder on screen.
-                                onExportPdf = { calls.exportPdfs(picked, stack.lastOrNull()?.second ?: rootName ?: folderName) { selection.clear() } },
+                                onSaveCopy = if (editable) ({ calls.saveCopyFile(picked.map { it.documentUri }) }) else null,
+                                onExportPdf = if (editable) ({ calls.exportFilePdf(picked.map { it.documentUri }) }) else null,
+                                convertLabel = convertAs,
+                                onConvert = { convertAll(picked) },
+                                onSaveAsTemplate = if (templatable) ({ saveTemplates(picked) }) else null,
                                 onColor = { c -> recolor(picked, c) },
                                 onMoveTo = { moving = picked },
                                 deleteLabel = if (prefs.trashDays == 0) stringResource(R.string.delete) else stringResource(R.string.move_to_trash),
