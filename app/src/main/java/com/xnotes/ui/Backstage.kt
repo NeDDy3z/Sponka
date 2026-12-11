@@ -1448,18 +1448,21 @@ private fun ExplorerSection(
     // that's currently off-screen can still be reached, the same way the toolbar drag does.
     val autoScrollBand = with(density) { 72.dp.toPx() }
     val headerBand = with(density) { EXPLORER_HEADER.toPx() }
+    /** How far to scroll this frame for a finger at [pos] (window space), when it is near the body's top or bottom edge. */
+    fun edgeScroll(pos: Offset): Float {
+        val b = boxCoords?.boundsInWindow() ?: return 0f
+        val top = b.top + headerBand // the files run up under the header, so its bottom is their top edge
+        return when {
+            pos.y < top + autoScrollBand -> -((top + autoScrollBand - pos.y) / autoScrollBand).coerceIn(0f, 1f) * autoScrollBand
+            pos.y > b.bottom - autoScrollBand -> ((pos.y - (b.bottom - autoScrollBand)) / autoScrollBand).coerceIn(0f, 1f) * autoScrollBand
+            else -> 0f
+        }
+    }
     LaunchedEffect(dragPos != null) {
         while (dragPos != null) {
             val pos = dragPos
-            val bc = boxCoords
-            if (pos != null && bc != null) {
-                val b = bc.boundsInWindow()
-                val top = b.top + headerBand // the files run up under the header, so its bottom is their top edge
-                val delta = when {
-                    pos.y < top + autoScrollBand -> -((top + autoScrollBand - pos.y) / autoScrollBand).coerceIn(0f, 1f) * autoScrollBand
-                    pos.y > b.bottom - autoScrollBand -> ((pos.y - (b.bottom - autoScrollBand)) / autoScrollBand).coerceIn(0f, 1f) * autoScrollBand
-                    else -> 0f
-                }
+            if (pos != null) {
+                val delta = edgeScroll(pos)
                 if (delta != 0f) {
                     scrollNow.value.scrollBy(delta)
                     updateDropTarget(pos)
@@ -1787,6 +1790,29 @@ private fun ExplorerSection(
     val pinchable = layout == ExplorerLayout.GRID || layout == ExplorerLayout.GALLERY || layout == ExplorerLayout.TIMELINE
     val filesNow = rememberUpdatedState(arranged.orEmpty())
     val pinnedNow = rememberUpdatedState(pinned)
+    fun entryOf(uri: String): BrowseEntry? = filesNow.value.firstOrNull { it.documentUri == uri }
+        ?: pinnedNow.value.firstOrNull { it.documentUri == uri } ?: timeline?.files?.firstOrNull { it.documentUri == uri }
+    // A finger swept on from the long-press that picked a tile flips each tile it enters, picking more or letting some go.
+    var sweepPos by remember(root) { mutableStateOf<Offset?>(null) }
+    val sweepLast = remember(root) { arrayOfNulls<String>(1) }
+    fun sweepOver(pos: Offset) {
+        val uri = (fileSpots.entries + folderSpots.entries).firstOrNull { it.value.isAttached && it.value.boundsInWindow().contains(pos) }?.key ?: return
+        if (uri == sweepLast[0]) return
+        sweepLast[0] = uri
+        entryOf(uri)?.let(::toggleSelect)
+    }
+    LaunchedEffect(sweepPos != null) {
+        while (sweepPos != null) {
+            sweepPos?.let { pos ->
+                val delta = edgeScroll(pos)
+                if (delta != 0f) {
+                    scrollNow.value.scrollBy(delta)
+                    sweepOver(pos)
+                }
+            }
+            delay(16L)
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         Box(
             // The keyboard slides over the files; ending the body at its edge lets the last ones scroll clear of it.
@@ -1844,16 +1870,28 @@ private fun ExplorerSection(
                         val hitUri = fileSpots.entries.firstOrNull { it.value.isAttached && it.value.boundsInWindow().contains(winDown) }?.key
                         if (hitUri == null) return@awaitEachGesture
                         if (selection.none { it.documentUri == hitUri }) {
-                            // First long-press selects. Consume to the up (Initial pass, ahead of the
-                            // tile) so its click can't toggle the selection straight back off.
-                            val hit = filesNow.value.firstOrNull { it.documentUri == hitUri } ?: pinnedNow.value.firstOrNull { it.documentUri == hitUri }
-                            (hit ?: timeline?.files?.firstOrNull { it.documentUri == hitUri })?.let {
-                                renaming = null; opError = null; selection.add(it)
+                            // First long-press selects, and a sweep from there flips the tiles it crosses.
+                            // Consume to the up (Initial pass, ahead of the tiles) so no click toggles one back.
+                            entryOf(hitUri)?.let { renaming = null; opError = null; selection.add(it) }
+                            var pos = winDown
+                            sweepLast[0] = hitUri
+                            sweepPos = pos
+                            try {
+                                while (true) {
+                                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                                    val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                                    // Read the delta before consuming: positionChange() reports zero once consumed.
+                                    val delta = c.positionChange()
+                                    e.changes.forEach { it.consume() }
+                                    if (!c.pressed) break
+                                    pos += delta
+                                    sweepPos = pos
+                                    sweepOver(pos)
+                                }
+                            } finally {
+                                sweepPos = null
+                                sweepLast[0] = null
                             }
-                            do {
-                                val e = awaitPointerEvent(PointerEventPass.Initial)
-                                e.changes.forEach { it.consume() }
-                            } while (e.changes.any { it.id == down.id && it.pressed })
                             return@awaitEachGesture
                         }
                         // Second long-press on a selected tile: pick the whole selection up and drag it.
