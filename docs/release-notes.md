@@ -1,11 +1,11 @@
-- German translation
-- Scale toggle for shapes, like pens have
-- Change arrow heads in Change Style
-- Press and hold in Trash to delete or restore many items at once
-- Update prompt shows the release notes
-- Group button switches to Ungroup right away
-- Screenshot frame has the same handles as the selection
-- Sidebar page menus match the home item menu
-- Dropped xnotes version from version names
-- Fixed minimap size +/- buttons
-- Fixed split tabs with read-only files, which now show a lock icon
+- Plain WebDAV sync
+- Export, convert and more for several selected files
+- Drag to select files on home after long-press
+- Resize the sidebar by its edge or by pinch
+- New note, canvas, template and import in tabs menu
+- Convert to note from file reader and PDF settings
+- Page numbers in page corners
+- Selection snaps to page edges
+- Lines and rotation snap only when moved quickly
+- Keep screen on is one slider from off to forever
+- Fixed new shape getting unselected when dragging it
