@@ -1800,16 +1800,20 @@ private fun ExplorerSection(
     val pinchable = layout == ExplorerLayout.GRID || layout == ExplorerLayout.GALLERY || layout == ExplorerLayout.TIMELINE
     val filesNow = rememberUpdatedState(arranged.orEmpty())
     val pinnedNow = rememberUpdatedState(pinned)
-    fun entryOf(uri: String): BrowseEntry? = filesNow.value.firstOrNull { it.documentUri == uri }
-        ?: pinnedNow.value.firstOrNull { it.documentUri == uri } ?: timeline?.files?.firstOrNull { it.documentUri == uri }
-    // A finger swept on from the long-press that picked a tile flips each tile it enters, picking more or letting some go.
+    // A finger swept on from the long-press that picked a tile picks every tile from that one to the finger
+    // in reading order, as a lasso would: down a grid that is whole rows, and back to the start just the start.
     var sweepPos by remember(root) { mutableStateOf<Offset?>(null) }
-    val sweepLast = remember(root) { arrayOfNulls<String>(1) }
+    val sweep = remember(root) { arrayOfNulls<SweepRange>(1) }
     fun sweepOver(pos: Offset) {
+        val s = sweep[0] ?: return
         val uri = (fileSpots.entries + folderSpots.entries).firstOrNull { it.value.isAttached && it.value.boundsInWindow().contains(pos) }?.key ?: return
-        if (uri == sweepLast[0]) return
-        sweepLast[0] = uri
-        entryOf(uri)?.let(::toggleSelect)
+        val at = s.list.indexOfFirst { it.documentUri == uri }
+        if (at < 0 || at == s.last) return
+        s.last = at
+        val range = s.list.subList(minOf(s.from, at), maxOf(s.from, at) + 1)
+        val kept = s.base.filter { b -> range.none { it.documentUri == b.documentUri } }
+        selection.clear()
+        selection.addAll(kept + range)
     }
     LaunchedEffect(sweepPos != null) {
         while (sweepPos != null) {
@@ -1880,11 +1884,14 @@ private fun ExplorerSection(
                         val hitUri = fileSpots.entries.firstOrNull { it.value.isAttached && it.value.boundsInWindow().contains(winDown) }?.key
                         if (hitUri == null) return@awaitEachGesture
                         if (selection.none { it.documentUri == hitUri }) {
-                            // First long-press selects, and a sweep from there flips the tiles it crosses.
+                            // First long-press selects, and a sweep from there picks the range up to the finger.
                             // Consume to the up (Initial pass, ahead of the tiles) so no click toggles one back.
-                            entryOf(hitUri)?.let { renaming = null; opError = null; selection.add(it) }
+                            val list = listOf(filesNow.value, pinnedNow.value, timeline?.files.orEmpty()).firstOrNull { l -> l.any { it.documentUri == hitUri } }
+                                ?: return@awaitEachGesture
+                            renaming = null; opError = null
+                            sweep[0] = SweepRange(selection.toList(), list, list.indexOfFirst { it.documentUri == hitUri })
                             var pos = winDown
-                            sweepLast[0] = hitUri
+                            sweepOver(pos)
                             sweepPos = pos
                             try {
                                 while (true) {
@@ -1900,7 +1907,7 @@ private fun ExplorerSection(
                                 }
                             } finally {
                                 sweepPos = null
-                                sweepLast[0] = null
+                                sweep[0] = null
                             }
                             return@awaitEachGesture
                         }
@@ -3013,3 +3020,7 @@ private fun ConflictCopyDialog(editor: Editor, e: BrowseEntry, onDismiss: () -> 
     }
 }
 
+/** A sweep select in progress: what was picked before it, the tiles it runs along, where it began and the tile last under the finger. */
+private class SweepRange(val base: List<BrowseEntry>, val list: List<BrowseEntry>, val from: Int) {
+    var last = -1
+}
