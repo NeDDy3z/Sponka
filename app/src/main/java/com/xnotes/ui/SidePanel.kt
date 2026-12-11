@@ -744,6 +744,12 @@ private fun AddPageItems(editor: Editor, index: Int, onInsertPages: (PageInsert,
     val palette = LocalPalette.current
     fun menuIcon(icon: ImageVector) = @Composable { Icon(icon, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp)) }
     DropdownMenuItem(text = { Text(stringResource(R.string.add_page)) }, leadingIcon = menuIcon(XnotesIcons.plus), onClick = { editor.insertPageAfter(index); onDone() })
+    // The other style than the note's New page style setting gives, one page at a time.
+    if (editor.newPageCopiesStyle) {
+        DropdownMenuItem(text = { Text(stringResource(R.string.add_page_note_style)) }, leadingIcon = menuIcon(XnotesIcons.palette), onClick = { editor.insertPageAfter(index, copyStyle = false); onDone() })
+    } else {
+        DropdownMenuItem(text = { Text(stringResource(R.string.add_page_same_style)) }, leadingIcon = menuIcon(XnotesIcons.palette), onClick = { editor.insertPageAfter(index, copyStyle = true); onDone() })
+    }
     DropdownMenuItem(text = { Text(stringResource(R.string.insert_from_file)) }, leadingIcon = menuIcon(XnotesIcons.exportDoc), onClick = { onInsertPages(PageInsert.FILE, index + 1); onDone() })
     DropdownMenuItem(text = { Text(stringResource(R.string.add_image_page)) }, leadingIcon = menuIcon(XnotesIcons.image), onClick = { onInsertPages(PageInsert.IMAGE, index + 1); onDone() })
     DropdownMenuItem(text = { Text(stringResource(R.string.add_photo_page)) }, leadingIcon = menuIcon(XnotesIcons.camera), onClick = { onInsertPages(PageInsert.PHOTO, index + 1); onDone() })

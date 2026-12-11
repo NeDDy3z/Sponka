@@ -62,6 +62,10 @@
     <string name="back">返回</string>
     <string name="caption_page">页面</string>
     <string name="caption_new_page_size">新页面大小</string>
+    <string name="caption_new_page_style">新页面样式</string>
+    <string name="note_style">笔记样式</string>
+    <string name="add_page_same_style">以相同样式添加页面</string>
+    <string name="add_page_note_style">以笔记样式添加页面</string>
     <string name="same_as_previous">与上一页相同</string>
     <string name="page_of_count">共 %1$d 页</string>
     <string name="limits_off">限制已关闭</string>

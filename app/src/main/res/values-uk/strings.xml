@@ -62,6 +62,10 @@
     <string name="back">Назад</string>
     <string name="caption_page">Сторінка</string>
     <string name="caption_new_page_size">Розмір нової сторінки</string>
+    <string name="caption_new_page_style">Стиль нової сторінки</string>
+    <string name="note_style">Стиль нотатки</string>
+    <string name="add_page_same_style">Додати сторінку в тому ж стилі</string>
+    <string name="add_page_note_style">Додати сторінку в стилі нотатки</string>
     <string name="same_as_previous">Як попередня</string>
     <string name="page_of_count">з %1$d</string>
     <string name="limits_off">Межі вимкнено</string>

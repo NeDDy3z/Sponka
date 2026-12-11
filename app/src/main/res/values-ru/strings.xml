@@ -62,6 +62,10 @@
     <string name="back">Назад</string>
     <string name="caption_page">Страница</string>
     <string name="caption_new_page_size">Размер новой страницы</string>
+    <string name="caption_new_page_style">Стиль новой страницы</string>
+    <string name="note_style">Стиль заметки</string>
+    <string name="add_page_same_style">Добавить страницу в том же стиле</string>
+    <string name="add_page_note_style">Добавить страницу в стиле заметки</string>
     <string name="same_as_previous">Как у предыдущей</string>
     <string name="page_of_count">из %1$d</string>
     <string name="limits_off">Ограничения выкл.</string>

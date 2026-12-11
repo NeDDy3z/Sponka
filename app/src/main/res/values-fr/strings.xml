@@ -62,6 +62,10 @@
     <string name="back">Retour</string>
     <string name="caption_page">Page</string>
     <string name="caption_new_page_size">Taille des nouvelles pages</string>
+    <string name="caption_new_page_style">Style des nouvelles pages</string>
+    <string name="note_style">Style de la note</string>
+    <string name="add_page_same_style">Ajouter une page du même style</string>
+    <string name="add_page_note_style">Ajouter une page au style de la note</string>
     <string name="same_as_previous">Comme la précédente</string>
     <string name="page_of_count">sur %1$d</string>
     <string name="limits_off">Limites désactivées</string>

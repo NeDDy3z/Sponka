@@ -329,6 +329,7 @@ class DocumentCodec(
         writeStyle(j, doc.style)
         writeMargins(j, doc.margins)
         doc.newPageSize?.let { writeNewPageSize(j, it) }
+        if (doc.newPageCopiesStyle) j.name("new_page_style").value("previous")
         j.endObject()
     }
 
@@ -989,6 +990,7 @@ class DocumentCodec(
         doc.style = m.style
         doc.margins = m.margins
         doc.newPageSize = m.newPageSize
+        doc.newPageCopiesStyle = m.newPageCopiesStyle
 
         if (m.hasPdf) {
             doc.pdfFile = pdfFile
@@ -1071,6 +1073,7 @@ class DocumentCodec(
         var style = PageStyle()
         var margins = PageMargins()
         var newPageSize: PageSizeChoice? = null
+        var newPageCopiesStyle = false
         val bookmarks = ArrayList<Bookmark>()
         val pages = ArrayList<Page>()
         val pageImages = ArrayList<Triple<Page, List<Pending>, GlueRead>>()
@@ -1173,6 +1176,7 @@ class DocumentCodec(
                 "style" -> m.style = parseStyle(p)
                 "margins" -> m.margins = parseMargins(p)
                 "new_page_size" -> m.newPageSize = parseNewPageSize(p)
+                "new_page_style" -> m.newPageCopiesStyle = stringOr(p, "") == "previous"
                 "bookmarks" -> parseBookmarks(p, m.bookmarks)
                 "pages" -> parsePages(p, m)
                 else -> p.skipValue()

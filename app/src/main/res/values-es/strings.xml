@@ -62,6 +62,10 @@
     <string name="back">Atrás</string>
     <string name="caption_page">Página</string>
     <string name="caption_new_page_size">Tamaño de página nueva</string>
+    <string name="caption_new_page_style">Estilo de página nueva</string>
+    <string name="note_style">Estilo de la nota</string>
+    <string name="add_page_same_style">Añadir página con el mismo estilo</string>
+    <string name="add_page_note_style">Añadir página con el estilo de la nota</string>
     <string name="same_as_previous">Igual que el anterior</string>
     <string name="page_of_count">de %1$d</string>
     <string name="limits_off">Límites desactivados</string>

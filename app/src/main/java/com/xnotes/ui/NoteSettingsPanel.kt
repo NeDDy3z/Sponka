@@ -997,7 +997,20 @@ private fun StylesPage(editor: Editor, s: StylesState, onImportTemplate: () -> U
     }
 
     Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(palette.border.toComposeColor()))
+    NewPageStyle(editor)
+    Spacer(Modifier.height(12.dp))
     NewPageSize(editor)
+}
+
+/** The style of pages added to the note: the note's own, or the page before's. */
+@Composable
+private fun NewPageStyle(editor: Editor) {
+    var copy by remember { mutableStateOf(editor.newPageCopiesStyle) }
+    PanelCaption(stringResource(R.string.caption_new_page_style))
+    PanelSegmented(listOf(stringResource(R.string.note_style), stringResource(R.string.same_as_previous)), if (copy) 1 else 0, { i ->
+        copy = i == 1
+        editor.setNewPageCopiesStyle(copy)
+    })
 }
 
 /** The text colour: the note's on All Pages (Auto follows the paper), the page's own on Current Page (Default follows the note's). */

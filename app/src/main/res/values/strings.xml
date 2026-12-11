@@ -63,6 +63,10 @@
     <string name="back">Back</string>
     <string name="caption_page">Page</string>
     <string name="caption_new_page_size">New page size</string>
+    <string name="caption_new_page_style">New page style</string>
+    <string name="note_style">Note style</string>
+    <string name="add_page_same_style">Add page in same style</string>
+    <string name="add_page_note_style">Add page in note style</string>
     <string name="same_as_previous">Same as previous</string>
     <string name="page_of_count">of %1$d</string>
     <string name="limits_off">Limits off</string>

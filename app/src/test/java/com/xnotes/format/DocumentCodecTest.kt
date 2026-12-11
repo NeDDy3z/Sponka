@@ -1015,6 +1015,16 @@ class DocumentCodecTest {
         assertEquals(doc.newPageSize, roundTrip(doc).newPageSize)
     }
 
+    @Test fun aNewPageStyleRoundTripsAndTheNotesOwnWritesNothing() {
+        val doc = Document(pages = mutableListOf(Page(400.0, 800.0)))
+        val plain = ByteArrayOutputStream().also { codec.write(doc, it) }
+        assertFalse(manifestOf(plain.toByteArray()).contains("new_page_style"))
+        assertFalse(roundTrip(doc).newPageCopiesStyle)
+
+        doc.newPageCopiesStyle = true
+        assertTrue(roundTrip(doc).newPageCopiesStyle)
+    }
+
     @Test fun aNewPageSizeFromElsewhereReadsForgivingly() {
         fun read(newPageSize: String): PageSizeChoice? {
             val out = ByteArrayOutputStream()

@@ -52,6 +52,8 @@ class Document(
     var templatePackages: Map<String, java.io.File> = emptyMap(),
     /** The size of each page added from now on, or null to give it the size of the page before it. */
     var newPageSize: PageSizeChoice? = null,
+    /** Pages added from now on take the style of the page before them instead of the note's. */
+    var newPageCopiesStyle: Boolean = false,
 ) {
     /** Transient: set by the codec when legacy ink was compacted at load (debug overlay readout). */
     var compactedOnLoad = false

@@ -9227,11 +9227,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * Insert a blank page at [index] (clamped into range), at the note's new page size or else the
      * Preferences default. Undoable; relayouts and refreshes. Returns the new page's final index.
      */
-    private fun insertBlankPageAt(index: Int): Int {
+    /** Insert a blank page at [index]; with [copyStyle] it takes the style of the page before it (never the cover's), else the note's. */
+    private fun insertBlankPageAt(index: Int, copyStyle: Boolean = state.document.newPageCopiesStyle): Int {
         val pages = state.document.pages
         val (w, h) = state.document.blankPageSize(preferences.defaultPageChoice)
         val at = index.coerceIn(0, pages.size)
-        val page = Page(w, h)
+        val style = pages.getOrNull(at - 1)?.takeIf { copyStyle && !it.cover }?.style ?: PageStyle()
+        val page = Page(w, h, style = style)
         controller.clearSelection() // inserting shifts later page indices; drop any stale item selection
         history.push(AddPage(state.document, page, at).also { it.redo() })
         bookmarkVersion++
@@ -9332,9 +9334,20 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     // --- side-panel page operations (operate on explicit page indices) ---
 
-    /** Insert a blank page right after [index] and reveal it. */
-    fun insertPageAfter(index: Int) {
-        goToPage(insertBlankPageAt(index + 1))
+    /** Insert a blank page right after [index] and reveal it; [copyStyle] overrides the note's new page style. */
+    fun insertPageAfter(index: Int, copyStyle: Boolean = state.document.newPageCopiesStyle) {
+        goToPage(insertBlankPageAt(index + 1, copyStyle))
+    }
+
+    /** Whether pages added to the note take the style of the page before them. */
+    val newPageCopiesStyle: Boolean get() = state.document.newPageCopiesStyle
+
+    /** Replace [newPageCopiesStyle]; saved with the note but, like [setNewPageSize], not an undo step. */
+    fun setNewPageCopiesStyle(copy: Boolean) {
+        if (state.document.newPageCopiesStyle == copy) return
+        state.document.newPageCopiesStyle = copy
+        state.document.dirty = true
+        refreshContent()
     }
 
     /** A PDF joined onto the note's source: the source to keep, where its pages start in it, and their sizes. */
@@ -9680,6 +9693,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         note.style = from.style
         note.margins = from.margins
         note.newPageSize = from.newPageSize
+        note.newPageCopiesStyle = from.newPageCopiesStyle
         from.style.template?.let { key ->
             from.templates[key]?.let { note.templates = note.templates + (key to it) }
             from.templatePackages[key]?.let { note.templatePackages = note.templatePackages + (key to it) }
