@@ -389,22 +389,37 @@ fun PreferencesPane(
                 header(PrefCategory.GENERAL)
                 PrefCard {
                     CheckRow(stringResource(R.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
-                    CheckRow(stringResource(R.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
-                    if (prefs.keepScreenOn) {
-                        // Minutes after the last touch; the last stop, 0, keeps it on forever.
-                        val stops = listOf(1, 2, 5, 10, 15, 30, 60, 0)
-                        val stop = stops.indexOf(prefs.keepScreenOnMinutes).takeIf { it >= 0 } ?: stops.lastIndex
-                        FieldLabel(
-                            if (stops[stop] == 0) stringResource(R.string.pref_keep_screen_on_forever)
-                            else stringResource(R.string.pref_keep_screen_on_minutes, stops[stop]),
-                        )
+                    // Off, then minutes after the last touch; the last stop, 0, keeps it on forever.
+                    val screenStops = listOf(-1, 15, 30, 45, 60, 120, 0)
+                    val screenStop = when {
+                        !prefs.keepScreenOn -> 0
+                        prefs.keepScreenOnMinutes <= 0 -> screenStops.lastIndex
+                        // A time from before these stops shows as the nearest one.
+                        else -> (1 until screenStops.lastIndex).minBy { kotlin.math.abs(screenStops[it] - prefs.keepScreenOnMinutes) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val title = stringResource(R.string.pref_keep_screen_on)
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(title, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.searchAnchor(title))
+                            Text(
+                                when (screenStops[screenStop]) {
+                                    -1 -> stringResource(R.string.off)
+                                    0 -> stringResource(R.string.pref_keep_screen_on_forever)
+                                    else -> stringResource(R.string.tray_minutes, screenStops[screenStop])
+                                },
+                                color = LocalPalette.current.accent.toComposeColor(), fontSize = 13.sp,
+                            )
+                        }
                         StepSlider(
-                            value = stop.toFloat(),
-                            onValueChange = { updateHome(prefs.copy(keepScreenOnMinutes = stops[Math.round(it).coerceIn(0, stops.lastIndex)])) },
-                            valueRange = 0f..stops.lastIndex.toFloat(),
-                            steps = stops.size - 2,
+                            value = screenStop.toFloat(),
+                            onValueChange = {
+                                val m = screenStops[Math.round(it).coerceIn(0, screenStops.lastIndex)]
+                                updateHome(if (m < 0) prefs.copy(keepScreenOn = false) else prefs.copy(keepScreenOn = true, keepScreenOnMinutes = m))
+                            },
+                            valueRange = 0f..screenStops.lastIndex.toFloat(),
+                            steps = screenStops.size - 2,
                             colors = NoTicks,
-                            modifier = Modifier.width(280.dp),
+                            modifier = Modifier.width(200.dp).height(32.dp),
                         )
                     }
                     CheckRow(stringResource(R.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }

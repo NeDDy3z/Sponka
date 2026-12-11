@@ -1565,8 +1565,7 @@
     <string name="canvas_menu_formula">Vzorec</string>
     <string name="canvas_menu_maths_keys">Matematické klávesy</string>
     <string name="pref_keep_screen_on">Nechat obrazovku zapnutou, dokud je aplikace otevřená</string>
-    <string name="pref_keep_screen_on_minutes">Nechat zapnutou %1$d min po posledním dotyku</string>
-    <string name="pref_keep_screen_on_forever">Nechat zapnutou navždy</string>
+    <string name="pref_keep_screen_on_forever">Navždy</string>
     <string name="pref_new_note_tool">Nástroj v nové poznámce</string>
     <string name="pref_new_note_tool_last">Naposledy použitý</string>
     <string name="pref_slider_buttons">Zobrazit tlačítka - a + u posuvníků</string>
