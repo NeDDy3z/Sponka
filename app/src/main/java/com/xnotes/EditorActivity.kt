@@ -217,7 +217,7 @@ class EditorActivity : ComponentActivity() {
             val context = LocalContext.current
             val ed = remember { Editor(context).also { editor = it } }
             LaunchedEffect(ed.fullscreen) { applyFullscreen(ed.fullscreen) }
-            KeepScreenOn(ed)
+            KeepScreenOn(ed, userActiveAt)
             // Re-arm the periodic cloud sync to match the saved preferences.
             LaunchedEffect(Unit) { SyncManager.reschedule(context) }
             LaunchedEffect(ed.palette.desk, ed.palette.isDark) { tintSystemBars(ed.palette.desk.toComposeColor().toArgb(), light = !ed.palette.isDark) }
@@ -263,6 +263,14 @@ class EditorActivity : ComponentActivity() {
 
     private val eyedropperTouch by lazy { com.xnotes.ui.EyedropperTouch(window) }
     private val superTouch: (MotionEvent) -> Boolean = { super.dispatchTouchEvent(it) }
+
+    /** When the user last touched the screen or pressed a key, for the keep-screen-on timeout. */
+    private val userActiveAt = androidx.compose.runtime.mutableLongStateOf(0L)
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        userActiveAt.longValue = android.os.SystemClock.uptimeMillis()
+    }
 
     // Older Samsung builds (seen on a Tab S6 Lite, Android 13; gone by Android 15) tag a stylus
     // stroke made with the S-Pen button held with proprietary action codes instead of DOWN/MOVE/UP,
@@ -2524,12 +2532,24 @@ private fun PdfBatchExportDialog(p: com.xnotes.platform.PdfBatch.Progress, onCan
     )
 }
 
-/** Holds the screen awake while the app is open, or only while a sync runs, as Preferences say. */
+/**
+ * Holds the screen awake while the app is open, or only while a sync runs, as Preferences say.
+ * With a timeout set, the hold lets go that many minutes after the last touch ([activeAt]).
+ */
 @Composable
-private fun KeepScreenOn(editor: Editor) {
+private fun KeepScreenOn(editor: Editor, activeAt: androidx.compose.runtime.State<Long>) {
     val syncing = SyncManager.status.collectAsState().value.running
     editor.prefsVersion // re-read the preferences below whenever they change
-    val keepOn = editor.preferences.let { it.keepScreenOn || (it.syncKeepScreenOn && syncing) }
+    val prefs = editor.preferences
+    var expired by remember { mutableStateOf(false) }
+    LaunchedEffect(activeAt.value, prefs.keepScreenOn, prefs.keepScreenOnMinutes) {
+        expired = false
+        if (prefs.keepScreenOn && prefs.keepScreenOnMinutes > 0) {
+            kotlinx.coroutines.delay(prefs.keepScreenOnMinutes * 60_000L)
+            expired = true
+        }
+    }
+    val keepOn = (prefs.keepScreenOn && !expired) || (prefs.syncKeepScreenOn && syncing)
     val view = androidx.compose.ui.platform.LocalView.current
     SideEffect { view.keepScreenOn = keepOn }
 }

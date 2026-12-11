@@ -98,6 +98,8 @@ data class Preferences(
     val volumeKeysTurnPages: Boolean = false,
     /** Keep the screen from sleeping while the app is open. */
     val keepScreenOn: Boolean = false,
+    /** How long after the last touch [keepScreenOn] still holds the screen awake; 0 holds it forever. */
+    val keepScreenOnMinutes: Int = 0,
     /** Sliders get - and + buttons that move them one step. */
     val sliderButtons: Boolean = true,
     /** Two notes side by side share one toolbar instead of one each. */
@@ -292,6 +294,7 @@ data class Preferences(
         .put("stylus_button_2_tap", stylusButton2Tap)
         .put("volume_keys_turn_pages", volumeKeysTurnPages)
         .put("keep_screen_on", keepScreenOn)
+        .put("keep_screen_on_minutes", keepScreenOnMinutes)
         .put("slider_buttons", sliderButtons)
         .put("share_split_toolbar", shareSplitToolbar)
         .put("tab_width", tabWidth)
@@ -525,6 +528,7 @@ data class Preferences(
                 stylusButton2Tap = tapAction("stylus_button_2_tap"),
                 volumeKeysTurnPages = o.optBoolean("volume_keys_turn_pages", false),
                 keepScreenOn = o.optBoolean("keep_screen_on", false),
+                keepScreenOnMinutes = o.optInt("keep_screen_on_minutes", 0).coerceAtLeast(0),
                 sliderButtons = o.optBoolean("slider_buttons", true),
                 shareSplitToolbar = o.optBoolean("share_split_toolbar", false),
                 tabWidth = o.optInt("tab_width", 0),

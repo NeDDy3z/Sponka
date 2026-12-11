@@ -390,6 +390,23 @@ fun PreferencesPane(
                 PrefCard {
                     CheckRow(stringResource(R.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
                     CheckRow(stringResource(R.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
+                    if (prefs.keepScreenOn) {
+                        // Minutes after the last touch; the last stop, 0, keeps it on forever.
+                        val stops = listOf(1, 2, 5, 10, 15, 30, 60, 0)
+                        val stop = stops.indexOf(prefs.keepScreenOnMinutes).takeIf { it >= 0 } ?: stops.lastIndex
+                        FieldLabel(
+                            if (stops[stop] == 0) stringResource(R.string.pref_keep_screen_on_forever)
+                            else stringResource(R.string.pref_keep_screen_on_minutes, stops[stop]),
+                        )
+                        StepSlider(
+                            value = stop.toFloat(),
+                            onValueChange = { updateHome(prefs.copy(keepScreenOnMinutes = stops[Math.round(it).coerceIn(0, stops.lastIndex)])) },
+                            valueRange = 0f..stops.lastIndex.toFloat(),
+                            steps = stops.size - 2,
+                            colors = NoTicks,
+                            modifier = Modifier.width(280.dp),
+                        )
+                    }
                     CheckRow(stringResource(R.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedSheetButton(stringResource(R.string.onboarding_restart)) { confirmOnboarding = true }
