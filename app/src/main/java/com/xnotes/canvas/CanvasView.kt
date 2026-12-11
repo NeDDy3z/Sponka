@@ -139,6 +139,12 @@ class CanvasView @JvmOverloads constructor(
     private val pullLabel = context.getString(R.string.pull_to_add_page)
     private val releaseLabel = context.getString(R.string.release_to_add_page)
     private val overscrollArc = RectF()
+    private val pageNumberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.RIGHT; color = android.graphics.Color.GRAY }
+    private var pageNumberScrollX = 0.0
+    private var pageNumberScrollY = 0.0
+    private var pageNumberRow = 0
+    private var pageNumberMovedAt = Long.MIN_VALUE / 2
+    private var pageNumberSeen = false
 
     /**
      * Low-rate repaint while the HUD is visible. The canvas only repaints on interaction,
@@ -595,6 +601,7 @@ class CanvasView @JvmOverloads constructor(
         }
 
         drawScrollbar(canvas, st)
+        drawPageNumbers(canvas, st, drawable, visible, origin)
 
         st.prefetchAndPrune()
 
@@ -885,6 +892,35 @@ class CanvasView @JvmOverloads constructor(
     private val sharpDebounce = Runnable { state?.requestSharpViewport() }
 
     /** Outline [pr] in the device pixel row or column each edge falls in, so zooming never smears or splits it. */
+    /** While the note scrolls, and a moment after, each page shows "n/total" small and dim in its bottom-right corner. */
+    private fun drawPageNumbers(canvas: Canvas, st: CanvasState, drawable: IntRange, visible: Rect, origin: Pt) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (st.scrollX != pageNumberScrollX || st.scrollY != pageNumberScrollY || st.currentRow != pageNumberRow) {
+            pageNumberScrollX = st.scrollX
+            pageNumberScrollY = st.scrollY
+            pageNumberRow = st.currentRow
+            // The first frame only settles where the note opened; that isn't a scroll.
+            if (pageNumberSeen) pageNumberMovedAt = now
+        }
+        pageNumberSeen = true
+        val idle = now - pageNumberMovedAt
+        if (idle >= PAGE_NUMBER_HOLD_MS + PAGE_NUMBER_FADE_MS) return
+        val fade = ((PAGE_NUMBER_HOLD_MS + PAGE_NUMBER_FADE_MS - idle).toFloat() / PAGE_NUMBER_FADE_MS).coerceAtMost(1f)
+        val d = resources.displayMetrics.density
+        pageNumberPaint.textSize = 10f * d
+        pageNumberPaint.alpha = (150 * fade).toInt()
+        val total = st.document.pages.size
+        val inset = 6f * d
+        for (i in drawable) {
+            val pr = st.pageRects.getOrNull(i) ?: continue
+            if (!pr.intersects(visible)) continue
+            val r = (pr.right * st.zoom + origin.x).toFloat() - inset
+            val b = (pr.bottom * st.zoom + origin.y).toFloat() - inset
+            canvas.drawText("${i + 1}/$total", r, b, pageNumberPaint)
+        }
+        postInvalidateDelayed(16)
+    }
+
     private fun drawPageBorder(canvas: Canvas, pr: Rect, zoom: Double, origin: Pt) {
         val l = ceil(pr.left * zoom + origin.x).toFloat() - 1f
         val t = ceil(pr.top * zoom + origin.y).toFloat() - 1f
@@ -1023,6 +1059,9 @@ class CanvasView @JvmOverloads constructor(
     }
 
     companion object {
+        private const val PAGE_NUMBER_HOLD_MS = 800L
+        private const val PAGE_NUMBER_FADE_MS = 400L
+
         /** Max gesture duration (ms) still counted as a tap. */
         private const val TAP_TIMEOUT_MS = 500L
 
