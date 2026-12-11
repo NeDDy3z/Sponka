@@ -1226,6 +1226,7 @@
     <string name="opt_show_on_tiles">Mostrar en miniaturas</string>
     <string name="shown_of">%1$d de %2$d</string>
     <string name="show_page_count">Número de páginas</string>
+    <string name="show_page_numbers">Números de página al desplazar</string>
     <string name="show_time">Hora</string>
     <string name="colour_code">Código de color</string>
     <string name="opt_group_by">Agrupar por</string>

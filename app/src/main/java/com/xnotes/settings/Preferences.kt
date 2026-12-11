@@ -122,6 +122,8 @@ data class Preferences(
     val pageCurl: Boolean = false,
     /** Whether the floating zoom bar is drawn over the page or canvas. */
     val showZoomBar: Boolean = false,
+    /** Whether a note's pages show their numbers in a corner while it scrolls. */
+    val showPageNumbers: Boolean = true,
     /** Whether the floating pencilcase bar of saved tools is drawn over the page or canvas. */
     val showPencilcase: Boolean = false,
     /** How a saved pen's thickness is marked on its pencilcase button: "none", "dot" or "number". */
@@ -308,6 +310,7 @@ data class Preferences(
         .put("hide_page_borders", hidePageBorders)
         .put("page_curl", pageCurl)
         .put("show_zoom_bar", showZoomBar)
+        .put("show_page_numbers", showPageNumbers)
         .put("show_pencilcase", showPencilcase)
         .put("pencilcase_width_mark", pencilcaseWidthMark)
         .put("show_margins", showMargins)
@@ -543,6 +546,7 @@ data class Preferences(
                 hidePageBorders = o.optBoolean("hide_page_borders", false),
                 pageCurl = o.optBoolean("page_curl", false),
                 showZoomBar = o.optBoolean("show_zoom_bar", false),
+                showPageNumbers = o.optBoolean("show_page_numbers", true),
                 showPencilcase = o.optBoolean("show_pencilcase", false),
                 pencilcaseWidthMark = o.optString("pencilcase_width_mark", "number").let { if (it == "none" || it == "dot") it else "number" },
                 showMargins = o.optBoolean("show_margins", false),

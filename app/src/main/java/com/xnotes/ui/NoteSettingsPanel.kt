@@ -180,6 +180,11 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
     PageCard(editor.pageIndex, editor.pageCount, editor::prevPage, editor::nextPage, editor::goToPage)
     PanelGap()
     PanelCard {
+        val numbers = remember(editor.prefsVersion) { editor.preferences.showPageNumbers }
+        PanelSwitch(stringResource(R.string.show_page_numbers), numbers, onChange = editor::setShowPageNumbers)
+    }
+    PanelGap()
+    PanelCard {
         val prefs = editor.preferences
         PanelCaption(stringResource(R.string.title_zoom)) {
             LimitsLink(prefs.minZoomEnabled || prefs.maxZoomEnabled) { go(NotePage.LIMITS) }

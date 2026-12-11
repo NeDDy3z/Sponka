@@ -145,6 +145,7 @@ class CanvasView @JvmOverloads constructor(
     private var pageNumberRow = 0
     private var pageNumberMovedAt = Long.MIN_VALUE / 2
     private var pageNumberSeen = false
+    var pageNumbers = true
 
     /**
      * Low-rate repaint while the HUD is visible. The canvas only repaints on interaction,
@@ -894,6 +895,7 @@ class CanvasView @JvmOverloads constructor(
     /** Outline [pr] in the device pixel row or column each edge falls in, so zooming never smears or splits it. */
     /** While the note scrolls, and a moment after, each page shows "n/total" small and dim in its bottom-right corner. */
     private fun drawPageNumbers(canvas: Canvas, st: CanvasState, drawable: IntRange, visible: Rect, origin: Pt) {
+        if (!pageNumbers) return
         val now = android.os.SystemClock.uptimeMillis()
         if (st.scrollX != pageNumberScrollX || st.scrollY != pageNumberScrollY || st.currentRow != pageNumberRow) {
             pageNumberScrollX = st.scrollX

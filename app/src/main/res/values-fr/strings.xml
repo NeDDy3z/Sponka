@@ -1207,6 +1207,7 @@
     <string name="opt_show_on_tiles">Afficher sur les vignettes</string>
     <string name="shown_of">%1$d sur %2$d</string>
     <string name="show_page_count">Nombre de pages</string>
+    <string name="show_page_numbers">Numéros de page pendant le défilement</string>
     <string name="show_time">Heure</string>
     <string name="colour_code">Code couleur</string>
     <string name="opt_group_by">Grouper par</string>

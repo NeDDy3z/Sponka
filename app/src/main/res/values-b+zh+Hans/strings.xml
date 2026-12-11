@@ -1107,6 +1107,7 @@
     <string name="opt_show_on_tiles">图块上显示</string>
     <string name="shown_of">%1$d/%2$d</string>
     <string name="show_page_count">页数</string>
+    <string name="show_page_numbers">滚动时显示页码</string>
     <string name="show_time">时间</string>
     <string name="colour_code">颜色标记</string>
     <string name="opt_group_by">分组方式</string>

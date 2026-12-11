@@ -3402,6 +3402,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     )
 
     /** The move grip lives in shared geometry helpers, so one switch covers notes and canvases alike. */
+    /** The gear's page numbers switch: only the view needs to hear it, so the caches stay. */
+    fun setShowPageNumbers(on: Boolean) {
+        applyHomePreferences(preferences.copy(showPageNumbers = on))
+        view.pageNumbers = on
+    }
+
     private fun applyGeometryPrefs(p: Preferences) {
         com.xnotes.canvas.ResizeMath.moveGripAlways = p.moveHandleAlways
         // The canvas only redraws its selection chrome when asked, so a switched grip shows at once.
@@ -3440,6 +3446,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         controller.detectShapes = p.detectShapes
         controller.snapRotation90 = p.snapRotation90
         applyGeometryPrefs(p)
+        view.pageNumbers = p.showPageNumbers
         flowText.markdownInput = p.markdownInput
         flowText.mathInput = p.mathInput
         flowText.slashCommands = p.slashCommands

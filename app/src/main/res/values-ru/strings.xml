@@ -1267,6 +1267,7 @@
     <string name="opt_show_on_tiles">Показывать на плитках</string>
     <string name="shown_of">%1$d из %2$d</string>
     <string name="show_page_count">Число страниц</string>
+    <string name="show_page_numbers">Номера страниц при прокрутке</string>
     <string name="show_time">Время</string>
     <string name="colour_code">Цветовая метка</string>
     <string name="opt_group_by">Группировать по</string>

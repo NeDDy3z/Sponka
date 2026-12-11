@@ -1271,6 +1271,7 @@
     <string name="opt_show_on_tiles">Auf Kacheln anzeigen</string>
     <string name="shown_of">%1$d von %2$d</string>
     <string name="show_page_count">Seitenanzahl</string>
+    <string name="show_page_numbers">Seitenzahlen beim Scrollen</string>
     <string name="show_time">Uhrzeit</string>
     <string name="colour_code">Farbcode</string>
     <string name="opt_group_by">Gruppieren nach</string>

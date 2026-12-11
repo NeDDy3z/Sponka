@@ -1245,6 +1245,7 @@
     <string name="opt_show_on_tiles">Zobrazit na dlaždicích</string>
     <string name="shown_of">%1$d z %2$d</string>
     <string name="show_page_count">Počet stránek</string>
+    <string name="show_page_numbers">Čísla stránek při posouvání</string>
     <string name="show_time">Čas</string>
     <string name="colour_code">Barevné označení</string>
     <string name="opt_group_by">Seskupit podle</string>
