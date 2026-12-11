@@ -6843,8 +6843,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
     }.getOrNull()
 
+    /** A file the reader asked to turn into a note; the explorer under it converts it and asks for the name. */
+    var readerToConvert by mutableStateOf<ReaderFile?>(null)
+
     /** The parent folder's document id for the file at [uri], or null when it has none. */
-    private fun parentDocIdOf(uri: String): String? {
+    internal fun parentDocIdOf(uri: String): String? {
         val id = runCatching {
             android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(uri))
         }.getOrNull() ?: return null

@@ -369,7 +369,9 @@ internal fun ReaderScreen(
                     setZoom = ::setZoom,
                     toggleZoomLock = { zoomLocked = !zoomLocked },
                 )
-                FileReaderSettingsButton(editor, file, fullscreen, onToggleFullscreen, autoscroll, { autoscroll = it }, controls) { panelOpen = it }
+                // The explorer underneath converts it, so the reader shuts to show its name prompt.
+                val convert = { editor.readerToConvert = file; onClose() }
+                FileReaderSettingsButton(editor, file, fullscreen, onToggleFullscreen, autoscroll, { autoscroll = it }, controls, convert) { panelOpen = it }
             },
         ) {
             val scrub = Modifier.weight(1f).padding(horizontal = SCRUBBER_ROOM)

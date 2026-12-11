@@ -1514,21 +1514,27 @@ private fun ExplorerSection(
         }
     }
     // Images go in as they are; the other reader files are printed to PDF first so the note looks like the reader.
-    fun convertToNote(e: BrowseEntry) {
+    fun convertToNote(file: ReaderFile, parentDocId: String?) {
         opError = null
-        val name = e.name.substringBeforeLast('.')
+        val name = file.name.substringBeforeLast('.')
         val title = resources.getString(R.string.convert_to_note)
-        if (ReaderKind.ofName(e.name) == ReaderKind.IMAGE) {
-            editor.requestImport(ImportKind.IMAGE, name, e.documentUri, e.name, "", e.parentDocId, title)
+        if (ReaderKind.ofName(file.name) == ReaderKind.IMAGE) {
+            editor.requestImport(ImportKind.IMAGE, name, file.uri, file.name, "", parentDocId, title)
             return
         }
         converting?.cancel()
         converting = scope.launch {
-            val pdf = readerFileToPdf(context, editor, ReaderFile(e.documentUri, e.name))
+            val pdf = readerFileToPdf(context, editor, file)
             converting = null
             if (pdf == null) opError = resources.getString(R.string.err_convert_to_note)
-            else editor.requestImport(ImportKind.PDF, name, android.net.Uri.fromFile(pdf).toString(), pdf.name, "application/pdf", e.parentDocId, title)
+            else editor.requestImport(ImportKind.PDF, name, android.net.Uri.fromFile(pdf).toString(), pdf.name, "application/pdf", parentDocId, title)
         }
+    }
+    // The reader's gear hands its file down here, where the name prompt and the spinner live.
+    LaunchedEffect(editor.readerToConvert) {
+        val file = editor.readerToConvert ?: return@LaunchedEffect
+        editor.readerToConvert = null
+        convertToNote(file, editor.parentDocIdOf(file.uri))
     }
     fun recolor(items: List<BrowseEntry>, c: Rgba?) {
         scope.launch {
@@ -1587,7 +1593,7 @@ private fun ExplorerSection(
                 exportPdf = { callsNow.value.exportFilePdf(it.documentUri) },
                 convert = { e -> editor.convertDocument(e.documentUri) { refreshKey++ } },
                 preview = { previewing = it },
-                convertToNote = { convertToNote(it) },
+                convertToNote = { convertToNote(ReaderFile(it.documentUri, it.name), it.parentDocId) },
                 importInto = { callsNow.value.importInto(it.documentUri) },
                 syncConflict = { conflictOf = it },
                 toggleHidden = { e -> editor.setHidden(e.documentUri, !editor.isHidden(e.documentUri)); refreshKey++ },

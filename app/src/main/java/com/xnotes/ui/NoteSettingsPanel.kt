@@ -263,6 +263,19 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
         }
         NavRow(stringResource(R.string.title_view), viewSubtitle(editor), onClick = { go(NotePage.VIEW) }) { ViewPreview(vs.mode) }
     }
+    // A PDF opens in the editor too; this makes a note of it beside it and opens that.
+    val pdfUri = editor.currentUri?.takeIf { editor.openIsPdf }
+    if (pdfUri != null) {
+        PanelGap()
+        PanelCard(padding = PaddingValues(0.dp)) {
+            NavRow(stringResource(R.string.convert_to_note), editor.state.document.displayName.orEmpty(), onClick = {
+                close()
+                editor.convertDocument(pdfUri) { made -> made?.let { editor.openInPane?.invoke(it) } }
+            }) {
+                Icon(XnotesIcons.convertText, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
+            }
+        }
+    }
 }
 
 @Composable
@@ -295,6 +308,7 @@ internal fun FileReaderSettingsButton(
     autoscroll: Boolean?,
     onAutoscroll: (Boolean) -> Unit,
     controls: FileControls,
+    onConvertToNote: () -> Unit,
     onOpenChange: (Boolean) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -302,7 +316,9 @@ internal fun FileReaderSettingsButton(
         onOpenChange(open)
         onDispose { if (open) onOpenChange(false) }
     }
-    SettingsButton(open, { open = it }) { FileReaderPanel(editor, file, fullscreen, onToggleFullscreen, autoscroll, onAutoscroll, controls) { open = false } }
+    SettingsButton(open, { open = it }) {
+        FileReaderPanel(editor, file, fullscreen, onToggleFullscreen, autoscroll, onAutoscroll, controls, { open = false; onConvertToNote() }) { open = false }
+    }
 }
 
 /** What the file panel's page and zoom cards drive in the reader. [pages] is 0 while unknown or where the file scrolls; [zoom] is null where it flows. */
@@ -332,12 +348,13 @@ private fun ColumnScope.FileReaderPanel(
     autoscroll: Boolean?,
     onAutoscroll: (Boolean) -> Unit,
     controls: FileControls,
+    onConvertToNote: () -> Unit,
     close: () -> Unit,
 ) {
     var page by remember { mutableStateOf(FilePage.HOME) }
     PanelPages(page, { it.depth }) { p ->
         when (p) {
-            FilePage.HOME -> FileHomePage(editor, file, fullscreen, onToggleFullscreen, autoscroll, onAutoscroll, controls, { page = it }, close)
+            FilePage.HOME -> FileHomePage(editor, file, fullscreen, onToggleFullscreen, autoscroll, onAutoscroll, controls, onConvertToNote, { page = it }, close)
             FilePage.LIMITS -> LimitsPage(editor) { page = FilePage.HOME }
             FilePage.LOOK -> FileLookPage(editor, file) { page = FilePage.HOME }
             FilePage.VIEW -> FileViewPage(editor, file, autoscroll, onAutoscroll) { page = FilePage.HOME }
@@ -354,6 +371,7 @@ private fun ColumnScope.FileHomePage(
     autoscroll: Boolean?,
     onAutoscroll: (Boolean) -> Unit,
     c: FileControls,
+    onConvertToNote: () -> Unit,
     go: (FilePage) -> Unit,
     close: () -> Unit,
 ) {
@@ -426,6 +444,12 @@ private fun ColumnScope.FileHomePage(
         CardDivider(60.dp)
         val view = readerViewOf(p, file)
         NavRow(stringResource(R.string.title_view), fileViewSubtitle(p, view), onClick = { go(FilePage.VIEW) }) { ViewPreview(fileViewingMode(view)) }
+    }
+    Spacer(Modifier.height(10.dp))
+    PanelCard(padding = PaddingValues(0.dp)) {
+        NavRow(stringResource(R.string.convert_to_note), file.name, onClick = onConvertToNote) {
+            Icon(XnotesIcons.convertText, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
+        }
     }
 }
 
