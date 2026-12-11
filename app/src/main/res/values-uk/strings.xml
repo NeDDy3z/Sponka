@@ -133,7 +133,7 @@
     <string name="caption_snap_to_shapes">Прилипати до фігур</string>
     <string name="caption_select_whole_items">Лише повністю охоплені елементи</string>
     <string name="caption_circle_lasso">Обвести для вибору</string>
-    <string name="caption_snap_to_margins">Прилипати до полів і центру</string>
+    <string name="caption_snap_to_margins">Прилипати до полів, країв сторінки і центру</string>
     <string name="caption_dash">Штрих</string>
     <string name="caption_gap">Проміжок</string>
     <string name="caption_intensity">Інтенсивність</string>

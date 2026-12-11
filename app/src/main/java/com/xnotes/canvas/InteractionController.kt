@@ -2644,7 +2644,7 @@ class InteractionController(
         if (moved) maybeSwitchBackAfterSelect()
     }
 
-    /** Snaps the moved box's edges or centre to the page margins within [MARGIN_SNAP_PX]. Sets [snapGuides]. */
+    /** Snaps the moved box's edges or centre to the page margins or the paper's edges within [MARGIN_SNAP_PX]. Sets [snapGuides]. */
     private fun snapMove(raw: Pt): Pt {
         snapGuides = emptyList()
         if (!configFor(if (tool == Tool.LASSO) Tool.LASSO else Tool.SELECT).snapToMargins) return raw
@@ -2656,8 +2656,8 @@ class InteractionController(
         // The closest (target - side) within reach along one axis, or null.
         fun pull(sides: List<Double>, targets: List<Double>): Pair<Double, Double>? =
             sides.flatMap { s -> targets.map { t -> (t - s) to t } }.filter { abs(it.first) <= reach }.minByOrNull { abs(it.first) }
-        val dx = pull(listOf(box.left, box.centerX, box.right), listOf(m.left, m.centerX, m.right))
-        val dy = pull(listOf(box.top, box.centerY, box.bottom), listOf(m.top, m.centerY, m.bottom))
+        val dx = pull(listOf(box.left, box.centerX, box.right), listOf(m.left, m.centerX, m.right, paper.left, paper.right))
+        val dy = pull(listOf(box.top, box.centerY, box.bottom), listOf(m.top, m.centerY, m.bottom, paper.top, paper.bottom))
         snapGuides = listOfNotNull(
             dx?.let { Pt(it.second, paper.top) to Pt(it.second, paper.bottom) },
             dy?.let { Pt(paper.left, it.second) to Pt(paper.right, it.second) },

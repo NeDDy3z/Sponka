@@ -131,7 +131,7 @@
     <string name="caption_snap_to_shapes">An Formen einrasten</string>
     <string name="caption_select_whole_items">Nur vollständig umschlossene Elemente</string>
     <string name="caption_circle_lasso">Zum Auswählen einkreisen</string>
-    <string name="caption_snap_to_margins">An Rändern und Mitte einrasten</string>
+    <string name="caption_snap_to_margins">An Rändern, Seitenkanten und Mitte einrasten</string>
     <string name="caption_dash">Strich</string>
     <string name="caption_gap">Lücke</string>
     <string name="caption_intensity">Intensität</string>

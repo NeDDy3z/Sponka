@@ -1554,7 +1554,7 @@
     <string name="add_link_to_document">添加文档链接</string>
     <string name="caption_select_whole_items">仅完全框选的项目</string>
     <string name="caption_circle_lasso">圈选</string>
-    <string name="caption_snap_to_margins">吸附到边距和中心</string>
+    <string name="caption_snap_to_margins">吸附到边距、页面边缘和中心</string>
     <string name="caption_snap_to_shapes">吸附到形状</string>
     <string name="deselect_all">取消全选</string>
     <string name="import_file">导入文件</string>

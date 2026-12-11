@@ -133,7 +133,7 @@
     <string name="caption_snap_to_shapes">Привязка к фигурам</string>
     <string name="caption_select_whole_items">Только полностью охваченные объекты</string>
     <string name="caption_circle_lasso">Обвести для выбора</string>
-    <string name="caption_snap_to_margins">Привязка к полям и центру</string>
+    <string name="caption_snap_to_margins">Привязка к полям, краям страницы и центру</string>
     <string name="caption_dash">Штрих</string>
     <string name="caption_gap">Промежуток</string>
     <string name="caption_intensity">Интенсивность</string>
