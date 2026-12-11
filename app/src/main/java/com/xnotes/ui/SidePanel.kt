@@ -1208,14 +1208,14 @@ private fun BookmarksTab(editor: Editor) {
 
     if (showAdd) {
         val defaultLabel = stringResource(R.string.page_n, editor.pageIndex + 1)
-        var label by remember { mutableStateOf(defaultLabel) }
-        val add = { editor.addBookmark(label.ifBlank { defaultLabel }); showAdd = false }
+        var label by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(defaultLabel, androidx.compose.ui.text.TextRange(0, defaultLabel.length))) }
+        val add = { editor.addBookmark(label.text.ifBlank { defaultLabel }); showAdd = false }
         SheetDialog(
             title = stringResource(R.string.add_bookmark),
             onDismiss = { showAdd = false },
             foot = { ConfirmButtons(stringResource(R.string.add), { showAdd = false }, onConfirm = add) },
         ) {
-            DialogField(label, { label = it }, onDone = add)
+            DialogField(label, { label = it }, autoFocus = true, onDone = add, onEscape = { showAdd = false })
         }
     }
 }

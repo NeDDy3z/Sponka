@@ -173,14 +173,15 @@ private fun MarksList(
     }
     if (adding) {
         val place = remember { placeOf(at) }
-        var label by remember { mutableStateOf(place) }
+        var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(place, androidx.compose.ui.text.TextRange(0, place.length))) }
+        val label = field.text
         // A mark left with its place for a name shows its place in whatever layout the file is read in.
         val add = { onAdd(if (label.isBlank() || label == place) "" else label); adding = false }
         SheetDialog(
             title = stringResource(R.string.add_bookmark),
             onDismiss = { adding = false },
             foot = { ConfirmButtons(stringResource(R.string.add), { adding = false }, onConfirm = add) },
-        ) { DialogField(label, { label = it }, onDone = add) }
+        ) { DialogField(field, { field = it }, autoFocus = true, onDone = add, onEscape = { adding = false }) }
     }
     renaming?.let { m ->
         val place = placeOf(m.at)
