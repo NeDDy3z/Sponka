@@ -2119,6 +2119,8 @@ private fun ExplorerSection(
                                 onCut = { clipboard = ClipItem(picked, true) },
                                 onDelete = { remove(picked) },
                                 onShare = if (files.size == picked.size) ({ calls.shareFiles(files.map { it.documentUri }) }) else null,
+                                // Several picks export together, as the floating Export button does: one zip under the folder on screen.
+                                onExportPdf = { calls.exportPdfs(picked, stack.lastOrNull()?.second ?: rootName ?: context.getString(R.string.folder)) { selection.clear() } },
                                 onColor = { c -> recolor(picked, c) },
                                 onMoveTo = { moving = picked },
                                 deleteLabel = if (prefs.trashDays == 0) stringResource(R.string.delete) else stringResource(R.string.move_to_trash),
