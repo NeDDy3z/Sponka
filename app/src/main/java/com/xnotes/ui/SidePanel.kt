@@ -122,7 +122,7 @@ private fun shownTabs(editor: Editor): List<SidePanelTab> =
 /**
  * The side panel. The Pages tab shows page thumbnails with a per-page three-dot menu (add / copy /
  * cut / paste / delete / erase / share / save as) and supports multi-select (long-press, then tap
- * more pages) with a bottom action bar. Share/Save-as need the activity's SAF launchers, so they're
+ * more pages) with a bottom action bar. A long-press also picks the pages up to reorder them. Share/Save-as need the activity's SAF launchers, so they're
  * passed in as callbacks; everything else acts on [editor] directly.
  */
 @Composable
@@ -334,8 +334,8 @@ private fun PagesTab(
             .clipToBounds()
             .onSizeChanged { boxSize = it }
             // Long-presses live on the panel, not the rows, so a drag keeps running while the list
-            // scrolls its pressed row away: the first selects a page, a second on a selected page
-            // picks the whole selection up. Taps stay with the rows.
+            // scrolls its pressed row away: a press selects the page if it isn't yet and picks the whole
+            // selection up right away. Taps stay with the rows.
             .pointerInput(editor, reading) {
                 if (reading) return@pointerInput
                 awaitEachGesture {
@@ -378,18 +378,13 @@ private fun PagesTab(
                             e.changes.forEach { it.consume() }
                         } while (e.changes.any { it.id == down.id && it.pressed })
                     }
-                    if (!editor.isPageSelected(page)) {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        editor.togglePageSelection(row.index)
-                        holdToUp()
-                        return@awaitEachGesture
-                    }
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (!editor.isPageSelected(page)) editor.togglePageSelection(row.index)
                     val carried = editor.selectedPagesInOrder().filter { !it.cover }
                     if (page.cover || carried.isEmpty()) {
                         holdToUp()
                         return@awaitEachGesture
                     }
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     val from = Offset((size.width - THUMB_W.toPx()) / 2f, pad + row.offset)
                     finger = down.position
                     gap = gapAt(down.position.y)
