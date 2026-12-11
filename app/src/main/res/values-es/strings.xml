@@ -157,6 +157,8 @@
     <string name="template_too_large">supera 1 MiB</string>
     <string name="default_for_new_notes">Predeterminado para notas nuevas</string>
     <string name="reset">Restablecer</string>
+    <string name="reset_size">Restablecer tamaño</string>
+    <string name="resize_side_panel">Cambiar el tamaño del panel lateral</string>
     <string name="title_margins">Márgenes</string>
     <string name="margin_settings">Ajustes de márgenes</string>
     <string name="expand_page">Ampliar página</string>

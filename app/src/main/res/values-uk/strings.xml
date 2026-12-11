@@ -174,6 +174,8 @@
     <string name="template_too_large">він більший за 1 МіБ</string>
     <string name="default_for_new_notes">Типово для нових нотаток</string>
     <string name="reset">Скинути</string>
+    <string name="reset_size">Скинути розмір</string>
+    <string name="resize_side_panel">Змінити розмір бічної панелі</string>
     <string name="title_margins">Поля</string>
     <string name="margin_settings">Налаштування полів</string>
     <string name="expand_page">Розширити сторінку</string>

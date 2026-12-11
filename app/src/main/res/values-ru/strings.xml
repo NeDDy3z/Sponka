@@ -174,6 +174,8 @@
     <string name="template_too_large">он больше 1 МиБ</string>
     <string name="default_for_new_notes">По умолчанию для новых заметок</string>
     <string name="reset">Сбросить</string>
+    <string name="reset_size">Сбросить размер</string>
+    <string name="resize_side_panel">Изменить размер боковой панели</string>
     <string name="title_margins">Поля</string>
     <string name="margin_settings">Настройки полей</string>
     <string name="expand_page">Расширить страницу</string>

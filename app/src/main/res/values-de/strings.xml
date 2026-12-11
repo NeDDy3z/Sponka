@@ -172,6 +172,8 @@
     <string name="template_too_large">sie ist größer als 1 MiB</string>
     <string name="default_for_new_notes">Standard für neue Notizen</string>
     <string name="reset">Zurücksetzen</string>
+    <string name="reset_size">Größe zurücksetzen</string>
+    <string name="resize_side_panel">Seitenleiste in der Größe ändern</string>
     <string name="title_margins">Ränder</string>
     <string name="margin_settings">Randeinstellungen</string>
     <string name="expand_page">Seite erweitern</string>

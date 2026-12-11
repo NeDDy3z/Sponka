@@ -4386,9 +4386,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     suspend fun pageThumbnail(page: Page, widthPx: Int): ImageBitmap? {
         val generation = thumbnailGeneration
         val version = contentVersion
-        cachedPageThumbnail(page)?.let { return it }
+        // One drawn for a narrower panel is redrawn rather than blown up blurry.
+        fun sharp(b: ImageBitmap?) = b?.takeIf { it.width * 5 >= widthPx * 4 }
+        sharp(cachedPageThumbnail(page))?.let { return it }
         return withContext(Dispatchers.Default) {
-            cachedPageThumbnail(page)?.let { return@withContext it }
+            sharp(cachedPageThumbnail(page))?.let { return@withContext it }
             // Render in page space sized so the rotated result lands at [widthPx] wide.
             val renderW = (state.outerW(page) * (widthPx / state.displayW(page))).roundToInt().coerceAtLeast(1)
             val bmp = renderThumbnail(page, renderW, active = { isActive && isCurrentThumbnail(generation) }, lineFloor = 1.0)
@@ -5576,6 +5578,19 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** On wide screens, whether the home sidebar is collapsed to its icon rail. */
     var backstageRail by mutableStateOf(settings.backstageRail)
         private set
+
+    /** The note side panel's width in dp, set by dragging its edge or pinching it. */
+    var sidePanelWidthDp by androidx.compose.runtime.mutableIntStateOf(settings.sidePanelWidthDp.coerceIn(SIDE_PANEL_MIN_DP, SIDE_PANEL_MAX_DP))
+        private set
+
+    /** Resize the side panel to [dp], kept in its bounds; [save] stores it, once the gesture is over. */
+    fun setSidePanelWidth(dp: Int, save: Boolean = false) {
+        sidePanelWidthDp = dp.coerceIn(SIDE_PANEL_MIN_DP, SIDE_PANEL_MAX_DP)
+        if (save && settings.sidePanelWidthDp != sidePanelWidthDp) {
+            settings = settings.copy(sidePanelWidthDp = sidePanelWidthDp)
+            saveSettingsSoon()
+        }
+    }
 
     fun showRail(rail: Boolean) {
         if (settings.backstageRail == rail) return

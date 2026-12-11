@@ -95,6 +95,8 @@ data class Settings(
     /** Whether the next launch opens the home screen (true) or the last-open note (false). */
     val startOnHome: Boolean = true,
     val sidebarVisible: Boolean = false,
+    /** The note side panel's width in dp on this device, as its edge was dragged or it was pinched to. */
+    val sidePanelWidthDp: Int = 224,
     /** On wide screens, whether the home sidebar is collapsed to its icon rail. */
     val backstageRail: Boolean = false,
     /** Folders pinned to the home sidebar on this device, in pin order. */
@@ -197,6 +199,7 @@ data class Settings(
             .apply { browseRoot?.let { put("browse_root", it) } }
             .put("start_on_home", startOnHome)
             .put("sidebar_visible", sidebarVisible)
+            .put("side_panel_width_dp", sidePanelWidthDp)
             .put("backstage_rail", backstageRail)
             .put("pinned_folders", JSONArray().apply { pinnedFolders.forEach { put(JSONObject().put("uri", it.uri).put("name", it.name)) } })
             .put("explorer_view", explorerView.toJson())
@@ -277,6 +280,7 @@ data class Settings(
                 browseRoot = o.optString("browse_root", "").ifEmpty { null },
                 startOnHome = o.optBoolean("start_on_home", true),
                 sidebarVisible = o.optBoolean("sidebar_visible", false),
+                sidePanelWidthDp = o.optInt("side_panel_width_dp", 224),
                 backstageRail = o.optBoolean("backstage_rail", false),
                 pinnedFolders = pinnedFolders(o.optJSONArray("pinned_folders")),
                 explorerView = o.optJSONObject("explorer_view")?.let { ExplorerView.fromJson(it) } ?: ExplorerView(
