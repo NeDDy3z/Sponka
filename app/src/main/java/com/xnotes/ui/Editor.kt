@@ -255,6 +255,12 @@ data class ImportProgress(val done: Int, val total: Int)
 enum class PdfVersion { OURS, THEIRS }
 
 /** Per-folder colour sidecar: a hidden ".xnote" dir holding "colors.json" (item name -> hex). */
+/** The page thumbnail cache's budget for a side panel [panelDp] wide: thumbnails grow with the panel, so the cache does, or a wide panel redraws pages on every scroll. */
+private fun pageThumbsBytes(panelDp: Int): Int {
+    val scale = maxOf(1f, panelDp / SIDE_PANEL_DEFAULT_DP.toFloat())
+    return (24 * 1024 * 1024 * scale * scale).toInt()
+}
+
 private const val SIDECAR_DIR = ".xnote"
 
 /** The last table copied: its plain text and paragraphs, pasted whole while the clipboard still holds that text. */
@@ -616,7 +622,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * Keyed by [Page] **identity** (not index) so a drag-reorder keeps each page's bitmap instead of
      * re-rendering every row; the whole cache is dropped when [contentVersion] moves (a real edit).
      */
-    private val pageThumbs = object : LruCache<Page, ImageBitmap>(24 * 1024 * 1024) {
+    private val pageThumbs = object : LruCache<Page, ImageBitmap>(pageThumbsBytes(settings.sidePanelWidthDp)) {
         override fun sizeOf(key: Page, value: ImageBitmap) = value.width * value.height * 4
     }
     private var pageThumbsVersion = -1
@@ -5590,6 +5596,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Resize the side panel to [dp], kept in its bounds; [save] stores it, once the gesture is over. */
     fun setSidePanelWidth(dp: Int, save: Boolean = false) {
         sidePanelStoredDp = dp.coerceIn(SIDE_PANEL_MIN_DP, sidePanelCapDp.coerceIn(SIDE_PANEL_MIN_DP, SIDE_PANEL_MAX_DP))
+        pageThumbs.resize(pageThumbsBytes(sidePanelWidthDp))
         if (save && settings.sidePanelWidthDp != sidePanelWidthDp) {
             settings = settings.copy(sidePanelWidthDp = sidePanelWidthDp)
             saveSettingsSoon()

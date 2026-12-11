@@ -267,13 +267,19 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
     val pdfUri = editor.currentUri?.takeIf { editor.openIsPdf }
     if (pdfUri != null) {
         PanelGap()
-        PanelCard(padding = PaddingValues(0.dp)) {
-            NavRow(stringResource(R.string.convert_to_note), editor.state.document.displayName.orEmpty(), onClick = {
-                close()
-                editor.convertDocument(pdfUri) { made -> made?.let { editor.openInPane?.invoke(it) } }
-            }) {
-                Icon(XnotesIcons.convertText, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
-            }
+        ConvertToNoteCard(editor.state.document.displayName.orEmpty()) {
+            close()
+            editor.convertDocument(pdfUri) { made -> made?.let { editor.openInPane?.invoke(it) } }
+        }
+    }
+}
+
+/** A card with the one Convert to note row, for a file named [name]. */
+@Composable
+private fun ConvertToNoteCard(name: String, onClick: () -> Unit) {
+    PanelCard(padding = PaddingValues(0.dp)) {
+        NavRow(stringResource(R.string.convert_to_note), name, onClick = onClick) {
+            Icon(XnotesIcons.convertText, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -446,11 +452,7 @@ private fun ColumnScope.FileHomePage(
         NavRow(stringResource(R.string.title_view), fileViewSubtitle(p, view), onClick = { go(FilePage.VIEW) }) { ViewPreview(fileViewingMode(view)) }
     }
     Spacer(Modifier.height(10.dp))
-    PanelCard(padding = PaddingValues(0.dp)) {
-        NavRow(stringResource(R.string.convert_to_note), file.name, onClick = onConvertToNote) {
-            Icon(XnotesIcons.convertText, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
-        }
-    }
+    ConvertToNoteCard(file.name, onConvertToNote)
 }
 
 /** The file's colours and paper, and the bars docked or floating. */
