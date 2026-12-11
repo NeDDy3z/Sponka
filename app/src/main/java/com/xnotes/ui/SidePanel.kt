@@ -855,7 +855,7 @@ private fun AddPageItems(editor: Editor, index: Int, onInsertPages: (PageInsert,
     if (editor.newPageCopiesStyle) {
         DropdownMenuItem(text = { Text(stringResource(R.string.add_page_note_style)) }, leadingIcon = menuIcon(XnotesIcons.palette), onClick = { editor.insertPageAfter(index, copyStyle = false); onDone() })
     } else {
-        DropdownMenuItem(text = { Text(stringResource(R.string.add_page_same_style)) }, leadingIcon = menuIcon(XnotesIcons.palette), onClick = { editor.insertPageAfter(index, copyStyle = true); onDone() })
+        DropdownMenuItem(text = { Text(stringResource(R.string.add_page_same_style)) }, leadingIcon = menuIcon(XnotesIcons.duplicate), onClick = { editor.insertPageAfter(index, copyStyle = true); onDone() })
     }
     DropdownMenuItem(text = { Text(stringResource(R.string.insert_from_file)) }, leadingIcon = menuIcon(XnotesIcons.exportDoc), onClick = { onInsertPages(PageInsert.FILE, index + 1); onDone() })
     DropdownMenuItem(text = { Text(stringResource(R.string.add_image_page)) }, leadingIcon = menuIcon(XnotesIcons.image), onClick = { onInsertPages(PageInsert.IMAGE, index + 1); onDone() })
