@@ -1485,6 +1485,7 @@ class InteractionController(
             )
         }
         val straight = drawTool == Tool.HIGHLIGHTER && cfg.straightLine
+        if (straight) angleSnap.reset()
         val stroke = Stroke(
             drawTool, cfg, speedScale = speedScale, straight = straight,
             smoothScale = smoothScaleFor(state.zoom),
@@ -1584,7 +1585,7 @@ class InteractionController(
             // endpoint just tracks the pointer (decimation/spacing gates don't apply). Near an axis
             // it snaps flat like a dragged line, unless the ruler is already steering the angle.
             val start = stroke.samples.firstOrNull()
-            val end = if (start != null && !ruler.visible) ResizeMath.snapAxis(Pt(start.x, start.y), local) else local
+            val end = if (start != null && !ruler.visible) ResizeMath.snapAbout(Pt(start.x, start.y), local, angleSnap) else local
             stroke.setStraightEnd(Sample(end.x, end.y, pressure.coerceIn(0.0, 1.0), t))
             return
         }
@@ -3010,6 +3011,7 @@ class InteractionController(
         val startLocal = state.toPageSpace(pageIndex, content)
         pendingShape = shapeConfig.atZoom(state.zoom).let { it.startShape(startLocal, inkColor, it.strokeWidth) }
         shapeAnchor = startLocal
+        angleSnap.reset()
         shapeAspect = pendingShape?.function?.naturalAspect()?.takeIf { it > 1e-9 }?.let { 1.0 / it }
         shapePageIndex = pageIndex
         mode = PointerMode.SHAPE
@@ -3030,7 +3032,7 @@ class InteractionController(
             // A function graph keeps equal x and y scales while drawn; its handles stretch it later.
             shape.end = ResizeMath.aspectCorner(shape.start, raw, aspect)
         } else {
-            val (start, end) = ResizeMath.drawnFrame(shape, shapeAnchor, raw, shapeConfig.perfect, shapeConfig.fromCentre)
+            val (start, end) = ResizeMath.drawnFrame(shape, shapeAnchor, raw, shapeConfig.perfect, shapeConfig.fromCentre, angleSnap)
             shape.start = start
             shape.end = end
         }

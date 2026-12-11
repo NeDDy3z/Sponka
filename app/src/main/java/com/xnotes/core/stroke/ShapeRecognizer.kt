@@ -101,9 +101,6 @@ data class RecognizedShape(
  */
 object ShapeRecognizer {
 
-    /** Preferences' angle snapping: off, recognized lines and edges keep the angle they were drawn at. */
-    @Volatile var straightenToAxes = true
-
     /** Fewer samples than this is a tap or tick, never a shape. */
     private const val MIN_POINTS = 8
 
@@ -341,7 +338,7 @@ object ShapeRecognizer {
         val upright = ellipseResidual(loop, bbox)
         val along = if (axes != null) ellipseResidual(axes.local, axes.box) else Double.MAX_VALUE
         if (axes != null && along <= ELLIPSE_RESIDUAL_FRAC) {
-            if ((abs(axes.turn) > AXIS_SNAP_RAD || !straightenToAxes) && axes.aspect < CIRCLE_ASPECT_MIN && along < upright) {
+            if (abs(axes.turn) > AXIS_SNAP_RAD && axes.aspect < CIRCLE_ASPECT_MIN && along < upright) {
                 return axes.shape(ShapeKind.ELLIPSE)
             }
             // Nearly upright, but too thin for its bounds to read it: set upright on its own axes.
@@ -423,7 +420,7 @@ object ShapeRecognizer {
         /** A [kind] filling the frame, turned with it unless it lies within [AXIS_SNAP_DEG] of upright. */
         fun shape(kind: ShapeKind): RecognizedShape {
             val r = upright
-            return RecognizedShape(kind, r.topLeft, Pt(r.right, r.bottom), rotation = if (abs(turn) <= AXIS_SNAP_RAD && straightenToAxes) 0.0 else turn)
+            return RecognizedShape(kind, r.topLeft, Pt(r.right, r.bottom), rotation = if (abs(turn) <= AXIS_SNAP_RAD) 0.0 else turn)
         }
     }
 
@@ -782,7 +779,7 @@ object ShapeRecognizer {
      */
     private fun snapAxisAligned(verts: List<Pt>, closed: Boolean): List<Pt> {
         val m = verts.size
-        if (m < 2 || !straightenToAxes) return verts
+        if (m < 2) return verts
         val xGroup = IntArray(m) { it }
         val yGroup = IntArray(m) { it }
         val edges = if (closed) m else m - 1

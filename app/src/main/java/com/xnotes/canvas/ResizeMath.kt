@@ -27,9 +27,6 @@ object ResizeMath {
 
     const val MIN_SIZE = 24.0
 
-    /** Preferences' angle snapping: off, lines and line ends go exactly where the pen puts them. */
-    @Volatile var snapAngles = true
-
     /** Lowest scale a generic box-handle drag yields, so a selection can't collapse to zero or
      *  flip. A ratio floor (vs the absolute [MIN_SIZE]) keeps thin selections from exploding. */
     const val MIN_SCALE = 0.05
@@ -336,11 +333,13 @@ object ResizeMath {
     }
 
     /** A shape being drawn out puts its far end here for [pen]; [perfect] (the shape tool's Perfect
-     *  switch) steps a line or arrow's angle and gives anything else its kind's perfect proportions. */
-    fun drawnEnd(shape: ShapeItem, pen: Pt, perfect: Boolean): Pt {
+     *  switch) steps a line or arrow's angle and gives anything else its kind's perfect proportions.
+     *  With [snap] a line snaps only when drawn out quickly, so a slow pen can lay any angle. */
+    fun drawnEnd(shape: ShapeItem, pen: Pt, perfect: Boolean, snap: AngleSnap? = null): Pt {
         val kind = shape.shape
         return when {
             kind.isEndpointShape && perfect -> stepAngle(shape.start, pen, InteractionController.SHAPE_PERFECT_STEP_DEG)
+            kind.isEndpointShape && snap != null -> snapAbout(shape.start, pen, snap)
             kind.isEndpointShape -> snapAxis(shape.start, pen)
             perfect -> aspectCorner(shape.start, pen, kind.perfectAspect(shape.n))
             kind.keepsAspect -> aspectCorner(shape.start, pen, 1.0)
@@ -352,9 +351,9 @@ object ResizeMath {
      * Both corners of a shape pressed at [anchor] and drawn out to [pen]. [fromCentre] grows a closed
      * shape about the press point: a perfect ellipse puts the pen on its edge, anything else on a corner.
      */
-    fun drawnFrame(shape: ShapeItem, anchor: Pt, pen: Pt, perfect: Boolean, fromCentre: Boolean): Pair<Pt, Pt> {
+    fun drawnFrame(shape: ShapeItem, anchor: Pt, pen: Pt, perfect: Boolean, fromCentre: Boolean, snap: AngleSnap? = null): Pair<Pt, Pt> {
         val kind = shape.shape
-        if (!fromCentre || kind.isEndpointShape) return anchor to drawnEnd(shape, pen, perfect)
+        if (!fromCentre || kind.isEndpointShape) return anchor to drawnEnd(shape, pen, perfect, snap)
         val aspect = when {
             perfect -> kind.perfectAspect(shape.n)
             kind.keepsAspect -> 1.0
@@ -376,7 +375,6 @@ object ResizeMath {
     /** [p] pinned onto the nearest run every [step] (rad) from [anchor] when it lands within
      *  [snapWindow] of one, as far along it as [p] reaches. */
     fun snapAxis(anchor: Pt, p: Pt, step: Double = Math.PI / 4.0): Pt {
-        if (!snapAngles) return p
         val dx = p.x - anchor.x
         val dy = p.y - anchor.y
         if (dx == 0.0 && dy == 0.0) return p
@@ -398,7 +396,7 @@ object ResizeMath {
     fun snapOpenEnd(start: Pt, end: Pt, handle: HandleId, pointer: Pt, snap: AngleSnap): Pair<Pt, Pt> {
         val held = if (handle == HandleId.START) end else start
         val angle = atan2(pointer.y - held.y, pointer.x - held.x)
-        val snapped = if (snapAngles) snap.snap(angle) else angle
+        val snapped = snap.snap(angle)
         val pen = if (snapped == angle) pointer else pointAlong(held, pointer, snapped)
         return resizeOpenShape(start, end, handle, pen, step = null)
     }
@@ -406,7 +404,7 @@ object ResizeMath {
     /** [p] turned about [pivot] onto the angle step [snap] pulls it to, or [p] itself when none does. */
     fun snapAbout(pivot: Pt, p: Pt, snap: AngleSnap): Pt {
         val angle = atan2(p.y - pivot.y, p.x - pivot.x)
-        val snapped = if (snapAngles) snap.snap(angle) else angle
+        val snapped = snap.snap(angle)
         return if (snapped == angle) p else pointAlong(pivot, p, snapped)
     }
 
@@ -525,8 +523,8 @@ class AngleSnap {
                 return nearest
             }
         }
-        // A free angle lands on a whole degree, so the readout is the angle and equal readouts are equal angles.
-        return Math.toRadians(Math.round(Math.toDegrees(angle)).toDouble())
+        // Left exactly where the drag put it, so a slow hand can place an angle between whole degrees.
+        return angle
     }
 
     private fun wrap(a: Double): Double = atan2(sin(a), cos(a))

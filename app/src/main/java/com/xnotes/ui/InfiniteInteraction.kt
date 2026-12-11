@@ -1824,6 +1824,7 @@ class InfiniteInteraction(
         val at = viewport.viewportToContent(Pt(vx, vy))
         pendingShape = cfg.startShape(at, inkColor(), cfg.strokeWidth)
         shapeAnchor = at
+        connectorSnap.reset()
         shapeAspect = pendingShape?.function?.naturalAspect()?.takeIf { it > 1e-9 }?.let { 1.0 / it }
         mode = CanvasPointerMode.SHAPE
         setInteractive(false, false)
@@ -1844,7 +1845,7 @@ class InfiniteInteraction(
             // A function graph keeps equal x and y scales while drawn; its handles stretch it later.
             shape.end = ResizeMath.aspectCorner(shape.start, raw, aspect)
         } else {
-            val (start, end) = ResizeMath.drawnFrame(shape, shapeAnchor, raw, cfg.perfect, cfg.fromCentre)
+            val (start, end) = ResizeMath.drawnFrame(shape, shapeAnchor, raw, cfg.perfect, cfg.fromCentre, connectorSnap)
             shape.start = start
             shape.end = end
         }

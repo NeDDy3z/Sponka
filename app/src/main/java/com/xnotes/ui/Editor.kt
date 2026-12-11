@@ -3401,10 +3401,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         Tool.fromId(p.twoFingerDrag),
     )
 
-    /** Angle snapping and the move grip live in shared geometry helpers, so one switch covers notes and canvases alike. */
+    /** The move grip lives in shared geometry helpers, so one switch covers notes and canvases alike. */
     private fun applyGeometryPrefs(p: Preferences) {
-        com.xnotes.canvas.ResizeMath.snapAngles = p.snapAngles
-        com.xnotes.core.stroke.ShapeRecognizer.straightenToAxes = p.snapAngles
         com.xnotes.canvas.ResizeMath.moveGripAlways = p.moveHandleAlways
     }
 

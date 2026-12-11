@@ -1575,7 +1575,6 @@
     <string name="pref_disable_back_button">Vypnout tlačítko Zpět</string>
     <string name="pref_updates">Aktualizace</string>
     <string name="pref_snap_rotation_90">Přichytávat otočení po 90 stupních</string>
-    <string name="pref_snap_angles">Přichytávat čáry po 45 stupních</string>
     <string name="on">Zapnuto</string>
     <string name="caption_edge">Okraj</string>
     <string name="tap_an_edge">Klepnutím vyber okraj</string>

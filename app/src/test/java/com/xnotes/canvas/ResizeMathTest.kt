@@ -71,19 +71,16 @@ class ResizeMathTest {
 
     @Test fun aCarefulTurnNeverSnaps() {
         val inputs = ramp(40.0, 0.1, 100) // 12.5 deg/s, across 45
-        feed(AngleSnap(), inputs).forEachIndexed { k, out -> assertEquals(Math.round(inputs[k]).toDouble(), out, 1e-9) }
+        feed(AngleSnap(), inputs).forEachIndexed { k, out -> assertEquals(inputs[k], out, 1e-9) }
     }
 
     @Test fun aMediumTurnStaysFree() {
         val inputs = ramp(25.0, 0.1, 240) // 12.5 deg/s, across 30 and 45
-        feed(AngleSnap(), inputs).forEachIndexed { k, out -> assertEquals(Math.round(inputs[k]).toDouble(), out, 1e-9) }
+        feed(AngleSnap(), inputs).forEachIndexed { k, out -> assertEquals(inputs[k], out, 1e-9) }
     }
 
-    @Test fun aFreeAngleLandsOnAWholeDegreeSoEqualReadoutsAreEqualAngles() {
-        val a = feed(AngleSnap(), ramp(300.0, 0.13, 154)).last()
-        val b = feed(AngleSnap(), ramp(330.0, -0.07, 143)).last()
-        assertEquals(320.0, a, 1e-9)
-        assertEquals(a, b, 1e-9)
+    @Test fun aSlowTurnPlacesAnAngleBetweenWholeDegrees() {
+        assertEquals(40.35, feed(AngleSnap(), ramp(40.0, 0.05, 8)).last(), 1e-9)
     }
 
     @Test fun snappingNeverPullsBackAgainstTheTurn() {

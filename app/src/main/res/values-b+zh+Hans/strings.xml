@@ -1420,7 +1420,6 @@
     <string name="pref_disable_back_button">禁用返回键</string>
     <string name="pref_updates">更新</string>
     <string name="pref_snap_rotation_90">旋转时吸附到 90 度</string>
-    <string name="pref_snap_angles">线条吸附到 45 度角</string>
     <string name="on">开启</string>
     <string name="caption_edge">边缘</string>
     <string name="tap_an_edge">点按边缘进行选择</string>

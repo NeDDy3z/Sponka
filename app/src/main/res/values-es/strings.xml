@@ -1552,7 +1552,6 @@
     <string name="pref_disable_back_button">Desactivar el botón Atrás</string>
     <string name="pref_updates">Actualizaciones</string>
     <string name="pref_snap_rotation_90">Ajustar la rotación a 90 grados</string>
-    <string name="pref_snap_angles">Ajustar las líneas a ángulos de 45 grados</string>
     <string name="on">Activado</string>
     <string name="caption_edge">Borde</string>
     <string name="tap_an_edge">Toca un borde para elegirlo</string>

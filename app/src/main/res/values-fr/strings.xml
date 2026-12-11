@@ -1530,7 +1530,6 @@
     <string name="pref_disable_back_button">Désactiver le bouton Retour</string>
     <string name="pref_updates">Mises à jour</string>
     <string name="pref_snap_rotation_90">Aimanter la rotation à 90 degrés</string>
-    <string name="pref_snap_angles">Aimanter les lignes aux angles de 45 degrés</string>
     <string name="on">Activé</string>
     <string name="caption_edge">Bord</string>
     <string name="tap_an_edge">Touchez un bord pour le choisir</string>

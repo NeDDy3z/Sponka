@@ -64,8 +64,6 @@ data class Preferences(
     val detectShapes: Boolean = true,
     /** Whether rotating a selection snaps to the nearest 90 degrees. */
     val snapRotation90: Boolean = false,
-    /** Lines, line ends and recognized edges snap to 45 degree steps near them. */
-    val snapAngles: Boolean = true,
     /** The move grip shows under every selection, not only small or thin ones. */
     val moveHandleAlways: Boolean = false,
     /** Language for handwriting-to-text (Convert to text): BCP-47 tag, "cs" (Czech) | "en" (English). */
@@ -281,7 +279,6 @@ data class Preferences(
         .put("zoom_lock_pan", zoomLockPan)
         .put("detect_shapes", detectShapes)
         .put("snap_rotation_90", snapRotation90)
-        .put("snap_angles", snapAngles)
         .put("move_handle_always", moveHandleAlways)
         .put("ocr_language", ocrLanguage)
         .put("math_model", mathModel)
@@ -516,7 +513,6 @@ data class Preferences(
                 zoomLockPan = zoomLockPan,
                 detectShapes = o.optBoolean("detect_shapes", true),
                 snapRotation90 = o.optBoolean("snap_rotation_90", false),
-                snapAngles = o.optBoolean("snap_angles", true),
                 moveHandleAlways = o.optBoolean("move_handle_always", false),
                 ocrLanguage = o.optString("ocr_language", "cs").ifEmpty { "cs" },
                 mathModel = o.optString("math_model", "pix2text-mfr").ifEmpty { "pix2text-mfr" },
