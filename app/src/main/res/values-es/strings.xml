@@ -383,7 +383,6 @@
     <string name="sticker">Pegatina</string>
     <string name="save_as_sticker">Guardar como pegatina</string>
     <string name="move_handle_always">Mostrar siempre el asa para mover</string>
-    <string name="move_handle_auto">Mostrar el asa para mover solo cuando haga falta</string>
     <string name="sticker_saved">Guardada en pegatinas</string>
     <string name="err_save_sticker">No se pudo guardar la pegatina.</string>
     <string name="fit_page">Ajustar a la página</string>

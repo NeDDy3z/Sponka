@@ -400,7 +400,6 @@
     <string name="sticker">Стікер</string>
     <string name="save_as_sticker">Зберегти як стікер</string>
     <string name="move_handle_always">Завжди показувати ручку переміщення</string>
-    <string name="move_handle_auto">Показувати ручку переміщення лише за потреби</string>
     <string name="sticker_saved">Збережено до стікерів</string>
     <string name="err_save_sticker">Не вдалося зберегти стікер.</string>
     <string name="fit_page">Вмістити всю сторінку</string>

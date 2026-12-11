@@ -719,6 +719,7 @@ internal fun TouchControls(prefs: Preferences, update: (Preferences) -> Unit) {
         Chip(stringResource(R.string.pan_none), prefs.zoomLockPan == "none") { update(prefs.copy(zoomLockPan = "none")) }
     }
     CheckRow(stringResource(R.string.pref_snap_rotation_90), prefs.snapRotation90) { update(prefs.copy(snapRotation90 = it)) }
+    CheckRow(stringResource(R.string.move_handle_always), prefs.moveHandleAlways) { update(prefs.copy(moveHandleAlways = it)) }
 }
 
 @Composable

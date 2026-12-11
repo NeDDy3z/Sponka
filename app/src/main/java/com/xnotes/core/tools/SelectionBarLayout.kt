@@ -29,8 +29,7 @@ enum class SelectionAction(val id: String, val onBarByDefault: Boolean) {
     UNGROUP("ungroup", false),
     COPY_IMAGE("copy_image", false),
     SHARE_IMAGE("share_image", false),
-    SAVE_STICKER("save_sticker", false),
-    MOVE_HANDLE("move_handle", false);
+    SAVE_STICKER("save_sticker", false);
 
     companion object {
         // "box_style" was merged into Change style; a saved bar keeps the button where it was.

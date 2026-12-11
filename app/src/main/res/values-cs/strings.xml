@@ -383,7 +383,6 @@
     <string name="sticker">Samolepka</string>
     <string name="save_as_sticker">Uložit jako samolepku</string>
     <string name="move_handle_always">Vždy zobrazit úchyt pro přesun</string>
-    <string name="move_handle_auto">Zobrazit úchyt pro přesun jen když je potřeba</string>
     <string name="sticker_saved">Uloženo do samolepek</string>
     <string name="err_save_sticker">Samolepku se nepodařilo uložit.</string>
     <string name="fit_page">Přizpůsobit celé stránce</string>

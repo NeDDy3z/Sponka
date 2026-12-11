@@ -398,7 +398,6 @@
     <string name="sticker">Sticker</string>
     <string name="save_as_sticker">Als Sticker speichern</string>
     <string name="move_handle_always">Verschiebegriff immer anzeigen</string>
-    <string name="move_handle_auto">Verschiebegriff nur bei Bedarf anzeigen</string>
     <string name="sticker_saved">In Stickern gespeichert</string>
     <string name="err_save_sticker">Der Sticker konnte nicht gespeichert werden.</string>
     <string name="fit_page">Ganze Seite anpassen</string>

@@ -379,7 +379,6 @@
     <string name="sticker">贴纸</string>
     <string name="save_as_sticker">保存为贴纸</string>
     <string name="move_handle_always">始终显示移动手柄</string>
-    <string name="move_handle_auto">仅在需要时显示移动手柄</string>
     <string name="sticker_saved">已保存到贴纸</string>
     <string name="err_save_sticker">无法保存贴纸。</string>
     <string name="fit_page">显示完整页面</string>

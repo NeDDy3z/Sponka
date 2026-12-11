@@ -3404,12 +3404,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** The move grip lives in shared geometry helpers, so one switch covers notes and canvases alike. */
     private fun applyGeometryPrefs(p: Preferences) {
         com.xnotes.canvas.ResizeMath.moveGripAlways = p.moveHandleAlways
-    }
-
-    /** The selection menu's move handle switch: always under the selection, or only when it is small or thin. */
-    fun toggleMoveHandle() {
-        applyHomePreferences(preferences.copy(moveHandleAlways = !preferences.moveHandleAlways))
-        refreshView()
+        // The canvas only redraws its selection chrome when asked, so a switched grip shows at once.
         infiniteOrNull?.requestRender()
     }
 

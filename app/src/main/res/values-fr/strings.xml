@@ -383,7 +383,6 @@
     <string name="sticker">Autocollant</string>
     <string name="save_as_sticker">Enregistrer comme autocollant</string>
     <string name="move_handle_always">Toujours afficher la poignée de déplacement</string>
-    <string name="move_handle_auto">Afficher la poignée de déplacement seulement si nécessaire</string>
     <string name="sticker_saved">Enregistré dans les autocollants</string>
     <string name="err_save_sticker">Impossible d\'enregistrer l\'autocollant.</string>
     <string name="fit_page">Ajuster à la page entière</string>
