@@ -1,6 +1,11 @@
 package com.xnotes.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.BatteryManager
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
@@ -337,17 +342,23 @@ private fun ClockCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismiss: 
 
 private class BatteryState(val level: Int, val charging: Boolean)
 
-/** The battery's charge and whether it is charging, read again every few seconds. */
+/** The battery's charge and whether a charger is plugged in, updated the moment either changes. */
 @Composable
 private fun batteryState(): BatteryState? {
     val context = LocalContext.current
     val state by produceState<BatteryState?>(null) {
-        val battery = context.getSystemService(BatteryManager::class.java)
-        while (true) {
-            value = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
-                ?.let { BatteryState(it, battery.isCharging) }
-            delay(5_000L)
+        // Plugged rather than charging: the system reports charging only seconds after the cable goes in.
+        fun read(i: Intent?) {
+            val level = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = i?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+            value = if (level < 0 || scale <= 0) null else BatteryState(level * 100 / scale, i!!.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
         }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) = read(i)
+        }
+        // The broadcast is sticky, so registering hands back the current state at once.
+        read(ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED))
+        awaitDispose { context.unregisterReceiver(receiver) }
     }
     return state
 }
