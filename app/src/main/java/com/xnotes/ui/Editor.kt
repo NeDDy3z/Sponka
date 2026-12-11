@@ -5593,6 +5593,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** The note side panel's width in dp, set by dragging its edge or pinching it; a narrow window caps it without forgetting it. */
     val sidePanelWidthDp: Int get() = sidePanelStoredDp.coerceAtMost(sidePanelCapDp)
 
+    /** While the side panel is being resized, so its rows follow the edge at once rather than glide. */
+    var sidePanelResizing by mutableStateOf(false)
+
     /** Resize the side panel to [dp], kept in its bounds; [save] stores it, once the gesture is over. */
     fun setSidePanelWidth(dp: Int, save: Boolean = false) {
         sidePanelStoredDp = dp.coerceIn(SIDE_PANEL_MIN_DP, sidePanelCapDp.coerceIn(SIDE_PANEL_MIN_DP, SIDE_PANEL_MAX_DP))

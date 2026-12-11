@@ -98,6 +98,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.round
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -203,24 +205,28 @@ fun SidePanel(
     }
 }
 
-/** The grab strip beside the panel's edge: dragged, it resizes the panel; held, it offers the default size back. */
+/** The grab strip along the panel's whole edge: dragged, it resizes the panel; held, it offers the default size back. */
 @Composable
 private fun ResizeHandle(editor: Editor, modifier: Modifier) {
-    val palette = LocalPalette.current
     val haptic = LocalHapticFeedback.current
-    var menu by remember { mutableStateOf(false) }
+    var menuAt by remember { mutableStateOf<Offset?>(null) }
     val label = stringResource(R.string.resize_side_panel)
     Box(
         modifier
-            .size(RESIZE_HANDLE_W, 72.dp)
+            .width(RESIZE_HANDLE_W)
+            .fillMaxHeight()
             .semantics { contentDescription = label }
             .pointerInput(editor) {
                 var start = 0
                 var moved = 0f
+                fun end() {
+                    editor.sidePanelResizing = false
+                    editor.setSidePanelWidth(editor.sidePanelWidthDp, save = true)
+                }
                 detectHorizontalDragGestures(
-                    onDragStart = { start = editor.sidePanelWidthDp; moved = 0f },
-                    onDragEnd = { editor.setSidePanelWidth(editor.sidePanelWidthDp, save = true) },
-                    onDragCancel = { editor.setSidePanelWidth(editor.sidePanelWidthDp, save = true) },
+                    onDragStart = { start = editor.sidePanelWidthDp; moved = 0f; editor.sidePanelResizing = true },
+                    onDragEnd = ::end,
+                    onDragCancel = ::end,
                 ) { change, dx ->
                     change.consume()
                     moved += dx
@@ -228,22 +234,23 @@ private fun ResizeHandle(editor: Editor, modifier: Modifier) {
                 }
             }
             .pointerInput(editor) {
-                detectTapGestures(onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
+                detectTapGestures(onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menuAt = it })
             },
-        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.padding(start = 3.dp).size(4.dp, 36.dp).clip(CircleShape).background(palette.textDim.toComposeColor().copy(alpha = 0.6f)))
-        ResetSizeMenu(editor, menu) { menu = false }
+        ResetSizeMenu(editor, menuAt) { menuAt = null }
     }
 }
 
-/** The one-item menu that puts the panel back to its default width. */
+/** The one-item menu that puts the panel back to its default width, opened at [at] in its parent box, or shut while null. */
 @Composable
-private fun ResetSizeMenu(editor: Editor, expanded: Boolean, onDismiss: () -> Unit) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        MenuItem(stringResource(R.string.reset_size), XnotesIcons.resize) {
-            onDismiss()
-            editor.setSidePanelWidth(SIDE_PANEL_DEFAULT_DP, save = true)
+private fun ResetSizeMenu(editor: Editor, at: Offset?, onDismiss: () -> Unit) {
+    // A menu hangs off its anchor's bounds, and an anchor of no size has none (it reads as the corner), so this one is a dot.
+    Box(Modifier.offset { (at ?: Offset.Zero).round() }.size(1.dp)) {
+        DropdownMenu(expanded = at != null, onDismissRequest = onDismiss) {
+            MenuItem(stringResource(R.string.reset_size), XnotesIcons.resize) {
+                onDismiss()
+                editor.setSidePanelWidth(SIDE_PANEL_DEFAULT_DP, save = true)
+            }
         }
     }
 }
@@ -262,15 +269,25 @@ private fun Modifier.pinchToResize(editor: Editor): Modifier = pointerInput(edit
                 if (startSpan <= 0f) {
                     startSpan = span
                     startWidth = editor.sidePanelWidthDp
+                    editor.sidePanelResizing = true
                 } else {
                     editor.setSidePanelWidth((startWidth * span / startSpan).roundToInt())
                 }
                 pressed.forEach { it.consume() }
             }
         } while (e.changes.any { it.pressed })
-        if (startSpan > 0f) editor.setSidePanelWidth(editor.sidePanelWidthDp, save = true)
+        if (startSpan > 0f) {
+            editor.sidePanelResizing = false
+            editor.setSidePanelWidth(editor.sidePanelWidthDp, save = true)
+        }
     }
 }
+
+/** How a row glides to its new place when pages are added, removed or moved; while the panel is resized rows follow at once. */
+private val ROW_MOVE = androidx.compose.animation.core.spring<IntOffset>(
+    stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+    visibilityThreshold = IntOffset.VisibilityThreshold,
+)
 
 /** The grab strip's width beside the panel. */
 private val RESIZE_HANDLE_W = 16.dp
@@ -296,7 +313,9 @@ private fun PanelTabs(editor: Editor, current: SidePanelTab) {
 internal fun SideTabStrip(count: Int, selected: Int, tabs: @Composable RowScope.() -> Unit) {
     val palette = LocalPalette.current
     var cell by remember { mutableStateOf(0f) }
-    val glide = rememberGlide(if (cell > 0f) cell * (selected + 0.5f) else null)
+    // Glides in fixed-size cells, drawn scaled to the real ones, so a resized panel moves the pill at once and only a new pick glides.
+    val unit = with(LocalDensity.current) { TAB_PILL_W.toPx() }
+    val glide = rememberGlide(if (cell > 0f) unit * (selected + 0.5f) else null)
     val shape = MaterialTheme.shapes.small
     val fill = palette.selectionBackground.toComposeColor()
     val bead = com.xnotes.ui.glass.glassHere()
@@ -311,9 +330,11 @@ internal fun SideTabStrip(count: Int, selected: Int, tabs: @Composable RowScope.
                 val w = TAB_PILL_W.toPx().coerceAtMost(cell)
                 val h = TAB_PILL_H.toPx()
                 val faded = fill.copy(alpha = fill.alpha * glide.visible)
-                translate(glide.start(w), (size.height - h) / 2f) {
-                    if (bead) drawGlassBead(Offset.Zero, Size(w + glide.stretch, h), faded, palette.isDark)
-                    else drawOutline(shape.createOutline(Size(w + glide.stretch, h), layoutDirection, this), faded)
+                val k = cell / unit
+                val stretch = glide.stretch * k
+                translate(glide.start(w / k) * k, (size.height - h) / 2f) {
+                    if (bead) drawGlassBead(Offset.Zero, Size(w + stretch, h), faded, palette.isDark)
+                    else drawOutline(shape.createOutline(Size(w + stretch, h), layoutDirection, this), faded)
                 }
             },
         verticalAlignment = Alignment.CenterVertically,
@@ -526,7 +547,7 @@ private fun PagesTab(
         ) {
             itemsIndexed(pages, key = { _, page -> page.uid }) { index, page ->
                 val carried = drag?.pages?.any { it === page } == true
-                PageThumb(editor, index, page, selecting, settled, carried, reading, Modifier.animateItem(), onSharePages, onSavePagesAsPdf, onSavePagesAsImages, onInsertPages, onPickCover)
+                PageThumb(editor, index, page, selecting, settled, carried, reading, Modifier.animateItem(placementSpec = if (editor.sidePanelResizing) null else ROW_MOVE), onSharePages, onSavePagesAsPdf, onSavePagesAsImages, onInsertPages, onPickCover)
             }
             if (!selecting && pages.isNotEmpty()) item(key = "add") { AddPageButton(editor, pages.lastIndex, onInsertPages) }
         }
@@ -534,11 +555,7 @@ private fun PagesTab(
             DropLine(listState, gap, pad, thumbW)
             DragStack(d, finger, boxSize, thumbW)
         }
-        resetAt?.let { at ->
-            Box(Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }) {
-                ResetSizeMenu(editor, expanded = true) { resetAt = null }
-            }
-        }
+        ResetSizeMenu(editor, resetAt) { resetAt = null }
         VerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd))
     }
 }
