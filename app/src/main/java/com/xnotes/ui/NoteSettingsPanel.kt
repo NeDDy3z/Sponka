@@ -248,7 +248,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
         PanelGap()
         PanelCard {
             // The same switch as in Preferences, at hand while drawing lines in a note.
-            val prefs = editor.preferences
+            val prefs = remember(editor.prefsVersion) { editor.preferences }
             PanelSwitch(stringResource(R.string.pref_snap_angles), prefs.snapAngles) { editor.applyHomePreferences(prefs.copy(snapAngles = it)) }
         }
     }

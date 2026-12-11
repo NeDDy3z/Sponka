@@ -319,6 +319,8 @@ fun SelectionMenu(
     var sizeDialogOpen by remember { mutableStateOf(false) }
     // Grouping changes nothing the bar observes, so each run bumps this to swap Group and Ungroup.
     var regrouped by remember { mutableIntStateOf(0) }
+    // The grip switch lives in a plain global, so the menu keeps its own copy to relabel the item at once.
+    var moveHandleAlways by remember { mutableStateOf(com.xnotes.canvas.ResizeMath.moveGripAlways) }
 
     val audio = host.selectedAudio()
     val size = host.selectionSize()
@@ -368,7 +370,7 @@ fun SelectionMenu(
             SelectionAction.LINK -> stringResource(if (host.selectionLink != null) R.string.canvas_menu_edit_link else R.string.canvas_menu_add_link)
             SelectionAction.CAPTION -> stringResource(if (host.selectionHasCaption) R.string.canvas_menu_edit_caption else R.string.canvas_menu_add_caption)
             SelectionAction.LABEL -> stringResource(if (host.selectionHasLabel()) R.string.shape_label_edit else R.string.shape_label_add)
-            SelectionAction.MOVE_HANDLE -> stringResource(if (com.xnotes.canvas.ResizeMath.moveGripAlways) R.string.move_handle_auto else R.string.move_handle_always)
+            SelectionAction.MOVE_HANDLE -> stringResource(if (moveHandleAlways) R.string.move_handle_auto else R.string.move_handle_always)
             else -> stringResource(a.labelRes)
         }
     }
@@ -403,7 +405,7 @@ fun SelectionMenu(
             SelectionAction.COPY_IMAGE -> host.copySelectionAsImage()
             SelectionAction.SHARE_IMAGE -> host.selectionImageForShare()?.let { onShareImage?.invoke(it) }
             SelectionAction.SAVE_STICKER -> { host.saveSelectionAsSticker(); host.dismissSelectionMenu() }
-            SelectionAction.MOVE_HANDLE -> onToggleMoveHandle?.invoke()
+            SelectionAction.MOVE_HANDLE -> onToggleMoveHandle?.let { it(); moveHandleAlways = !moveHandleAlways }
         }
     }
 

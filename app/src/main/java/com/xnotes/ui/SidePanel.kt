@@ -85,6 +85,8 @@ import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationExceptio
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -170,6 +172,9 @@ fun SidePanel(
         glassy -> Modifier.glass(RectangleShape, sheet = true, sides = GlassSides.only(ToolbarPosition.RIGHT), lifted = false)
         else -> Modifier.background(palette.panel.toComposeColor()).dockedEdge(ToolbarPosition.RIGHT)
     }
+    // At most six tenths of a narrow window, so the page and the grab strip stay in sight on a phone.
+    val cap = (LocalConfiguration.current.screenWidthDp * 6 / 10).coerceIn(SIDE_PANEL_MIN_DP, SIDE_PANEL_MAX_DP)
+    SideEffect { editor.sidePanelCapDp = cap }
     // The grab strip stands just past the edge, so it never sits on the list's scrollbar.
     Box(modifier.width(editor.sidePanelWidthDp.dp + RESIZE_HANDLE_W).fillMaxHeight()) {
     Column(

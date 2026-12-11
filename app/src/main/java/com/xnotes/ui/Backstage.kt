@@ -2152,6 +2152,7 @@ private fun ExplorerSection(
                             EntryMenuFor(body, one, moreOpen, onAction = { selection.clear() }) { moreOpen = false }
                         } else {
                             val picked = selection.toList()
+                            val folderName = stringResource(R.string.folder)
                             val hidden = picked.all { editor.isHidden(it.documentUri) }
                             // Notes and PDFs merge: a canvas has no pages, a folder no one order.
                             val mergeable = picked.filter { !it.isDir && DocumentKind.ofName(it.name).let { k -> k == DocumentKind.NOTE || k == DocumentKind.PDF } }
@@ -2164,7 +2165,7 @@ private fun ExplorerSection(
                                 onDelete = { remove(picked) },
                                 onShare = if (files.size == picked.size) ({ calls.shareFiles(files.map { it.documentUri }) }) else null,
                                 // Several picks export together, as the floating Export button does: one zip under the folder on screen.
-                                onExportPdf = { calls.exportPdfs(picked, stack.lastOrNull()?.second ?: rootName ?: context.getString(R.string.folder)) { selection.clear() } },
+                                onExportPdf = { calls.exportPdfs(picked, stack.lastOrNull()?.second ?: rootName ?: folderName) { selection.clear() } },
                                 onColor = { c -> recolor(picked, c) },
                                 onMoveTo = { moving = picked },
                                 deleteLabel = if (prefs.trashDays == 0) stringResource(R.string.delete) else stringResource(R.string.move_to_trash),

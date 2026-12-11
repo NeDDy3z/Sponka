@@ -369,8 +369,8 @@ internal fun ReaderScreen(
                     setZoom = ::setZoom,
                     toggleZoomLock = { zoomLocked = !zoomLocked },
                 )
-                // The explorer underneath converts it, so the reader shuts to show its name prompt.
-                val convert = { editor.readerToConvert = file; onClose() }
+                // The home explorer converts it, so the reader and any open notes shut to show its name prompt.
+                val convert = { editor.readerToConvert = file; onClose(); editor.goHomeAll() }
                 FileReaderSettingsButton(editor, file, fullscreen, onToggleFullscreen, autoscroll, { autoscroll = it }, controls, convert) { panelOpen = it }
             },
         ) {

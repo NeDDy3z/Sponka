@@ -5579,13 +5579,17 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     var backstageRail by mutableStateOf(settings.backstageRail)
         private set
 
-    /** The note side panel's width in dp, set by dragging its edge or pinching it. */
-    var sidePanelWidthDp by androidx.compose.runtime.mutableIntStateOf(settings.sidePanelWidthDp.coerceIn(SIDE_PANEL_MIN_DP, SIDE_PANEL_MAX_DP))
-        private set
+    private var sidePanelStoredDp by androidx.compose.runtime.mutableIntStateOf(settings.sidePanelWidthDp.coerceIn(SIDE_PANEL_MIN_DP, SIDE_PANEL_MAX_DP))
+
+    /** The widest the side panel may be on this window, which the panel sets from the window's width. */
+    var sidePanelCapDp by androidx.compose.runtime.mutableIntStateOf(SIDE_PANEL_MAX_DP)
+
+    /** The note side panel's width in dp, set by dragging its edge or pinching it; a narrow window caps it without forgetting it. */
+    val sidePanelWidthDp: Int get() = sidePanelStoredDp.coerceAtMost(sidePanelCapDp)
 
     /** Resize the side panel to [dp], kept in its bounds; [save] stores it, once the gesture is over. */
     fun setSidePanelWidth(dp: Int, save: Boolean = false) {
-        sidePanelWidthDp = dp.coerceIn(SIDE_PANEL_MIN_DP, SIDE_PANEL_MAX_DP)
+        sidePanelStoredDp = dp.coerceIn(SIDE_PANEL_MIN_DP, sidePanelCapDp.coerceIn(SIDE_PANEL_MIN_DP, SIDE_PANEL_MAX_DP))
         if (save && settings.sidePanelWidthDp != sidePanelWidthDp) {
             settings = settings.copy(sidePanelWidthDp = sidePanelWidthDp)
             saveSettingsSoon()
