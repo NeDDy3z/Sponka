@@ -304,6 +304,7 @@ fun SelectionMenu(
     onSaveAudio: ((com.xnotes.core.model.AudioItem) -> Unit)? = null,
     onShareAudio: ((com.xnotes.core.model.AudioItem) -> Unit)? = null,
     onShareImage: ((java.io.File) -> Unit)? = null,
+    onToggleMoveHandle: (() -> Unit)? = null,
 ) {
     val rect = host.selectionMenuRect ?: return
     val palette = LocalPalette.current
@@ -356,6 +357,7 @@ fun SelectionMenu(
         SelectionAction.GROUP -> regrouped >= 0 && host.canGroupSelection()
         SelectionAction.UNGROUP -> regrouped >= 0 && host.canUngroupSelection()
         SelectionAction.SHARE_IMAGE -> onShareImage != null
+        SelectionAction.MOVE_HANDLE -> onToggleMoveHandle != null
         else -> true
     }
 
@@ -366,6 +368,7 @@ fun SelectionMenu(
             SelectionAction.LINK -> stringResource(if (host.selectionLink != null) R.string.canvas_menu_edit_link else R.string.canvas_menu_add_link)
             SelectionAction.CAPTION -> stringResource(if (host.selectionHasCaption) R.string.canvas_menu_edit_caption else R.string.canvas_menu_add_caption)
             SelectionAction.LABEL -> stringResource(if (host.selectionHasLabel()) R.string.shape_label_edit else R.string.shape_label_add)
+            SelectionAction.MOVE_HANDLE -> stringResource(if (com.xnotes.canvas.ResizeMath.moveGripAlways) R.string.move_handle_auto else R.string.move_handle_always)
             else -> stringResource(a.labelRes)
         }
     }
@@ -400,6 +403,7 @@ fun SelectionMenu(
             SelectionAction.COPY_IMAGE -> host.copySelectionAsImage()
             SelectionAction.SHARE_IMAGE -> host.selectionImageForShare()?.let { onShareImage?.invoke(it) }
             SelectionAction.SAVE_STICKER -> { host.saveSelectionAsSticker(); host.dismissSelectionMenu() }
+            SelectionAction.MOVE_HANDLE -> onToggleMoveHandle?.invoke()
         }
     }
 
@@ -555,6 +559,7 @@ val SelectionAction.icon: ImageVector
         SelectionAction.COPY_IMAGE -> XnotesIcons.copyImage
         SelectionAction.SHARE_IMAGE -> XnotesIcons.share
         SelectionAction.SAVE_STICKER -> XnotesIcons.sticker
+        SelectionAction.MOVE_HANDLE -> XnotesIcons.pan
     }
 
 /** The Arrange menu's rows, top of the stack first. */

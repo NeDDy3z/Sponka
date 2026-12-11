@@ -151,9 +151,19 @@ object ResizeMath {
     /** True when [obb] seen at [zoom] is below [MOVE_GRIP_BELOW_PX], so it gets a move grip and no box handles. */
     fun obbCrowded(obb: Obb, zoom: Double): Boolean = kotlin.math.max(obb.halfW, obb.halfH) * 2.0 * zoom < MOVE_GRIP_BELOW_PX
 
-    /** The move-grip centre, [arm] content px past the bottom edge of [obb] seen at [zoom], or null when the box is big enough to grab. */
+    /** On-screen thickness (device px) below which a long, thin selection gets a move grip too, its body being hard to hit. */
+    const val MOVE_GRIP_THIN_PX = 64.0
+
+    /** The selection's "Show move handle": the grip shows under every selection, not only small or thin ones. */
+    @Volatile var moveGripAlways = false
+
+    /** True when [obb] seen at [zoom] is crowded or thin enough to need a move grip, or the grip is always on. */
+    fun needsMoveGrip(obb: Obb, zoom: Double): Boolean =
+        moveGripAlways || obbCrowded(obb, zoom) || kotlin.math.min(obb.halfW, obb.halfH) * 2.0 * zoom < MOVE_GRIP_THIN_PX
+
+    /** The move-grip centre, [arm] content px past the bottom edge of [obb] seen at [zoom], or null when the box is easy enough to grab. */
     fun obbMoveGrip(obb: Obb, zoom: Double, arm: Double): Pt? =
-        if (!obbCrowded(obb, zoom)) null
+        if (!needsMoveGrip(obb, zoom)) null
         else obb.localToWorld(Pt(0.0, obb.halfH + arm))
 
     /** The pan tool's four-way arrows as polylines centred on [c], reaching [r] content px out. */

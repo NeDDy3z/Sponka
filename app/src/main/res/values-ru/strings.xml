@@ -393,6 +393,8 @@
     <string name="stickers_hint">Коснитесь, чтобы вставить, удерживайте, чтобы удалить</string>
     <string name="sticker">Стикер</string>
     <string name="save_as_sticker">Сохранить как стикер</string>
+    <string name="move_handle_always">Всегда показывать ручку перемещения</string>
+    <string name="move_handle_auto">Показывать ручку перемещения только при необходимости</string>
     <string name="sticker_saved">Сохранено в стикеры</string>
     <string name="err_save_sticker">Не удалось сохранить стикер.</string>
     <string name="fit_page">Вся страница</string>
