@@ -3395,6 +3395,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         Tool.fromId(p.twoFingerDrag),
     )
 
+    /** Angle snapping lives in shared geometry helpers, so one switch covers notes and canvases alike. */
+    private fun applySnapAngles(p: Preferences) {
+        com.xnotes.canvas.ResizeMath.snapAngles = p.snapAngles
+        com.xnotes.core.stroke.ShapeRecognizer.straightenToAxes = p.snapAngles
+    }
+
     private fun penButtonTool(id: String, fallback: Tool): Tool? = if (id == "none") null else Tool.fromId(id) ?: fallback
 
     private fun applyPagePrefsToState(p: Preferences) {
@@ -3426,6 +3432,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         controller.zoomLockPan = p.zoomLockPan
         controller.detectShapes = p.detectShapes
         controller.snapRotation90 = p.snapRotation90
+        applySnapAngles(p)
         flowText.markdownInput = p.markdownInput
         flowText.mathInput = p.mathInput
         flowText.slashCommands = p.slashCommands
@@ -3549,6 +3556,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Apply preferences only the home screen reads, without the canvas refresh [applyPreferences] does. */
     fun applyHomePreferences(p: Preferences) {
         settings = settings.copy(prefs = p)
+        applySnapAngles(p)
         cornerStyle = p.cornerStyle
         sliderButtons = p.sliderButtons
         state.cornerScale = p.cornerStyle.scale.toDouble()

@@ -101,6 +101,9 @@ data class RecognizedShape(
  */
 object ShapeRecognizer {
 
+    /** Preferences' angle snapping: off, recognized lines and edges keep the angle they were drawn at. */
+    @Volatile var straightenToAxes = true
+
     /** Fewer samples than this is a tap or tick, never a shape. */
     private const val MIN_POINTS = 8
 
@@ -779,7 +782,7 @@ object ShapeRecognizer {
      */
     private fun snapAxisAligned(verts: List<Pt>, closed: Boolean): List<Pt> {
         val m = verts.size
-        if (m < 2) return verts
+        if (m < 2 || !straightenToAxes) return verts
         val xGroup = IntArray(m) { it }
         val yGroup = IntArray(m) { it }
         val edges = if (closed) m else m - 1

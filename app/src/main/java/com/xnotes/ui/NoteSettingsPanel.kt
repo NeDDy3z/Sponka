@@ -244,6 +244,14 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
             }
         }
     }
+    if (!editor.readOnly) {
+        PanelGap()
+        PanelCard {
+            // The same switch as in Preferences, at hand while drawing lines in a note.
+            val prefs = editor.preferences
+            PanelSwitch(stringResource(R.string.pref_snap_angles), prefs.snapAngles) { editor.applyHomePreferences(prefs.copy(snapAngles = it)) }
+        }
+    }
     PanelGap()
     PanelCard(padding = PaddingValues(0.dp)) {
         // Styles and Margins change the pages, which a read-only note leaves as they are.

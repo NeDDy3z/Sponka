@@ -1584,6 +1584,7 @@
     <string name="pref_disable_back_button">Отключить кнопку «Назад»</string>
     <string name="pref_updates">Обновления</string>
     <string name="pref_snap_rotation_90">Поворот с шагом 90 градусов</string>
+    <string name="pref_snap_angles">Привязывать линии к углам 45 градусов</string>
     <string name="pref_ocr_handwriting_language">Язык распознавания рукописного текста (Преобразовать в текст)</string>
     <string name="pref_ocr_math">Рукописные формулы (Преобразовать в формулу)</string>
     <string name="math_model_description">Модели на устройстве, которые превращают выделенные рукописные формулы в LaTeX. Выберите одну и скачайте её один раз, после этого она работает офлайн.</string>

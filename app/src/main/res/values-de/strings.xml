@@ -1580,6 +1580,7 @@
     <string name="pref_disable_back_button">Zurück-Taste deaktivieren</string>
     <string name="pref_updates">Updates</string>
     <string name="pref_snap_rotation_90">Drehung auf 90 Grad einrasten</string>
+    <string name="pref_snap_angles">Linien auf 45 Grad einrasten</string>
     <string name="pref_ocr_handwriting_language">Sprache der Handschrifterkennung (In Text umwandeln)</string>
     <string name="pref_ocr_math">Handgeschriebene Mathematik (In Mathe umwandeln)</string>
     <string name="math_model_description">Modelle auf dem Gerät, die ausgewählte handgeschriebene Formeln in LaTeX umwandeln. Wähle eines aus und lade es einmal herunter, danach funktioniert es offline.</string>

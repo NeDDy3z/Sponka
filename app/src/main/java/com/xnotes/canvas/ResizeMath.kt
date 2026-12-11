@@ -27,6 +27,9 @@ object ResizeMath {
 
     const val MIN_SIZE = 24.0
 
+    /** Preferences' angle snapping: off, lines and line ends go exactly where the pen puts them. */
+    @Volatile var snapAngles = true
+
     /** Lowest scale a generic box-handle drag yields, so a selection can't collapse to zero or
      *  flip. A ratio floor (vs the absolute [MIN_SIZE]) keeps thin selections from exploding. */
     const val MIN_SCALE = 0.05
@@ -366,6 +369,7 @@ object ResizeMath {
     /** [p] pinned onto the nearest run every [step] (rad) from [anchor] when it lands within
      *  [snapWindow] of one, as far along it as [p] reaches. */
     fun snapAxis(anchor: Pt, p: Pt, step: Double = Math.PI / 4.0): Pt {
+        if (!snapAngles) return p
         val dx = p.x - anchor.x
         val dy = p.y - anchor.y
         if (dx == 0.0 && dy == 0.0) return p
@@ -387,7 +391,7 @@ object ResizeMath {
     fun snapOpenEnd(start: Pt, end: Pt, handle: HandleId, pointer: Pt, snap: AngleSnap): Pair<Pt, Pt> {
         val held = if (handle == HandleId.START) end else start
         val angle = atan2(pointer.y - held.y, pointer.x - held.x)
-        val snapped = snap.snap(angle)
+        val snapped = if (snapAngles) snap.snap(angle) else angle
         val pen = if (snapped == angle) pointer else pointAlong(held, pointer, snapped)
         return resizeOpenShape(start, end, handle, pen, step = null)
     }
@@ -395,7 +399,7 @@ object ResizeMath {
     /** [p] turned about [pivot] onto the angle step [snap] pulls it to, or [p] itself when none does. */
     fun snapAbout(pivot: Pt, p: Pt, snap: AngleSnap): Pt {
         val angle = atan2(p.y - pivot.y, p.x - pivot.x)
-        val snapped = snap.snap(angle)
+        val snapped = if (snapAngles) snap.snap(angle) else angle
         return if (snapped == angle) p else pointAlong(pivot, p, snapped)
     }
 
