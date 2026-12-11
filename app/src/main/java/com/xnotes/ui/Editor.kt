@@ -2953,6 +2953,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             message = appContext.getString(R.string.err_read_image)
             return null
         }
+        // With no spot given it lands in the middle of what's on screen, so a zoomed-in page gets it in view.
+        val atContent = atContent ?: state.viewportToContent(state.clearCenter()).takeIf { state.pageIndexAtContent(it) != null }
         val index = (atContent?.let { state.pageIndexAtContent(it) } ?: state.currentPageIndex())
             .coerceIn(0, state.document.pages.lastIndex)
         val page = state.document.pages[index]
