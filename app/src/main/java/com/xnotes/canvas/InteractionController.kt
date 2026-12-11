@@ -951,7 +951,8 @@ class InteractionController(
             // While something is selected, the stylus grabs that selection (resize on a handle,
             // move on the body) instead of inking through it, matching the finger. Off the
             // selection a pen or tape draws and dismisses it (see beginDraw); the Shape tool only dismisses.
-            hasSelection && drawingIsStylus && (tool.isStroke || tool == Tool.SHAPE || tool == Tool.TAPE) &&
+            // The Shape tool grabs with any pointer, so a shape it just drew and kept selected moves by finger too.
+            hasSelection && (drawingIsStylus || tool == Tool.SHAPE) && (tool.isStroke || tool == Tool.SHAPE || tool == Tool.TAPE) &&
                 drawingGrabsSelection(content) -> Tool.SELECT
             hasSelection && tool == Tool.TABLE && fingerHitsSelection(content) -> Tool.SELECT
             // A finger may grab/resize the ACTIVE selection even when finger-draw is off;
@@ -2238,11 +2239,12 @@ class InteractionController(
     /**
      * Whether a drawing tool's press at [content] grabs the selection instead of drawing. A lone
      * shape is grabbed only by its handles, its dots, its outline or its fill: inside an unfilled
-     * one, or anywhere else in its box, a pen writes and the Shape tool dismisses. Any other
-     * selection is grabbed anywhere in its box, as a finger grabs everything.
+     * one, or anywhere else in its box, a pen writes. The Shape tool, which has nothing to write
+     * there, and any other selection grab anywhere in the box, as a finger grabs everything.
      */
     private fun drawingGrabsSelection(content: Pt): Boolean {
         loneConnector()?.let { return grabsConnector(it, content) }
+        if (tool == Tool.SHAPE) return fingerHitsSelection(content)
         val lone = pointShape() ?: return fingerHitsSelection(content)
         if (state.pageRects.getOrNull(lone.pageIndex) == null) return false
         val tol = HANDLE_HIT / state.zoom

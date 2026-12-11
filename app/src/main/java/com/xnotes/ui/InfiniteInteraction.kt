@@ -579,7 +579,7 @@ class InfiniteInteraction(
             else -> null
         }
         val at = viewport.viewportToContent(Pt(vx, vy))
-        val drawing = (tool.isStroke || tool == Tool.SHAPE || tool == Tool.TAPE) && toolType != MotionEvent.TOOL_TYPE_FINGER
+        val drawing = (tool.isStroke || tool == Tool.SHAPE || tool == Tool.TAPE) && (toolType != MotionEvent.TOOL_TYPE_FINGER || tool == Tool.SHAPE)
         // Taken before a draft is finished below, since that selects its polygon.
         val selected = hasSelection()
         // With a connector armed, a press on a point it can glue to starts one, or only dismisses what is selected.
@@ -1140,12 +1140,13 @@ class InfiniteInteraction(
 
     /**
      * Whether a drawing tool's press at [at] grabs the selection instead of drawing: a lone shape
-     * by its handles, dots, outline or fill only, so a pen can write inside an unfilled one; any
-     * other selection anywhere in its box. The paged canvas's rule.
+     * by its handles, dots, outline or fill only, so a pen can write inside an unfilled one; the
+     * Shape tool and any other selection anywhere in its box. The paged canvas's rule.
      */
     private fun drawingGrabsSelection(at: Pt): Boolean {
         val sel = selection() ?: return false
         sel.loneConnector?.let { return grabsConnector(it, at) }
+        if (tool == Tool.SHAPE) return hitsSelection(at)
         val shape = sel.items.singleOrNull() as? ShapeItem ?: return hitsSelection(at)
         val tolerance = HANDLE_TOUCH_PX / viewport.zoom
         val margin = frameMargin()
