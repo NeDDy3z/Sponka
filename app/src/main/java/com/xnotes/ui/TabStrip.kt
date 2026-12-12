@@ -43,6 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -64,6 +67,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
@@ -78,6 +82,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import kotlin.math.roundToInt
 
 internal val STRIP_HEIGHT = 38.dp
 
@@ -299,7 +304,7 @@ private class TabDrag(val vertical: Boolean) {
     var shift by mutableFloatStateOf(0f)
 
     /** How far it has been carried across the row, where the finger started, and whether it left the row for the note. */
-    var cross = 0f
+    var cross by mutableFloatStateOf(0f)
     var start = Offset.Zero
     var out by mutableStateOf(false)
 
@@ -344,15 +349,9 @@ private fun ReorderItem(
             .onGloballyPositioned { if (order.grabbed == null) order.bounds[index] = Rect(it.positionInRoot(), it.size.toSize()) }
             .zIndex(if (carried) 1f else 0f)
             .graphicsLayer {
-                if (carried) {
-                    if (order.vertical) translationY = order.shift else translationX = order.shift
-                    if (order.out) alpha = 0.4f
-                }
+                // Frozen in its place while a copy rides under the finger.
+                if (carried) alpha = 0.35f
             }
-            .then(
-                if (!carried) Modifier
-                else Modifier.clip(MaterialTheme.shapes.small).background(lifted).border(1.dp, palette.accent.toComposeColor(), MaterialTheme.shapes.small),
-            )
             .pointerInput(key, index) {
                 val leave = (STRIP_HEIGHT + OUT_SLACK).toPx()
                 fun finger() = order.start + Offset(order.shift, order.cross)
@@ -384,7 +383,25 @@ private fun ReorderItem(
                     carry(if (order.out) finger() else null, false)
                 }
             },
-    ) { content() }
+    ) {
+        content()
+        if (carried) {
+            val along = order.shift.roundToInt()
+            val across = order.cross.roundToInt()
+            val size = order.bounds[index]?.size ?: Size.Zero
+            val density = LocalDensity.current
+            Popup(
+                offset = if (order.vertical) IntOffset(across, along) else IntOffset(along, across),
+                properties = PopupProperties(focusable = false, clippingEnabled = false),
+            ) {
+                Box(
+                    with(density) { Modifier.size(size.width.toDp(), size.height.toDp()) }
+                        .shadow(6.dp, MaterialTheme.shapes.small)
+                        .clip(MaterialTheme.shapes.small).background(lifted).border(1.dp, palette.accent.toComposeColor(), MaterialTheme.shapes.small),
+                ) { content() }
+            }
+        }
+    }
 }
 
 /** Where a carried tab would land. */
