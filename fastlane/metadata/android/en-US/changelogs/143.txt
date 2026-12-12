@@ -1,0 +1,11 @@
+- UML, circuits and logic shape pages
+- UML class box with rows, handles on module, package, lifeline and frame
+- Pentagonal prism shape
+- Move shapes between pages in Preferences
+- Highlighter can stay behind ink
+- Shapes scale line width when resized with other items
+- Hint which pens support stylus tap gestures
+- Legal links, thanks and team roles in About
+- Brazilian and European Portuguese translations
+- Dragged tab follows the finger
+- Fixed send to back for highlighters

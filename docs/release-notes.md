@@ -1,11 +1,11 @@
-- Plain WebDAV sync
-- Export, convert and more for several selected files
-- Drag to select files on home after long-press
-- Resize the sidebar by its edge or by pinch
-- New note, canvas, template and import in tabs menu
-- Convert to note from file reader and PDF settings
-- Page numbers in page corners
-- Selection snaps to page edges
-- Lines and rotation snap only when moved quickly
-- Keep screen on is one slider from off to forever
-- Fixed new shape getting unselected when dragging it
+- UML, circuits and logic shape pages
+- UML class box with rows, handles on module, package, lifeline and frame
+- Pentagonal prism shape
+- Move shapes between pages in Preferences
+- Highlighter can stay behind ink
+- Shapes scale line width when resized with other items
+- Hint which pens support stylus tap gestures
+- Legal links, thanks and team roles in About
+- Brazilian and European Portuguese translations
+- Dragged tab follows the finger
+- Fixed send to back for highlighters
