@@ -181,7 +181,7 @@ import kotlin.math.roundToInt
 enum class BackstageView { HOME, PREFERENCES, ABOUT, TRASH }
 
 /** Whether the Home explorer is awaiting a new file/folder name. */
-private enum class CreateMode { NONE, FILE, CANVAS, FOLDER, TEMPLATE }
+internal enum class CreateMode { NONE, FILE, CANVAS, FOLDER, TEMPLATE }
 
 /** Entries copied or cut in the explorer; each remembers the folder it was listed in. */
 private data class ClipItem(val entries: List<BrowseEntry>, val isCut: Boolean)
@@ -336,6 +336,13 @@ private fun BackstageContent(
         onSelectView(v)
         animateClose = false
         drawerOpen = false
+    }
+    // A create asked for from inside a note: the explorer underneath opens its dialog over the note.
+    LaunchedEffect(editor.createRequest) {
+        val mode = editor.createRequest ?: return@LaunchedEffect
+        editor.createRequest = null
+        selectView(BackstageView.HOME)
+        createMode = mode
     }
     // A sidebar pick the explorer has yet to act on, and the folder or colour filter it is showing.
     var explorerNav by remember { mutableStateOf<ExplorerNav?>(null) }

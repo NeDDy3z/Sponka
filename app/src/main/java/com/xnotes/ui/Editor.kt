@@ -6872,6 +6872,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
     }.getOrNull()
 
+    /** What the tabs menu asked to create; the explorer under the note shows its dialog. */
+    internal var createRequest by mutableStateOf<CreateMode?>(null)
+
     /** A file the reader asked to turn into a note; the explorer under it converts it and asks for the name. */
     var readerToConvert by mutableStateOf<ReaderFile?>(null)
 

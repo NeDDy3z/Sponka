@@ -1578,6 +1578,8 @@ private fun EditorScreen(
                         onColor = { t, c -> editor.colorTab(t.uri, c) },
                         onCloseOthers = { editor.keepOnlyTabs(listOfNotNull(reader?.uri) + readerSplit.map { it.uri } + editor.openPanes.mapNotNull { it.shownUri }) },
                         onOpenNote = { openingNote = true },
+                        onCreate = { editor.createRequest = it },
+                        onImport = { importPdfLauncher.launch(importMimeTypes + arrayOf("application/octet-stream", "application/zip")) },
                         shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
                         onRename = { renamingTab = it },
