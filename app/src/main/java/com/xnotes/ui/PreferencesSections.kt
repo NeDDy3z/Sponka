@@ -465,7 +465,7 @@ internal fun PortSection(editor: Editor) {
 }
 
 /** Locales the app ships strings for; keep in sync with the res/values-* folders. */
-private val APP_LANGUAGES = listOf("en", "cs", "de", "es", "fr", "ru", "uk", "zh-Hans")
+private val APP_LANGUAGES = listOf("en", "cs", "de", "es", "fr", "pt-BR", "pt-PT", "ru", "uk", "zh-Hans")
 private const val OCR_GITHUB_URL = "https://github.com/NeDDy3z/Sponka/releases"
 private const val OCR_PLAY_URL = "https://play.google.com/store/apps/details?id=com.neddy.nnotes"
 private const val LANGUAGE_REQUEST_URL = "https://github.com/NeDDy3z/Sponka/issues/new?title=Language+request%3A+"
@@ -485,13 +485,14 @@ internal fun LanguageSection() {
     Text(stringResource(R.string.pref_language_disclaimer), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     if (Build.VERSION.SDK_INT >= 33) {
         val manager = context.getSystemService(android.app.LocaleManager::class.java)
-        val current = remember { manager.applicationLocales.get(0)?.language }
+        // The full tag, so the two Portuguese chips are not both on.
+        val current = remember { manager.applicationLocales.get(0)?.toLanguageTag() }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(stringResource(R.string.pref_language_system_default), current == null) {
                 manager.applicationLocales = android.os.LocaleList.getEmptyLocaleList()
             }
             for (tag in APP_LANGUAGES) {
-                Chip(nativeName(tag), current == java.util.Locale.forLanguageTag(tag).language) {
+                Chip(nativeName(tag), current == java.util.Locale.forLanguageTag(tag).toLanguageTag()) {
                     manager.applicationLocales = android.os.LocaleList.forLanguageTags(tag)
                 }
             }
