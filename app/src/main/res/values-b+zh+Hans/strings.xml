@@ -480,6 +480,7 @@
     <string name="pref_three_finger_tap">三指点按</string>
     <string name="pref_four_finger_tap">四指点按</string>
     <string name="pref_stylus_double_tap">手写笔双击</string>
+    <string name="pref_stylus_tap_help">轻点和双击仅适用于以按键形式发送它们的手写笔，例如华为 M-Pencil、荣耀 Magic-Pencil、联想或红米手写笔。三星 One UI 会自行占用 S Pen 手势。</string>
     <string name="pref_new_notes">新笔记</string>
     <string name="pref_filename_template">文件名模板</string>
     <string name="pref_page">页面</string>

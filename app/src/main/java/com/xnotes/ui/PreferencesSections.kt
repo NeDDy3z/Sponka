@@ -743,6 +743,7 @@ internal fun StylusControls(prefs: Preferences, update: (Preferences) -> Unit) {
     }
     FieldLabel(stringResource(R.string.pref_stylus_double_tap))
     OptionDropdown(tapOptions, prefs.stylusDoubleTap) { update(prefs.copy(stylusDoubleTap = it)) }
+    PrefHelp(stringResource(R.string.pref_stylus_tap_help))
 }
 
 /** The pen gestures that stand in for a tool, kept on the eraser's and the lasso's own settings, as the pen menu sets them. */

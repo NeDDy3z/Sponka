@@ -560,6 +560,7 @@
     <string name="pref_three_finger_tap">Three-finger tap</string>
     <string name="pref_four_finger_tap">Four-finger tap</string>
     <string name="pref_stylus_double_tap">Stylus double-tap</string>
+    <string name="pref_stylus_tap_help">Tap and double-tap only work with pens that send them as key presses, like Huawei M-Pencil, HONOR Magic-Pencil, Lenovo or Redmi pens. Samsung One UI keeps the S Pen gestures for itself.</string>
     <string name="pref_new_notes">New notes</string>
     <string name="pref_filename_template">Filename template</string>
     <string name="pref_page">Page</string>

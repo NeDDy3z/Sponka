@@ -544,6 +544,7 @@
     <string name="pref_three_finger_tap">Klepnutí třemi prsty</string>
     <string name="pref_four_finger_tap">Klepnutí čtyřmi prsty</string>
     <string name="pref_stylus_double_tap">Dvojité klepnutí stylusem</string>
+    <string name="pref_stylus_tap_help">Klepnutí a dvojité klepnutí fungují jen s pery, která je posílají jako stisk klávesy, např. Huawei M-Pencil, HONOR Magic-Pencil, pera Lenovo nebo Redmi. Samsung One UI si gesta S Pen nechává pro sebe.</string>
     <string name="pref_new_notes">Nové poznámky</string>
     <string name="pref_filename_template">Šablona názvu souboru</string>
     <string name="pref_page">Stránka</string>

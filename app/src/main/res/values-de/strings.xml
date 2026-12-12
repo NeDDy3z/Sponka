@@ -559,6 +559,7 @@
     <string name="pref_three_finger_tap">Dreifinger-Tipp</string>
     <string name="pref_four_finger_tap">Vierfinger-Tipp</string>
     <string name="pref_stylus_double_tap">Doppeltippen mit dem Stift</string>
+    <string name="pref_stylus_tap_help">Tippen und Doppeltippen funktionieren nur mit Stiften, die sie als Tastendruck senden, etwa Huawei M-Pencil, HONOR Magic-Pencil, Lenovo- oder Redmi-Stifte. Samsung One UI behält die S-Pen-Gesten für sich.</string>
     <string name="pref_new_notes">Neue Notizen</string>
     <string name="pref_filename_template">Dateinamenvorlage</string>
     <string name="pref_page">Seite</string>

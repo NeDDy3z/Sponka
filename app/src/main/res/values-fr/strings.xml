@@ -544,6 +544,7 @@
     <string name="pref_three_finger_tap">Toucher à trois doigts</string>
     <string name="pref_four_finger_tap">Appui à quatre doigts</string>
     <string name="pref_stylus_double_tap">Double toucher du stylet</string>
+    <string name="pref_stylus_tap_help">L\'appui et le double appui ne fonctionnent qu\'avec les stylets qui les envoient comme des touches, comme Huawei M-Pencil, HONOR Magic-Pencil ou les stylets Lenovo et Redmi. Samsung One UI garde les gestes du S Pen pour lui.</string>
     <string name="pref_new_notes">Nouvelles notes</string>
     <string name="pref_filename_template">Modèle de nom de fichier</string>
     <string name="pref_page">Page</string>
