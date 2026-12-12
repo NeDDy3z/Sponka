@@ -1685,6 +1685,14 @@
     <string name="about_faq">Preguntas frecuentes</string>
     <string name="about_tips">Consejos y funciones ocultas</string>
     <string name="about_roadmap">Hoja de ruta</string>
+    <string name="about_legal">Legal</string>
+    <string name="about_license">Licencia</string>
+    <string name="about_privacy">Política de privacidad</string>
+    <string name="about_terms">Términos del servicio</string>
+    <string name="about_role_owner">Propietario del proyecto/Desarrollador</string>
+    <string name="about_role_manager">Gestor del proyecto</string>
+    <string name="about_role_xnotes">Autor de xnotes</string>
+    <string name="about_role_tester">Tester/Reportes</string>
     <string name="ocr_unavailable_fdroid">El reconocimiento de escritura a mano y de matemáticas no está en la versión de F-Droid, porque F-Droid no permite las bibliotecas que necesita. Para usarlo, instala Sponka desde GitHub o Google Play.</string>
     <string name="ocr_get_github">Descargar Sponka desde GitHub</string>
     <string name="ocr_get_play">Descargar Sponka en Google Play</string>

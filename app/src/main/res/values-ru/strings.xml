@@ -1710,6 +1710,14 @@
     <string name="about_faq">Частые вопросы</string>
     <string name="about_tips">Советы и скрытые функции</string>
     <string name="about_roadmap">Дорожная карта</string>
+    <string name="about_legal">Правовая информация</string>
+    <string name="about_license">Лицензия</string>
+    <string name="about_privacy">Политика конфиденциальности</string>
+    <string name="about_terms">Условия использования</string>
+    <string name="about_role_owner">Владелец проекта/Разработчик</string>
+    <string name="about_role_manager">Менеджер проекта</string>
+    <string name="about_role_xnotes">Автор xnotes</string>
+    <string name="about_role_tester">Тестировщик/Автор issues</string>
     <string name="ocr_unavailable_fdroid">Распознавания рукописного текста и формул нет в версии из F-Droid, потому что F-Droid не разрешает нужные для него библиотеки. Чтобы им пользоваться, установите Sponka с GitHub или из Google Play.</string>
     <string name="ocr_get_github">Скачать Sponka с GitHub</string>
     <string name="ocr_get_play">Скачать Sponka в Google Play</string>

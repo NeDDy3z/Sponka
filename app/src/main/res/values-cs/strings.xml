@@ -1710,6 +1710,14 @@
     <string name="about_faq">Časté dotazy</string>
     <string name="about_tips">Tipy a skryté funkce</string>
     <string name="about_roadmap">Plán vývoje</string>
+    <string name="about_legal">Právní informace</string>
+    <string name="about_license">Licence</string>
+    <string name="about_privacy">Zásady ochrany osobních údajů</string>
+    <string name="about_terms">Podmínky použití</string>
+    <string name="about_role_owner">Vlastník projektu/Vývojář</string>
+    <string name="about_role_manager">Projektový manažer</string>
+    <string name="about_role_xnotes">Autor xnotes</string>
+    <string name="about_role_tester">Tester/Hlášení chyb</string>
     <string name="ocr_unavailable_fdroid">Rozpoznávání rukopisu a matematiky ve verzi z F-Droidu není, protože F-Droid nepovoluje knihovny, které potřebuje. Pokud ho chceš používat, nainstaluj si Sponku z GitHubu nebo z Google Play.</string>
     <string name="ocr_get_github">Stáhnout Sponku z GitHubu</string>
     <string name="ocr_get_play">Stáhnout Sponku z Google Play</string>

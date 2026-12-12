@@ -1549,6 +1549,14 @@
     <string name="about_faq">常见问题</string>
     <string name="about_tips">技巧与隐藏功能</string>
     <string name="about_roadmap">路线图</string>
+    <string name="about_legal">法律信息</string>
+    <string name="about_license">许可证</string>
+    <string name="about_privacy">隐私政策</string>
+    <string name="about_terms">服务条款</string>
+    <string name="about_role_owner">项目所有者/开发者</string>
+    <string name="about_role_manager">项目经理</string>
+    <string name="about_role_xnotes">xnotes 作者</string>
+    <string name="about_role_tester">测试者/问题报告者</string>
     <string name="ocr_unavailable_fdroid">F-Droid 版本不包含手写和数学识别，因为 F-Droid 不允许其所需的库。如需使用，请从 GitHub 或 Google Play 安装 Sponka。</string>
     <string name="ocr_get_github">从 GitHub 获取 Sponka</string>
     <string name="ocr_get_play">在 Google Play 获取 Sponka</string>

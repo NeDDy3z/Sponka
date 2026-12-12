@@ -1704,6 +1704,14 @@
     <string name="about_faq">FAQ</string>
     <string name="about_tips">Tipps &amp; versteckte Funktionen</string>
     <string name="about_roadmap">Roadmap</string>
+    <string name="about_legal">Rechtliches</string>
+    <string name="about_license">Lizenz</string>
+    <string name="about_privacy">Datenschutzerklärung</string>
+    <string name="about_terms">Nutzungsbedingungen</string>
+    <string name="about_role_owner">Projektinhaber/Entwickler</string>
+    <string name="about_role_manager">Projektmanager</string>
+    <string name="about_role_xnotes">Autor von xnotes</string>
+    <string name="about_role_tester">Tester/Issue-Melder</string>
     <string name="ocr_unavailable_fdroid">Handschrift- und Matheerkennung sind in der F-Droid-Version nicht enthalten, weil F-Droid die dafür nötigen Bibliotheken nicht erlaubt. Um sie zu nutzen, installiere Sponka von GitHub oder Google Play.</string>
     <string name="ocr_get_github">Sponka von GitHub holen</string>
     <string name="ocr_get_play">Sponka bei Google Play holen</string>

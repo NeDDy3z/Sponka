@@ -52,10 +52,16 @@ private const val N_ISSUES_URL = "https://github.com/NeDDy3z/Sponka/issues/new"
 private const val N_WIKI_URL = "https://github.com/NeDDy3z/Sponka/wiki"
 private const val N_ROADMAP_URL = "https://github.com/users/NeDDy3z/projects/6"
 private const val XNOTES_REPO_URL = "https://github.com/shardulvs/xnotes-android"
+private const val SITE_URL = "https://sponka.neddy.dev"
 
 // GitHub logins shown on the About pane.
-private val TEAM = listOf("NeDDy3z", "failure-404")
-private val THANKS = listOf("shardulvs", "Luciana650", "rrcccontreras", "frpacificus")
+private val TEAM = listOf("NeDDy3z" to R.string.about_role_owner, "failure-404" to R.string.about_role_manager)
+private val THANKS = listOf(
+    "shardulvs" to R.string.about_role_xnotes,
+    "Luciana650" to R.string.about_role_tester,
+    "rrcccontreras" to R.string.about_role_tester,
+    "frpacificus" to R.string.about_role_tester,
+)
 
 /**
  * The About backstage pane: app identity + the one place that points users back at the
@@ -133,14 +139,23 @@ fun AboutPane() {
                 AboutLink(XnotesIcons.idea, stringResource(R.string.request_feature)) { open(featureRequestUrl(N_ISSUES_URL)) },
             )
             for ((title, people) in listOf(R.string.about_team to TEAM, R.string.about_special_thanks to THANKS)) {
-                LinkCard(stringResource(title), *people.map { login -> AboutLink(XnotesIcons.github, "@$login") { open("https://github.com/$login") } }.toTypedArray())
+                LinkCard(
+                    stringResource(title),
+                    *people.map { (login, role) -> AboutLink(XnotesIcons.github, "@$login", stringResource(role)) { open("https://github.com/$login") } }.toTypedArray(),
+                )
             }
+            LinkCard(
+                stringResource(R.string.about_legal),
+                AboutLink(XnotesIcons.info, stringResource(R.string.about_license)) { open("$N_REPO_URL/blob/master/LICENSE") },
+                AboutLink(XnotesIcons.info, stringResource(R.string.about_privacy)) { open("$SITE_URL/privacy-policy") },
+                AboutLink(XnotesIcons.info, stringResource(R.string.about_terms)) { open("$SITE_URL/tos") },
+            )
             LinkCard(null, AboutLink(XnotesIcons.github, stringResource(R.string.about_based_on) + "xnotes ${BuildConfig.UPSTREAM_VERSION_NAME}") { open(XNOTES_REPO_URL) })
         }
     }
 }
 
-private class AboutLink(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+private class AboutLink(val icon: ImageVector, val label: String, val detail: String? = null, val onClick: () -> Unit)
 
 /** A Preferences card of link rows: accent glyph, label, and a chevron, split by dividers. */
 @Composable
@@ -155,7 +170,10 @@ private fun LinkCard(title: String?, vararg links: AboutLink) {
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Icon(link.icon, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(22.dp))
-                Text(link.label, color = palette.text.toComposeColor(), fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(link.label, color = palette.text.toComposeColor(), fontSize = 16.sp)
+                    link.detail?.let { PrefHelp(it) }
+                }
                 Icon(XnotesIcons.chevronRight, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
             }
         }
