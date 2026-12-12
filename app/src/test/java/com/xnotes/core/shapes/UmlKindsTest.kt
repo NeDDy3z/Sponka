@@ -11,6 +11,7 @@ import com.xnotes.core.pal.FontFace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import com.xnotes.core.vector.PathFlattener
 import org.junit.Test
 
 class UmlKindsTest {
@@ -50,10 +51,38 @@ class UmlKindsTest {
         assertNull(s.labelRows())
     }
 
-    @Test fun theUmlPageNamesEveryChip() {
-        val keys = ShapePresets.uml.presets.map { it.key }
-        assertTrue(keys.all { it.startsWith("uml_") })
-        assertEquals(UmlKinds.CLASS, ShapePresets.byKey("uml_class")!!.kind)
+    @Test fun theUmlPageKeepsItsOrder() {
+        assertEquals(
+            listOf("uml_class", "uml_object", "uml_package", "uml_module", "uml_actor", "uml_use_case", "uml_lifeline", "uml_activation", "uml_frame", "uml_note"),
+            ShapePresets.uml.presets.map { it.key },
+        )
         assertEquals(CountKind.ROWS, UmlKinds.CLASS.countKind)
+    }
+
+    @Test fun knobsGiveBackTheirOwnValue() {
+        for (k in listOf(UmlKinds.MODULE, UmlKinds.PACKAGE, UmlKinds.LIFELINE, UmlKinds.FRAME)) {
+            val knob = k.knobs.single()
+            val adj = doubleArrayOf(k.defaultAdj[0] * 0.8)
+            assertEquals("$k", adj[0], knob.drag(knob.position(box, adj, 0), box, adj, 0)[0], 1e-9)
+        }
+    }
+
+    @Test fun widerModuleKeepsItsTabs() {
+        fun tab(b: Rect) = UmlKinds.MODULE.build(b, ShapeParams(UmlKinds.MODULE.defaultAdj)).paths[1].contours.single().let { c ->
+            Rect.bounding(PathFlattener.flatten(c, 0.1)).w
+        }
+        assertEquals(tab(box), tab(Rect(box.x, box.y, box.w * 2.0, box.h)), 1e-9)
+    }
+
+    @Test fun lifelineKnobShortensTheDashedLine() {
+        val line = UmlKinds.LIFELINE.build(box, ShapeParams(doubleArrayOf(0.6))).paths[1]
+        assertEquals(PathRole.HIDDEN, line.role)
+        assertEquals(box.top + 0.6 * box.h, Rect.bounding(PathFlattener.flatten(line.contours.single(), 0.1)).bottom, 1e-9)
+    }
+
+    @Test fun perfectKeepsTheirShapes() {
+        assertTrue(UmlKinds.ACTOR.perfectAspect(0) < 1.0)
+        assertTrue(UmlKinds.USE_CASE.perfectAspect(0) > 1.0)
+        assertTrue(UmlKinds.ACTIVATION.perfectAspect(0) < 0.5)
     }
 }

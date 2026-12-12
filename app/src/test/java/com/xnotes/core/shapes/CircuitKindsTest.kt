@@ -36,7 +36,8 @@ class CircuitKindsTest {
         assertEquals(2, CircuitKinds.NOT.build(box, ShapeParams()).connections.size)
     }
 
-    @Test fun theCircuitsPageHoldsEverySymbol() {
-        assertEquals(CircuitKinds.all, ShapePresets.circuits.presets.map { it.kind })
+    @Test fun theCircuitsAndLogicPagesHoldEverySymbol() {
+        assertEquals(CircuitKinds.all, (ShapePresets.circuits.presets + ShapePresets.logic.presets).map { it.kind })
+        assertTrue(ShapePresets.logic.presets.all { it.key.startsWith("logic_") })
     }
 }

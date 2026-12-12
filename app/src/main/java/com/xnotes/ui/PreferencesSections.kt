@@ -916,9 +916,16 @@ internal fun ShapeToolControls(prefs: Preferences, updateHome: (Preferences) -> 
         val hidden = prefs.hiddenShapes
         updateHome(prefs.copy(hiddenShapes = if (key in hidden) hidden - key else hidden + key))
     }
-    reorder.onMove = { keys, from, slot -> updateHome(prefs.copy(shapeOrder = reorderedKeys(prefs.shapeOrder, keys, from, slot))) }
+    reorder.onMove = { keys, from, slot ->
+        val page = reorder.page
+        val order = if (page != null && from !in keys) ShapePresets.movedToPage(prefs.shapeOrder, keys, from, page, slot)
+        else reorderedKeys(prefs.shapeOrder, keys, from, slot)
+        updateHome(prefs.copy(shapeOrder = order))
+    }
+    /** [acrossPages]: a chip may be carried onto another shown page of the same list. */
     @Composable
-    fun ShapePageRows(pageKeys: List<String>, label: @Composable (Int) -> String, chips: (Int) -> List<Pair<String, @Composable () -> Unit>>) {
+    fun ShapePageRows(pageKeys: List<String>, acrossPages: Boolean, label: @Composable (Int) -> String, chips: (Int) -> List<Pair<String, @Composable () -> Unit>>) {
+        val shownPages = if (acrossPages) pageKeys.indices.filter { pageKeys[it] !in prefs.hiddenShapes }.associate { pageKeys[it] to chips(it).map { c -> c.first } } else null
         Column {
             pageKeys.forEachIndexed { i, pageKey -> key(pageKey) {
                 if (reorder.slotIn(pageKeys) == i) PageDropLine()
@@ -938,7 +945,7 @@ internal fun ShapeToolControls(prefs: Preferences, updateHome: (Preferences) -> 
                         FlowRow(Modifier.padding(start = 18.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             row.forEachIndexed { j, (chipKey, chip) -> key(chipKey) {
                                 if (reorder.slotIn(chipKeys) == j) ChipDropCaret()
-                                Box(Modifier.reorderItem(reorder, chipKey).reorderDrag(reorder, chipKey, chipKeys, stacked = false, longPress = true) { ChipDragGhost(chip) }) { chip() }
+                                Box(Modifier.reorderItem(reorder, chipKey).reorderDrag(reorder, chipKey, chipKeys, stacked = false, longPress = true, pages = shownPages) { ChipDragGhost(chip) }) { chip() }
                             } }
                             if (reorder.slotIn(chipKeys) == row.size) ChipDropCaret()
                         }
@@ -950,7 +957,7 @@ internal fun ShapeToolControls(prefs: Preferences, updateHome: (Preferences) -> 
     }
     FieldLabel(stringResource(R.string.pref_shapes_heading))
     val shapePages = ShapePresets.ordered(prefs.shapeOrder)
-    ShapePageRows(shapePages.map { it.key }, { stringResource(pageLabel(shapePages[it])) }) { i ->
+    ShapePageRows(shapePages.map { it.key }, acrossPages = true, { stringResource(pageLabel(shapePages[it])) }) { i ->
         shapePages[i].presets.map { p ->
             p.key to @Composable { KindChip(ShapeIcons.of(p), chipLabel(p), selected = p.key !in prefs.hiddenShapes, latex = chipLatex(p)) { toggleHidden(p.key) } }
         }
@@ -958,7 +965,7 @@ internal fun ShapeToolControls(prefs: Preferences, updateHome: (Preferences) -> 
     HorizontalDivider(color = palette.border.toComposeColor())
     FieldLabel(stringResource(R.string.pref_connectors_heading))
     val connectorPages = ConnectorPresets.ordered(prefs.shapeOrder)
-    ShapePageRows(connectorPages.map { it.key }, { stringResource(connectorPageLabel(connectorPages[it])) }) { i ->
+    ShapePageRows(connectorPages.map { it.key }, acrossPages = false, { stringResource(connectorPageLabel(connectorPages[it])) }) { i ->
         connectorPages[i].presets.map { p ->
             p.key to @Composable { KindChip(ShapeIcons.connector(p), stringResource(connectorLabel(p.key)), selected = p.key !in prefs.hiddenShapes) { toggleHidden(p.key) } }
         }
@@ -1094,12 +1101,16 @@ internal fun CheckChip(label: String, on: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Drag to reorder by key within one list at a time: a ghost follows the finger and a caret marks the landing slot. */
+/** Drag to reorder by key within one list at a time, or onto another of [pages]: a ghost follows the finger and a caret marks the landing slot. */
 internal class KeyReorder {
     var onMove: (keys: List<String>, from: String, slot: Int) -> Unit = { _, _, _ -> }
     val bounds = HashMap<String, Rect>()
     val origins = HashMap<String, Offset>()
     var keys = emptyList<String>()
+
+    /** While a chip may change page: each page's chips by page key, and the page it would land on. */
+    var pages: Map<String, List<String>>? = null
+    var page: String? = null
     var stacked = false
     var grab = Offset.Zero
     var ghost: @Composable () -> Unit = {}
@@ -1110,12 +1121,17 @@ internal class KeyReorder {
     /** Stacked rows split at their middle; chips flowing in rows go before the first one the finger is left of or above. */
     fun retarget() {
         fun before(r: Rect) = if (stacked) finger.y < r.center.y else finger.y < r.top || (finger.y <= r.bottom && finger.x < r.center.x)
+        pages?.let { all ->
+            // The page under the finger, or the nearest one above or below it.
+            page = all.keys.minByOrNull { k -> bounds[k]?.let { r -> if (finger.y < r.top) r.top - finger.y else if (finger.y > r.bottom) finger.y - r.bottom else 0f } ?: Float.MAX_VALUE }
+            keys = page?.let(all::getValue) ?: keys
+        }
         slot = keys.indexOfFirst { k -> bounds[k]?.let(::before) == true }.let { if (it < 0) keys.size else it }
     }
 
     fun slotIn(list: List<String>): Int? = if (dragging != null && keys == list) slot else null
 
-    fun stop() { dragging = null; slot = null }
+    fun stop() { dragging = null; slot = null; pages = null; page = null }
 }
 
 /** Reports where [key] sits and dims it while it is the one lifted. */
@@ -1124,11 +1140,14 @@ private fun Modifier.reorderItem(r: KeyReorder, key: String) = this
     .alpha(if (r.dragging == key) 0.35f else 1f)
 
 /** Drag here (at once, or after a long press) to move [key] among [keys], with [ghost] under the finger. */
-private fun Modifier.reorderDrag(r: KeyReorder, key: String, keys: List<String>, stacked: Boolean, longPress: Boolean, ghost: @Composable () -> Unit) = this
+private fun Modifier.reorderDrag(
+    r: KeyReorder, key: String, keys: List<String>, stacked: Boolean, longPress: Boolean,
+    pages: Map<String, List<String>>? = null, ghost: @Composable () -> Unit,
+) = this
     .onGloballyPositioned { r.origins[key] = it.boundsInRoot().topLeft }
-    .pointerInput(key, keys) {
+    .pointerInput(key, keys, pages) {
         val start = { at: Offset ->
-            r.keys = keys; r.stacked = stacked; r.ghost = ghost
+            r.keys = keys; r.pages = pages; r.stacked = stacked; r.ghost = ghost
             r.finger = (r.origins[key] ?: Offset.Zero) + at
             r.grab = r.finger - (r.bounds[key]?.topLeft ?: r.finger)
             r.dragging = key

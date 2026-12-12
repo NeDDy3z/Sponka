@@ -329,6 +329,7 @@ internal fun pageLabel(page: ShapePage): Int = when (page.key) {
     "functions" -> R.string.shape_page_functions
     "uml_shapes" -> R.string.conn_page_uml
     "circuits" -> R.string.shape_page_circuits
+    "logic" -> R.string.shape_page_logic
     else -> R.string.shape_page_basic
 }
 
@@ -434,14 +435,15 @@ internal fun presetLabel(key: String): Int = when (key) {
     "math_square_bracket" -> R.string.shape_math_square_bracket
     "math_round_bracket" -> R.string.shape_math_round_bracket
     "uml_class" -> R.string.shape_uml_class
+    "uml_object" -> R.string.shape_uml_object
     "uml_actor" -> R.string.shape_uml_actor
-    "uml_use_case" -> R.string.shape_uml_use_case
+    "uml_module" -> R.string.shape_uml_module
     "uml_package" -> R.string.shape_uml_package
-    "uml_note" -> R.string.shape_uml_note
-    "uml_component" -> R.string.shape_uml_component
-    "uml_node" -> R.string.shape_uml_node
     "uml_lifeline" -> R.string.shape_uml_lifeline
-    "uml_state" -> R.string.shape_uml_state
+    "uml_use_case" -> R.string.shape_uml_use_case
+    "uml_frame" -> R.string.shape_uml_frame
+    "uml_activation" -> R.string.shape_uml_activation
+    "uml_note" -> R.string.shape_uml_note
     "circuit_resistor" -> R.string.shape_circuit_resistor
     "circuit_capacitor" -> R.string.shape_circuit_capacitor
     "circuit_inductor" -> R.string.shape_circuit_inductor

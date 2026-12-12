@@ -35,4 +35,24 @@ class ShapeOrderTest {
             ConnectorPresets.pages.map { it.key } + ConnectorPresets.all.map { it.key }
         assertEquals(keys.size, keys.toSet().size)
     }
+
+    @Test
+    fun aChipMovedToAnotherPageShowsThereUntilMovedBack() {
+        val circuits = ShapePresets.circuits.presets.map { it.key }
+        val order = ShapePresets.movedToPage(emptyList(), circuits, "logic_and", "circuits", 1)
+        val pages = ShapePresets.ordered(order).associateBy { it.key }
+        assertEquals("logic_and", pages.getValue("circuits").presets[1].key)
+        assertEquals(false, pages.getValue("logic").presets.any { it.key == "logic_and" })
+        assertEquals(ShapePresets.all.size, pages.values.sumOf { it.presets.size })
+        val logic = pages.getValue("logic").presets.map { it.key }
+        val back = ShapePresets.movedToPage(order, logic, "logic_and", "logic", 0)
+        assertEquals(false, back.any { it.startsWith(ShapePresets.HOME_PREFIX) })
+        assertEquals("logic_and", ShapePresets.ordered(back).first { it.key == "logic" }.presets.first().key)
+    }
+
+    @Test
+    fun functionsFollowMath() {
+        val keys = ShapePresets.pages.map { it.key }
+        assertEquals(keys.indexOf("solids_math") + 1, keys.indexOf("functions"))
+    }
 }

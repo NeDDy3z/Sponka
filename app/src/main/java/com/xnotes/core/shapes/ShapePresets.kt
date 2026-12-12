@@ -160,14 +160,15 @@ object ShapePresets {
         "uml_shapes",
         listOf(
             ShapePreset("uml_class", UmlKinds.CLASS),
-            ShapePreset("uml_actor", UmlKinds.ACTOR),
-            ShapePreset("uml_use_case", ShapeKind.ELLIPSE),
+            ShapePreset("uml_object", ShapeKind.RECTANGLE),
             ShapePreset("uml_package", UmlKinds.PACKAGE),
-            ShapePreset("uml_note", UmlKinds.NOTE),
-            ShapePreset("uml_component", UmlKinds.COMPONENT),
-            ShapePreset("uml_node", SolidMathKinds.CUBE),
+            ShapePreset("uml_module", UmlKinds.MODULE),
+            ShapePreset("uml_actor", UmlKinds.ACTOR),
+            ShapePreset("uml_use_case", UmlKinds.USE_CASE),
             ShapePreset("uml_lifeline", UmlKinds.LIFELINE),
-            ShapePreset("uml_state", ShapeKind.ROUNDED_RECT),
+            ShapePreset("uml_activation", UmlKinds.ACTIVATION),
+            ShapePreset("uml_frame", UmlKinds.FRAME),
+            ShapePreset("uml_note", UmlKinds.NOTE),
         ),
     )
 
@@ -186,6 +187,12 @@ object ShapePresets {
             ShapePreset("circuit_transformer", CircuitKinds.TRANSFORMER),
             ShapePreset("circuit_transistor", CircuitKinds.TRANSISTOR),
             ShapePreset("circuit_regulator", CircuitKinds.REGULATOR),
+        ),
+    )
+
+    val logic = ShapePage(
+        "logic",
+        listOf(
             ShapePreset("logic_and", CircuitKinds.AND),
             ShapePreset("logic_nand", CircuitKinds.NAND),
             ShapePreset("logic_or", CircuitKinds.OR),
@@ -205,7 +212,7 @@ object ShapePresets {
         },
     )
 
-    val pages: List<ShapePage> = listOf(basic, flowchart, arrows, solidsMath, uml, circuits, functions)
+    val pages: List<ShapePage> = listOf(basic, flowchart, arrows, solidsMath, functions, uml, circuits, logic)
 
     val all: List<ShapePreset> = pages.flatMap { it.presets }
 
@@ -216,10 +223,40 @@ object ShapePresets {
     /** The chip a setting written before chips existed names by its bare kind. */
     fun forKind(kind: ShapeKind): ShapePreset = all.firstOrNull { it.kind == kind } ?: byKey.getValue("rectangle")
 
-    /** Every page and its chips in the [order] Preferences keeps, each by key. */
-    fun ordered(order: List<String>): List<ShapePage> =
-        if (order.isEmpty()) pages
-        else pages.inOrder(order) { it.key }.map { page -> ShapePage(page.key, page.presets.inOrder(order) { it.key }) }
+    /**
+     * What an [order] entry starts with when it moves a chip to another page: `home:<chip>><page>`.
+     * Kept in the order list, so Reset clears it with the rest.
+     */
+    const val HOME_PREFIX = "home:"
+
+    /** The pages [order] moved chips to, by chip key; entries naming an unknown chip or page are ignored. */
+    private fun homes(order: List<String>): Map<String, String> = order.mapNotNull { e ->
+        if (!e.startsWith(HOME_PREFIX)) return@mapNotNull null
+        val (chip, page) = e.removePrefix(HOME_PREFIX).split('>', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+        if (byKey.containsKey(chip) && pages.any { it.key == page }) chip to page else null
+    }.toMap()
+
+    /** Every page and its chips in the [order] Preferences keeps, each by key, with chips it moved on their new page. */
+    fun ordered(order: List<String>): List<ShapePage> {
+        if (order.isEmpty()) return pages
+        val homes = homes(order)
+        return pages.inOrder(order) { it.key }.map { page ->
+            val own = page.presets.filter { homes[it.key].let { h -> h == null || h == page.key } }
+            val moved = all.filter { homes[it.key] == page.key && it !in page.presets }
+            ShapePage(page.key, (own + moved).inOrder(order) { it.key })
+        }
+    }
+
+    /**
+     * [order] with chip [from] moved onto page [page] at insertion [slot] of [keys], that page's chips as
+     * they show now. Back on its own page the move entry goes away.
+     */
+    fun movedToPage(order: List<String>, keys: List<String>, from: String, page: String, slot: Int): List<String> {
+        val home = pages.firstOrNull { p -> p.presets.any { it.key == from } }?.key
+        val rest = order.filter { !it.startsWith("$HOME_PREFIX$from>") }
+        val withHome = if (page == home) rest else rest + "$HOME_PREFIX$from>$page"
+        return reorderedKeys(withHome, keys.filter { it != from } + from, from, slot)
+    }
 
     /** The pages left once the [hidden] chips and pages (by key) are taken out, each without its hidden chips, in [order]. */
     fun shown(hidden: Set<String>, order: List<String> = emptyList()): List<ShapePage> =
