@@ -31,6 +31,7 @@ import com.xnotes.core.history.Regroup
 import com.xnotes.core.infinite.sameOrder
 import com.xnotes.core.model.Arrange
 import com.xnotes.core.model.PageLayers
+import com.xnotes.core.model.applySelectionTransform
 import com.xnotes.core.model.arrangeOrder
 import com.xnotes.core.history.RemoveMarkup
 import com.xnotes.core.history.ReplacePageItems
@@ -2951,9 +2952,10 @@ class InteractionController(
         }
         // Items hold page-space geometry, so express the content-space transform per page
         // (a translation shift, plus the display rotation when the view is rotated).
+        val mixed = com.xnotes.core.model.isMixedSelection(txItems.map { it.item })
         for (sel in txItems) {
             if (state.pageRects.getOrNull(sel.pageIndex) == null) continue
-            sel.item.applyTransform(state.affineToPageSpace(sel.pageIndex, world))
+            sel.item.applySelectionTransform(state.affineToPageSpace(sel.pageIndex, world), mixed)
         }
         // A pill stops at its smallest by itself, so its box is read back from it; and a text
         // box is as tall as its text sets, whatever the handle asked for.
@@ -3981,10 +3983,11 @@ class InteractionController(
         val world = Affine.scaleAlongAxes(box.center, box.angle, if (bw > 0.0) w / bw else 1.0, if (bh > 0.0) h / bh else 1.0)
         val members = selection.toList()
         val before = members.map { it.item.snapshotGeometry() }
+        val mixed = com.xnotes.core.model.isMixedSelection(members.map { it.item })
         beginFollow(rigid = true, pin = true)
         for (sel in members) {
             if (state.pageRects.getOrNull(sel.pageIndex) == null) continue
-            sel.item.applyTransform(state.affineToPageSpace(sel.pageIndex, world))
+            sel.item.applySelectionTransform(state.affineToPageSpace(sel.pageIndex, world), mixed)
         }
         for ((pi, f) in follows) {
             if (state.pageRects.getOrNull(pi) == null) continue

@@ -599,7 +599,7 @@ class ShapeItem(
         }
     }
 
-    override fun snapshotGeometry(): GeometrySnapshot = ShapeSnapshot(shape, start, end, path, rotation, adj.copyOf(), n, labelAt, flip, function)
+    override fun snapshotGeometry(): GeometrySnapshot = ShapeSnapshot(shape, start, end, path, rotation, adj.copyOf(), n, labelAt, flip, function, strokeWidth)
 
     override fun restoreGeometry(snap: GeometrySnapshot) {
         if (snap !is ShapeSnapshot) return
@@ -613,6 +613,7 @@ class ShapeItem(
         labelAt = snap.labelAt
         flip = snap.flip
         function = snap.function
+        strokeWidth = snap.strokeWidth
     }
 
     /** Plot [spec] in the current box instead; false (and unchanged) when it cannot be drawn. */
@@ -928,11 +929,13 @@ private class ShapeSnapshot(
     val labelAt: Double,
     val flip: Flip,
     val function: FunctionSpec?,
+    val strokeWidth: Double,
 ) : GeometrySnapshot {
     // Value equality, so a drag that changed nothing records nothing.
     override fun equals(other: Any?): Boolean = other is ShapeSnapshot && shape == other.shape &&
         start == other.start && end == other.end && path === other.path && rotation == other.rotation &&
-        adj.contentEquals(other.adj) && n == other.n && labelAt == other.labelAt && flip == other.flip && function == other.function
+        adj.contentEquals(other.adj) && n == other.n && labelAt == other.labelAt && flip == other.flip && function == other.function &&
+        strokeWidth == other.strokeWidth
 
     override fun hashCode(): Int = start.hashCode() * 31 + end.hashCode()
 }

@@ -1,5 +1,6 @@
 package com.xnotes.core.infinite
 
+import com.xnotes.core.model.applySelectionTransform
 import com.xnotes.canvas.AngleSnap
 import com.xnotes.canvas.HandleId
 import com.xnotes.canvas.ResizeHandle
@@ -203,7 +204,8 @@ class CanvasSelection(private val doc: InfiniteDocument) {
      */
     fun applyLive(transform: Affine) {
         for (i in items.indices) items[i].restoreGeometry(startSnapshots[i])
-        for (item in items) item.applyTransform(transform)
+        val mixed = com.xnotes.core.model.isMixedSelection(items)
+        for (item in items) item.applySelectionTransform(transform, mixed)
         follow.follow(transform)
         doc.itemsChanged(items)
         doc.itemsChanged(follow.items)
@@ -212,11 +214,12 @@ class CanvasSelection(private val doc: InfiniteDocument) {
     /** [applyLive] for [only] some of the items, the ones a renderer-driven drag cannot carry. */
     fun applyLiveTo(only: Set<CanvasItem>, transform: Affine) {
         val changed = ArrayList<CanvasItem>(only.size)
+        val mixed = com.xnotes.core.model.isMixedSelection(items)
         for (i in items.indices) {
             val item = items[i]
             if (item !in only) continue
             item.restoreGeometry(startSnapshots[i])
-            item.applyTransform(transform)
+            item.applySelectionTransform(transform, mixed)
             changed.add(item)
         }
         // The rest the renderer is scaling, so connectors glued to them follow where they are drawn.
