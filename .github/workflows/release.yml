@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version name, e.g. 1.19.11"
+        description: "Version name, e.g. 1.20.0"
         required: true
         type: string
       prerelease:
