@@ -1,5 +1,6 @@
 package com.xnotes.gl
 
+import com.xnotes.canvas.isBehindHighlighter
 import android.opengl.GLES30
 import android.util.Log
 import com.xnotes.core.geometry.Rect
@@ -410,7 +411,16 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
                     InkPass.MULTIPLY, InkPass.SCREEN -> {
                         // Highlighters composite over the finished picture, matching the paged
                         // canvas, so their blend acts on what is beneath instead of washing it out.
-                        deferred.add(Deferred(record, part))
+                        // One kept behind is drawn in its place in the stack, so later ink covers it.
+                        if (record.item.isBehindHighlighter()) {
+                            flushRun(runStart, runCount)
+                            runStart = -1
+                            runCount = 0
+                            drawMasked(record, part, frame, part.pass)
+                            rebind(program, frame, camChunkX, camChunkY)
+                        } else {
+                            deferred.add(Deferred(record, part))
+                        }
                     }
                     InkPass.OPAQUE -> {
                         if (runStart >= 0 && part.slice.indexOffset == runStart + runCount) {

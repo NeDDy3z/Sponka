@@ -123,6 +123,7 @@
     <string name="caption_straight_line">Ligne droite</string>
     <string name="caption_inverse">Inverse</string>
     <string name="caption_square_tip">Pointe carrée</string>
+    <string name="caption_keep_behind">Garder en arrière-plan</string>
     <string name="tip_round">Ronde</string>
     <string name="tip_square">Carrée</string>
     <string name="caption_stabilization">Stabilisation</string>

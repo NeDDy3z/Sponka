@@ -119,6 +119,7 @@
     <string name="caption_straight_line">直线</string>
     <string name="caption_inverse">反向</string>
     <string name="caption_square_tip">方形笔尖</string>
+    <string name="caption_keep_behind">保持在底层</string>
     <string name="tip_round">圆形</string>
     <string name="tip_square">方形</string>
     <string name="caption_stabilization">防抖</string>

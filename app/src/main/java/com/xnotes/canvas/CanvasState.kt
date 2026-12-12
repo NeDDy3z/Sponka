@@ -36,7 +36,10 @@ import kotlin.math.min
  * transparent ink cache that sits above the background — see [CanvasView]. All other
  * ink is cached.
  */
-internal fun CanvasItem.isHighlighterInk(): Boolean = this is Stroke && this.tool == Tool.HIGHLIGHTER
+internal fun CanvasItem.isHighlighterInk(): Boolean = this is Stroke && this.tool == Tool.HIGHLIGHTER && !config.highlighterBehind
+
+/** A highlighter kept in the ink's stacking order ([ToolConfig.highlighterBehind]): cached like ink, usually under it. */
+internal fun CanvasItem.isBehindHighlighter(): Boolean = this is Stroke && this.tool == Tool.HIGHLIGHTER && config.highlighterBehind
 
 /** One band of a page layer: its pixels, and how current they are. Main thread only once published. */
 class Band(val surface: RasterSurface) {
@@ -1859,6 +1862,11 @@ class CanvasState(
     /** Append a single just-committed stroke into an existing cache (cheap), else rebuild. */
     fun appendToCache(page: Page, item: CanvasItem) {
         if (item.isHighlighterInk()) return // composited live over the page, never cached
+        // Sits under ink already in the cache, so painting it on top would be wrong: repaint its area in order.
+        if (item.isBehindHighlighter()) {
+            repairRegion(page, item.paintBounds())
+            return
+        }
         appendToSharpInk(page, item) // keep the sharp viewport crisp without a full re-render
         if (pendingSharp) pendingSharpEdits.add(page to item.paintBounds().outset(SHARP_EDIT_PAD))
         val bounds = item.paintBounds()

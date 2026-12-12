@@ -136,6 +136,8 @@ data class ToolConfig(
     val highlighterInverse: Boolean = false,
     /** Highlighter: a square tip with flat ends instead of the round one. Only used by [Tool.HIGHLIGHTER]. */
     val highlighterSquareTip: Boolean = false,
+    /** Highlighter: drawn in the ink's stacking order (new ones at the bottom) instead of live over all ink. Only [Tool.HIGHLIGHTER]. */
+    val highlighterBehind: Boolean = false,
     /** Text markup tool: what a drag over PDF text does. Only used by [Tool.MARKUP]. */
     val markupMode: MarkupMode = MarkupMode.HIGHLIGHT,
     /** Text markup tool: how deep a new highlight's colour goes, in [MARKUP_INTENSITY_MIN, 1]. Only [Tool.MARKUP]. */

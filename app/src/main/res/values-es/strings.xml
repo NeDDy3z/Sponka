@@ -126,6 +126,7 @@
     <string name="caption_straight_line">Línea recta</string>
     <string name="caption_inverse">Inverso</string>
     <string name="caption_square_tip">Punta cuadrada</string>
+    <string name="caption_keep_behind">Mantener al fondo</string>
     <string name="tip_round">Redonda</string>
     <string name="tip_square">Cuadrada</string>
     <string name="caption_neon">Neón</string>

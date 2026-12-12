@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import com.xnotes.R
 import com.xnotes.canvas.InteractionController
 import com.xnotes.canvas.ItemClipboard
+import com.xnotes.canvas.isBehindHighlighter
 import com.xnotes.core.fill.ColorDrop
 import com.xnotes.core.fill.DropAction
 import com.xnotes.core.fill.FillGrid
@@ -875,9 +876,19 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
         val before = document.items.toList()
         val picked = HashSet(selection.items)
         val after = com.xnotes.core.model.arrangeOrder(before, { it in picked }, how) { it.paintBounds() }
-        if (!com.xnotes.core.infinite.sameOrder(before, after)) {
-            document.replaceAll(after)
-            history.push(ReplaceCanvasItems(document, before, after))
+        val back = how == com.xnotes.core.model.Arrange.BACK || how == com.xnotes.core.model.Arrange.BACKWARD
+        // A highlighter otherwise paints over all ink whatever its depth, so going back keeps it behind.
+        val behind = if (back) {
+            com.xnotes.core.history.LiveRestyle.highlighters()
+                .apply(selection.items, preview = false) { it.copy(highlighterBehind = true) }
+                ?.let { OnCanvas(document, it, selection.items) }
+        } else null
+        val reorder = !com.xnotes.core.infinite.sameOrder(before, after)
+        if (reorder || behind != null) {
+            if (reorder) document.replaceAll(after)
+            if (behind != null) document.itemsChanged(selection.items)
+            val cmds = listOfNotNull(ReplaceCanvasItems(document, before, after).takeIf { reorder }, behind)
+            history.push(cmds.singleOrNull() ?: com.xnotes.core.history.CompositeCommand(cmds))
             markDirty()
             refresh()
             publishOverlay()
@@ -2112,13 +2123,15 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
 
     /** Add a finished item and record the edit, the common tail of every creating tool. */
     private fun commitItem(item: CanvasItem) {
+        // A highlighter kept behind goes under everything already drawn.
+        val behind = item.isBehindHighlighter()
         committingWetStroke = true
         try {
-            document.add(item)
+            if (behind) document.add(0, item) else document.add(item)
         } finally {
             committingWetStroke = false
         }
-        history.push(AddCanvasItem(document, item))
+        history.push(if (behind) com.xnotes.core.infinite.InsertCanvasItem(document, item, 0) else AddCanvasItem(document, item))
         markDirty()
         refresh()
     }

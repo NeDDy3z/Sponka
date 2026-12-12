@@ -640,6 +640,7 @@ data class Settings(
             .put("highlighter_alpha", c.highlighterAlpha)
             .put("highlighter_inverse", c.highlighterInverse)
             .put("highlighter_square_tip", c.highlighterSquareTip)
+            .put("highlighter_behind", c.highlighterBehind)
             .put("opacity_enabled", c.opacityEnabled)
             .put("opacity", c.opacity)
             .put("markup_mode", c.markupMode.id)
@@ -701,6 +702,7 @@ data class Settings(
                 highlighterAlpha = o.optDouble("highlighter_alpha", d.highlighterAlpha),
                 highlighterInverse = o.optBoolean("highlighter_inverse", d.highlighterInverse),
                 highlighterSquareTip = o.optBoolean("highlighter_square_tip", d.highlighterSquareTip),
+                highlighterBehind = o.optBoolean("highlighter_behind", d.highlighterBehind),
                 opacityEnabled = o.optBoolean("opacity_enabled", d.opacityEnabled),
                 opacity = o.optDouble("opacity", d.opacity).coerceIn(ToolConfig.OPACITY_MIN, 1.0),
                 markupMode = if (o.has("markup_mode")) MarkupMode.fromId(o.optString("markup_mode")) else d.markupMode,

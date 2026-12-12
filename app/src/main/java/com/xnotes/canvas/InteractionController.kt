@@ -21,6 +21,7 @@ import com.xnotes.core.history.Command
 import com.xnotes.core.history.CompositeCommand
 import com.xnotes.core.history.EraseItems
 import com.xnotes.core.history.History
+import com.xnotes.core.history.InsertItem
 import com.xnotes.core.history.LockItems
 import com.xnotes.core.history.EditLabel
 import com.xnotes.core.history.MoveItems
@@ -29,6 +30,7 @@ import com.xnotes.core.history.ReorderItems
 import com.xnotes.core.history.Regroup
 import com.xnotes.core.infinite.sameOrder
 import com.xnotes.core.model.Arrange
+import com.xnotes.core.model.PageLayers
 import com.xnotes.core.model.arrangeOrder
 import com.xnotes.core.history.RemoveMarkup
 import com.xnotes.core.history.ReplacePageItems
@@ -1698,12 +1700,14 @@ class InteractionController(
     private fun fileStroke(stroke: Stroke, pageIndex: Int): Command {
         simplifyForCommit(stroke)
         val page = state.document.pages[pageIndex]
-        page.items.add(stroke)
+        // A highlighter kept behind goes under all the ink, just above the fills under the typed text.
+        val at = if (stroke.isBehindHighlighter()) PageLayers.underText(page.items) else page.items.size
+        page.items.add(at, stroke)
         // The front buffer is still showing this stroke, and drawing it here as well would put two
         // antialiased edges over each other. It goes into the cache once the pad has let go.
         if (frontInk?.hold(stroke, page) != true) state.appendToCache(page, stroke)
         state.document.dirty = true
-        return AddItem(page, stroke)
+        return if (stroke.isBehindHighlighter()) InsertItem(page, stroke, at) else AddItem(page, stroke)
     }
 
     private fun endDraw(e: MotionEvent) {
@@ -4473,6 +4477,11 @@ class InteractionController(
             cmds.add(ReorderItems(page, old, new))
             page.items.clear()
             page.items.addAll(new)
+        }
+        // A highlighter otherwise paints over all ink whatever its depth, so going back keeps it behind.
+        if (how == Arrange.BACK || how == Arrange.BACKWARD) {
+            com.xnotes.core.history.LiveRestyle.highlighters()
+                .apply(selection.map { it.item }, preview = false) { it.copy(highlighterBehind = true) }?.let(cmds::add)
         }
         if (cmds.isEmpty()) return
         history.push(cmds.singleOrNull() ?: CompositeCommand(cmds))

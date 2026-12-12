@@ -169,6 +169,15 @@ class DocumentCodecTest {
         assertEquals(listOf(4, null), back.map { it.group })
     }
 
+    @Test fun aHighlighterKeptBehindStaysBehindThroughASave() {
+        val doc = Document.blank(count = 1)
+        val config = ToolDefaults.configFor(Tool.HIGHLIGHTER)
+        doc.pages[0].items.add(Stroke(Tool.HIGHLIGHTER, config.copy(highlighterBehind = true), mutableListOf(Sample(1.0, 2.0, 1.0))))
+        doc.pages[0].items.add(Stroke(Tool.HIGHLIGHTER, config, mutableListOf(Sample(3.0, 4.0, 1.0))))
+        val back = roundTrip(doc).pages[0].items.map { (it as Stroke).config.highlighterBehind }
+        assertEquals(listOf(true, false), back)
+    }
+
     @Test fun aTurnedPdfPageKeepsItsTurnAndAPlainOneWritesNone() {
         val doc = Document.blank(count = 2)
         doc.pages[0].pdfPage = 0

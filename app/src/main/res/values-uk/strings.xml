@@ -140,6 +140,7 @@
     <string name="caption_straight_line">Пряма лінія</string>
     <string name="caption_inverse">Інверсія</string>
     <string name="caption_square_tip">Квадратний наконечник</string>
+    <string name="caption_keep_behind">Тримати на задньому плані</string>
     <string name="tip_round">Круглий</string>
     <string name="tip_square">Квадратний</string>
     <string name="caption_stabilization">Стабілізація</string>

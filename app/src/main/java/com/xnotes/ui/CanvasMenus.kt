@@ -1004,6 +1004,13 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                         }
                         add { MenuSwitch(stringResource(R.string.caption_inverse), h.highlighterInverse) { on -> restyleHighlighters { it.copy(highlighterInverse = on) } } }
                         add { MenuSwitch(stringResource(R.string.caption_square_tip), h.highlighterSquareTip) { on -> restyleHighlighters { it.copy(highlighterSquareTip = on) } } }
+                        // Kept behind, they also go to the back, so they land under the ink and not just in place.
+                        add {
+                            MenuSwitch(stringResource(R.string.caption_keep_behind), h.highlighterBehind) { on ->
+                                if (on) host.arrange(com.xnotes.core.model.Arrange.BACK) else restyleHighlighters { it.copy(highlighterBehind = false) }
+                                highlight = host.selectionHighlighterLook()
+                            }
+                        }
                     }
                 },
                 Tool.SHAPE to buildList<MenuGroup> {

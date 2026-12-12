@@ -138,6 +138,7 @@
     <string name="caption_straight_line">Gerade Linie</string>
     <string name="caption_inverse">Invers</string>
     <string name="caption_square_tip">Eckige Spitze</string>
+    <string name="caption_keep_behind">Im Hintergrund halten</string>
     <string name="tip_round">Rund</string>
     <string name="tip_square">Eckig</string>
     <string name="caption_stabilization">Stabilisierung</string>

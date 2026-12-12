@@ -126,6 +126,7 @@
     <string name="caption_straight_line">Rovná čára</string>
     <string name="caption_inverse">Inverzní</string>
     <string name="caption_square_tip">Hranatý hrot</string>
+    <string name="caption_keep_behind">Držet v pozadí</string>
     <string name="tip_round">Kulatý</string>
     <string name="tip_square">Hranatý</string>
     <string name="caption_neon">Neon</string>
