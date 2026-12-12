@@ -232,8 +232,17 @@ internal object SolidMathKinds {
         text = { b, d -> ShapeKind.inset(Rect(b.left + (b.w - d) / 4.0, b.top + b.h / 2.0, (b.w - d) / 2.0, b.h / 2.0)) },
     )
 
-    val HEX_PRISM: ShapeKind = SolidKind(
-        "solid_hex_prism", 0.8, flips = Flip.Y,
+    val HEX_PRISM: ShapeKind = prism("solid_hex_prism", 6, 0.0)
+
+    val PENT_PRISM: ShapeKind = prism("solid_pent_prism", 5, 90.0)
+
+    /**
+     * An upright prism on a regular [sides]-gon seen from above, its first corner [startDeg] round the
+     * rings. The corners between the rings' leftmost and rightmost run round the front (below the
+     * centre in screen space); the rest are the back.
+     */
+    private fun prism(id: String, sides: Int, startDeg: Double): ShapeKind = SolidKind(
+        id, 0.8, flips = Flip.Y,
         knobAt = { b, d -> Pt(b.centerX, b.top + d) },
         depthFrom = { to, b -> to.y - b.top },
         draw = { b, d ->
@@ -241,26 +250,25 @@ internal object SolidMathKinds {
             val rx = b.w / 2.0
             val top = Pt(b.centerX, b.top + ry)
             val bottom = Pt(b.centerX, b.bottom - ry)
-            val t = (0 until 6).map { onEllipse(top, rx, ry, 60.0 * it) }
-            val u = (0 until 6).map { onEllipse(bottom, rx, ry, 60.0 * it) }
-            // Corners 0 to 3 run round the front (sines at or below zero in screen space are the back).
+            val deg = (0 until sides).map { startDeg + 360.0 * it / sides }
+            val t = deg.map { onEllipse(top, rx, ry, it) }
+            val u = deg.map { onEllipse(bottom, rx, ry, it) }
+            val right = deg.indices.maxBy { cos(Math.toRadians(deg[it])) }
+            val left = deg.indices.minBy { cos(Math.toRadians(deg[it])) }
+            fun chain(from: Int, to: Int) = (0..(to - from + sides) % sides).map { (from + it) % sides }
+            val front = chain(right, left)
+            val back = chain(left, right)
             listOf(
-                poly(listOf(t[3], t[4], t[5], t[0], u[0], u[1], u[2], u[3]), PathRole.OUTLINE),
+                poly(back.map { t[it] } + front.map { u[it] }, PathRole.OUTLINE),
                 poly(t, PathRole.SHADE_LIGHT),
                 ShapePath(
-                    listOf(
-                        ShapePath.lines(listOf(t[0], t[1], t[2], t[3]), false),
-                        ShapePath.lines(listOf(t[1], u[1]), false),
-                        ShapePath.lines(listOf(t[2], u[2]), false),
-                    ),
+                    listOf(ShapePath.lines(front.map { t[it] }, false)) +
+                        front.drop(1).dropLast(1).map { ShapePath.lines(listOf(t[it], u[it]), false) },
                     PathRole.STROKE_ONLY,
                 ),
                 ShapePath(
-                    listOf(
-                        ShapePath.lines(listOf(u[3], u[4], u[5], u[0]), false),
-                        ShapePath.lines(listOf(t[4], u[4]), false),
-                        ShapePath.lines(listOf(t[5], u[5]), false),
-                    ),
+                    listOf(ShapePath.lines(back.map { u[it] }, false)) +
+                        back.drop(1).dropLast(1).map { ShapePath.lines(listOf(t[it], u[it]), false) },
                     PathRole.HIDDEN,
                 ),
             )
@@ -507,7 +515,7 @@ internal object SolidMathKinds {
     private fun ray(deg: Double) = Pt(cos(Math.toRadians(deg)), -sin(Math.toRadians(deg)))
 
     val all: List<ShapeKind> = listOf(
-        CUBE, CYLINDER, CONE, SPHERE, PYRAMID, TETRAHEDRON, TRI_PRISM, HEX_PRISM, FRUSTUM, HEMISPHERE,
+        CUBE, CYLINDER, CONE, SPHERE, PYRAMID, TETRAHEDRON, TRI_PRISM, HEX_PRISM, PENT_PRISM, FRUSTUM, HEMISPHERE,
         AXES_2D, AXES_3D, NUMBER_LINE, GRID, ANGLE, RIGHT_ANGLE, CURLY_BRACE, SQUARE_BRACKET, ROUND_BRACKET,
     )
 }

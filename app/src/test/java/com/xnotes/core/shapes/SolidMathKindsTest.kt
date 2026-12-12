@@ -22,7 +22,7 @@ class SolidMathKindsTest {
         k.build(box, ShapeParams(adj, n, null, width))
 
     @Test fun everySolidDashesItsHiddenEdges() {
-        assertEquals(10, solids.size)
+        assertEquals(11, solids.size)
         for (k in solids) assertTrue("$k has no hidden edges", geom(k).paths.any { it.role == PathRole.HIDDEN })
     }
 
@@ -101,11 +101,22 @@ class SolidMathKindsTest {
 
     @Test fun theMergedPageHoldsBothFamiliesInOrder() {
         val keys = ShapePresets.solidsMath.presets.map { it.key }
-        assertEquals(19, keys.size)
+        assertEquals(20, keys.size)
         assertEquals("solid_cube", keys.first())
-        assertEquals("solid_hemisphere", keys[9])
-        assertEquals("math_axes_2d", keys[10])
+        assertEquals("solid_hemisphere", keys[10])
+        assertEquals("math_axes_2d", keys[11])
         assertEquals("math_round_bracket", keys.last())
         assertEquals(ShapePresets.solidsMath, ShapePresets.pages[3])
+    }
+
+    @Test fun aPrismShowsItsFrontEdgesAndHidesItsBackOnes() {
+        val pent = geom(SolidMathKinds.PENT_PRISM).paths
+        assertEquals(listOf(PathRole.OUTLINE, PathRole.SHADE_LIGHT, PathRole.STROKE_ONLY, PathRole.HIDDEN), pent.map { it.role })
+        assertEquals("5 top corners", 4, pent[1].contours.single().segments.size)
+        assertEquals("one front edge down", 2, pent[2].contours.size)
+        assertEquals("two back edges down", 3, pent[3].contours.size)
+        val hex = geom(SolidMathKinds.HEX_PRISM).paths
+        assertEquals(3, hex[2].contours.size)
+        assertEquals(3, hex[3].contours.size)
     }
 }

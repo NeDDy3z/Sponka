@@ -58,7 +58,9 @@ object ShapeTessellator {
      */
     fun labelPart(shape: ShapeItem): MeshPart? {
         if (shape.labelHidden) return null
-        return glyphPart(shape.label ?: return null, shape.labelRect() ?: return null, shape::toPage)
+        val rows = shape.labelRows() ?: return glyphPart(shape.label ?: return null, shape.labelRect() ?: return null, shape::toPage)
+        val glyphs = rows.flatMap { (l, at) -> ShapePath(l.outline(at.w)).mapped { Pt(at.left + it.x, at.top + it.y) }.contours }
+        return textPart(glyphs, rows.first().first.style.rgba, shape::toPage)
     }
 
     /** A connector's label as filled glyphs, upright where it sits on the line; null without one or while typed. */

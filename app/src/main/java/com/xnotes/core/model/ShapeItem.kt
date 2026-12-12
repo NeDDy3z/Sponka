@@ -226,11 +226,31 @@ class ShapeItem(
         if (labelHidden) return
         val l = label ?: return
         val rect = labelRect() ?: return
-        val c = toPage(rect.center)
-        val placed = Rect(c.x - rect.w / 2.0, c.y - rect.h / 2.0, rect.w, rect.h)
         if (r.writesText) r.beginMark(Mark.TextBox(Rect.bounding(labelCorners())))
-        r.drawTextTurned(l.text, placed, l.font, l.style.rgba, ShapeLabel.FLAGS, rotation)
+        for ((line, at) in labelRows() ?: listOf(l to rect)) {
+            val c = toPage(at.center)
+            val placed = Rect(c.x - at.w / 2.0, c.y - at.h / 2.0, at.w, at.h)
+            r.drawTextTurned(line.text, placed, line.font, line.style.rgba, ShapeLabel.FLAGS, rotation)
+        }
         if (r.writesText) r.endMark()
+    }
+
+    /**
+     * For a kind that sets its label row by row: each line with where it sets in the unturned frame,
+     * centred on its row; lines past the last row all go in it. Null for every other kind, or without words.
+     */
+    fun labelRows(): List<Pair<ShapeLabel, Rect>>? {
+        val rows = localGeometry().rows.takeIf { it.isNotEmpty() } ?: return null
+        val l = label?.takeIf { it.text.isNotEmpty() } ?: return null
+        val lines = l.text.split('\n')
+        return rows.indices.mapNotNull { i ->
+            val text = if (i == rows.lastIndex) lines.drop(i).joinToString("\n") else lines.getOrNull(i) ?: ""
+            if (text.isEmpty()) return@mapNotNull null
+            val row = rows[i]
+            val part = ShapeLabel(text, l.style, l.measurer)
+            val h = part.height(row.w)
+            part to Rect(row.left, row.centerY - h / 2.0, row.w, h)
+        }
     }
 
     /**

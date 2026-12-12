@@ -141,6 +141,7 @@ object ShapePresets {
             ShapePreset("solid_tetrahedron", SolidMathKinds.TETRAHEDRON),
             ShapePreset("solid_tri_prism", SolidMathKinds.TRI_PRISM),
             ShapePreset("solid_hex_prism", SolidMathKinds.HEX_PRISM),
+            ShapePreset("solid_pent_prism", SolidMathKinds.PENT_PRISM),
             ShapePreset("solid_frustum", SolidMathKinds.FRUSTUM),
             ShapePreset("solid_hemisphere", SolidMathKinds.HEMISPHERE),
             ShapePreset("math_axes_2d", SolidMathKinds.AXES_2D),
@@ -155,6 +156,45 @@ object ShapePresets {
         ),
     )
 
+    val uml = ShapePage(
+        "uml_shapes",
+        listOf(
+            ShapePreset("uml_class", UmlKinds.CLASS),
+            ShapePreset("uml_actor", UmlKinds.ACTOR),
+            ShapePreset("uml_use_case", ShapeKind.ELLIPSE),
+            ShapePreset("uml_package", UmlKinds.PACKAGE),
+            ShapePreset("uml_note", UmlKinds.NOTE),
+            ShapePreset("uml_component", UmlKinds.COMPONENT),
+            ShapePreset("uml_node", SolidMathKinds.CUBE),
+            ShapePreset("uml_lifeline", UmlKinds.LIFELINE),
+            ShapePreset("uml_state", ShapeKind.ROUNDED_RECT),
+        ),
+    )
+
+    val circuits = ShapePage(
+        "circuits",
+        listOf(
+            ShapePreset("circuit_resistor", CircuitKinds.RESISTOR),
+            ShapePreset("circuit_capacitor", CircuitKinds.CAPACITOR),
+            ShapePreset("circuit_inductor", CircuitKinds.INDUCTOR),
+            ShapePreset("circuit_diode", CircuitKinds.DIODE),
+            ShapePreset("circuit_led", CircuitKinds.LED),
+            ShapePreset("circuit_dc_source", CircuitKinds.DC_SOURCE),
+            ShapePreset("circuit_ac_source", CircuitKinds.AC_SOURCE),
+            ShapePreset("circuit_fuse", CircuitKinds.FUSE),
+            ShapePreset("circuit_coil", CircuitKinds.COIL),
+            ShapePreset("circuit_transformer", CircuitKinds.TRANSFORMER),
+            ShapePreset("circuit_transistor", CircuitKinds.TRANSISTOR),
+            ShapePreset("circuit_regulator", CircuitKinds.REGULATOR),
+            ShapePreset("logic_and", CircuitKinds.AND),
+            ShapePreset("logic_nand", CircuitKinds.NAND),
+            ShapePreset("logic_or", CircuitKinds.OR),
+            ShapePreset("logic_nor", CircuitKinds.NOR),
+            ShapePreset("logic_xor", CircuitKinds.XOR),
+            ShapePreset("logic_not", CircuitKinds.NOT),
+        ),
+    )
+
     /** What a function chip's key starts with; the rest is the expression it plots. */
     const val FUNCTION_PREFIX = "fn:"
 
@@ -165,7 +205,7 @@ object ShapePresets {
         },
     )
 
-    val pages: List<ShapePage> = listOf(basic, flowchart, arrows, solidsMath, functions)
+    val pages: List<ShapePage> = listOf(basic, flowchart, arrows, solidsMath, uml, circuits, functions)
 
     val all: List<ShapePreset> = pages.flatMap { it.presets }
 

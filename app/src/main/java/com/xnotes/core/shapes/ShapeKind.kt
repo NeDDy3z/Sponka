@@ -24,6 +24,8 @@ class ShapeGeometry(
     val corners: List<Pt> = emptyList(),
     val connections: List<ConnectionPoint> = emptyList(),
     val textRect: Rect,
+    /** Slots the label's lines set in one by one, header first; empty when it sets as one block. */
+    val rows: List<Rect> = emptyList(),
 ) {
     /** This geometry mirrored by [flip] inside [box]; the text rect moves but stays a rect, so labels read as ever. */
     fun flipped(flip: Flip, box: Rect): ShapeGeometry {
@@ -34,6 +36,7 @@ class ShapeGeometry(
             corners.map(f),
             connections.map { c -> ConnectionPoint(f(c.at), c.normals.map(flip::direction)) },
             flip.map(textRect, box),
+            rows.map { flip.map(it, box) },
         )
     }
 }
@@ -61,7 +64,7 @@ class ShapeParams(
 )
 
 /** What a kind's minus/plus counts, which names it in the picker. */
-enum class CountKind { SIDES, POINTS, TICKS, CELLS }
+enum class CountKind { SIDES, POINTS, TICKS, CELLS, ROWS }
 
 /**
  * A kind of shape: how it draws inside its box, and what it offers the editor. Every kind lives in
@@ -105,7 +108,7 @@ abstract class ShapeKind internal constructor(val id: String) {
     /** The point or side counts a minus/plus may set, for a star or a polygon; null for the rest. */
     open val nRange: IntRange? get() = null
 
-    /** What the minus/plus counts: a polygon's sides, a star's points, an axis's ticks, a grid's cells. */
+    /** What the minus/plus counts: a polygon's sides, a star's points, an axis's ticks, a grid's cells, a class box's rows. */
     open val countKind: CountKind get() = CountKind.SIDES
 
     /** The heads a new shape of this open kind starts with: an arrow ends in a chevron. */
@@ -189,7 +192,7 @@ abstract class ShapeKind internal constructor(val id: String) {
                 LINE, ARROW, RECTANGLE, ELLIPSE, CIRCLE, TRIANGLE, POLYGON, POLYLINE, CURVE,
                 ROUNDED_RECT, SQUARE, CAPSULE, RIGHT_TRIANGLE, DIAMOND, PARALLELOGRAM, TRAPEZOID,
                 REGULAR_POLYGON, STAR, CROSS, HEART, CLOUD, RING, PIE, ARC, GLYPHS, FUNCTION, SPLINE, FILL,
-            ) + FlowchartKinds.all + ArrowKinds.all + SolidMathKinds.all
+            ) + FlowchartKinds.all + ArrowKinds.all + SolidMathKinds.all + UmlKinds.all + CircuitKinds.all
         }
 
         private val byId: Map<String, ShapeKind> by lazy { all.associateBy { it.id } }

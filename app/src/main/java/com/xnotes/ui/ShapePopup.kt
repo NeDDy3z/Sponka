@@ -327,6 +327,8 @@ internal fun pageLabel(page: ShapePage): Int = when (page.key) {
     "arrows" -> R.string.shape_page_arrows
     "solids_math" -> R.string.shape_page_solids_math
     "functions" -> R.string.shape_page_functions
+    "uml_shapes" -> R.string.conn_page_uml
+    "circuits" -> R.string.shape_page_circuits
     else -> R.string.shape_page_basic
 }
 
@@ -419,6 +421,7 @@ internal fun presetLabel(key: String): Int = when (key) {
     "solid_tetrahedron" -> R.string.shape_solid_tetrahedron
     "solid_tri_prism" -> R.string.shape_solid_tri_prism
     "solid_hex_prism" -> R.string.shape_solid_hex_prism
+    "solid_pent_prism" -> R.string.shape_solid_pent_prism
     "solid_frustum" -> R.string.shape_solid_frustum
     "solid_hemisphere" -> R.string.shape_solid_hemisphere
     "math_axes_2d" -> R.string.shape_math_axes_2d
@@ -430,6 +433,33 @@ internal fun presetLabel(key: String): Int = when (key) {
     "math_curly_brace" -> R.string.shape_math_curly_brace
     "math_square_bracket" -> R.string.shape_math_square_bracket
     "math_round_bracket" -> R.string.shape_math_round_bracket
+    "uml_class" -> R.string.shape_uml_class
+    "uml_actor" -> R.string.shape_uml_actor
+    "uml_use_case" -> R.string.shape_uml_use_case
+    "uml_package" -> R.string.shape_uml_package
+    "uml_note" -> R.string.shape_uml_note
+    "uml_component" -> R.string.shape_uml_component
+    "uml_node" -> R.string.shape_uml_node
+    "uml_lifeline" -> R.string.shape_uml_lifeline
+    "uml_state" -> R.string.shape_uml_state
+    "circuit_resistor" -> R.string.shape_circuit_resistor
+    "circuit_capacitor" -> R.string.shape_circuit_capacitor
+    "circuit_inductor" -> R.string.shape_circuit_inductor
+    "circuit_diode" -> R.string.shape_circuit_diode
+    "circuit_led" -> R.string.shape_circuit_led
+    "circuit_dc_source" -> R.string.shape_circuit_dc_source
+    "circuit_ac_source" -> R.string.shape_circuit_ac_source
+    "circuit_fuse" -> R.string.shape_circuit_fuse
+    "circuit_coil" -> R.string.shape_circuit_coil
+    "circuit_transformer" -> R.string.shape_circuit_transformer
+    "circuit_transistor" -> R.string.shape_circuit_transistor
+    "circuit_regulator" -> R.string.shape_circuit_regulator
+    "logic_and" -> R.string.shape_logic_and
+    "logic_nand" -> R.string.shape_logic_nand
+    "logic_or" -> R.string.shape_logic_or
+    "logic_nor" -> R.string.shape_logic_nor
+    "logic_xor" -> R.string.shape_logic_xor
+    "logic_not" -> R.string.shape_logic_not
     else -> R.string.shape_polygon
 }
 
@@ -439,6 +469,7 @@ internal fun countLabel(kind: com.xnotes.core.shapes.CountKind): Int = when (kin
     com.xnotes.core.shapes.CountKind.POINTS -> R.string.caption_points
     com.xnotes.core.shapes.CountKind.TICKS -> R.string.caption_ticks
     com.xnotes.core.shapes.CountKind.CELLS -> R.string.caption_cells
+    com.xnotes.core.shapes.CountKind.ROWS -> R.string.caption_rows
 }
 
 @StringRes
