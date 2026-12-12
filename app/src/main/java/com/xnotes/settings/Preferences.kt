@@ -412,6 +412,9 @@ data class Preferences(
         .put("autoscroll_speed", autoScrollSpeed)
 
     companion object {
+        /** The keep screen on times in minutes, between Off and Forever. */
+        val KEEP_SCREEN_ON_STOPS = listOf(15, 30, 45, 60, 120)
+
         /** The page formats a book can be laid out on, in the order they are offered. */
         val READER_PAGE_FORMATS = listOf("screen", "a6", "a5", "a4", "letter")
 
@@ -535,7 +538,10 @@ data class Preferences(
                 stylusButton2Tap = tapAction("stylus_button_2_tap"),
                 volumeKeysTurnPages = o.optBoolean("volume_keys_turn_pages", false),
                 keepScreenOn = o.optBoolean("keep_screen_on", false),
-                keepScreenOnMinutes = o.optInt("keep_screen_on_minutes", 0).coerceAtLeast(0),
+                keepScreenOnMinutes = o.optInt("keep_screen_on_minutes", 0).let { m ->
+                    // A time from before these stops becomes the nearest one, so the slider shows what is used.
+                    if (m <= 0) 0 else KEEP_SCREEN_ON_STOPS.minBy { kotlin.math.abs(it - m) }
+                },
                 sliderButtons = o.optBoolean("slider_buttons", true),
                 shareSplitToolbar = o.optBoolean("share_split_toolbar", false),
                 tabWidth = o.optInt("tab_width", 0),

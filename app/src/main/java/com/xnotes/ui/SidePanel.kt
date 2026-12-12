@@ -223,14 +223,19 @@ private fun ResizeHandle(editor: Editor, modifier: Modifier) {
                     editor.sidePanelResizing = false
                     editor.setSidePanelWidth(editor.sidePanelWidthDp, save = true)
                 }
-                detectHorizontalDragGestures(
-                    onDragStart = { start = editor.sidePanelWidthDp; moved = 0f; editor.sidePanelResizing = true },
-                    onDragEnd = ::end,
-                    onDragCancel = ::end,
-                ) { change, dx ->
-                    change.consume()
-                    moved += dx
-                    editor.setSidePanelWidth(start + moved.toDp().value.roundToInt())
+                // The finally covers a gesture cut off with the panel, which gets neither end nor cancel.
+                try {
+                    detectHorizontalDragGestures(
+                        onDragStart = { start = editor.sidePanelWidthDp; moved = 0f; editor.sidePanelResizing = true },
+                        onDragEnd = ::end,
+                        onDragCancel = ::end,
+                    ) { change, dx ->
+                        change.consume()
+                        moved += dx
+                        editor.setSidePanelWidth(start + moved.toDp().value.roundToInt())
+                    }
+                } finally {
+                    editor.sidePanelResizing = false
                 }
             }
             .pointerInput(editor) {
@@ -257,6 +262,14 @@ private fun ResetSizeMenu(editor: Editor, at: Offset?, onDismiss: () -> Unit) {
 
 /** Two fingers spread or pinched on the panel widen or narrow it, and its thumbnails with it; one finger is left to the list. */
 private fun Modifier.pinchToResize(editor: Editor): Modifier = pointerInput(editor) {
+    try {
+        pinchGestures(editor)
+    } finally {
+        editor.sidePanelResizing = false
+    }
+}
+
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.pinchGestures(editor: Editor) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false)
         var startSpan = 0f

@@ -390,13 +390,8 @@ fun PreferencesPane(
                 PrefCard {
                     CheckRow(stringResource(R.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
                     // Off, then minutes after the last touch; the last stop, 0, keeps it on forever.
-                    val screenStops = listOf(-1, 15, 30, 45, 60, 120, 0)
-                    val screenStop = when {
-                        !prefs.keepScreenOn -> 0
-                        prefs.keepScreenOnMinutes <= 0 -> screenStops.lastIndex
-                        // A time from before these stops shows as the nearest one.
-                        else -> (1 until screenStops.lastIndex).minBy { kotlin.math.abs(screenStops[it] - prefs.keepScreenOnMinutes) }
-                    }
+                    val screenStops = listOf(-1) + Preferences.KEEP_SCREEN_ON_STOPS + 0
+                    val screenStop = if (prefs.keepScreenOn) screenStops.lastIndexOf(prefs.keepScreenOnMinutes).coerceAtLeast(1) else 0
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val title = stringResource(R.string.pref_keep_screen_on)
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {

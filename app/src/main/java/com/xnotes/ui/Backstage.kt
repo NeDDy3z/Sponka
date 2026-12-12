@@ -2179,6 +2179,7 @@ private fun ExplorerSection(
                             val hidden = picked.all { editor.isHidden(it.documentUri) }
                             // Notes and PDFs merge: a canvas has no pages, a folder no one order.
                             // An export row shows when it fits every pick, as it would for each one alone.
+                            val folderName = stringResource(R.string.folder)
                             val editable = picked.all { !it.isDir && DocumentKind.ofName(it.name) != null }
                             val convertAs = picked.map { convertLabel(it) }.distinct().singleOrNull()
                             val templatable = picked.all { !it.isDir && DocumentKind.ofName(it.name).let { k -> k == DocumentKind.NOTE || k == DocumentKind.CANVAS } }
@@ -2193,6 +2194,8 @@ private fun ExplorerSection(
                                 onShare = if (files.size == picked.size) ({ calls.shareFiles(files.map { it.documentUri }) }) else null,
                                 onSaveCopy = if (editable) ({ calls.saveCopyFile(picked.map { it.documentUri }) }) else null,
                                 onExportPdf = if (editable) ({ calls.exportFilePdf(picked.map { it.documentUri }) }) else null,
+                                // Folders or reader files in the pick: one zip under the folder on screen, as the floating Export button does.
+                                onExportZip = if (editable) null else ({ calls.exportPdfs(picked, stack.lastOrNull()?.second ?: rootName ?: folderName) { selection.clear() } }),
                                 convertLabel = convertAs,
                                 onConvert = { convertAll(picked) },
                                 onSaveAsTemplate = if (templatable) ({ saveTemplates(picked) }) else null,
@@ -2260,6 +2263,11 @@ private fun ExplorerSection(
         }
     }
 
+    // A note is open only when the tabs menu asked for this, so the new file opens in the pane in use, as Open note does.
+    fun openCreated(uri: String) {
+        val pane = editor.active.openInPane
+        if (editor.noteOpen && pane != null) pane(uri) else callsNow.value.openFile(uri)
+    }
     val pendingImport = editor.pendingImport
     // Clear any stale error when a fresh name dialog opens for a new operation.
     LaunchedEffect(createMode, pendingImport) { fieldError = null }
@@ -2282,7 +2290,7 @@ private fun ExplorerSection(
                         fieldError = null
                         onCreateMode(CreateMode.NONE)
                         refreshKey++
-                        callsNow.value.openFile(uri)
+                        openCreated(uri)
                     } else {
                         fieldError = context.getString(R.string.err_create_note)
                     }
@@ -2353,7 +2361,7 @@ private fun ExplorerSection(
                     }
                     createMode == CreateMode.CANVAS -> scope.launch {
                         val uri = withContext(Dispatchers.IO) { editor.createBlankCanvasFile(root, createDocId, n) }
-                        if (uri != null) { onCreateMode(CreateMode.NONE); refreshKey++; calls.openFile(uri) } else fieldError = resources.getString(R.string.err_create_canvas)
+                        if (uri != null) { onCreateMode(CreateMode.NONE); refreshKey++; openCreated(uri) } else fieldError = resources.getString(R.string.err_create_canvas)
                     }
                 }
             },
@@ -2366,7 +2374,7 @@ private fun ExplorerSection(
             scope.launch {
                 val uri = withContext(Dispatchers.IO) { editor.createFromNoteTemplate(root, createDocId, t) }
                 onCreateMode(CreateMode.NONE)
-                if (uri != null) { refreshKey++; callsNow.value.openFile(uri) } else opError = resources.getString(R.string.err_create_note)
+                if (uri != null) { refreshKey++; openCreated(uri) } else opError = resources.getString(R.string.err_create_note)
             }
         }
     }
@@ -2605,6 +2613,7 @@ internal fun EntryMenu(
     onShare: (() -> Unit)? = null,
     onSaveCopy: (() -> Unit)? = null,
     onExportPdf: (() -> Unit)? = null,
+    onExportZip: (() -> Unit)? = null,
     convertLabel: Int? = null,
     onConvert: (() -> Unit)? = null,
     onColor: ((Rgba?) -> Unit)? = null,
@@ -2646,6 +2655,7 @@ internal fun EntryMenu(
     val export = listOfNotNull(
         onSaveCopy?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(R.string.save_copy_ellipsis), XnotesIcons.save, run(it)) },
         onExportPdf?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(R.string.export_pdf), XnotesIcons.pdf, run(it)) },
+        onExportZip?.let { EntryMenuRow(stringResource(R.string.export_pdf), XnotesIcons.pdf, run(it)) },
         convertLabel?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(it), XnotesIcons.convertText, run { onConvert?.invoke() }) },
         onConvertToNote?.let { EntryMenuRow(stringResource(R.string.convert_to_note), XnotesIcons.convertText, run(it)) },
         onSaveAsTemplate?.let { EntryMenuRow(stringResource(R.string.save_as_template), XnotesIcons.layers, run(it)) },
