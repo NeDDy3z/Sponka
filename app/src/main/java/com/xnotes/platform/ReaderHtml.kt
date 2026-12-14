@@ -875,14 +875,8 @@ object ReaderHtml {
     internal class Images(private val labels: Labels, private val zip: ZipRead? = null) {
         private var spent = 0L
 
-        // A picture used again (a logo on every slide) is read and encoded once, but each use still counts against the budget, as each is pasted into the page.
-        private val byPath = HashMap<String, Pair<String, Int>>()
-
-        fun tag(path: String, alt: String = ""): String {
-            byPath[path]?.let { (url, size) -> return if (afford(size)) img(url, alt) else missing(alt) }
-            val bytes = zip?.read(path) ?: return missing(alt)
-            return dataUrl(bytes)?.also { byPath[path] = it to bytes.size }?.let { img(it, alt) } ?: missing(alt)
-        }
+        // No cache by path: keeping every data URL alive until the end would double peak memory on picture-heavy files.
+        fun tag(path: String, alt: String = ""): String = zip?.read(path)?.let { tag(it, alt) } ?: missing(alt)
 
         fun tag(bytes: ByteArray, alt: String = ""): String = dataUrl(bytes)?.let { img(it, alt) } ?: missing(alt)
 
