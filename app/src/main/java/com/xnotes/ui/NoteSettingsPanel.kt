@@ -446,7 +446,7 @@ private fun ColumnScope.FileHomePage(
         }
         CardDivider(60.dp)
         val view = readerViewOf(p, file)
-        NavRow(stringResource(R.string.title_view), fileViewSubtitle(p, view), onClick = { go(FilePage.VIEW) }) { ViewPreview(fileViewingMode(view)) }
+        NavRow(stringResource(R.string.title_view), fileViewSubtitle(p, view, com.xnotes.core.util.ReaderKind.isBook(file.name)), onClick = { go(FilePage.VIEW) }) { ViewPreview(fileViewingMode(view)) }
     }
     if (!isPreviewUri(file.uri)) {
         Spacer(Modifier.height(10.dp))
@@ -562,8 +562,8 @@ private fun ColumnScope.FileViewPage(editor: Editor, file: ReaderFile, autoscrol
             PanelSwitch(stringResource(R.string.caption_page_curl), p.pageCurl, enabled = paged && p.readerTurnAnimation) { set(p.copy(pageCurl = it)) }
         }
     }
-    // A Word or OpenDocument file brings its own page size.
-    if (!deck && view != "scroll" && kind !in READER_DOC_KINDS) {
+    // A Word or OpenDocument file brings its own page size; a book fills the screen.
+    if (!deck && view != "scroll" && kind !in READER_DOC_KINDS && !com.xnotes.core.util.ReaderKind.isBook(file.name)) {
         Spacer(Modifier.height(16.dp))
         PanelCaption(stringResource(R.string.page_size))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -592,9 +592,9 @@ private fun fileViewingMode(view: String) = when (view) {
 }
 
 @Composable
-private fun fileViewSubtitle(p: com.xnotes.settings.Preferences, view: String): String {
+private fun fileViewSubtitle(p: com.xnotes.settings.Preferences, view: String, book: Boolean): String {
     val parts = mutableListOf(readerViewLabel(view))
-    if (p.readerPageFormat != "screen" && view != "scroll") parts += readerFormatLabel(p.readerPageFormat)
+    if (p.readerPageFormat != "screen" && view != "scroll" && !book) parts += readerFormatLabel(p.readerPageFormat)
     return parts.joinToString(" · ")
 }
 

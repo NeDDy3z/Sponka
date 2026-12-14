@@ -260,6 +260,10 @@ class ReaderHtmlTest {
         assertTrue(html, html.contains("<tr><th>1</th><td>Name</td><td></td><td>When</td><td></td></tr>"))
         assertTrue(html, html.contains("<tr><th>3</th><td>Bob</td><td class=\"num\">0.3</td><td>2024-01-01</td><td>TRUE</td></tr>"))
         assertTrue(html, html.contains("<h2 id=\"sheet1\">Empty</h2><p class=\"missing\">"))
+        val parts = ReaderHtml.sheetParts(html)
+        assertEquals(listOf("Data", "Empty"), parts.map(ReaderHtml::sheetName))
+        assertTrue(parts.none { "class=\"sheets\"" in it })
+        assertEquals(listOf("<p>x</p>"), ReaderHtml.sheetParts("<p>x</p>"))
     }
 
     @Test

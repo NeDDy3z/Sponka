@@ -68,8 +68,8 @@ object ReaderHtml {
     class Look(val around: String, val docFilter: String = "", val imageFilter: String = "", val paperLook: String = "", val docPaper: Boolean = false)
 
     /** [body] as the reader shows it in [view], cut to [paper] ("w h top right bottom left" in cm, or "screen") unless it has its own page. */
-    fun readerPage(body: String, c: Colors, view: String, paper: String, nonce: String, look: Look, wide: Boolean = false, smooth: Boolean = true): String {
-        val attrs = " class=\"$view\" data-view=\"$view\" data-paper=\"$paper\"${if (smooth) " data-smooth" else ""}"
+    fun readerPage(body: String, c: Colors, view: String, paper: String, nonce: String, look: Look, wide: Boolean = false, smooth: Boolean = true, book: Boolean = false): String {
+        val attrs = " class=\"$view${if (book) " book" else ""}\" data-view=\"$view\" data-paper=\"$paper\"${if (smooth) " data-smooth" else ""}"
         val script = "<script nonce=\"$nonce\">$PAGER_JS</script>"
         return if (view == "scroll" || view == "slides") shell(body + script, c, wide, "", attrs, nonce, look = look)
         else shell("<div id=\"src\">${balanced(body)}</div><div id=\"pages\"></div>$script", c, true, pagesCss(c), attrs, nonce, minScale = true, look = look)
@@ -190,6 +190,15 @@ object ReaderHtml {
         return parts.ifEmpty { listOf(body) }
     }
 
+    /** A workbook's sheets, one part each, without the row of links to them (the reader's tabs replace it). */
+    fun sheetParts(body: String): List<String> =
+        pageChunks(body, max = 1, longest = Int.MAX_VALUE).filter { it.startsWith("<section class=\"sheet\"") }.ifEmpty { listOf(body) }
+
+    private val sheetHeading = Regex("<h2 id=\"sheet\\d+\">(.*?)</h2>", RegexOption.DOT_MATCHES_ALL)
+
+    /** The name of the sheet in [part], as its heading shows it. */
+    fun sheetName(part: String): String = sheetHeading.find(part)?.let { plainText(it.groupValues[1]) }.orEmpty()
+
     private fun cutLong(html: String, max: Int): List<String> {
         val out = ArrayList<String>()
         // Only what is more than [max] from where the piece starts is cut, so no small tail is left alone.
@@ -237,6 +246,7 @@ object ReaderHtml {
         .page table{display:table;overflow:visible}
         body.horizontal #pages,body.single #pages,body.double #pages,body.cover #pages{flex-direction:row;align-items:center;min-width:0}
         body.single #pages,body.double #pages,body.cover #pages{gap:0}
+        body.book .page{box-shadow:none}
         .spread{display:flex;flex:none;gap:12px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
         .spread>.page{margin:auto 0}.spread>.page:first-child{margin-left:auto}.spread>.page:last-child{margin-right:auto}
         body.horizontal #pages{box-sizing:border-box}
@@ -247,7 +257,7 @@ object ReaderHtml {
     private val PAGER_JS = """
         (function(){
         var b=document.body,de=document.documentElement,src=document.getElementById('src'),out=document.getElementById('pages');
-        var view=b.getAttribute('data-view'),smooth=b.hasAttribute('data-smooth'),cm=96/2.54;
+        var view=b.getAttribute('data-view'),smooth=b.hasAttribute('data-smooth'),book=b.classList.contains('book'),cm=96/2.54;
         var flowing=view==='scroll'||view==='slides',paired=view==='double'||view==='cover',whole=view==='single'||paired;
         // The app's side panel lies over the left [inset] px, which the page leaves free (R.inset).
         var inset=+(b.getAttribute('data-inset')||0),first=+(b.getAttribute('data-first')||0),ran=false;de.style.paddingLeft=inset+'px';
@@ -315,11 +325,12 @@ object ReaderHtml {
           vw=de.clientWidth-inset;vh=de.clientHeight;
           var per=paired?2:1,zw=view==='vertical'?(vw-24)/W:view==='horizontal'?(vw-32)/W:(vw-24-(per-1)*12)/(per*W),zh=(vh-160)/H;
           zp=Math.min(zw,zh);
-          z=zs==='page'?zp:zs==='width'?zw:zs==='height'?zh:zs!=='auto'?+zs:view==='vertical'?Math.min(1,zw):view==='horizontal'?Math.min(1,zh):zp;
+          // A book is a screen-sized page at its own size, like an e-reader.
+          z=book?1:zs==='page'?zp:zs==='width'?zw:zs==='height'?zh:zs!=='auto'?+zs:view==='vertical'?Math.min(1,zw):view==='horizontal'?Math.min(1,zh):zp;
           out.style.zoom=z;
           if(view==='vertical')out.style.padding=(76/z)+'px 0 '+(84/z)+'px';
           else if(view==='horizontal'){out.style.height=Math.max(vh/z,H+160/z)+'px';out.style.padding=(76/z)+'px '+(16/z)+'px '+(84/z)+'px';}
-          else Array.prototype.forEach.call(out.children,function(s){s.style.width=(vw/z)+'px';s.style.height=(vh/z)+'px';s.style.padding=(76/z)+'px 0 '+(84/z)+'px';});
+          else Array.prototype.forEach.call(out.children,function(s){s.style.width=(vw/z)+'px';s.style.height=(vh/z)+'px';s.style.padding=book?'0':(76/z)+'px 0 '+(84/z)+'px';});
         }
         function at(){
           if(!pages.length)return 0;
@@ -420,7 +431,7 @@ object ReaderHtml {
               report();
             }
           }
-          return flowing?null:[z,whole&&z>zp*1.01];
+          return flowing?null:[z,whole&&!book&&z>zp*1.01];
         }
         // Where the spread in view shows its pages, in CSS px of the screen, for the app's page curl. Older
         // WebViews give a zoomed box in unzoomed px; the spread, a screen wide, tells which.

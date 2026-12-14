@@ -1627,7 +1627,7 @@ private fun EditorScreen(
                     com.xnotes.ui.PreviewBar {
                         val file = pendingOf(Uri.parse(shown))
                         val markdown = file.sourceName.substringAfterLast('.', "").lowercase() in MARKDOWN_EXTENSIONS
-                        editor.requestImport(file.kind, file.defaultName, file.uri, file.sourceName, file.mime, markdown = markdown)
+                        editor.requestImport(file.kind, file.defaultName, file.uri, file.sourceName, file.mime, markdown = markdown, pickFolder = true)
                         readerStack.clear()
                         backstageView = com.xnotes.ui.BackstageView.HOME
                         editor.goHomeAll()

@@ -240,6 +240,8 @@ data class PendingImport(
     val title: String? = null,
     /** A .md opened or shared from another app, read as Paste as Markdown reads it. */
     val markdown: Boolean = false,
+    /** The name prompt also asks which folder it goes in (saving a preview). */
+    val pickFolder: Boolean = false,
 ) {
     /** The extension shown on "Keep as .EXT", or null when the file can only land one way. */
     val keepExt: String?
@@ -6101,8 +6103,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         kind: ImportKind, defaultName: String, uri: String, sourceName: String = "", mime: String = "",
         parentDocId: String? = null, title: String? = null,
         markdown: Boolean = false,
+        pickFolder: Boolean = false,
     ) {
-        pendingImport = PendingImport(kind, defaultName, uri, sourceName, mime, parentDocId, title, markdown)
+        pendingImport = PendingImport(kind, defaultName, uri, sourceName, mime, parentDocId, title, markdown, pickFolder)
     }
 
     /** Discards a pending import (the user cancelled the name prompt). Nothing was copied yet. */

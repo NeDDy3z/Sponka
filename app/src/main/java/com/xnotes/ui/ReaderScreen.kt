@@ -15,7 +15,11 @@ import com.xnotes.canvas.keepEdgesForCurl
 import com.xnotes.platform.readEntry
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.alpha
@@ -82,6 +86,10 @@ internal fun ReaderScreen(
     val view = readerViewOf(prefs, file)
     val paged = view != "scroll"
     val slides = view == "slides"
+    // A book fills the screen as an e-reader's page, at its own size.
+    val book = ReaderKind.isBook(file.name)
+    // A workbook shows one sheet at a time, picked from tabs at the bottom.
+    val workbook = ReaderKind.ofName(file.name) == ReaderKind.XLSX
     // The page script is the only one the page lets run, by this key.
     val nonce = remember(file.uri) { java.util.UUID.randomUUID().toString().replace("-", "") }
     val (colors, look) = remember(prefs.readerTheme, prefs.readerCustomPaper, prefs.readerCustomText, prefs.readerPaperLook, appPalette) {
@@ -98,7 +106,13 @@ internal fun ReaderScreen(
             value = withContext(Dispatchers.IO) {
                 val c = runCatching { cachedReaderHtmlBody(context, editor, file, readerLabels(context), serveImages = true) }.getOrNull() ?: ReaderContent.Failed
                 read = c
-                c to ((c as? ReaderContent.Html)?.let { if (ReaderKind.isBook(file.name)) ReaderHtml.pageChunks(it.body, BOOK_PART, longest = 100_000) else ReaderHtml.pageChunks(it.body) } ?: listOf(""))
+                c to ((c as? ReaderContent.Html)?.let {
+                    when {
+                        book -> ReaderHtml.pageChunks(it.body, BOOK_PART, longest = 100_000)
+                        workbook -> ReaderHtml.sheetParts(it.body)
+                        else -> ReaderHtml.pageChunks(it.body)
+                    }
+                } ?: listOf(""))
             }
             awaitCancellation()
         } finally { (read as? ReaderContent.Html)?.zip?.close() }
@@ -148,7 +162,8 @@ internal fun ReaderScreen(
     var enterAt by remember { mutableStateOf<Float?>(null) }
     // A deck counts its slides across all parts: where each part's first slide falls, and how many in all.
     val slideStarts = remember(chunks) { chunks.runningFold(0) { n, c -> n + SLIDE_TAG.findAll(c).count() } }
-    val paper = readerPaper(prefs)
+    val paper = if (book) "screen" else readerPaper(prefs)
+    val sheetNames = remember(chunks) { if (workbook && chunks.size > 1) chunks.map(ReaderHtml::sheetName) else emptyList() }
     var pageBox by remember { mutableStateOf(IntSize.Zero) }
     // Other pages are counted part by part on a hidden page, then the whole file counts them like a deck its slides.
     // The screen's size cuts pages only on "screen" paper; on a set paper size a fullscreen or side panel toggle keeps the count.
@@ -249,7 +264,7 @@ internal fun ReaderScreen(
                         val across = view == "horizontal"
                         if (if (across) wv.canScrollHorizontally(1) else wv.canScrollVertically(1)) {
                             if (across) wv.scrollBy(step, 0) else wv.scrollBy(0, step)
-                        } else if (chunk < chunks.lastIndex) {
+                        } else if (chunk < chunks.lastIndex && sheetNames.isEmpty()) {
                             enterAt = 0f; chunk++
                         } else autoscroll = false
                     }
@@ -296,28 +311,28 @@ internal fun ReaderScreen(
                         if (shown && paged && !slides && chunks.size > 1 && partPages.size < chunks.size) {
                             val next = partPages.size
                             // Colours and the paper look change no page's size, so a theme change does not count again.
-                            val countPage = remember(c, view, next, paper) { ReaderHtml.readerPage(chunks[next], colors, view, paper, nonce, look, c.wide, false) }
+                            val countPage = remember(c, view, next, paper) { ReaderHtml.readerPage(chunks[next], colors, view, paper, nonce, look, c.wide, false, book) }
                             PageCounter(countPage, c.zip, prefs.readerTextZoom, view, sideRoom.value.roundToInt(), onGone = { rendererGone = true }) { n -> if (partPages.size == next) partPages = partPages + n }
                         }
                         // A curl is the turn's animation, so the page script turns at once under it.
                         val curl = prefs.pageCurl && prefs.readerTurnAnimation && (view == "single" || view == "double" || view == "cover")
                         val smooth = prefs.readerTurnAnimation && !curl
                         val html = remember(c, colors, look, view, part, paper, smooth, first) {
-                            ReaderHtml.readerPage(chunks[part], colors, view, paper, nonce, look, c.wide, smooth).replaceFirst("<body", "<body data-first=\"$first\"")
+                            ReaderHtml.readerPage(chunks[part], colors, view, paper, nonce, look, c.wide, smooth, book).replaceFirst("<body", "<body data-first=\"$first\"")
                         }
                         // Pages cut to the screen are cut for its width less the side panel, so either changing cuts them again.
                         val ownPages = remember(chunks, part) { "<article class=\"doc\" data-page=" in chunks[part] }
                         val cutFor = if (paged && !slides && paper == "screen" && !ownPages) "${sideRoom.value}|$pageBox" else ""
                         ReaderWebView(
                             html, c.zip, appPalette.bg, prefs.readerTextZoom, view, prefs.readerTapToTurn, smooth, curl, colors.background, enterAt, sideRoom.value.roundToInt(), cutFor,
-                            zoomSpec, zoomLocked, zoomRange,
+                            zoomSpec, zoomLocked || book, zoomRange,
                             modifier = Modifier.fillMaxSize(),
                             onCreated = { webView = it },
                             onGone = { rendererGone = true },
                             onEntered = { enterAt = null },
                             onEdge = { d ->
                                 val next = part + d
-                                (next in chunks.indices).also { if (it) { enterAt = if (d > 0) 0f else 1f; chunk = next } }
+                                (sheetNames.isEmpty() && next in chunks.indices).also { if (it) { enterAt = if (d > 0) 0f else 1f; chunk = next } }
                             },
                             onTap = { awake = !awake },
                             onMove = { awake = false },
@@ -369,7 +384,7 @@ internal fun ReaderScreen(
                     prev = { webView?.turn(-1) },
                     next = { webView?.turn(1) },
                     goTo = { n -> if (pages > 1) showBook(n / (pages - 1f)) },
-                    zoom = if (paged && !slides && content is ReaderContent.Html) (zoomNow * 100).roundToInt() else null,
+                    zoom = if (paged && !slides && !book && content is ReaderContent.Html) (zoomNow * 100).roundToInt() else null,
                     zoomLocked = zoomLocked,
                     setZoom = ::setZoom,
                     toggleZoomLock = { zoomLocked = !zoomLocked },
@@ -401,7 +416,13 @@ internal fun ReaderScreen(
                     modifier = scrub,
                 )
             }
-            if (paged) {
+            if (sheetNames.isNotEmpty()) {
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    sheetNames.forEachIndexed { i, name ->
+                        PanelChip(name, selected = i == chunk) { if (i != chunk) { enterAt = 0f; chunk = i } }
+                    }
+                }
+            } else if (paged) {
                 // Slides, and pages once counted, are numbered through the whole file.
                 ToolbarIcon(XnotesIcons.prev, stringResource(R.string.previous_page), enabled = at > 0 || chunk > 0) { webView?.turn(-1) }
                 // The slide or page under the thumb is known before its part loads.
@@ -703,6 +724,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
         curlGrab = grabY?.let { it / height } ?: 0.62f
         curlLift = 0f
         curlProgress = 0f
+        curlDragged = 0f
         curlSpeed = 0f
         curlDragAt = android.os.SystemClock.uptimeMillis()
         curlWaits = true
@@ -727,27 +749,51 @@ internal class ReaderWebView(context: Context) : WebView(context) {
         return true
     }
 
-    /** The finger moved [dx], [dy] from where it went down. */
-    fun dragCurl(dx: Float, dy: Float) {
+    /** The finger is at [x], moved [dx], [dy] from where it went down: the sheet's free edge follows it. */
+    fun dragCurl(x: Float, dx: Float, dy: Float) {
         if (curlAnim != null) return
-        val next = if ((dx < 0) == curlForward) (abs(dx) / (width * 0.85f)).coerceIn(0f, 1f) else 0f
+        val dragged = if ((dx < 0) == curlForward) abs(dx) / width else 0f
+        val target = if (dragged > 0f) curlUnder(x) else 0f
         val now = android.os.SystemClock.uptimeMillis()
         val dt = (now - curlDragAt).coerceAtLeast(1L) / 1000f
-        curlSpeed = curlSpeed * 0.5f + (next - curlProgress) / dt * 0.5f
+        // The flick is the finger's speed, in screen widths a second, not the eased roll's.
+        curlSpeed = curlSpeed * 0.5f + (dragged - curlDragged) / dt * 0.5f
         curlDragAt = now
-        curlProgress = next
+        curlDragged = dragged
+        // Eased in, so a grab mid-page rolls from the edge to the finger over a few frames rather than jumping.
+        curlProgress += (target - curlProgress) * 0.4f
         curlLift = dy / height
         invalidate()
     }
 
+    /** How far the finger has dragged the turn's way, in screen widths. */
+    private var curlDragged = 0f
+
+    /** The progress that puts the turning sheet's free edge at [x], as PageCurl draws it. */
+    private fun curlUnder(x: Float): Float {
+        val pages = curlOld?.pages.orEmpty()
+        val spread = pages.size == 2
+        val sheet = when {
+            spread -> if (curlForward) pages[1] else pages[0]
+            else -> pages.reduceOrNull { a, b -> android.graphics.RectF(a).apply { union(b) } } ?: android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat())
+        }
+        val w = sheet.width().coerceAtLeast(1f)
+        val p = when {
+            curlForward -> (sheet.right - x) / (2 * w)
+            spread -> (x - sheet.left) / (2 * w)
+            else -> (x - sheet.left + w) / (2 * w)
+        }
+        return p.coerceIn(0f, 1f)
+    }
+
     /** The finger lifted: a flick turns the page, or uncurls it when flicked back.
-     * A finger that stopped turns it once it is a quarter of the way over. */
+     * A finger that stopped turns it once it has dragged a fifth of the screen. */
     fun releaseCurl() {
         val speed = if (android.os.SystemClock.uptimeMillis() - curlDragAt > 150) 0f else curlSpeed
         val on = when {
             speed < -0.4f -> false
-            speed > 0.4f -> curlProgress > 0.04f
-            else -> curlProgress > 0.25f
+            speed > 0.4f -> curlDragged > 0.02f
+            else -> curlDragged > 0.2f
         }
         settleCurl(on && (curlWaits || curlMoved()))
     }
@@ -1049,7 +1095,7 @@ private fun ReaderWebView(
                                 // Without the slide, the page under the finger lets go of the press, so no link fires on lifting.
                                 if (!smoothNow.value) MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }.also { v.onTouchEvent(it) }.recycle()
                             }
-                            if (curling) dragCurl(dx, e.y - downY)
+                            if (curling) dragCurl(e.x, dx, e.y - downY)
                         }
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                             touching = false

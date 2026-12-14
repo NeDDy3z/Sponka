@@ -2306,6 +2306,9 @@ private fun ExplorerSection(
         // A file coming in is asked whether it stays as it is unless Preferences already says.
         val keepExt = pendingImport?.keepExt
         val keepOriginal = keepExt != null && prefs.importPdfAs == "pdf"
+        // Saving a preview picks its folder in the same prompt, starting at the one shown.
+        val pickPath = remember(pendingImport) { mutableStateListOf<Pair<String, String>>().apply { addAll(stack) } }
+        val target = if (pendingImport?.pickFolder == true) pickPath.lastOrNull()?.first ?: editor.browseRootDocId(root) else pendingImport?.parentDocId ?: createDocId
         val default = when {
             pendingImport != null -> pendingImport.defaultName // import names default to the source file
             createMode == CreateMode.FILE || createMode == CreateMode.CANVAS ->
@@ -2329,7 +2332,7 @@ private fun ExplorerSection(
             secondLabel = if (keepExt != null && prefs.importPdfAs == "ask") stringResource(R.string.keep_as_ext, keepExt) else null,
             onSecond = { n ->
                 scope.launch {
-                    val uri = editor.commitImportAsync(root, createDocId, n, keepOriginal = true)
+                    val uri = editor.commitImportAsync(root, target, n, keepOriginal = true)
                     when {
                         uri != null -> refreshKey++
                         editor.pendingImport != null -> fieldError = context.getString(
@@ -2338,6 +2341,9 @@ private fun ExplorerSection(
                     }
                 }
             },
+            extra = if (pendingImport?.pickFolder == true) {
+                { FolderBrowser(editor, root, rootName ?: stringResource(R.string.folder), pickPath, height = 220.dp) }
+            } else null,
             placeholder = if (isFolder) stringResource(R.string.folder_name) else null,
             allowEmpty = !isFolder, // a folder needs a name; a blank note name becomes "untitled_N"
             error = fieldError,
@@ -2346,7 +2352,7 @@ private fun ExplorerSection(
                     pendingImport != null -> scope.launch {
                         // Land the import in the current folder; it opens only when the user taps it.
                         // commitImportAsync drives the "Importing…" dialog and runs the copy off-thread.
-                        val uri = editor.commitImportAsync(root, pendingImport.parentDocId ?: createDocId, n, keepOriginal = keepOriginal)
+                        val uri = editor.commitImportAsync(root, target, n, keepOriginal = keepOriginal)
                         when {
                             uri != null -> refreshKey++
                             editor.pendingImport != null -> fieldError = context.getString( // genuine failure; keep the prompt
@@ -2791,6 +2797,8 @@ internal fun NameDialog(
     /** A second way to confirm, beside [confirmLabel], for a name that can be put to two uses. */
     secondLabel: String? = null,
     onSecond: (String) -> Unit = {},
+    /** Shown under the field, such as a folder to save into. */
+    extra: (@Composable () -> Unit)? = null,
 ) {
     var text by remember { mutableStateOf(TextFieldValue(initial, selection = TextRange(0, initial.length))) }
     val confirm = {
@@ -2819,6 +2827,7 @@ internal fun NameDialog(
         },
     ) {
         DialogField(text, { text = it }, placeholder = placeholder, error = error, autoFocus = true, onDone = confirm, onEscape = onDismiss)
+        extra?.invoke()
     }
 }
 
