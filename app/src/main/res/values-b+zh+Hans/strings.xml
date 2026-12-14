@@ -1453,8 +1453,8 @@
     <string name="split_one_toolbar">一个工具栏</string>
     <string name="pref_disable_back_button">禁用返回键</string>
     <string name="pref_updates">更新</string>
-    <string name="pref_snap_rotation_90">旋转时吸附到 90 度</string>
-    <string name="pref_snap_angles">线条吸附到 45 度角</string>
+    <string name="caption_snap_rotation">旋转吸附</string>
+    <string name="caption_snap_step">步长</string>
     <string name="on">开启</string>
     <string name="caption_edge">边缘</string>
     <string name="tap_an_edge">点按边缘进行选择</string>
@@ -1598,7 +1598,7 @@
     <string name="add_link_to_document">添加文档链接</string>
     <string name="caption_select_whole_items">仅完全框选的项目</string>
     <string name="caption_circle_lasso">圈选</string>
-    <string name="caption_snap_to_margins">吸附到边距、页面边缘和中心</string>
+    <string name="caption_snap_to_margins">吸附到边距</string>
     <string name="caption_snap_to_shapes">吸附到形状</string>
     <string name="deselect_all">取消全选</string>
     <string name="import_file">导入文件</string>

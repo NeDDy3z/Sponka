@@ -132,7 +132,7 @@
     <string name="caption_snap_to_shapes">Snap to shapes</string>
     <string name="caption_select_whole_items">Only fully enclosed items</string>
     <string name="caption_circle_lasso">Circle to select</string>
-    <string name="caption_snap_to_margins">Snap to margins, page edges and centre</string>
+    <string name="caption_snap_to_margins">Snap to margins</string>
     <string name="caption_dash">Dash</string>
     <string name="caption_gap">Gap</string>
     <string name="caption_intensity">Intensity</string>
@@ -1624,8 +1624,8 @@
     <string name="split_one_toolbar">One Toolbar</string>
     <string name="pref_disable_back_button">Disable back button</string>
     <string name="pref_updates">Updates</string>
-    <string name="pref_snap_rotation_90">Snap rotation to 90 degrees</string>
-    <string name="pref_snap_angles">Snap lines to 45 degree angles</string>
+    <string name="caption_snap_rotation">Snap rotation</string>
+    <string name="caption_snap_step">Step</string>
     <string name="pref_ocr_handwriting_language">Handwriting recognition language (Convert to text)</string>
     <string name="pref_ocr_math">Handwritten math (Convert to math)</string>
     <string name="math_model_description">On-device models that turn selected handwritten formulas into LaTeX. Pick one and download it once; it works offline after.</string>

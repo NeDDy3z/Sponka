@@ -300,9 +300,6 @@ class InteractionController(
     /** Whether holding a freehand ink stroke still snaps it to a recognized shape (spec: "hold to snap"). */
     var detectShapes: Boolean = false
 
-    /** Whether rotating a selection snaps to the nearest 90 degrees. */
-    var snapRotation90: Boolean = false
-
     /** Tool the stylus side button activates while held, or null to ignore the button. */
     var penButtonTool: Tool? = Tool.ERASER
 
@@ -603,8 +600,6 @@ class InteractionController(
     private var txLineTurn = 0.0
     /** Where the pen is during a rotate drag, for the angle readout beside it. */
     private var txPointer: Pt? = null
-    /** Snapping for the rotate or line-end drag in progress. */
-    private val angleSnap = AngleSnap()
 
     // LONG-PRESS GRAB
     private val handler by lazy { Handler(Looper.getMainLooper()) } // lazy: see [choreographer]
@@ -1488,7 +1483,6 @@ class InteractionController(
             )
         }
         val straight = drawTool == Tool.HIGHLIGHTER && cfg.straightLine
-        if (straight) angleSnap.reset()
         val stroke = Stroke(
             drawTool, cfg, speedScale = speedScale, straight = straight,
             smoothScale = smoothScaleFor(state.zoom),
@@ -1588,7 +1582,7 @@ class InteractionController(
             // endpoint just tracks the pointer (decimation/spacing gates don't apply). Near an axis
             // it snaps flat like a dragged line, unless the ruler is already steering the angle.
             val start = stroke.samples.firstOrNull()
-            val end = if (start != null && !ruler.visible) ResizeMath.snapAbout(Pt(start.x, start.y), local, angleSnap) else local
+            val end = if (start != null && !ruler.visible) ResizeMath.snapAbout(Pt(start.x, start.y), local) else local
             stroke.setStraightEnd(Sample(end.x, end.y, pressure.coerceIn(0.0, 1.0), t))
             return
         }
@@ -2682,7 +2676,6 @@ class InteractionController(
     private fun beginResize(sel: Selected, handle: HandleId) {
         resizeItem = sel.item
         resizeHandle = handle
-        angleSnap.reset()
         resizePageIndex = sel.pageIndex
         resizeOldGeom = (sel.item as Resizable).geometry()
         mode = PointerMode.RESIZE
@@ -2705,7 +2698,7 @@ class InteractionController(
             }
             is ShapeItem -> {
                 val (s, en) = when {
-                    item.shape.isEndpointShape -> ResizeMath.snapOpenEnd(item.start, item.end, handle, local, angleSnap)
+                    item.shape.isEndpointShape -> ResizeMath.resizeOpenShape(item.start, item.end, handle, local)
                     item.shape.keepsAspect -> ResizeMath.resizeSquareShape(item.start, item.end, handle, local)
                     else -> ResizeMath.resizeClosedShape(item.start, item.end, handle, local)
                 }
@@ -2911,7 +2904,6 @@ class InteractionController(
         txMargin = selectionChromeMargin()
         txHandle = handle
         txPointer = null
-        angleSnap.reset()
         if (handle == null) {
             val c = selObb?.center ?: content
             txCenter = c
@@ -2946,7 +2938,7 @@ class InteractionController(
         } else {
             txPointer = content
             val raw = atan2(content.y - txCenter.y, content.x - txCenter.x) - txGrabAngle
-            val theta = angleSnap.snap(txStartAngle + txLineTurn + raw, snapRotation90) - txStartAngle - txLineTurn
+            val theta = ResizeMath.snapAngle(raw)
             selObb = obb0.copy(angle = txStartAngle + theta)
             world = Affine.rotateAbout(txCenter, theta)
         }
@@ -3017,7 +3009,6 @@ class InteractionController(
         val startLocal = state.toPageSpace(pageIndex, content)
         pendingShape = shapeConfig.atZoom(state.zoom).let { it.startShape(startLocal, inkColor, it.strokeWidth) }
         shapeAnchor = startLocal
-        angleSnap.reset()
         shapeAspect = pendingShape?.function?.naturalAspect()?.takeIf { it > 1e-9 }?.let { 1.0 / it }
         shapePageIndex = pageIndex
         mode = PointerMode.SHAPE
@@ -3038,7 +3029,7 @@ class InteractionController(
             // A function graph keeps equal x and y scales while drawn; its handles stretch it later.
             shape.end = ResizeMath.aspectCorner(shape.start, raw, aspect)
         } else {
-            val (start, end) = ResizeMath.drawnFrame(shape, shapeAnchor, raw, shapeConfig.perfect, shapeConfig.fromCentre, angleSnap)
+            val (start, end) = ResizeMath.drawnFrame(shape, shapeAnchor, raw, shapeConfig.perfect, shapeConfig.fromCentre)
             shape.start = start
             shape.end = end
         }
@@ -3210,7 +3201,6 @@ class InteractionController(
         } ?: return
         connectorDraft = draft
         connectorPage = pi
-        angleSnap.reset()
         connectorAngle = null
         connectHot = listOfNotNull(draft.connector.start.takeIf { it.glued }?.let { pi to it.at })
         mode = PointerMode.CONNECT
@@ -3229,7 +3219,7 @@ class InteractionController(
         draft.drag(at, page.items, dotReach(), routeMargin())
         // A straight run snaps to angle steps about where it set off, unless its end is gluing.
         if (pivot != null && draft.hot == null) {
-            val snapped = ResizeMath.snapAbout(pivot, at, angleSnap)
+            val snapped = ResizeMath.snapAbout(pivot, at)
             if (snapped != at) draft.drag(snapped, page.items, dotReach(), routeMargin())
         }
         connectorAngle = pivot?.let { Triple(pi, it, draft.connector.end.at) }
@@ -3840,7 +3830,6 @@ class InteractionController(
     // --- a lone connector's own handles ---
 
     private fun beginJoint(sel: Selected, edit: ConnectorEdit, content: Pt) {
-        angleSnap.reset()
         connectorAngle = null
         jointEdit = edit
         jointPage = sel.pageIndex
@@ -3863,7 +3852,7 @@ class InteractionController(
         val pivot = ConnectorEdit.pivot(edit.connector, edit.grab, edit.index)
         edit.drag(at, page.items, dotReach(), routeMargin())
         if (pivot != null && edit.hot == null) {
-            val snapped = ResizeMath.snapAbout(pivot, at, angleSnap)
+            val snapped = ResizeMath.snapAbout(pivot, at)
             if (snapped != at) edit.drag(snapped, page.items, dotReach(), routeMargin())
         }
         val c = edit.connector
@@ -6078,12 +6067,6 @@ class InteractionController(
 
         /** With the Perfect switch on, a line/arrow keeps its angle to whole steps of this (deg). */
         const val SHAPE_PERFECT_STEP_DEG = 15.0
-
-        /** Half-width (rad) of the sticky zone around each 90-degree step for snap-rotation. */
-        val ROTATE_SNAP_STICK_RAD = Math.toRadians(12.0)
-
-        /** Half-width (rad) of the sticky zone around each 45-degree step, for every rotation and line end. */
-        val ANGLE_SNAP_RAD = Math.toRadians(8.0)
 
         /** How far (dp) the dashed snap guide runs past the selection. */
         const val SNAP_GUIDE_OVERHANG_DP = 24.0

@@ -628,6 +628,8 @@ fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (
     var whole by remember(tool) { mutableStateOf(base.selectWholeItems) }
     var snap by remember(tool) { mutableStateOf(base.snapToMargins) }
     var kinds by remember { mutableStateOf(editor.toolConfig(Tool.SELECT).selectKinds) }
+    var prefs by remember { mutableStateOf(editor.hostPreferences) }
+    fun setPrefs(p: com.xnotes.settings.Preferences) { prefs = p; editor.updatePreferences(p) }
 
     fun emit() {
         editor.updateToolConfig(tool, base.copy(switchBackAfterSelect = switchBack, selectWholeItems = whole, snapToMargins = snap))
@@ -651,6 +653,13 @@ fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (
             // cut, copy, duplicate) finishes, so a quick edit doesn't strand you in select.
             add { MenuSwitch(stringResource(R.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
             if (editor.hostIsPaged) add { MenuSwitch(stringResource(R.string.caption_snap_to_margins), snap) { snap = it; emit() } }
+            add {
+                MenuSwitch(stringResource(R.string.caption_snap_rotation), prefs.snapRotation) { setPrefs(prefs.copy(snapRotation = it)) }
+                if (prefs.snapRotation) MenuRow(stringResource(R.string.caption_snap_step)) {
+                    val steps = com.xnotes.settings.Preferences.SNAP_ROTATION_STEPS
+                    ChoiceDropdown(steps.map { "$it°" }, steps.indexOf(prefs.snapRotationStep).coerceAtLeast(0)) { setPrefs(prefs.copy(snapRotationStep = steps[it])) }
+                }
+            }
         })
     }
 }

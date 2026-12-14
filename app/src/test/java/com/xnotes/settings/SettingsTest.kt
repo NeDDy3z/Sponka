@@ -264,6 +264,16 @@ class SettingsTest {
         assertEquals(1440, Preferences.fromJson(JSONObject()).syncIntervalMinutes)
     }
 
+    @Test fun snapRotationReadsTheOldLineSwitchAndOnlyKnownSteps() {
+        assertEquals(false, Preferences.fromJson(JSONObject().put("snap_angles", false)).snapRotation)
+        assertEquals(true, Preferences.fromJson(JSONObject().put("snap_angles", false).put("snap_rotation", true)).snapRotation)
+        assertEquals(1, Preferences.fromJson(JSONObject().put("snap_rotation_step", 7)).snapRotationStep)
+        assertEquals(45, Preferences.fromJson(JSONObject().put("snap_rotation", true).put("snap_rotation_step", 45)).snapRotationStep)
+        val back = Preferences.fromJson(Preferences(snapRotation = false, snapRotationStep = 90).toJson())
+        assertEquals(false, back.snapRotation)
+        assertEquals(90, back.snapRotationStep)
+    }
+
     @Test fun neverRoundTripsAndKeepsOlderVersionsOff() {
         val json = Settings(prefs = Preferences(syncIntervalMinutes = 0)).toJson()
         assertFalse(json.getJSONObject("prefs").getBoolean("sync_auto"))

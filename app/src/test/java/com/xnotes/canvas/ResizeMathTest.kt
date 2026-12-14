@@ -51,88 +51,45 @@ class ResizeMathTest {
         assertEquals(Pt(50.0, 50.0), e)
     }
 
-    @Test fun openShapeEndSnapsLevelAndUprightNearAnAxis() {
+    private fun <T> withStep(deg: Int, block: () -> T): T {
+        ResizeMath.snapStepDeg = deg
+        try { return block() } finally { ResizeMath.snapStepDeg = 1 }
+    }
+
+    private fun snapDeg(deg: Double) = Math.toDegrees(ResizeMath.snapAngle(Math.toRadians(deg)))
+
+    @Test fun defaultStepPutsEveryAngleOnAWholeDegree() {
+        assertEquals(40.0, snapDeg(40.35), 1e-9)
+        assertEquals(snapDeg(319.6), snapDeg(320.4), 1e-9)
+    }
+
+    @Test fun snappingOffKeepsTheExactAngle() = withStep(0) {
+        assertEquals(40.35, snapDeg(40.35), 1e-9)
+        assertEquals(Pt(100.0, 3.0), ResizeMath.snapAbout(Pt(0.0, 0.0), Pt(100.0, 3.0)))
+    }
+
+    @Test fun rotationLandsOnTheChosenStep() = withStep(90) {
+        assertEquals(90.0, snapDeg(75.0), 1e-9)
+        assertEquals(180.0, snapDeg(170.0), 1e-9)
+    }
+
+    @Test fun openShapeEndSnapsToTheStepAtAnyDistanceFromIt() = withStep(45) {
         assertEquals(Pt(100.0, 0.0), ResizeMath.resizeOpenShape(Pt(0.0, 0.0), Pt(50.0, 50.0), HandleId.END, Pt(100.0, 3.0)).second)
         assertEquals(Pt(50.0, 100.0), ResizeMath.resizeOpenShape(Pt(0.0, 0.0), Pt(50.0, 0.0), HandleId.START, Pt(53.0, 100.0)).first)
+        val diag = ResizeMath.snapAbout(Pt(0.0, 0.0), Pt(100.0, 95.0))
+        assertEquals(97.5, diag.x, 1e-9)
+        assertEquals(97.5, diag.y, 1e-9)
+        val wide = ResizeMath.snapAbout(Pt(0.0, 0.0), Pt(100.0, 70.0))
+        assertEquals(45.0, Math.toDegrees(atan2(wide.y, wide.x)), 1e-9)
     }
 
-    /** Feed [snap] the angles [degs], one 8 ms frame apart from [frame0]; the snapped angles, in degrees. */
-    private fun feed(snap: AngleSnap, degs: List<Double>, quarterTurns: Boolean = false, frame0: Int = 0): List<Double> =
-        degs.mapIndexed { i, d -> Math.toDegrees(snap.snap(Math.toRadians(d), quarterTurns, (frame0 + i) * 8_000_000L)) }
-
-    private fun ramp(from: Double, step: Double, n: Int) = List(n) { from + it * step }
-
-    @Test fun aQuickTurnHoldsFortyFiveUntilItLeavesTheWindow() {
-        val out = feed(AngleSnap(), ramp(0.0, 3.0, 19)) // 375 deg/s up to 54
-        assertEquals(36.0, out[12], 1e-9)
-        for (k in 13..17) assertEquals(45.0, out[k], 1e-9)
-        assertEquals(54.0, out[18], 1e-9)
-    }
-
-    @Test fun aCarefulTurnNeverSnaps() {
-        val inputs = ramp(40.0, 0.1, 100) // 12.5 deg/s, across 45
-        feed(AngleSnap(), inputs).forEachIndexed { k, out -> assertEquals(Math.round(inputs[k]).toDouble(), out, 1e-9) }
-    }
-
-    @Test fun aMediumTurnStaysFree() {
-        val inputs = ramp(25.0, 0.1, 240) // 12.5 deg/s, across 30 and 45
-        feed(AngleSnap(), inputs).forEachIndexed { k, out -> assertEquals(Math.round(inputs[k]).toDouble(), out, 1e-9) }
-    }
-
-    @Test fun aFreeAngleLandsOnAWholeDegreeSoEqualReadoutsAreEqualAngles() {
-        val a = feed(AngleSnap(), ramp(300.0, 0.13, 154)).last()
-        val b = feed(AngleSnap(), ramp(330.0, -0.07, 143)).last()
-        assertEquals(320.0, a, 1e-9)
-        assertEquals(a, b, 1e-9)
-    }
-
-    @Test fun snappingOffKeepsEveryAngleExactEvenWhenQuick() {
-        ResizeMath.snapAngles = false
-        try {
-            val inputs = ramp(0.0, 3.0, 19) + ramp(54.0, 0.05, 8)
-            feed(AngleSnap(), inputs).forEachIndexed { k, out -> assertEquals(inputs[k], out, 1e-9) }
-            assertEquals(Pt(100.0, 3.0), ResizeMath.snapAxis(Pt(0.0, 0.0), Pt(100.0, 3.0)))
-        } finally {
-            ResizeMath.snapAngles = true
-        }
-    }
-
-    @Test fun snappingNeverPullsBackAgainstTheTurn() {
-        var a = 0.0
-        val inputs = List(400) { i -> a += if ((i / 20) % 2 == 0) 2.5 else 0.2; a } // quick and slow in turns
-        val out = feed(AngleSnap(), inputs)
-        for (k in 1 until out.size) assertTrue("frame $k went back: ${out[k - 1]} -> ${out[k]}", out[k] >= out[k - 1] - 1e-9)
-    }
-
-    @Test fun creepingSlowlyOffAHeldStepLetsGo() {
-        val snap = AngleSnap()
-        feed(snap, ramp(0.0, 3.0, 16)) // quick, onto 45
-        val out = feed(snap, ramp(45.05, 0.05, 100), frame0 = 16)
-        assertEquals(45.0, out.first(), 1e-9)
-        assertEquals(50.0, out.last(), 1e-9)
-    }
-
-    @Test fun quarterTurnSettingCatchesFromFurtherAtAnySpeed() {
-        assertEquals(90.0, feed(AngleSnap(), ramp(75.0, 0.1, 61), quarterTurns = true).last(), 1e-9)
-        assertEquals(81.0, feed(AngleSnap(), ramp(75.0, 0.1, 61)).last(), 1e-9)
-    }
-
-    @Test fun snappedAnglesAndRunsLandExactlyOnTheirSteps() {
+    @Test fun snappedRunsLandExactlyOnTheirSteps() = withStep(30) {
         val deg = Math.PI / 180.0
         assertTrue(ResizeMath.onSnapStep(-135.0 * deg))
         assertFalse(ResizeMath.onSnapStep(39.0 * deg))
-        assertEquals(Pt(100.0, 3.0), ResizeMath.resizeOpenShape(Pt(0.0, 0.0), Pt(50.0, 50.0), HandleId.END, Pt(100.0, 3.0), step = null).second)
-        val thirty = ResizeMath.snapAxis(Pt(0.0, 0.0), Pt(100.0, 60.0), 30.0 * deg)
+        val thirty = ResizeMath.snapAbout(Pt(0.0, 0.0), Pt(100.0, 60.0))
         assertEquals(30.0 * deg, atan2(thirty.y, thirty.x), 1e-12)
         assertTrue(ResizeMath.onSnapStep(atan2(thirty.y, thirty.x)))
-    }
-
-    @Test fun openShapeEndSnapsToDiagonalsAndStaysFreeBetween() {
-        val diag = ResizeMath.snapAxis(Pt(0.0, 0.0), Pt(100.0, 95.0))
-        assertEquals(97.5, diag.x, 1e-9)
-        assertEquals(97.5, diag.y, 1e-9)
-        assertEquals(Pt(100.0, 70.0), ResizeMath.snapAxis(Pt(0.0, 0.0), Pt(100.0, 70.0)))
-        assertEquals(Pt(0.0, -100.0), ResizeMath.snapAxis(Pt(0.0, 0.0), Pt(-8.0, -100.0)))
     }
 
     @Test fun angleReadsCounterClockwiseOnScreen() {
@@ -252,7 +209,7 @@ class ResizeMathTest {
             assertEquals("$k at 17 degrees goes to 15", 15.0, Math.toDegrees(atan2(end.y - 20.0, end.x - 10.0)), 1e-9)
             assertEquals("$k flat stays exactly flat", 20.0, ResizeMath.drawnEnd(s, Pt(110.0, 26.0), perfect = true).y, 0.0)
             assertEquals("$k upright stays exactly upright", 10.0, ResizeMath.drawnEnd(s, Pt(16.0, -80.0), perfect = true).x, 0.0)
-            assertEquals("$k free", Pt(110.0, 50.0), ResizeMath.drawnEnd(s, Pt(110.0, 50.0), perfect = false))
+            assertEquals("$k free", Pt(110.0, 50.0), withStep(0) { ResizeMath.drawnEnd(s, Pt(110.0, 50.0), perfect = false) })
         }
     }
 
@@ -308,7 +265,7 @@ class ResizeMathTest {
 
     @Test
     fun aLineIgnoresFromCentre() {
-        val (s, e) = drawn(ShapeKind.LINE, Pt(130.0, 160.0), perfect = false)
+        val (s, e) = withStep(0) { drawn(ShapeKind.LINE, Pt(130.0, 160.0), perfect = false) }
         assertEquals(Pt(100.0, 100.0), s)
         assertEquals(Pt(130.0, 160.0), e)
     }

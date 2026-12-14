@@ -1,7 +1,6 @@
 package com.xnotes.core.infinite
 
 import com.xnotes.core.model.applySelectionTransform
-import com.xnotes.canvas.AngleSnap
 import com.xnotes.canvas.HandleId
 import com.xnotes.canvas.ResizeHandle
 import com.xnotes.canvas.ResizeMath
@@ -50,12 +49,6 @@ class CanvasSelection(private val doc: InfiniteDocument) {
         private set
 
     val isEmpty: Boolean get() = items.isEmpty()
-
-    /** When set, a rotate drag snaps the box angle to the nearest 90 degrees from further away. */
-    var snapRotation90: Boolean = false
-
-    /** Snapping for the rotate or line-end drag in progress, fresh for each [beginTransform]. */
-    private val angleSnap = AngleSnap()
 
     /** Gesture-start geometry, captured by [beginTransform] and restored every frame of a drag. */
     private var startSnapshots: List<GeometrySnapshot> = emptyList()
@@ -186,7 +179,6 @@ class CanvasSelection(private val doc: InfiniteDocument) {
      * there, so a press a few pixels off the grip's centre no longer snaps the selection.
      */
     fun beginTransform(grabAt: Pt? = null, rigid: Boolean = false, pin: Boolean = true) {
-        angleSnap.reset()
         startSnapshots = items.map { it.snapshotGeometry() }
         // A move, turn or resize moves everything by one map; a point edit reshapes what it edits.
         follow = followOf(items, rigid = rigid, pin = pin)
@@ -318,7 +310,7 @@ class CanvasSelection(private val doc: InfiniteDocument) {
                 tape.shape = tape.shape.copy(points = ends)
             }
             line != null -> {
-                val (s, e) = ResizeMath.snapOpenEnd(line.start, line.end, handle, pointer, angleSnap)
+                val (s, e) = ResizeMath.resizeOpenShape(line.start, line.end, handle, pointer)
                 line.setGeometry(ShapeHandle(s, e))
             }
             else -> return
@@ -336,7 +328,7 @@ class CanvasSelection(private val doc: InfiniteDocument) {
      */
     fun rotateLive(pointer: Pt) {
         val from = startBox ?: return
-        val swept = snapSwept(from, sweptAngle(from, pointer))
+        val swept = ResizeMath.snapAngle(sweptAngle(from, pointer))
         box = from.copy(angle = from.angle + swept)
         applyLive(Affine.rotateAbout(from.center, swept))
     }
@@ -348,7 +340,7 @@ class CanvasSelection(private val doc: InfiniteDocument) {
      */
     fun previewRotate(pointer: Pt): Double {
         val from = startBox ?: return 0.0
-        val swept = snapSwept(from, sweptAngle(from, pointer))
+        val swept = ResizeMath.snapAngle(sweptAngle(from, pointer))
         box = from.copy(angle = from.angle + swept)
         return swept
     }
@@ -358,9 +350,6 @@ class CanvasSelection(private val doc: InfiniteDocument) {
         doc.itemsChanged(listOf(item))
         refreshBox()
     }
-
-    /** The swept turn snapped by [angleSnap], quarter turns catching from further away with [snapRotation90]. */
-    private fun snapSwept(from: Obb, swept: Double): Double = angleSnap.snap(from.angle + lineTurn + swept, snapRotation90) - from.angle - lineTurn
 
     /** Put the box back where the drag started, for a gesture that was cancelled rather than ended. */
     fun previewBack() {
