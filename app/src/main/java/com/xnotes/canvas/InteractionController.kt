@@ -1579,8 +1579,8 @@ class InteractionController(
         val local = state.toPageSpace(pi, content)
         if (stroke.straight) {
             // Straight-line mode: the stroke is always pen-down → current point, so the moving
-            // endpoint just tracks the pointer (decimation/spacing gates don't apply). Near an axis
-            // it snaps flat like a dragged line, unless the ruler is already steering the angle.
+            // endpoint just tracks the pointer (decimation/spacing gates don't apply). Its angle rounds
+            // to the snap step like a dragged line, unless the ruler is already steering the angle.
             val start = stroke.samples.firstOrNull()
             val end = if (start != null && !ruler.visible) ResizeMath.snapAbout(Pt(start.x, start.y), local) else local
             stroke.setStraightEnd(Sample(end.x, end.y, pressure.coerceIn(0.0, 1.0), t))
@@ -2938,7 +2938,7 @@ class InteractionController(
         } else {
             txPointer = content
             val raw = atan2(content.y - txCenter.y, content.x - txCenter.x) - txGrabAngle
-            val theta = ResizeMath.snapAngle(raw)
+            val theta = ResizeMath.snapAngle(txStartAngle + txLineTurn + raw) - txStartAngle - txLineTurn
             selObb = obb0.copy(angle = txStartAngle + theta)
             world = Affine.rotateAbout(txCenter, theta)
         }
