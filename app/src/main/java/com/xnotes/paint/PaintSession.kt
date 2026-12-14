@@ -3,6 +3,8 @@ package com.xnotes.paint
 import com.xnotes.format.PaintFile
 import com.xnotes.format.PaintLayer
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
@@ -34,8 +36,16 @@ internal class PaintSession private constructor(val width: Int, val height: Int)
         LayerInfo(f[0].toInt(), f[1], f[2] == "1", f[3].toFloat(), f[4])
     }.toList()
 
-    /** A snapshot to write, or null when nothing changed since [savedChanges]. */
-    suspend fun snapshot(savedChanges: Long): Pair<PaintFile, Long>? = call { h ->
+    private val saveLock = Mutex()
+    private var savedChanges = 0L
+
+    /** Hands the painting to [write] when it changed since the last save. One save at a time: a write can't be stopped halfway, and two at once would mix the file. */
+    suspend fun save(write: suspend (PaintFile) -> Boolean): Boolean = saveLock.withLock {
+        val (paint, changes) = snapshot() ?: return@withLock false
+        write(paint).also { if (it) savedChanges = changes }
+    }
+
+    private suspend fun snapshot(): Pair<PaintFile, Long>? = call { h ->
         val changes = changes(h)
         if (changes == savedChanges) return@call null
         val layers = layers(h).lineSequence().filter { it.isNotEmpty() }.map { line ->
@@ -55,12 +65,17 @@ internal class PaintSession private constructor(val width: Int, val height: Int)
         /** Opens [file] in a new session; throws when a layer cannot be read. */
         suspend fun open(file: PaintFile): PaintSession {
             val s = PaintSession(file.width, file.height)
-            s.call {
-                s.h = create(file.width, file.height)
-                for (l in file.layers) {
-                    check(loadLayer(s.h, l.id, l.name, l.visible, l.opacity.toFloat(), l.blend, l.png)) { "unreadable layer ${l.id}" }
+            try {
+                s.call {
+                    s.h = create(file.width, file.height)
+                    for (l in file.layers) {
+                        check(loadLayer(s.h, l.name, l.visible, l.opacity.toFloat(), l.blend, l.png)) { "unreadable layer ${l.id}" }
+                    }
+                    clearHistory(s.h)
                 }
-                clearHistory(s.h)
+            } catch (e: Throwable) {
+                s.close() // a cancelled or failed open would keep its thread and native memory
+                throw e
             }
             return s
         }

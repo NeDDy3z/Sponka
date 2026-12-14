@@ -109,19 +109,19 @@ internal fun PaintScreen(editor: Editor, file: ReaderFile, onClose: () -> Unit) 
 
     fun changed() { edits++ }
 
-    var savedChanges by remember { mutableStateOf(0L) }
     suspend fun save(s: PaintSession) {
-        val (paint, changes) = s.snapshot(savedChanges) ?: return
-        val ok = withContext(Dispatchers.IO) {
-            val temp = java.io.File.createTempFile("paint", ".spkp", editor.saveTmpDir)
-            try {
-                temp.outputStream().use { PaintCodec.write(paint, it) }
-                com.xnotes.core.util.copyOver(temp, 64 * 1024) { context.contentResolver.openOutputStream(android.net.Uri.parse(file.uri), "wt") }
-            } finally {
-                temp.delete()
+        val saved = s.save { paint ->
+            withContext(Dispatchers.IO) {
+                val temp = java.io.File.createTempFile("paint", ".spkp", editor.saveTmpDir)
+                try {
+                    temp.outputStream().use { PaintCodec.write(paint, it) }
+                    com.xnotes.core.util.copyOver(temp, 64 * 1024) { context.contentResolver.openOutputStream(android.net.Uri.parse(file.uri), "wt") }
+                } finally {
+                    temp.delete()
+                }
             }
         }
-        if (ok) { savedChanges = changes; editor.invalidateThumb(file.uri) }
+        if (saved) editor.invalidateThumb(file.uri)
     }
 
     LaunchedEffect(session, edits) {
@@ -156,7 +156,7 @@ internal fun PaintScreen(editor: Editor, file: ReaderFile, onClose: () -> Unit) 
             )
         }
         FileReadingIslands(
-            paintTitle(file.name),
+            com.xnotes.core.util.DocumentKind.stripSuffix(file.name),
             awake = true,
             held = true,
             start = 0.dp,
@@ -203,8 +203,6 @@ internal fun PaintScreen(editor: Editor, file: ReaderFile, onClose: () -> Unit) 
         }
     }
 }
-
-private fun paintTitle(name: String) = com.xnotes.core.util.DocumentKind.stripSuffix(name)
 
 @Composable
 private fun PaintPanel(modifier: Modifier, content: @Composable () -> Unit) {
@@ -316,8 +314,9 @@ private class PaintSurface(
         fun pressure(p: Float) = if (pen) p else 1f
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> if (tool == PaintTool.BRUSH || tool == PaintTool.ERASER) {
-                val (x, y, p, t) = listOf(cx(e.x), cy(e.y), pressure(e.pressure), e.eventTime.toFloat())
-                session.post { strokeBegin(it, x, y, p, tilt, t.toLong()) }
+                val (x, y, p) = Triple(cx(e.x), cy(e.y), pressure(e.pressure))
+                val time = e.eventTime
+                session.post { strokeBegin(it, x, y, p, tilt, time) }
                 session.requestRender()
                 stroking = true
             }

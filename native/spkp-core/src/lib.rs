@@ -13,8 +13,6 @@ use procraft_engine::input::{Pointer, Sample};
 use procraft_engine::stroke::StrokeBuilder;
 use procraft_gpu::{Canvas, Gpu, StrokeStyle, StrokeTool, Target, wgpu};
 
-pub const PROCRAFT_VERSION: &str = "0.0.9-beta (00cab1f)";
-
 /// How far a fill spreads into colours unlike the one tapped, 0..1.
 const FILL_THRESHOLD: f32 = 0.12;
 /// Colour around the canvas, sRGB 0..1.
@@ -296,9 +294,7 @@ impl Session {
 
     /// The layer's pixels as a PNG of premultiplied RGBA8, as ProCraft keeps them.
     pub fn export_layer(&mut self, id: LayerId) -> Option<Vec<u8>> {
-        let (Some(gpu), Some(canvas)) = (&self.gpu, &mut self.canvas) else {
-            return self.pending.iter().find(|(i, _)| *i == id).and_then(|(_, px)| encode_png(px, self.doc.width(), self.doc.height()));
-        };
+        let (Some(gpu), Some(canvas)) = (&self.gpu, &mut self.canvas) else { return None };
         canvas.render_finished(gpu, &mut self.doc);
         let px = canvas.read_layer(gpu, id).ok()?;
         encode_png(&px, self.doc.width(), self.doc.height())

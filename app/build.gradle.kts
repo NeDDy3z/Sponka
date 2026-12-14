@@ -176,7 +176,8 @@ val cargoNdk by tasks.registering(Exec::class) {
     )
 }
 android.sourceSets.getByName("main").jniLibs.srcDir(rustJniLibs)
-tasks.named("preBuild") { dependsOn(cargoNdk) }
+// Only packaging needs the libraries, so unit tests and lint build without Rust.
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach { dependsOn(cargoNdk) }
 
 // F-Droid runs verified builds: its from-source APK must byte-match the released one. AGP's
 // auto-merged baseline profile (assets/dexopt/baseline.prof, built from the Compose/AndroidX

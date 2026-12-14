@@ -79,6 +79,21 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin/cargo-ndk
+            ~/.cargo/registry
+            native/target
+          key: rust-debug-${{ hashFiles('native/Cargo.lock') }}
+          restore-keys: rust-debug-
+
+      - name: Install Rust Android targets and cargo-ndk
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          command -v cargo-ndk >/dev/null || cargo install cargo-ndk --locked
+
       - name: Install NDK, CMake and ccache
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null

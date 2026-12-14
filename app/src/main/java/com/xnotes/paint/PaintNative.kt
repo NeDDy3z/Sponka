@@ -13,7 +13,7 @@ internal object PaintNative {
     external fun destroy(h: Long)
 
     /** Adds a layer on top from [png] (as [exportLayer] wrote it); false when the PNG is unreadable or the wrong size. */
-    external fun loadLayer(h: Long, id: Int, name: String, visible: Boolean, opacity: Float, blend: String, png: ByteArray): Boolean
+    external fun loadLayer(h: Long, name: String, visible: Boolean, opacity: Float, blend: String, png: ByteArray): Boolean
     external fun clearHistory(h: Long)
 
     external fun setWindow(h: Long, surface: Surface?, width: Int, height: Int)
