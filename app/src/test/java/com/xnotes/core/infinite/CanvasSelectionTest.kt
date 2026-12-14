@@ -384,6 +384,21 @@ class CanvasSelectionTest {
         assertTrue(before != s.samples.map { it.x to it.y })
     }
 
+    @Test fun aRotationSnapsTheLinesOwnAngleNotTheTurn() {
+        val t = Math.toRadians(10.0)
+        val l = ShapeItem(ShapeKind.LINE, Pt(0.0, 0.0), Pt(100.0 * kotlin.math.cos(t), 100.0 * kotlin.math.sin(t)), Rgba(0, 0, 0), 2.0)
+        val sel = CanvasSelection(docOf(l))
+        sel.select(listOf(l))
+        val c = sel.box!!.center
+        sel.beginTransform(grabAt = Pt(c.x + 100.0, c.y))
+        com.xnotes.canvas.ResizeMath.snapStepDeg = 90
+        try {
+            val p = Math.toRadians(85.0)
+            sel.rotateLive(Pt(c.x + 100.0 * kotlin.math.cos(p), c.y + 100.0 * kotlin.math.sin(p)))
+        } finally { com.xnotes.canvas.ResizeMath.snapStepDeg = 1 }
+        assertEquals(90.0, Math.toDegrees(kotlin.math.atan2(l.end.y - l.start.y, l.end.x - l.start.x)), 1e-6)
+    }
+
     @Test fun aRotationDragDoesNotCompound() {
         val s = line(0.0, 0.0)
         val sel = CanvasSelection(docOf(s))

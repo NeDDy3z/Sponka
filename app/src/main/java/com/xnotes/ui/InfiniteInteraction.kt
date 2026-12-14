@@ -5,7 +5,6 @@ import android.os.Looper
 import android.view.Choreographer
 import android.view.KeyEvent
 import android.view.MotionEvent
-import com.xnotes.canvas.AngleSnap
 import com.xnotes.canvas.HandleId
 import com.xnotes.canvas.InteractionController
 import com.xnotes.canvas.MultiFingerTap
@@ -1637,7 +1636,6 @@ class InfiniteInteraction(
     // --- a lone connector's own handles ---
 
     private fun beginJoint(edit: ConnectorEdit, at: Pt) {
-        connectorSnap.reset()
         jointEdit = edit
         jointFollow = selection()?.followOf(listOf(edit.connector), rigid = false, pin = false) ?: GlueFollow.NONE
         jointDownAt = at
@@ -1662,7 +1660,7 @@ class InfiniteInteraction(
         edit.drag(at, itemsIn(area), reach, margin)
         // A straight run snaps to angle steps about its neighbour, unless an end is gluing.
         if (pivot != null && edit.hot == null) {
-            val snapped = ResizeMath.snapAbout(pivot, at, connectorSnap)
+            val snapped = ResizeMath.snapAbout(pivot, at)
             if (snapped != at) edit.drag(snapped, itemsIn(area), reach, margin)
         }
         showConnectorAngle(pivot, handleAt(edit))
@@ -1683,8 +1681,6 @@ class InfiniteInteraction(
             else -> c.end.at
         }
     }
-
-    private val connectorSnap = AngleSnap()
 
     /** The angle of the straight run from [pivot] to the dragged [pen], beside the pen, with a guide when it sits on a step. */
     private fun showConnectorAngle(pivot: Pt?, pen: Pt) {
@@ -1824,7 +1820,6 @@ class InfiniteInteraction(
         val at = viewport.viewportToContent(Pt(vx, vy))
         pendingShape = cfg.startShape(at, inkColor(), cfg.strokeWidth)
         shapeAnchor = at
-        connectorSnap.reset()
         shapeAspect = pendingShape?.function?.naturalAspect()?.takeIf { it > 1e-9 }?.let { 1.0 / it }
         mode = CanvasPointerMode.SHAPE
         setInteractive(false, false)
@@ -1845,7 +1840,7 @@ class InfiniteInteraction(
             // A function graph keeps equal x and y scales while drawn; its handles stretch it later.
             shape.end = ResizeMath.aspectCorner(shape.start, raw, aspect)
         } else {
-            val (start, end) = ResizeMath.drawnFrame(shape, shapeAnchor, raw, cfg.perfect, cfg.fromCentre, connectorSnap)
+            val (start, end) = ResizeMath.drawnFrame(shape, shapeAnchor, raw, cfg.perfect, cfg.fromCentre)
             shape.start = start
             shape.end = end
         }
@@ -2015,7 +2010,6 @@ class InfiniteInteraction(
         val width = cfg.strokeWidth
         val draft = ConnectorDraft.startAt(at, glueTargetsNear(at, reach), reach) { cfg.startConnector(it, inkColor(), width) } ?: return
         connectorDraft = draft
-        connectorSnap.reset()
         mode = CanvasPointerMode.CONNECT
         setInteractive(false, false)
         connectHot = listOfNotNull(draft.connector.start.takeIf { it.glued }?.at)
@@ -2033,7 +2027,7 @@ class InfiniteInteraction(
         val pivot = ConnectorEdit.pivot(draft.connector, ConnectorEdit.Grab.END, 0)
         draft.drag(at, itemsIn(area), reach, margin)
         if (pivot != null && draft.hot == null) {
-            val snapped = ResizeMath.snapAbout(pivot, at, connectorSnap)
+            val snapped = ResizeMath.snapAbout(pivot, at)
             if (snapped != at) draft.drag(snapped, itemsIn(area), reach, margin)
         }
         showConnectorAngle(pivot, draft.connector.end.at)

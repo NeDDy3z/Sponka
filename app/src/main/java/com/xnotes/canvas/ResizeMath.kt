@@ -12,7 +12,6 @@ import com.xnotes.core.shapes.ShapeKind
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
@@ -26,6 +25,9 @@ data class ResizeHandle(val id: HandleId, val content: Pt)
 object ResizeMath {
 
     const val MIN_SIZE = 24.0
+
+    /** Snap rotation's step (deg) for every rotation, line and line end; 0 is off, so angles stay exactly where the pen puts them. */
+    @Volatile var snapStepDeg = 1
 
     /** Lowest scale a generic box-handle drag yields, so a selection can't collapse to zero or
      *  flip. A ratio floor (vs the absolute [MIN_SIZE]) keeps thin selections from exploding. */
@@ -315,12 +317,9 @@ object ResizeMath {
         return anchor to Pt(px, py)
     }
 
-    /** Open-shape resize: drag the grabbed endpoint, snapped onto a run every [step] (rad, null for none) from the other, which stays fixed. */
-    fun resizeOpenShape(start: Pt, end: Pt, handle: HandleId, pointer: Pt, step: Double? = Math.PI / 4.0): Pair<Pt, Pt> = when {
-        step == null -> if (handle == HandleId.START) pointer to end else start to pointer
-        handle == HandleId.START -> snapAxis(end, pointer, step) to end
-        else -> start to snapAxis(start, pointer, step)
-    }
+    /** Open-shape resize: drag the grabbed endpoint, its angle about the other, which stays fixed, snapped by [snapAngle]. */
+    fun resizeOpenShape(start: Pt, end: Pt, handle: HandleId, pointer: Pt): Pair<Pt, Pt> =
+        if (handle == HandleId.START) snapAbout(end, pointer) to end else start to snapAbout(start, pointer)
 
     /** Square-locked closed-shape resize (the perfect circle): the box stays square, sized by the
      *  larger pointer delta from the anchored corner. Returns new (start, end). */
@@ -333,14 +332,12 @@ object ResizeMath {
     }
 
     /** A shape being drawn out puts its far end here for [pen]; [perfect] (the shape tool's Perfect
-     *  switch) steps a line or arrow's angle and gives anything else its kind's perfect proportions.
-     *  With [snap] a line snaps only when drawn out quickly, so a slow pen can lay any angle. */
-    fun drawnEnd(shape: ShapeItem, pen: Pt, perfect: Boolean, snap: AngleSnap? = null): Pt {
+     *  switch) steps a line or arrow's angle and gives anything else its kind's perfect proportions. */
+    fun drawnEnd(shape: ShapeItem, pen: Pt, perfect: Boolean): Pt {
         val kind = shape.shape
         return when {
             kind.isEndpointShape && perfect -> stepAngle(shape.start, pen, InteractionController.SHAPE_PERFECT_STEP_DEG)
-            kind.isEndpointShape && snap != null -> snapAbout(shape.start, pen, snap)
-            kind.isEndpointShape -> snapAxis(shape.start, pen)
+            kind.isEndpointShape -> snapAbout(shape.start, pen)
             perfect -> aspectCorner(shape.start, pen, kind.perfectAspect(shape.n))
             kind.keepsAspect -> aspectCorner(shape.start, pen, 1.0)
             else -> pen
@@ -351,9 +348,9 @@ object ResizeMath {
      * Both corners of a shape pressed at [anchor] and drawn out to [pen]. [fromCentre] grows a closed
      * shape about the press point: a perfect ellipse puts the pen on its edge, anything else on a corner.
      */
-    fun drawnFrame(shape: ShapeItem, anchor: Pt, pen: Pt, perfect: Boolean, fromCentre: Boolean, snap: AngleSnap? = null): Pair<Pt, Pt> {
+    fun drawnFrame(shape: ShapeItem, anchor: Pt, pen: Pt, perfect: Boolean, fromCentre: Boolean): Pair<Pt, Pt> {
         val kind = shape.shape
-        if (!fromCentre || kind.isEndpointShape) return anchor to drawnEnd(shape, pen, perfect, snap)
+        if (!fromCentre || kind.isEndpointShape) return anchor to drawnEnd(shape, pen, perfect)
         val aspect = when {
             perfect -> kind.perfectAspect(shape.n)
             kind.keepsAspect -> 1.0
@@ -372,17 +369,6 @@ object ResizeMath {
         return Pt(2 * anchor.x - corner.x, 2 * anchor.y - corner.y) to corner
     }
 
-    /** [p] pinned onto the nearest run every [step] (rad) from [anchor] when it lands within
-     *  [snapWindow] of one, as far along it as [p] reaches. */
-    fun snapAxis(anchor: Pt, p: Pt, step: Double = Math.PI / 4.0): Pt {
-        val dx = p.x - anchor.x
-        val dy = p.y - anchor.y
-        if (dx == 0.0 && dy == 0.0) return p
-        val angle = atan2(dy, dx)
-        val snapped = stickToStep(angle, step, snapWindow(step))
-        return if (snapped == angle) p else pointAlong(anchor, p, snapped)
-    }
-
     /** [p] dropped onto the run from [anchor] at [angle] (rad), as far along it as [p] reaches. */
     fun pointAlong(anchor: Pt, p: Pt, angle: Double): Pt {
         // Drop the rounding dust so a level or upright run comes out exact.
@@ -392,26 +378,20 @@ object ResizeMath {
         return Pt(anchor.x + ux * along, anchor.y + uy * along)
     }
 
-    /** A line end dragged to [pointer], its angle about the other end snapped by [snap]. Returns new (start, end). */
-    fun snapOpenEnd(start: Pt, end: Pt, handle: HandleId, pointer: Pt, snap: AngleSnap): Pair<Pt, Pt> {
-        val held = if (handle == HandleId.START) end else start
-        val angle = atan2(pointer.y - held.y, pointer.x - held.x)
-        val snapped = snap.snap(angle)
-        val pen = if (snapped == angle) pointer else pointAlong(held, pointer, snapped)
-        return resizeOpenShape(start, end, handle, pen, step = null)
+    /** [angle] (rad) on the nearest whole step of [snapStepDeg], or as it is with snapping off. */
+    fun snapAngle(angle: Double): Double {
+        val step = snapStepDeg
+        return if (step <= 0) angle else Math.toRadians(Math.round(Math.toDegrees(angle) / step) * step.toDouble())
     }
 
-    /** [p] turned about [pivot] onto the angle step [snap] pulls it to, or [p] itself when none does. */
-    fun snapAbout(pivot: Pt, p: Pt, snap: AngleSnap): Pt {
+    /** [p] turned about [pivot] onto the angle [snapAngle] gives it, as far along as [p] reaches. */
+    fun snapAbout(pivot: Pt, p: Pt): Pt {
         val angle = atan2(p.y - pivot.y, p.x - pivot.x)
-        val snapped = snap.snap(angle)
+        val snapped = snapAngle(angle)
         return if (snapped == angle) p else pointAlong(pivot, p, snapped)
     }
 
-    /** How close (rad) an angle must come to a [step] to be pulled onto it: wide for big steps, a third of a small one. */
-    fun snapWindow(step: Double): Double = minOf(InteractionController.ANGLE_SNAP_RAD, step / 3.0)
-
-    /** Whether [angle] (rad) sits exactly on a 15-degree step, as every snap leaves it. */
+    /** Whether [angle] (rad) sits exactly on a 15-degree step, where the snap guide shows. */
     fun onSnapStep(angle: Double): Boolean {
         val k = angle / Math.toRadians(15.0)
         return abs(k - Math.round(k)) < 1e-9
@@ -423,12 +403,6 @@ object ResizeMath {
         if (len == 0.0) return null
         val u = Pt((b.x - a.x) / len, (b.y - a.y) / len)
         return Pt(a.x - u.x * overhang, a.y - u.y * overhang) to Pt(b.x + u.x * overhang, b.y + u.y * overhang)
-    }
-
-    /** [angle] on the nearest whole multiple of [step] when within [tolerance] of it, otherwise left as it is. */
-    fun stickToStep(angle: Double, step: Double, tolerance: Double): Double {
-        val nearest = Math.round(angle / step) * step
-        return if (abs(angle - nearest) <= tolerance) nearest else angle
     }
 
     /** The direction from [from] to [to] on screen (y down), in whole degrees counter-clockwise from +x, 0..359. */
@@ -460,83 +434,5 @@ object ResizeMath {
         val sx = if (p.x >= anchor.x) 1.0 else -1.0
         val sy = if (p.y >= anchor.y) 1.0 else -1.0
         return Pt(anchor.x + sx * h * aspect, anchor.y + sy * h)
-    }
-}
-
-/** Snaps a fast rotate or line-end drag to 45 degrees; a slow one never snaps. A caught step holds
- * until the drag leaves its window, so a speed change never pulls the angle back. */
-class AngleSnap {
-    private var lastIn = Double.NaN
-    private var lastOut = 0.0
-    private var lastNanos = 0L
-    private var radPerSec = 0.0
-    private var held: Double? = null
-    private var heldWindow = 0.0
-    private var heldAtAnySpeed = false
-    private var left: Double? = null
-
-    fun reset() {
-        lastIn = Double.NaN
-        radPerSec = 0.0
-        held = null
-        left = null
-    }
-
-    /** The drag's [angle] (rad) at [nanos], snapped; with [quarterTurns] quarter turns catch from further away at any speed. */
-    fun snap(angle: Double, quarterTurns: Boolean = false, nanos: Long = System.nanoTime()): Double {
-        // The same angle again (a preview and then its commit) gets the same answer.
-        if (angle == lastIn) return lastOut
-        val prev = lastIn
-        if (!prev.isNaN() && nanos > lastNanos) {
-            val dt = (nanos - lastNanos) / 1e9
-            radPerSec += (abs(wrap(angle - prev)) / dt - radPerSec) * (1.0 - exp(-dt / SMOOTH_SEC))
-        }
-        lastIn = angle
-        lastNanos = nanos
-        lastOut = pick(angle, prev, quarterTurns)
-        return lastOut
-    }
-
-    private fun pick(angle: Double, prev: Double, quarterTurns: Boolean): Double {
-        val step = TIERS.firstOrNull { radPerSec >= it.first }?.second
-        held?.let { h ->
-            val off = abs(wrap(angle - h))
-            if (off <= heldWindow && (step != null || heldAtAnySpeed || off <= SLOW_RELEASE_RAD)) return angle + wrap(h - angle)
-            left = h
-            held = null
-        }
-        left?.let { if (abs(wrap(angle - it)) > InteractionController.ROTATE_SNAP_STICK_RAD) left = null }
-        val quarter = Math.PI / 2.0
-        val tries = listOfNotNull(
-            if (quarterTurns) quarter to InteractionController.ROTATE_SNAP_STICK_RAD else null,
-            step?.let { it to ResizeMath.snapWindow(it) },
-        )
-        for ((s, window) in tries) {
-            val nearest = Math.round(angle / s) * s
-            val justLeft = left?.let { abs(wrap(nearest - it)) < 1e-9 } ?: false
-            // Only a step at or ahead of where the drag came from, so a snap never pulls back against the turn.
-            val behind = !prev.isNaN() && wrap(nearest - prev) * wrap(angle - prev) < 0.0
-            if (abs(angle - nearest) <= window && !justLeft && !behind) {
-                held = nearest
-                heldWindow = window
-                heldAtAnySpeed = s == quarter && quarterTurns
-                return nearest
-            }
-        }
-        // Left exactly where the drag put it, so a slow hand can place an angle between whole degrees.
-        return angle
-    }
-
-    private fun wrap(a: Double): Double = atan2(sin(a), cos(a))
-
-    companion object {
-        /** (minimum turning speed, snap step), fastest first; below the last a drag is careful placing and stays free. */
-        val TIERS = listOf(
-            Math.toRadians(30.0) to Math.toRadians(45.0),
-        )
-        const val SMOOTH_SEC = 0.12
-
-        /** How far a slow drag may creep off a held step before it lets go. */
-        val SLOW_RELEASE_RAD = Math.toRadians(2.0)
     }
 }

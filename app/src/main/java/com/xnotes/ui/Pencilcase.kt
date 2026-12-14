@@ -602,7 +602,7 @@ fun PencilcaseButton(editor: Editor) {
 
 /** A box showing the chosen one of [options]; a tap lists them all. */
 @Composable
-private fun ChoiceDropdown(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun ChoiceDropdown(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val palette = LocalPalette.current
     val shape = MaterialTheme.shapes.small
     var open by remember { mutableStateOf(false) }

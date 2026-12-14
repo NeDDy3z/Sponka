@@ -132,7 +132,7 @@
     <string name="caption_snap_to_shapes">Alinhar às formas</string>
     <string name="caption_select_whole_items">Somente itens totalmente envolvidos</string>
     <string name="caption_circle_lasso">Circular para selecionar</string>
-    <string name="caption_snap_to_margins">Alinhar às margens, bordas da página e centro</string>
+    <string name="caption_snap_to_margins">Alinhar às margens</string>
     <string name="caption_dash">Traço</string>
     <string name="caption_gap">Intervalo</string>
     <string name="caption_intensity">Intensidade</string>
@@ -1645,7 +1645,8 @@
     <string name="split_one_toolbar">Uma barra de ferramentas</string>
     <string name="pref_disable_back_button">Desativar botão voltar</string>
     <string name="pref_updates">Atualizações</string>
-    <string name="pref_snap_rotation_90">Prender rotação em 90 graus</string>
+    <string name="caption_snap_rotation">Prender rotação</string>
+    <string name="caption_snap_step">Passo</string>
     <string name="pref_ocr_handwriting_language">Idioma do reconhecimento de escrita (Converter em texto)</string>
     <string name="pref_ocr_math">Matemática manuscrita (Converter em matemática)</string>
     <string name="math_model_description">Modelos no dispositivo que transformam fórmulas manuscritas selecionadas em LaTeX. Escolha um e baixe uma única vez; depois ele funciona offline.</string>
@@ -1717,7 +1718,7 @@
     <string name="sync_last_synced">Última sincronização %1$s</string>
     <string name="sync_files_progress">%1$s arquivos</string>
     <plurals name="sync_conflicts_title">
-        <item quantity="one">Uma nota também foi alterada em outro dispositivo</item>
+        <item quantity="one">%d nota também foi alterada em outro dispositivo</item>
         <item quantity="many">%d notas também foram alteradas em outro dispositivo</item>
         <item quantity="other">%d notas também foram alteradas em outro dispositivo</item>
     </plurals>

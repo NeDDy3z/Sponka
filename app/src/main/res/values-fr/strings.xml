@@ -116,7 +116,7 @@
     <string name="caption_snap_to_shapes">Aimanter aux formes</string>
     <string name="caption_select_whole_items">Uniquement les éléments entièrement entourés</string>
     <string name="caption_circle_lasso">Entourer pour sélectionner</string>
-    <string name="caption_snap_to_margins">Aimanter aux marges, aux bords de la page et au centre</string>
+    <string name="caption_snap_to_margins">Aimanter aux marges</string>
     <string name="caption_dash">Tiret</string>
     <string name="caption_gap">Espacement</string>
     <string name="caption_intensity">Intensité</string>
@@ -1563,7 +1563,8 @@
     <string name="split_one_toolbar">Une barre d\'outils</string>
     <string name="pref_disable_back_button">Désactiver le bouton Retour</string>
     <string name="pref_updates">Mises à jour</string>
-    <string name="pref_snap_rotation_90">Aimanter la rotation à 90 degrés</string>
+    <string name="caption_snap_rotation">Aimanter la rotation</string>
+    <string name="caption_snap_step">Pas</string>
     <string name="on">Activé</string>
     <string name="caption_edge">Bord</string>
     <string name="tap_an_edge">Touchez un bord pour le choisir</string>
