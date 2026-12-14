@@ -332,11 +332,11 @@ internal fun ToolbarTitle(owner: Editor, name: String, onRename: (String) -> Boo
 
 /** Renames a note from its tab's menu: a small prefilled text field; the ".xnote" suffix is implicit. */
 @Composable
-internal fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit, title: String = stringResource(R.string.rename_note)) {
     var text by remember { mutableStateOf(initial) }
     val rename = { if (text.isBlank()) onDismiss() else onConfirm(text) }
     SheetDialog(
-        title = stringResource(R.string.rename_note),
+        title = title,
         onDismiss = onDismiss,
         foot = { ConfirmButtons(stringResource(R.string.rename), onDismiss, onConfirm = rename) },
     ) {

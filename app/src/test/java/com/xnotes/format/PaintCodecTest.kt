@@ -3,6 +3,7 @@ package com.xnotes.format
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 
@@ -15,7 +16,7 @@ class PaintCodecTest {
             height = 480,
             layers = listOf(
                 PaintLayer(1, "Background", true, 1.0, "normal", byteArrayOf(1, 2, 3)),
-                PaintLayer(7, "Ink \"top\"", false, 0.5, "multiply", byteArrayOf(9, 8)),
+                PaintLayer(7, "Ink \"top\"", false, 0.5, "multiply", byteArrayOf(9, 8), alphaLock = true, clipped = true),
             ),
             thumbnail = byteArrayOf(42),
         )
@@ -32,6 +33,10 @@ class PaintCodecTest {
         assertEquals(0.5, top.opacity, 0.0)
         assertEquals("multiply", top.blend)
         assertArrayEquals(byteArrayOf(9, 8), top.png)
+        assertTrue(top.alphaLock)
+        assertTrue(top.clipped)
+        assertFalse(back.layers[0].alphaLock)
+        assertFalse(back.layers[0].clipped)
         assertArrayEquals(byteArrayOf(42), back.thumbnail)
         assertArrayEquals(byteArrayOf(42), PaintCodec.readThumbnail(bytes.inputStream()))
     }

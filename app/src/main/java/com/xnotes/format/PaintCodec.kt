@@ -18,6 +18,8 @@ class PaintLayer(
     val opacity: Double,
     val blend: String,
     val png: ByteArray,
+    val alphaLock: Boolean = false,
+    val clipped: Boolean = false,
 )
 
 class PaintFile(val width: Int, val height: Int, val layers: List<PaintLayer>, val thumbnail: ByteArray?)
@@ -53,6 +55,8 @@ object PaintCodec {
                 j.name("visible").value(l.visible)
                 j.name("opacity").value(l.opacity)
                 j.name("blend").value(l.blend)
+                if (l.alphaLock) j.name("alphaLock").value(true)
+                if (l.clipped) j.name("clipped").value(true)
                 j.endObject()
             }
             j.endArray()
@@ -116,6 +120,8 @@ object PaintCodec {
         var visible = true
         var opacity = 1.0
         var blend = "normal"
+        var alphaLock = false
+        var clipped = false
         p.beginObject()
         while (p.hasNext()) {
             when (p.nextName()) {
@@ -124,12 +130,14 @@ object PaintCodec {
                 "visible" -> visible = p.nextBoolean()
                 "opacity" -> opacity = p.nextDouble()
                 "blend" -> blend = p.nextString()
+                "alphaLock" -> alphaLock = p.nextBoolean()
+                "clipped" -> clipped = p.nextBoolean()
                 else -> p.skipValue()
             }
         }
         p.endObject()
         val png = entries["layers/$id.png"] ?: throw SpkpFormatException("missing pixels of layer $id")
-        return PaintLayer(id, name, visible, opacity, blend, png)
+        return PaintLayer(id, name, visible, opacity, blend, png, alphaLock, clipped)
     }
 
     private fun ZipOutputStream.putStored(name: String, bytes: ByteArray) {

@@ -2,13 +2,14 @@
 
 use crate::{Session, Surface, argb_to_rgb, view_affine};
 use jni::JNIEnv;
-use jni::objects::{JByteArray, JObject, JString};
+use jni::objects::{JByteArray, JFloatArray, JObject, JString};
 use jni::sys::{jboolean, jbyteArray, jfloat, jint, jlong, jstring, JNI_FALSE, JNI_TRUE};
 use ndk::native_window::NativeWindow;
 use procraft_engine::document::LayerId;
 use procraft_engine::geom::Vec2;
 use procraft_engine::input::Sample;
-use procraft_gpu::{Gpu, wgpu};
+use procraft_engine::selection::Mask;
+use procraft_gpu::{Gpu, StrokeTool, wgpu};
 use raw_window_handle::{AndroidDisplayHandle, AndroidNdkWindowHandle, RawDisplayHandle, RawWindowHandle};
 use std::ffi::c_void;
 use std::fmt::Write;
@@ -91,10 +92,10 @@ jni_fn!(Java_com_xnotes_paint_PaintNative_destroy(env, h: jlong) {
     }
 });
 
-jni_fn!(Java_com_xnotes_paint_PaintNative_loadLayer(env, h: jlong, name: JString<'l>, visible: jboolean, opacity: jfloat, blend: JString<'l>, png: JByteArray<'l>) -> jboolean {
+jni_fn!(Java_com_xnotes_paint_PaintNative_loadLayer(env, h: jlong, name: JString<'l>, visible: jboolean, opacity: jfloat, blend: JString<'l>, alpha_lock: jboolean, clipped: jboolean, png: JByteArray<'l>) -> jboolean {
     let (name, blend) = (text(&mut env, &name), text(&mut env, &blend));
     let png = env.convert_byte_array(&png).unwrap_or_default();
-    flag(session(h).is_some_and(|s| s.load_layer(&name, visible == JNI_TRUE, opacity, &blend, &png)))
+    flag(session(h).is_some_and(|s| s.load_layer(&name, visible == JNI_TRUE, opacity, &blend, alpha_lock == JNI_TRUE, clipped == JNI_TRUE, &png)))
 });
 
 jni_fn!(Java_com_xnotes_paint_PaintNative_clearHistory(env, h: jlong) {
@@ -134,10 +135,101 @@ jni_fn!(Java_com_xnotes_paint_PaintNative_render(env, h: jlong) -> jboolean {
     flag(session(h).is_some_and(Session::render))
 });
 
-jni_fn!(Java_com_xnotes_paint_PaintNative_setTool(env, h: jlong, tool: jint, argb: jint, size: jfloat, opacity: jfloat) {
-    if let Some(s) = session(h) {
-        s.tool = crate::ToolSettings { erase: tool == 1, color: argb_to_rgb(argb), size: size.max(0.5), opacity: opacity.clamp(0.0, 1.0) };
+jni_fn!(Java_com_xnotes_paint_PaintNative_setTool(env, h: jlong, tool: jint, brush: JString<'l>, argb: jint, size: jfloat, opacity: jfloat, stabilization: jfloat) {
+    let brush = text(&mut env, &brush);
+    let Some(s) = session(h) else { return };
+    let t = &mut s.tool;
+    t.tool = match tool {
+        1 => StrokeTool::Erase,
+        2 => StrokeTool::Smudge,
+        _ => StrokeTool::Paint,
+    };
+    if t.brush.name != brush {
+        t.brush = crate::brush_named(&brush);
     }
+    t.color = argb_to_rgb(argb);
+    t.size = size.max(0.5);
+    t.opacity = opacity.clamp(0.0, 1.0);
+    t.stabilization = stabilization.clamp(0.0, 1.0);
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_brushes(env) -> jstring {
+    let mut out = String::new();
+    for (set, b) in crate::brushes() {
+        let _ = writeln!(out, "{set}\t{}", b.name.replace(['\t', '\n'], " "));
+    }
+    env.new_string(out).map_or(std::ptr::null_mut(), JString::into_raw)
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_brushPreview(env, h: jlong, brush: JString<'l>, argb: jint, width: jint, height: jint) -> jbyteArray {
+    let brush = crate::brush_named(&text(&mut env, &brush));
+    let data = session(h).and_then(|s| s.brush_preview(&brush, argb_to_rgb(argb), width.max(1) as u32, height.max(1) as u32));
+    bytes(&mut env, data)
+});
+
+fn points(env: &mut JNIEnv, xy: &JFloatArray) -> Vec<Vec2> {
+    let n = env.get_array_length(xy).unwrap_or(0).max(0) as usize;
+    let mut buf = vec![0.0f32; n];
+    if env.get_float_array_region(xy, 0, &mut buf).is_err() {
+        return Vec::new();
+    }
+    buf.chunks_exact(2).map(|p| Vec2::new(p[0], p[1])).collect()
+}
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_snapStroke(env, h: jlong) -> jboolean {
+    flag(session(h).is_some_and(|s| s.snap_stroke()))
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_strokePath(env, h: jlong, xy: JFloatArray<'l>) {
+    let pts = points(&mut env, &xy);
+    if let Some(s) = session(h) { s.stroke_path(&pts); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_fillPolygon(env, h: jlong, xy: JFloatArray<'l>, argb: jint) {
+    let pts = points(&mut env, &xy);
+    if let Some(s) = session(h) { s.fill_polygon(&pts, argb_to_rgb(argb), (argb as u32 >> 24) as f32 / 255.0); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_selectPolygon(env, h: jlong, xy: JFloatArray<'l>) {
+    let pts = points(&mut env, &xy);
+    if let Some(s) = session(h) {
+        let mask = (pts.len() >= 3).then(|| Mask::polygon(s.doc.width(), s.doc.height(), &pts));
+        s.select(mask);
+    }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_selectRect(env, h: jlong, x0: jfloat, y0: jfloat, x1: jfloat, y1: jfloat) {
+    if let Some(s) = session(h) {
+        let mask = Mask::rect(s.doc.width(), s.doc.height(), Vec2::new(x0, y0), Vec2::new(x1, y1));
+        s.select(Some(mask));
+    }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_deselect(env, h: jlong) {
+    if let Some(s) = session(h) { s.select(None) }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_hasSelection(env, h: jlong) -> jboolean {
+    flag(session(h).is_some_and(|s| s.has_selection()))
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_clearSelected(env, h: jlong) {
+    if let Some(s) = session(h) { s.clear_selected(); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_transformBegin(env, h: jlong) -> jboolean {
+    flag(session(h).is_some_and(|s| s.transform_begin()))
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_transformSet(env, h: jlong, m: JFloatArray<'l>) {
+    let mut buf = [0.0f32; 9];
+    if env.get_float_array_region(&m, 0, &mut buf).is_ok() && let Some(s) = session(h) {
+        s.transform_set(buf);
+    }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_transformEnd(env, h: jlong, commit: jboolean) {
+    if let Some(s) = session(h) { s.transform_end(commit == JNI_TRUE) }
 });
 
 fn sample(x: f32, y: f32, pressure: f32, tilt: f32, time_ms: jlong) -> Sample {
@@ -187,7 +279,17 @@ jni_fn!(Java_com_xnotes_paint_PaintNative_layers(env, h: jlong) -> jstring {
     if let Some(s) = session(h) {
         for l in s.doc.layers() {
             let name = l.name.replace(['\t', '\n'], " ");
-            let _ = writeln!(out, "{}\t{}\t{}\t{}\t{}", l.id.0, name, u8::from(l.visible), l.opacity, crate::blend_name(l.blend));
+            let _ = writeln!(
+                out,
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                l.id.0,
+                name,
+                u8::from(l.visible),
+                l.opacity,
+                crate::blend_name(l.blend),
+                u8::from(l.alpha_lock),
+                u8::from(l.clipped),
+            );
         }
     }
     env.new_string(out).map_or(std::ptr::null_mut(), JString::into_raw)
@@ -238,6 +340,40 @@ jni_fn!(Java_com_xnotes_paint_PaintNative_setLayerOpacity(env, h: jlong, layer: 
 jni_fn!(Java_com_xnotes_paint_PaintNative_setLayerBlend(env, h: jlong, layer: jint, blend: JString<'l>) {
     let blend = crate::blend_of(&text(&mut env, &blend));
     if let Some(s) = session(h) { s.change_layers("Blend mode", |d| d.set_blend(id(layer), blend)); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_setLayerAlphaLock(env, h: jlong, layer: jint, on: jboolean) {
+    if let Some(s) = session(h) { s.change_layers("Alpha lock", |d| d.set_alpha_lock(id(layer), on == JNI_TRUE)); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_setLayerClipped(env, h: jlong, layer: jint, on: jboolean) {
+    if let Some(s) = session(h) { s.change_layers("Clipping mask", |d| d.set_clipped(id(layer), on == JNI_TRUE)); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_renameLayer(env, h: jlong, layer: jint, name: JString<'l>) {
+    let name = text(&mut env, &name);
+    if let Some(s) = session(h) { s.change_layers("Rename layer", |d| d.rename(id(layer), &name)); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_duplicateLayer(env, h: jlong, layer: jint) {
+    if let Some(s) = session(h) { s.duplicate_layer(id(layer)); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_mergeDown(env, h: jlong, layer: jint) {
+    if let Some(s) = session(h) { s.merge_down(id(layer)); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_clearLayer(env, h: jlong, layer: jint) {
+    if let Some(s) = session(h) { s.clear_layer(id(layer)); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_flipLayer(env, h: jlong, layer: jint, horizontal: jboolean) {
+    if let Some(s) = session(h) { s.flip_layer(id(layer), horizontal == JNI_TRUE); }
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_layerThumbnail(env, h: jlong, layer: jint, max_side: jint) -> jbyteArray {
+    let data = session(h).and_then(|s| s.layer_thumbnail(id(layer), max_side.max(1) as u32));
+    bytes(&mut env, data)
 });
 
 jni_fn!(Java_com_xnotes_paint_PaintNative_exportLayer(env, h: jlong, layer: jint) -> jbyteArray {

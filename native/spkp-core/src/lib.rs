@@ -8,10 +8,12 @@ mod android;
 use procraft_engine::brush::Brush;
 use procraft_engine::document::{BlendMode, Document, LayerId};
 use procraft_engine::fill::{self, Flood};
-use procraft_engine::geom::{Affine, Vec2};
+use procraft_engine::geom::{Affine, IRect, Vec2};
 use procraft_engine::input::{Pointer, Sample};
-use procraft_engine::stroke::StrokeBuilder;
-use procraft_gpu::{Canvas, Gpu, StrokeStyle, StrokeTool, Target, wgpu};
+use procraft_engine::selection::Mask;
+use procraft_engine::stroke::{InputSettings, StrokeBuilder};
+use procraft_engine::{library, preview, quickshape};
+use procraft_gpu::{Canvas, Gpu, Resample, StrokeStyle, StrokeTool, Target, wgpu};
 
 /// How far a fill spreads into colours unlike the one tapped, 0..1.
 const FILL_THRESHOLD: f32 = 0.12;
@@ -36,12 +38,30 @@ pub fn blend_name(mode: BlendMode) -> &'static str {
     BLENDS.iter().find(|(_, b)| *b == mode).map_or("normal", |(n, _)| n)
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct ToolSettings {
-    pub erase: bool,
+    pub tool: StrokeTool,
+    pub brush: Brush,
     pub color: [f32; 3],
     pub size: f32,
     pub opacity: f32,
+    pub stabilization: f32,
+}
+
+/// Every stock brush of ProCraft's library, with the name of the set it is in.
+pub fn brushes() -> Vec<(&'static str, Brush)> {
+    library::library().into_iter().flat_map(|s| s.brushes.into_iter().map(move |b| (s.name, b))).collect()
+}
+
+/// The library brush called `name`, or the round pen.
+pub fn brush_named(name: &str) -> Brush {
+    brushes().into_iter().map(|(_, b)| b).find(|b| b.name == name).unwrap_or_else(Brush::round_pen)
+}
+
+/// A transform under way: the selection cut onto a layer of its own, put back on the one under it at the end.
+struct Lifted {
+    layer: LayerId,
+    under: LayerId,
 }
 
 pub struct Surface {
@@ -61,6 +81,12 @@ pub struct Session {
     pub to_screen: Affine,
     pub tool: ToolSettings,
     stroke: Option<StrokeBuilder>,
+    /// The stroke's builder as it began and its input, for snapping it to a shape.
+    stroke_start: Option<StrokeBuilder>,
+    stroke_samples: Vec<Sample>,
+    snapped: bool,
+    selection: Option<Mask>,
+    lifted: Option<Lifted>,
     changes: u64,
 }
 
@@ -77,8 +103,20 @@ impl Session {
             loaded: 0,
             surface: None,
             to_screen: Affine::IDENTITY,
-            tool: ToolSettings { erase: false, color: [0.0; 3], size: 12.0, opacity: 1.0 },
+            tool: ToolSettings {
+                tool: StrokeTool::Paint,
+                brush: Brush::round_pen(),
+                color: [0.0; 3],
+                size: 12.0,
+                opacity: 1.0,
+                stabilization: 0.0,
+            },
             stroke: None,
+            stroke_start: None,
+            stroke_samples: Vec::new(),
+            snapped: false,
+            selection: None,
+            lifted: None,
             changes: 0,
         }
     }
@@ -88,7 +126,8 @@ impl Session {
     }
 
     /// Adds a layer on top from `png`, premultiplied RGBA8 the canvas's size; false when it is not.
-    pub fn load_layer(&mut self, name: &str, visible: bool, opacity: f32, blend: &str, png: &[u8]) -> bool {
+    #[allow(clippy::too_many_arguments)]
+    pub fn load_layer(&mut self, name: &str, visible: bool, opacity: f32, blend: &str, alpha_lock: bool, clipped: bool, png: &[u8]) -> bool {
         let Some(px) = decode_png(png, self.doc.width(), self.doc.height()) else { return false };
         // The first one takes the place of the layer a new document starts with.
         let id = if self.loaded == 0 { self.doc.current() } else { self.doc.add_layer() };
@@ -97,6 +136,8 @@ impl Session {
         self.doc.set_visible(id, visible);
         self.doc.set_opacity(id, opacity);
         self.doc.set_blend(id, blend_of(blend));
+        self.doc.set_alpha_lock(id, alpha_lock);
+        self.doc.set_clipped(id, clipped);
         match (&self.gpu, &mut self.canvas) {
             (Some(gpu), Some(canvas)) => canvas.upload_layer(gpu, id, &px).is_ok(),
             _ => {
@@ -171,20 +212,39 @@ impl Session {
         canvas.wants_frame()
     }
 
-    pub fn stroke_begin(&mut self, sample: Sample) {
-        let Some(canvas) = &mut self.canvas else { return };
-        let t = self.tool;
-        let brush = Brush::round_pen();
-        let tool = if t.erase { StrokeTool::Erase } else { StrokeTool::Paint };
-        let style = StrokeStyle::for_brush(&brush, tool, t.color, t.opacity, false);
+    fn builder(&self) -> StrokeBuilder {
+        let t = &self.tool;
+        StrokeBuilder::new(t.brush.clone(), t.size, Pointer::Stylus)
+            .with_input(InputSettings { stabilization: t.stabilization, ..InputSettings::default() })
+    }
+
+    fn begin(&mut self) -> bool {
+        let Some(canvas) = &mut self.canvas else { return false };
+        let t = &self.tool;
+        let style = StrokeStyle::for_brush(&t.brush, t.tool, t.color, t.opacity, false);
         canvas.begin_stroke(self.doc.current(), style);
         canvas.brush_across(t.size);
-        self.stroke = Some(StrokeBuilder::new(brush, t.size, Pointer::Stylus));
+        true
+    }
+
+    pub fn stroke_begin(&mut self, sample: Sample) {
+        if !self.begin() {
+            return;
+        }
+        let builder = self.builder();
+        self.stroke_start = Some(builder.clone());
+        self.stroke = Some(builder);
+        self.stroke_samples.clear();
+        self.snapped = false;
         self.stroke_move(sample);
     }
 
     pub fn stroke_move(&mut self, sample: Sample) {
+        if self.snapped {
+            return;
+        }
         let (Some(canvas), Some(builder)) = (&mut self.canvas, &mut self.stroke) else { return };
+        self.stroke_samples.push(sample);
         let added = builder.add(&[sample]);
         if builder.take_turned() {
             canvas.replace_stamps(&builder.placed_stamps());
@@ -195,13 +255,188 @@ impl Session {
 
     pub fn stroke_end(&mut self) {
         let (Some(canvas), Some(mut builder)) = (&mut self.canvas, self.stroke.take()) else { return };
-        canvas.name_next_step(if self.tool.erase { "Erase" } else { "Paint stroke" });
-        match canvas.laid_count().and_then(|n| Some((n, builder.finish_changed(n)?))) {
-            Some((n, (from, rest))) if from == n => canvas.end_with(&rest),
-            _ => canvas.replace_stamps(&builder.finish()),
+        canvas.name_next_step(match self.tool.tool {
+            _ if self.snapped => "Shape",
+            StrokeTool::Erase => "Erase",
+            StrokeTool::Smudge => "Smudge",
+            _ => "Paint stroke",
+        });
+        if !self.snapped {
+            match canvas.laid_count().and_then(|n| Some((n, builder.finish_changed(n)?))) {
+                Some((n, (from, rest))) if from == n => canvas.end_with(&rest),
+                _ => canvas.replace_stamps(&builder.finish()),
+            }
         }
         canvas.end_stroke();
+        self.stroke_start = None;
+        self.snapped = false;
         self.changes += 1;
+    }
+
+    /// Redraws the open stroke as the shape it is closest to (QuickShape); false when it is like none.
+    pub fn snap_stroke(&mut self) -> bool {
+        let (Some(canvas), Some(start)) = (&mut self.canvas, &self.stroke_start) else { return false };
+        if self.snapped || self.stroke.is_none() {
+            return false;
+        }
+        let line = start.shape_line(&self.stroke_samples);
+        let Some(shape) = quickshape::recognise(&line).into_iter().next() else { return false };
+        let stamps = path_stamps(start.clone(), &shape.outline());
+        canvas.replace_drawn_with_shape(&stamps, None);
+        self.snapped = true;
+        true
+    }
+
+    /// Strokes `points` (canvas pixels) with the current brush along exactly that path, as one step.
+    pub fn stroke_path(&mut self, points: &[Vec2]) -> bool {
+        self.stroke_end();
+        if points.len() < 2 || !self.begin() {
+            return false;
+        }
+        let stamps = path_stamps(self.builder(), points);
+        let Some(canvas) = &mut self.canvas else { return false };
+        canvas.replace_stamps(&stamps);
+        canvas.name_next_step("Shape");
+        canvas.end_stroke();
+        self.changes += 1;
+        true
+    }
+
+    /// Paints `color` at `alpha` over the current layer inside the polygon `points`, as one step.
+    pub fn fill_polygon(&mut self, points: &[Vec2], color: [f32; 3], alpha: f32) -> bool {
+        let mask = Mask::polygon(self.doc.width(), self.doc.height(), points);
+        self.paint_mask(&mask, color, alpha.clamp(0.0, 1.0), "Shape fill")
+    }
+
+    fn paint_mask(&mut self, mask: &Mask, color: [f32; 3], alpha: f32, name: &str) -> bool {
+        self.stroke_end();
+        let (Some(gpu), Some(canvas)) = (&self.gpu, &mut self.canvas) else { return false };
+        let id = self.doc.current();
+        canvas.render(gpu, &mut self.doc, None);
+        let Ok(mut px) = canvas.read_layer(gpu, id) else { return false };
+        let alpha_lock = self.doc.layer(id).is_some_and(|l| l.alpha_lock);
+        let src = color.map(|c| c * 255.0);
+        for (p, &m) in px.chunks_exact_mut(4).zip(&mask.data) {
+            let k = alpha * f32::from(m) / 255.0 * if alpha_lock { f32::from(p[3]) / 255.0 } else { 1.0 };
+            if k == 0.0 {
+                continue;
+            }
+            // source over, premultiplied; an alpha locked layer keeps its alpha
+            for (c, s) in p[..3].iter_mut().zip(src) {
+                *c = (s * k + f32::from(*c) * (1.0 - k)).round() as u8;
+            }
+            if !alpha_lock {
+                p[3] = (255.0 * k + f32::from(p[3]) * (1.0 - k)).round() as u8;
+            }
+        }
+        canvas.name_next_step(name);
+        canvas.write_layer(id, px);
+        self.changes += 1;
+        true
+    }
+
+    /// Keeps painting inside `mask`; None selects everything.
+    pub fn select(&mut self, mask: Option<Mask>) {
+        self.stroke_end();
+        if let (Some(gpu), Some(canvas)) = (&self.gpu, &mut self.canvas) {
+            canvas.set_selection(gpu, mask.as_ref().map(|m| m.data.as_slice()));
+        }
+        self.selection = mask.filter(|m| !m.is_empty());
+    }
+
+    pub fn has_selection(&self) -> bool {
+        self.selection.is_some()
+    }
+
+    /// Clears what is selected on the current layer, as one step.
+    pub fn clear_selected(&mut self) -> bool {
+        self.stroke_end();
+        let Some(mask) = self.selection.clone() else { return false };
+        let (Some(gpu), Some(canvas)) = (&self.gpu, &mut self.canvas) else { return false };
+        let id = self.doc.current();
+        canvas.render(gpu, &mut self.doc, None);
+        let Ok(mut px) = canvas.read_layer(gpu, id) else { return false };
+        for (p, &m) in px.chunks_exact_mut(4).zip(&mask.data) {
+            let keep = 1.0 - f32::from(m) / 255.0;
+            for c in p.iter_mut() {
+                *c = (f32::from(*c) * keep).round() as u8;
+            }
+        }
+        canvas.name_next_step("Clear selection");
+        canvas.write_layer(id, px);
+        self.changes += 1;
+        true
+    }
+
+    /// Lifts the selection (or the whole current layer) onto a layer of its own to move it about.
+    // shortcut: ProCraft transforms whole layers, so the selection is cut aside first; that leaves cut, move and merge as three undo steps.
+    pub fn transform_begin(&mut self) -> bool {
+        self.stroke_end();
+        if self.lifted.is_some() {
+            return false;
+        }
+        let under = self.doc.current();
+        let layer = match self.selection.clone() {
+            None => under,
+            Some(mask) => {
+                let (Some(gpu), Some(canvas)) = (&self.gpu, &mut self.canvas) else { return false };
+                canvas.render(gpu, &mut self.doc, None);
+                let Ok(mut rest) = canvas.read_layer(gpu, under) else { return false };
+                let mut cut = vec![0u8; rest.len()];
+                for ((p, q), &m) in rest.chunks_exact_mut(4).zip(cut.chunks_exact_mut(4)).zip(&mask.data) {
+                    let k = f32::from(m) / 255.0;
+                    for (c, d) in p.iter_mut().zip(q.iter_mut()) {
+                        *d = (f32::from(*c) * k).round() as u8;
+                        *c -= *d;
+                    }
+                }
+                let before = self.doc.clone();
+                let layer = self.doc.add_layer();
+                self.doc.rename(layer, "Selection");
+                // shown as it was on its layer, and merged back the same way
+                if let Some((opacity, blend)) = self.doc.layer(under).map(|l| (l.opacity, l.blend)) {
+                    self.doc.set_opacity(layer, opacity);
+                    self.doc.set_blend(layer, blend);
+                }
+                let full = IRect::new(0, 0, self.doc.width() as i32, self.doc.height() as i32);
+                canvas.name_next_step("Cut selection");
+                canvas.write_layer_parts_and_document(vec![(under, full, rest), (layer, full, cut)], before);
+                canvas.set_selection(gpu, None);
+                layer
+            }
+        };
+        let Some(canvas) = &mut self.canvas else { return false };
+        canvas.begin_transform(layer);
+        self.lifted = Some(Lifted { layer, under });
+        self.changes += 1;
+        true
+    }
+
+    /// Redraws the lifted pixels moved by `m` (canvas to canvas, row-major 3 x 3).
+    pub fn transform_set(&mut self, m: [f32; 9]) {
+        let (Some(canvas), Some(_)) = (&mut self.canvas, &self.lifted) else { return };
+        if let Some(inv) = invert3(m) {
+            canvas.set_transform(inv, Resample::Bilinear);
+        }
+    }
+
+    /// Ends the move: kept, or put back as it was; a cut selection goes back onto its layer.
+    pub fn transform_end(&mut self, commit: bool) {
+        let (Some(canvas), Some(lifted)) = (&mut self.canvas, self.lifted.take()) else { return };
+        canvas.name_next_step("Transform");
+        canvas.end_transform(commit);
+        if lifted.layer != lifted.under {
+            let before = self.doc.clone();
+            canvas.name_next_step("Paste selection");
+            canvas.merge_down(lifted.layer, lifted.under, before, None);
+            self.doc.finish_merge_down(lifted.layer);
+        }
+        self.selection = None;
+        self.changes += 1;
+    }
+
+    pub fn transforming(&self) -> bool {
+        self.lifted.is_some()
     }
 
     pub fn undo(&mut self) -> bool {
@@ -257,6 +492,80 @@ impl Session {
         self.change_layers("Move layer", |d| d.move_layer(id, to as usize))
     }
 
+    /// A copy of `id` just above it, made current.
+    pub fn duplicate_layer(&mut self, id: LayerId) -> bool {
+        self.stroke_end();
+        let before = self.doc.clone();
+        if !self.doc.set_current(id) {
+            return false;
+        }
+        let Some(pairs) = self.doc.duplicate_chosen() else { return false };
+        let Some(canvas) = &mut self.canvas else { return false };
+        canvas.name_next_step("Duplicate layer");
+        canvas.duplicate_layers(pairs, before);
+        self.changes += 1;
+        true
+    }
+
+    /// Blends `id` into the layer under it.
+    pub fn merge_down(&mut self, id: LayerId) -> bool {
+        self.stroke_end();
+        let Some(lower) = self.doc.below(id) else { return false };
+        let Some(canvas) = &mut self.canvas else { return false };
+        let before = self.doc.clone();
+        canvas.name_next_step("Merge down");
+        canvas.merge_down(id, lower, before, None);
+        self.doc.finish_merge_down(id);
+        self.changes += 1;
+        true
+    }
+
+    pub fn clear_layer(&mut self, id: LayerId) -> bool {
+        self.stroke_end();
+        let Some(canvas) = &mut self.canvas else { return false };
+        canvas.name_next_step("Clear layer");
+        canvas.clear_layer(id);
+        self.changes += 1;
+        true
+    }
+
+    pub fn flip_layer(&mut self, id: LayerId, horizontal: bool) -> bool {
+        self.stroke_end();
+        let Some(canvas) = &mut self.canvas else { return false };
+        canvas.name_next_step("Flip layer");
+        canvas.flip_layers(vec![id], horizontal);
+        self.changes += 1;
+        true
+    }
+
+    /// The layer at most `max_side` pixels across, as a PNG of straight RGBA8.
+    pub fn layer_thumbnail(&mut self, id: LayerId, max_side: u32) -> Option<Vec<u8>> {
+        let (Some(gpu), Some(canvas)) = (&self.gpu, &mut self.canvas) else { return None };
+        canvas.render_finished(gpu, &mut self.doc);
+        let t = canvas.layer_thumbnail(gpu, &mut self.doc, id, max_side).ok()?;
+        straight_png(t.rgba, t.width, t.height)
+    }
+
+    /// `brush`'s sample stroke in `color`, fitted into `width` x `height`, as a PNG of straight RGBA8.
+    pub fn brush_preview(&self, brush: &Brush, color: [f32; 3], width: u32, height: u32) -> Option<Vec<u8>> {
+        let gpu = self.gpu.as_ref()?;
+        let (cw, ch) = (preview::CANVAS.0 as u32, preview::CANVAS.1 as u32);
+        let mut doc = Document::new(cw, ch);
+        doc.background_visible = false;
+        let mut canvas = Canvas::new(gpu, &doc).ok()?;
+        let id = doc.current();
+        canvas.begin_stroke(id, StrokeStyle::for_brush(brush, StrokeTool::Paint, color, 1.0, false));
+        let size = preview::diameter(brush);
+        canvas.brush_across(size);
+        let mut builder = StrokeBuilder::new(brush.clone(), size, Pointer::Stylus);
+        builder.add(&preview::samples(brush));
+        canvas.replace_stamps(&builder.finish());
+        canvas.end_stroke();
+        canvas.render_finished(gpu, &mut doc);
+        let px = canvas.read_layer(gpu, id).ok()?;
+        straight_png(preview::fit(&px, width, height), width, height)
+    }
+
     /// Fills the area of the current layer joined to canvas point `(x, y)` with `color`.
     pub fn fill(&mut self, x: f32, y: f32, color: [f32; 3]) -> bool {
         self.stroke_end();
@@ -304,15 +613,48 @@ impl Session {
     pub fn thumbnail(&mut self, max_side: u32) -> Option<Vec<u8>> {
         let (Some(gpu), Some(canvas)) = (&self.gpu, &mut self.canvas) else { return None };
         canvas.render_finished(gpu, &mut self.doc);
-        let mut t = canvas.composite_thumbnail(gpu, &mut self.doc, max_side).ok()?;
-        for p in t.rgba.chunks_exact_mut(4) {
-            let a = p[3];
-            for c in &mut p[..3] {
-                *c = unpremultiply(*c, a);
-            }
-        }
-        encode_png(&t.rgba, t.width, t.height)
+        let t = canvas.composite_thumbnail(gpu, &mut self.doc, max_side).ok()?;
+        straight_png(t.rgba, t.width, t.height)
     }
+}
+
+/// The stamps of `builder` walking exactly through `points`, a closed outline back to its start.
+fn path_stamps(builder: StrokeBuilder, points: &[Vec2]) -> Vec<procraft_engine::stroke::Stamp> {
+    let mut b = builder.exact_path();
+    let samples: Vec<Sample> = points.iter().enumerate().map(|(i, &p)| Sample::at(p, 1.0, i as f64 * 4.0)).collect();
+    b.add(&samples);
+    b.finish()
+}
+
+/// Premultiplied RGBA8 as a PNG of straight RGBA8.
+fn straight_png(mut rgba: Vec<u8>, width: u32, height: u32) -> Option<Vec<u8>> {
+    for p in rgba.chunks_exact_mut(4) {
+        let a = p[3];
+        for c in &mut p[..3] {
+            *c = unpremultiply(*c, a);
+        }
+    }
+    encode_png(&rgba, width, height)
+}
+
+fn invert3(m: [f32; 9]) -> Option<[f32; 9]> {
+    let [a, b, c, d, e, f, g, h, i] = m;
+    let det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    if det.abs() < 1e-9 {
+        return None;
+    }
+    let k = 1.0 / det;
+    Some([
+        (e * i - f * h) * k,
+        (c * h - b * i) * k,
+        (b * f - c * e) * k,
+        (f * g - d * i) * k,
+        (a * i - c * g) * k,
+        (c * d - a * f) * k,
+        (d * h - e * g) * k,
+        (b * g - a * h) * k,
+        (a * e - b * d) * k,
+    ])
 }
 
 /// `screen = canvas * zoom + pan`.
@@ -399,11 +741,28 @@ mod tests {
         let mut s = Session::new(w, h);
         let white = encode_png(&vec![255; (w * h * 4) as usize], w, h)?;
         let clear = encode_png(&vec![0; (w * h * 4) as usize], w, h)?;
-        assert!(s.load_layer("Background", true, 1.0, "normal", &white));
-        assert!(s.load_layer("Layer 1", true, 0.5, "multiply", &clear));
+        assert!(s.load_layer("Background", true, 1.0, "normal", false, false, &white));
+        assert!(s.load_layer("Layer 1", true, 0.5, "multiply", false, false, &clear));
         s.attach(gpu).ok()?;
         s.clear_history();
         Some(s)
+    }
+
+    fn draw(s: &mut Session, points: &[(f32, f32)]) {
+        for (i, &(x, y)) in points.iter().enumerate() {
+            let sample = Sample::at(Vec2::new(x, y), 1.0, i as f64 * 16.0);
+            if i == 0 { s.stroke_begin(sample) } else { s.stroke_move(sample) }
+        }
+        s.stroke_end();
+    }
+
+    fn pixels(s: &mut Session, id: LayerId) -> Vec<u8> {
+        let (w, h) = (s.doc.width(), s.doc.height());
+        decode_png(&s.export_layer(id).unwrap_or_default(), w, h).unwrap_or_default()
+    }
+
+    fn alpha(px: &[u8], w: u32, x: u32, y: u32) -> u8 {
+        px.get(((y * w + x) * 4 + 3) as usize).copied().unwrap_or(0)
     }
 
     #[test]
@@ -452,13 +811,10 @@ mod tests {
     fn stroke_paints_and_layer_ops_undo() {
         let Some(mut s) = session(64, 64) else { return eprintln!("no GPU here, skipped") };
         let top = s.doc.current();
-        s.tool = ToolSettings { erase: false, color: [0.0, 0.0, 1.0], size: 8.0, opacity: 1.0 };
-        for (i, x) in [10.0, 20.0, 30.0, 40.0].into_iter().enumerate() {
-            let sample = Sample::at(Vec2::new(x, 32.0), 1.0, i as f64 * 16.0);
-            if i == 0 { s.stroke_begin(sample) } else { s.stroke_move(sample) }
-        }
-        s.stroke_end();
-        let px = decode_png(&s.export_layer(top).unwrap_or_default(), 64, 64).unwrap_or_default();
+        s.tool.color = [0.0, 0.0, 1.0];
+        s.tool.size = 8.0;
+        draw(&mut s, &[(10.0, 32.0), (20.0, 32.0), (30.0, 32.0), (40.0, 32.0)]);
+        let px = pixels(&mut s, top);
         let at = (32 * 64 + 25) * 4;
         assert!(px.get(at + 3).is_some_and(|&a| a > 0), "the stroke left no paint");
 
@@ -467,5 +823,113 @@ mod tests {
         assert_eq!(s.doc.layers().len(), before + 1);
         assert!(s.undo());
         assert_eq!(s.doc.layers().len(), before);
+    }
+
+    #[test]
+    fn every_library_brush_paints() {
+        let Some(mut s) = session(96, 96) else { return eprintln!("no GPU here, skipped") };
+        let top = s.doc.current();
+        let all = brushes();
+        assert!(all.len() > 50);
+        for (set, brush) in all {
+            let name = brush.name.clone();
+            s.tool.brush = brush;
+            s.tool.size = 20.0;
+            draw(&mut s, &[(10.0, 48.0), (30.0, 40.0), (50.0, 56.0), (80.0, 48.0)]);
+            assert!(pixels(&mut s, top).chunks_exact(4).any(|p| p[3] > 0), "{set} / {name} left no paint");
+            s.clear_layer(top);
+        }
+        assert!(s.brush_preview(&brush_named("Graphite"), [0.0; 3], 120, 40).is_some_and(|p| p.len() > 100));
+    }
+
+    #[test]
+    fn smudge_moves_paint() {
+        let Some(mut s) = session(64, 64) else { return eprintln!("no GPU here, skipped") };
+        let top = s.doc.current();
+        assert!(s.fill_polygon(&[Vec2::new(0.0, 0.0), Vec2::new(32.0, 0.0), Vec2::new(32.0, 64.0), Vec2::new(0.0, 64.0)], [1.0, 0.0, 0.0], 1.0));
+        let before = pixels(&mut s, top);
+        s.tool.tool = StrokeTool::Smudge;
+        s.tool.size = 16.0;
+        draw(&mut s, &[(20.0, 32.0), (30.0, 32.0), (40.0, 32.0), (50.0, 32.0)]);
+        assert_ne!(pixels(&mut s, top), before);
+    }
+
+    #[test]
+    fn shapes_fill_stroke_and_snap() {
+        let Some(mut s) = session(64, 64) else { return eprintln!("no GPU here, skipped") };
+        let top = s.doc.current();
+        let square = [Vec2::new(16.0, 16.0), Vec2::new(48.0, 16.0), Vec2::new(48.0, 48.0), Vec2::new(16.0, 48.0)];
+        assert!(s.fill_polygon(&square, [0.0, 1.0, 0.0], 1.0));
+        let px = pixels(&mut s, top);
+        assert_eq!(alpha(&px, 64, 32, 32), 255);
+        assert_eq!(alpha(&px, 64, 4, 4), 0);
+        assert!(s.stroke_path(&[Vec2::new(4.0, 4.0), Vec2::new(60.0, 4.0)]));
+        assert!(alpha(&pixels(&mut s, top), 64, 32, 4) > 0);
+        s.clear_layer(top);
+
+        let wobbly: Vec<(f32, f32)> = (0..=40)
+            .map(|i| {
+                let a = i as f32 / 40.0 * std::f32::consts::TAU;
+                let r = 20.0 + if i % 2 == 0 { 1.0 } else { -1.0 };
+                (32.0 + r * a.cos(), 32.0 + r * a.sin())
+            })
+            .collect();
+        for (i, &(x, y)) in wobbly.iter().enumerate() {
+            let sample = Sample::at(Vec2::new(x, y), 1.0, i as f64 * 16.0);
+            if i == 0 { s.stroke_begin(sample) } else { s.stroke_move(sample) }
+        }
+        assert!(s.snap_stroke());
+        s.stroke_end();
+        assert!(alpha(&pixels(&mut s, top), 64, 52, 32) > 0);
+    }
+
+    #[test]
+    fn layer_extras_undo() {
+        let Some(mut s) = session(32, 32) else { return eprintln!("no GPU here, skipped") };
+        let top = s.doc.current();
+        let half = [Vec2::new(0.0, 0.0), Vec2::new(16.0, 0.0), Vec2::new(16.0, 32.0), Vec2::new(0.0, 32.0)];
+        assert!(s.fill_polygon(&half, [1.0, 0.0, 0.0], 1.0));
+        let painted = pixels(&mut s, top);
+        assert!(s.flip_layer(top, true));
+        let flipped = pixels(&mut s, top);
+        assert_eq!(alpha(&flipped, 32, 2, 2), 0);
+        assert_eq!(alpha(&flipped, 32, 30, 2), 255);
+        assert!(s.undo());
+        assert_eq!(pixels(&mut s, top), painted);
+
+        let n = s.doc.layers().len();
+        assert!(s.duplicate_layer(top));
+        assert_eq!(s.doc.layers().len(), n + 1);
+        let copy = s.doc.current();
+        assert_eq!(pixels(&mut s, copy), painted);
+        assert!(s.merge_down(copy));
+        assert_eq!(s.doc.layers().len(), n);
+        assert!(s.undo());
+        assert_eq!(s.doc.layers().len(), n + 1);
+
+        assert!(s.clear_layer(top));
+        assert_eq!(alpha(&pixels(&mut s, top), 32, 2, 2), 0);
+        assert!(s.undo());
+        assert_eq!(pixels(&mut s, top), painted);
+        assert!(s.layer_thumbnail(top, 16).is_some());
+    }
+
+    #[test]
+    fn transform_moves_only_the_selection() {
+        let Some(mut s) = session(32, 32) else { return eprintln!("no GPU here, skipped") };
+        let top = s.doc.current();
+        let all = [Vec2::new(0.0, 0.0), Vec2::new(32.0, 0.0), Vec2::new(32.0, 32.0), Vec2::new(0.0, 32.0)];
+        assert!(s.fill_polygon(&all, [0.0, 0.0, 1.0], 1.0));
+        let n = s.doc.layers().len();
+        s.select(Some(Mask::rect(32, 32, Vec2::new(0.0, 0.0), Vec2::new(8.0, 8.0))));
+        assert!(s.transform_begin());
+        s.transform_set([1.0, 0.0, 16.0, 0.0, 1.0, 16.0, 0.0, 0.0, 1.0]);
+        s.transform_end(true);
+        assert_eq!(s.doc.layers().len(), n);
+        let px = pixels(&mut s, top);
+        assert_eq!(alpha(&px, 32, 2, 2), 0, "the cut stayed");
+        // merged back, the layer's 50 % opacity is in its pixels, the moved part laid over paint
+        assert!(alpha(&px, 32, 20, 20) > 128, "the moved part is missing");
+        assert_eq!(alpha(&px, 32, 12, 2), 128, "outside the selection changed");
     }
 }
