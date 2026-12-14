@@ -11,64 +11,87 @@ object OfficeHtml {
 
     // --- TXT ---
 
-    fun text(source: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
-        val text = source.removePrefix("\uFEFF")
+    fun text(text: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
         if (text.isBlank()) return empty(labels)
-        return "<pre class=\"text\">${ReaderHtml.esc(text)}</pre>"
+        return Blocks("<pre class=\"text\">").text(text).done()
     }
+
+    /** `<pre>` blocks of about [PRE_LINES] lines each: one block of a whole long file gives the reader no place to cut it into parts, and its pager no place to stop. */
+    private class Blocks(private val open: String) {
+        private val out = StringBuilder(open)
+        private var lines = 0
+
+        /** [text] escaped, a new block begun after a line end once this one is long enough. */
+        fun text(text: String): Blocks {
+            var from = 0
+            while (true) {
+                val nl = text.indexOf('\n', from)
+                if (nl < 0) { out.append(ReaderHtml.esc(text.substring(from))); return this }
+                out.append(ReaderHtml.esc(text.substring(from, nl + 1)))
+                from = nl + 1
+                // The parser drops a line end right after <pre>, so each new block starts with one to spare.
+                if (++lines >= PRE_LINES && from < text.length) { out.append("</pre>").append(open).append('\n'); lines = 0 }
+            }
+        }
+
+        fun html(html: String): Blocks { out.append(html); return this }
+
+        fun done(): String = out.append("</pre>").toString()
+    }
+
+    private const val PRE_LINES = 200
 
     // --- TeX ---
 
     private val texToken = Regex("(%[^\\n]*)|(\\\\(?:[a-zA-Z@]+\\*?|.))|(\\$\\$?)")
 
     /** LaTeX source as written, its commands, maths delimiters and comments set apart. */
-    fun tex(source: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
-        val text = source.removePrefix("\uFEFF")
+    fun tex(text: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
         if (text.isBlank()) return empty(labels)
-        val out = StringBuilder("<pre class=\"code tex\">")
+        val out = Blocks("<pre class=\"code tex\">")
         var last = 0
         for (m in texToken.findAll(text)) {
-            out.append(ReaderHtml.esc(text.substring(last, m.range.first)))
+            out.text(text.substring(last, m.range.first))
             val cls = when {
                 m.groups[1] != null -> "x-c"
                 m.groups[2] != null -> "x-t"
                 else -> "x-a"
             }
-            out.append("<span class=\"").append(cls).append("\">").append(ReaderHtml.esc(m.value)).append("</span>")
+            out.html("<span class=\"$cls\">${ReaderHtml.esc(m.value)}</span>")
             last = m.range.last + 1
         }
-        out.append(ReaderHtml.esc(text.substring(last)))
-        return out.append("</pre>").toString()
+        return out.text(text.substring(last)).done()
     }
 
     // --- XML ---
 
     /** The file as written, its tags, attributes and comments set apart; a file on one line is laid out a tag a line. */
     fun xml(source: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
-        var text = source.removePrefix("\uFEFF").trim()
+        var text = source.trim()
         if (text.isEmpty()) return empty(labels)
         if (text.count { it == '\n' } < 2 && text.length > 200) text = indent(text)
-        val out = StringBuilder("<pre class=\"code xml\">")
+        val out = Blocks("<pre class=\"code xml\">")
         var i = 0
         while (i < text.length) {
             val open = text.indexOf('<', i)
-            if (open < 0) { out.append(ReaderHtml.esc(text.substring(i))); break }
-            out.append(ReaderHtml.esc(text.substring(i, open)))
+            if (open < 0) { out.text(text.substring(i)); break }
+            // Blocks are cut only in the text between tags, so no tag or comment is split.
+            out.text(text.substring(i, open))
             val comment = text.startsWith("<!--", open)
             val close = if (comment) text.indexOf("-->", open).let { if (it < 0) text.length else it + 3 }
             else text.indexOf('>', open).let { if (it < 0) text.length else it + 1 }
             val tag = text.substring(open, close)
-            if (comment) out.append("<span class=\"x-c\">").append(ReaderHtml.esc(tag)).append("</span>")
-            else out.append(xmlTag(tag))
+            out.html(if (comment) "<span class=\"x-c\">${ReaderHtml.esc(tag)}</span>" else xmlTag(tag))
             i = close
         }
-        return out.append("</pre>").toString()
+        return out.done()
     }
 
+    private val tagName = Regex("^</?[?!]?[\\w:.-]*")
     private val attrPart = Regex("([\\w:.-]+)(\\s*=\\s*)(\"[^\"]*\"|'[^']*')")
 
     private fun xmlTag(tag: String): String {
-        val name = Regex("^</?[?!]?[\\w:.-]*").find(tag)?.value.orEmpty()
+        val name = tagName.find(tag)?.value.orEmpty()
         val rest = tag.substring(name.length)
         val attrs = StringBuilder()
         var last = 0
@@ -238,7 +261,9 @@ object OfficeHtml {
                     }
                 }
                 '\r', '\n' -> i++
-                else -> { literal(c.toString()); i++ }
+                // A skipped group (a picture's hex, font tables) is passed over in one go rather than a character at a time.
+                else -> if (state.skip && skipChars == 0) { flushBytes(); while (i < n && source[i] != '{' && source[i] != '}' && source[i] != '\\') i++ }
+                else { literal(c.toString()); i++ }
             }
         }
         endPara()
@@ -280,8 +305,11 @@ object OfficeHtml {
         val layouts = HashMap<String, List<String?>>()
         var master: String? = null
 
+        private val cssCache = HashMap<String, String>()
+
         fun read(bytes: ByteArray?, newParser: () -> XmlPullParser) {
             if (bytes == null) return
+            cssCache.clear()
             val p = newParser().apply { setInput(bytes.inputStream(), "UTF-8") }
             var style: HashMap<String, String>? = null
             var layout: String? = null
@@ -310,14 +338,13 @@ object OfficeHtml {
         }
 
         /** [name]'s settings over the styles it builds on, as CSS. */
-        fun css(name: String?): String {
-            if (name == null) return ""
+        fun css(name: String?): String = if (name == null) "" else cssCache.getOrPut(name) {
             val chain = ArrayList<String>()
             var n: String? = name
             while (n != null && chain.size < 10 && n !in chain) { chain.add(n); n = parents[n] }
             val all = HashMap<String, String>()
             for (s in chain.asReversed()) props[s]?.let(all::putAll)
-            return cssOf(all)
+            cssOf(all)
         }
 
         fun cssOf(all: Map<String, String>): String {

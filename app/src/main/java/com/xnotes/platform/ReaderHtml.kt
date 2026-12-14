@@ -1,6 +1,7 @@
 package com.xnotes.platform
 
 import org.commonmark.ext.autolink.AutolinkExtension
+import org.commonmark.ext.footnotes.FootnotesExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
@@ -13,6 +14,7 @@ import java.util.Base64
  * Office files are read entry by entry through [ZipRead]. Nothing is written back. */
 object ReaderHtml {
 
+    private val FENCE = Regex("^(`{3,}|~{3,})")
     private val MATH_FENCE = Regex("^\\s{0,3}\\\$\\\$\\s*$")
 
     /** The "$" span opening at [at], as its closing offset and whether it is the doubled display form, or null. */
@@ -56,6 +58,7 @@ object ReaderHtml {
     class Colors(val background: String, val text: String, val muted: String, val accent: String, val surface: String, val border: String)
 
     private const val MAX_CSV_ROWS = 10_000
+    private const val MAX_CSV_COLS = 200
     internal const val MAX_IMAGE_BYTES = 6 * 1024 * 1024
     internal const val MAX_IMAGE_TOTAL = 40 * 1024 * 1024
 
@@ -172,8 +175,8 @@ object ReaderHtml {
         val parts = ArrayList<String>()
         val pending = StringBuilder()
         var pendingWeight = 0
-        // Short chapters and slides share a part; a long one is cut after a paragraph.
-        for (section in body.split(Regex("(?=<section class=\"(?:chapter|slide)\")"))) {
+        // Short chapters, sheets and slides share a part; a long one is cut after a paragraph.
+        for (section in body.split(Regex("(?=<section class=\"(?:chapter|sheet|slide)\")"))) {
             if (section.isBlank()) continue
             // A slide is drawn whole, so only flowing text is cut.
             for (piece in if (section.startsWith("<section class=\"slide\"")) listOf(section) else cutLong(section, longest)) {
@@ -200,8 +203,8 @@ object ReaderHtml {
             val name = m.groupValues[2].lowercase()
             val closing = m.groupValues[1].isNotEmpty()
             if (name in boxTags) { depth += if (closing) -1 else 1; continue }
-            // Only a paragraph outside any table, list or quote ends a piece, so none is split between parts.
-            if (!closing || name != "p" || depth > 0) continue
+            // Only a paragraph or text block outside any table, list or quote ends a piece, so none is split between parts.
+            if (!closing || (name != "p" && name != "pre") || depth > 0) continue
             val end = m.range.first
             val cut = m.range.last + 1
             if (cut >= html.length) break
@@ -504,6 +507,8 @@ object ReaderHtml {
             .math-block{text-align:center;margin:.8em 0;overflow-x:auto}
             pre.text{white-space:pre-wrap;background:none;padding:0;font-family:inherit;font-size:1em;line-height:1.6}
             pre.code{white-space:pre-wrap;word-break:break-word;font-size:14px}
+            pre.text+pre.text,pre.code+pre.code{margin-top:0;padding-top:0;border-top-left-radius:0;border-top-right-radius:0}
+            pre.text:has(+pre.text),pre.code:has(+pre.code){margin-bottom:0;padding-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
             .x-t{color:${c.accent}}
             .x-a{color:${c.text};opacity:.8}
             .x-v{color:${c.muted}}
@@ -536,6 +541,7 @@ object ReaderHtml {
 
     private val mdExtensions = listOf(
         TablesExtension.create(), StrikethroughExtension.create(), TaskListItemsExtension.create(), AutolinkExtension.create(),
+        FootnotesExtension.create(),
     )
     private val mdParser: Parser by lazy { Parser.builder().extensions(mdExtensions).build() }
     private val mdRenderer: HtmlRenderer by lazy { HtmlRenderer.builder().extensions(mdExtensions).build() }
@@ -545,7 +551,7 @@ object ReaderHtml {
 
     /** [source] is the Markdown file; [image] reads a local image it links to (path as written), or null. */
     fun markdown(source: String, labels: Labels = Labels(), math: MathTypeset? = null, image: ZipRead? = null): String {
-        val text = source.removePrefix("\uFEFF").replace("\r\n", "\n")
+        val text = source.replace("\r\n", "\n")
         if (text.isBlank()) return "<p class=\"missing\">${esc(labels.empty)}</p>"
         val (front, body) = splitFrontmatter(text)
         var html = mdRenderer.render(mdParser.parse(obsidianSyntax(body, math)))
@@ -592,7 +598,7 @@ object ReaderHtml {
         var mathBlock: MutableList<String>? = null
         for (line in body.split('\n')) {
             val trimmed = line.trimStart()
-            val marker = Regex("^(`{3,}|~{3,})").find(trimmed)?.value
+            val marker = FENCE.find(trimmed)?.value
             val mathFence = math != null && MATH_FENCE.matches(line)
             when {
                 mathBlock != null -> {
@@ -723,12 +729,15 @@ object ReaderHtml {
     // --- CSV ---
 
     fun csv(source: String, labels: Labels = Labels()): String {
-        val text = source.removePrefix("\uFEFF")
+        var text = source
+        // Excel's "sep=;" first line names the delimiter and is no row.
+        val sep = csvSep.find(text)?.also { text = text.substring(it.range.last + 1) }?.groupValues?.get(1)?.single()
         if (text.isBlank()) return "<p class=\"missing\">${esc(labels.empty)}</p>"
-        val rows = parseCsv(text, detectDelimiter(text), MAX_CSV_ROWS + 1)
+        val rows = parseCsv(text, sep ?: detectDelimiter(text), MAX_CSV_ROWS + 1)
         val truncated = rows.size > MAX_CSV_ROWS
         val shown = if (truncated) rows.subList(0, MAX_CSV_ROWS) else rows
-        val width = shown.maxOf { it.size }
+        val widest = shown.maxOf { it.size }
+        val width = widest.coerceAtMost(MAX_CSV_COLS)
         val sb = StringBuilder("<table class=\"csv\"><thead><tr>")
         for (c in 0 until width) sb.append("<th>").append(esc(shown[0].getOrElse(c) { "" })).append("</th>")
         sb.append("</tr></thead><tbody>")
@@ -741,9 +750,14 @@ object ReaderHtml {
             sb.append("</tr>")
         }
         sb.append("</tbody></table>")
-        if (truncated) sb.append("<p class=\"note\">").append(esc(labels.truncatedRows(MAX_CSV_ROWS))).append("</p>")
+        when {
+            widest > MAX_CSV_COLS -> sb.append("<p class=\"note\">").append(esc(labels.truncatedCells(shown.size, MAX_CSV_COLS))).append("</p>")
+            truncated -> sb.append("<p class=\"note\">").append(esc(labels.truncatedRows(MAX_CSV_ROWS))).append("</p>")
+        }
         return sb.toString()
     }
+
+    private val csvSep = Regex("^sep=(.)[ \\t]*\\r?\\n")
 
     internal val numeric = Regex("^[-+]?[\\d\\s.,]*\\d[%]?$")
 
@@ -764,26 +778,33 @@ object ReaderHtml {
         var row = ArrayList<String>()
         val field = StringBuilder()
         var quoted = false
+        var quoteAt = 0
         var i = 0
         fun endRow() {
             row.add(field.toString()); field.setLength(0)
             if (!(row.size == 1 && row[0].isEmpty())) rows.add(row)
             row = ArrayList()
         }
-        while (i < text.length && rows.size < limit) {
-            val ch = text[i]
-            if (quoted) {
-                if (ch == '"') {
-                    if (i + 1 < text.length && text[i + 1] == '"') { field.append('"'); i++ } else quoted = false
-                } else field.append(ch)
-            } else when (ch) {
-                '"' -> if (field.isEmpty()) quoted = true else field.append(ch)
-                delimiter -> { row.add(field.toString()); field.setLength(0) }
-                '\r' -> Unit
-                '\n' -> endRow()
-                else -> field.append(ch)
+        while (true) {
+            while (i < text.length && rows.size < limit) {
+                val ch = text[i]
+                if (quoted) {
+                    if (ch == '"') {
+                        if (i + 1 < text.length && text[i + 1] == '"') { field.append('"'); i++ } else quoted = false
+                    } else field.append(ch)
+                } else when (ch) {
+                    // No quote left in the file to close it: a plain character, not a cell holding the rest of the file.
+                    '"' -> if (field.isBlank() && text.indexOf('"', i + 1) >= 0) { field.setLength(0); quoted = true; quoteAt = i } else field.append(ch)
+                    delimiter -> { row.add(field.toString()); field.setLength(0) }
+                    '\r' -> Unit
+                    '\n' -> endRow()
+                    else -> field.append(ch)
+                }
+                i++
             }
-            i++
+            if (!quoted) break
+            // Doubled quotes kept it open to the end, so it was a plain character.
+            quoted = false; field.setLength(0); field.append('"'); i = quoteAt + 1
         }
         if (rows.size < limit && (field.isNotEmpty() || row.isNotEmpty())) endRow()
         return rows
@@ -854,14 +875,20 @@ object ReaderHtml {
     internal class Images(private val labels: Labels, private val zip: ZipRead? = null) {
         private var spent = 0L
 
+        // No cache by path: keeping every data URL alive until the end would double peak memory on picture-heavy files.
         fun tag(path: String, alt: String = ""): String = zip?.read(path)?.let { tag(it, alt) } ?: missing(alt)
 
-        fun tag(bytes: ByteArray, alt: String = ""): String {
-            val mime = sniff(bytes) ?: return missing(alt)
-            if (bytes.size > MAX_IMAGE_BYTES || spent + bytes.size > MAX_IMAGE_TOTAL) return missing(alt)
-            spent += bytes.size
-            return "<img src=\"data:$mime;base64,${Base64.getEncoder().encodeToString(bytes)}\" alt=\"${esc(alt)}\">"
+        fun tag(bytes: ByteArray, alt: String = ""): String = dataUrl(bytes)?.let { img(it, alt) } ?: missing(alt)
+
+        private fun afford(size: Int) = (spent + size <= MAX_IMAGE_TOTAL).also { if (it) spent += size }
+
+        private fun dataUrl(bytes: ByteArray): String? {
+            val mime = sniff(bytes) ?: return null
+            if (bytes.size > MAX_IMAGE_BYTES || !afford(bytes.size)) return null
+            return "data:$mime;base64,${Base64.getEncoder().encodeToString(bytes)}"
         }
+
+        private fun img(url: String, alt: String) = "<img src=\"$url\" alt=\"${esc(alt)}\" decoding=\"async\">"
 
         private fun missing(alt: String) = "<span class=\"missing\">[${esc(alt.ifEmpty { labels.image })}]</span>"
 
@@ -906,6 +933,7 @@ object ReaderHtml {
         val rels = rels(newParser, zip.read("word/_rels/document.xml.rels"), "word")
         val headings = docxHeadings(newParser, zip.read("word/styles.xml"))
         val (defaults, styleCss) = docxStyles(newParser, zip.read("word/styles.xml"))
+        val spacingDefaults = defaults.filterKeys { it.startsWith("margin") || it == "text-indent" }
         var pageSize = 21.0 to 29.7
         var margins = listOf(2.54, 2.54, 2.54, 2.54)
         val ordered = docxNumbering(newParser, zip.read("word/numbering.xml"))
@@ -987,7 +1015,7 @@ object ReaderHtml {
                     // The paragraph's style, then its own settings over it.
                     val look = LinkedHashMap<String, String>().apply {
                         // Spacing is not inherited, so the base paragraph spacing goes on each paragraph.
-                        defaults.filterKeys { it.startsWith("margin") || it == "text-indent" }.let(::putAll)
+                        putAll(spacingDefaults)
                         para.style?.let { styleCss[it] }?.let(::putAll)
                         putAll(para.css)
                     }

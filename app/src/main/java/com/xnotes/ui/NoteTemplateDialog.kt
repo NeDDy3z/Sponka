@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +59,7 @@ internal fun NoteTemplateDialog(editor: Editor, root: String, onDismiss: () -> U
     SheetDialog(
         title = stringResource(R.string.use_template),
         onDismiss = onDismiss,
-        width = (LocalConfiguration.current.screenWidthDp.dp - 32.dp).coerceAtMost(640.dp),
+        width = (with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } - 32.dp).coerceAtMost(640.dp),
         gap = 8.dp,
         properties = DialogProperties(usePlatformDefaultWidth = false),
         action = {

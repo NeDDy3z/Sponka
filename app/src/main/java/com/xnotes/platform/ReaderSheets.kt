@@ -39,8 +39,11 @@ internal object ReaderSheets {
         }
         sheets.forEachIndexed { i, (name, path) ->
             val bytes = zip.read(path) ?: return@forEachIndexed
+            // Each sheet its own section, so a workbook is loaded a few sheets at a time rather than all as one part.
+            // Not "chapter": a chapter starts a new page, and sheets flow on one after another.
+            out.append("<section class=\"sheet\">")
             if (sheets.size > 1) out.append("<h2 id=\"sheet$i\">").append(esc(name)).append("</h2>")
-            out.append(sheetTable(bytes, shared, styles, newParser, labels))
+            out.append(sheetTable(bytes, shared, styles, newParser, labels)).append("</section>")
         }
         return out.toString()
     }
@@ -50,11 +53,9 @@ internal object ReaderSheets {
 
     /** The part of an Excel number format the reader honours: decimals, thousands grouping, percent and the text around the number. */
     internal class NumberFormat(val decimals: Int, val grouping: Boolean, val percent: Boolean, val prefix: String, val suffix: String) {
-        fun format(value: Double): String {
-            val v = if (percent) value * 100 else value
-            val pattern = (if (grouping) "#,##0" else "0") + (if (decimals > 0) "." + "0".repeat(decimals) else "")
-            return prefix + java.text.DecimalFormat(pattern).format(v) + suffix
-        }
+        private val decimal by lazy { java.text.DecimalFormat((if (grouping) "#,##0" else "0") + (if (decimals > 0) "." + "0".repeat(decimals) else "")) }
+
+        fun format(value: Double): String = prefix + decimal.format(if (percent) value * 100 else value) + suffix
 
         companion object {
             private val builtIn = mapOf(1 to "0", 2 to "0.00", 3 to "#,##0", 4 to "#,##0.00", 9 to "0%", 10 to "0.00%", 37 to "#,##0", 38 to "#,##0", 39 to "#,##0.00", 40 to "#,##0.00")
@@ -231,11 +232,12 @@ internal object ReaderSheets {
                 "v", "t" -> inValue = false
                 "is" -> inInline = false
                 "c" -> {
-                    val cs = styles.getOrNull(style)
-                    val shown = cellText(value.toString(), type, cs, shared)
-                    if (shown.isNotEmpty() || cs?.css?.contains("background") == true) {
-                        if (rowNo > MAX_SHEET_ROWS || col >= MAX_SHEET_COLS) truncated = truncated || shown.isNotEmpty()
-                        else {
+                    // A cell past what the sheet shows is only noted, not formatted: a big sheet has far more of those.
+                    if (rowNo > MAX_SHEET_ROWS || col >= MAX_SHEET_COLS) truncated = truncated || value.isNotBlank()
+                    else {
+                        val cs = styles.getOrNull(style)
+                        val shown = cellText(value.toString(), type, cs, shared)
+                        if (shown.isNotEmpty() || cs?.css?.contains("background") == true) {
                             rows.getOrPut(rowNo) { HashMap() }[col] = Cell(shown, cs)
                             if (shown.isNotEmpty()) maxCol = maxOf(maxCol, col)
                         }
