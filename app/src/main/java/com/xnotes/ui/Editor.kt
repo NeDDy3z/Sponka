@@ -8522,21 +8522,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         return null
     }
 
-    /** Every file in the vault by lowercase name, nearest the top folder first, so many links resolve in one walk. IO. */
-    fun linkedFileIndex(treeUri: String): Map<String, BrowseEntry> {
-        val index = HashMap<String, BrowseEntry>()
-        val seen = HashSet<String>()
-        val queue = ArrayDeque<String>().apply { addLast(browseRootDocId(treeUri)) }
-        while (queue.isNotEmpty()) {
-            val docId = queue.removeFirst()
-            if (!seen.add(docId)) continue
-            val children = browseChildren(treeUri, docId)
-            children.forEach { if (!it.isDir) index.putIfAbsent(it.name.lowercase(), it) }
-            children.forEach { if (it.isDir) queue.addLast(browseDocId(it.documentUri)) }
-        }
-        return index
-    }
-
     /** Whether two uris name the same document, however each was reached. */
     fun isSameDocument(a: String, b: String): Boolean = documentKey(a) == documentKey(b)
 

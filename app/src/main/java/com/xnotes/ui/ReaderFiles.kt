@@ -87,8 +87,8 @@ internal fun cachedReaderHtmlBody(context: Context, editor: Editor, file: Reader
     val key = editor.stampOf(file.uri)?.let { "${file.uri}|$zipped|$language|${it.size}|${it.modified}" }
     key?.let { k -> readCache.get(k)?.let { return it } }
     val read = readerHtmlBody(context, editor, file, labels, serveImages)
-    // A body past half the budget would push every other file out, and then itself.
-    if (key != null && read != null && read.zip == null && read.body.length <= readCache.maxSize() / 2) readCache.put(key, read)
+    // A body past the whole budget would push every other file out, and then itself.
+    if (key != null && read != null && read.zip == null && read.body.length <= readCache.maxSize()) readCache.put(key, read)
     return read
 }
 
@@ -98,7 +98,7 @@ internal fun readerHtmlBody(context: Context, editor: Editor, file: ReaderFile, 
     if (serveImages && ReaderKind.ofName(file.name) == ReaderKind.EPUB) return openEpub(context, uri, labels)
     return when (ReaderKind.ofName(file.name)) {
         ReaderKind.MARKDOWN -> {
-            val vault = lazy { editor.browseRoot?.let { runCatching { editor.linkedFileIndex(it) }.getOrNull() }.orEmpty() }
+            val vault = lazy { editor.browseRoot?.let { root -> LinkedFiles(editor.browseRootDocId(root), { editor.browseChildren(root, it) }, { editor.browseDocId(it.documentUri) }) } }
             ReaderContent.Html(
                 ReaderHtml.markdown(readText(context, uri), labels, formulaMemo()) { readLinkedImage(context, uri, it, vault) }, wide = false,
             )
@@ -177,8 +177,28 @@ private fun <T> withZip(context: Context, uri: Uri, block: (ReaderHtml.ZipRead) 
     }
 }
 
+/** Finds files by name in a folder tree, nearest the top folder first. The walk goes only as far as a lookup needs and goes on
+ * from there for the next, so one link costs a few folder reads and many links one walk at most. Not thread-safe. */
+internal class LinkedFiles(rootId: String, private val children: (String) -> List<BrowseEntry>, private val folderId: (BrowseEntry) -> String) {
+    private val found = HashMap<String, BrowseEntry>()
+    private val seen = HashSet<String>()
+    private val queue = ArrayDeque<String>().apply { addLast(rootId) }
+
+    fun find(name: String): BrowseEntry? {
+        val key = name.lowercase()
+        while (key !in found && queue.isNotEmpty()) {
+            val id = queue.removeFirst()
+            if (!seen.add(id)) continue
+            val list = children(id)
+            list.forEach { if (!it.isDir) found.putIfAbsent(it.name.lowercase(), it) }
+            list.forEach { if (it.isDir) queue.addLast(folderId(it)) }
+        }
+        return found[key]
+    }
+}
+
 /** An image a Markdown file links to: first beside the file, then any file of that name in the [vault], the way Obsidian finds it. */
-private fun readLinkedImage(context: Context, md: Uri, path: String, vault: Lazy<Map<String, BrowseEntry>>): ByteArray? {
+private fun readLinkedImage(context: Context, md: Uri, path: String, vault: Lazy<LinkedFiles?>): ByteArray? {
     val besideMd = runCatching {
         val dir = DocumentsContract.getDocumentId(md).substringBeforeLast('/', "")
         val id = if (path.startsWith("/") || dir.isEmpty()) null else dir.substringBefore(':') + ":" + ReaderHtml.resolvePath(dir.substringAfter(':'), path)
@@ -186,7 +206,7 @@ private fun readLinkedImage(context: Context, md: Uri, path: String, vault: Lazy
     }.getOrNull()
     if (besideMd != null) return besideMd
     val name = path.substringAfterLast('/').trim().lowercase().ifEmpty { return null }
-    val hit = vault.value[name] ?: return null
+    val hit = vault.value?.find(name) ?: return null
     return runCatching { readBytes(context, Uri.parse(hit.documentUri)) }.getOrNull()
 }
 

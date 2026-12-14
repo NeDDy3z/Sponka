@@ -92,6 +92,9 @@ class ReaderHtmlTest {
         val rows = ReaderHtml.parseCsv(unclosed, ',')
         assertEquals(listOf("\"x", "y"), rows[0])
         assertEquals(10_001, rows.size)
+        // A long cell whose quote does close stays one cell.
+        val long = "a,${"b, ".repeat(20_000)}"
+        assertEquals(listOf(listOf("id", "text"), listOf("1", long)), ReaderHtml.parseCsv("id,text\n1,\"$long\"", ','))
     }
 
     @Test

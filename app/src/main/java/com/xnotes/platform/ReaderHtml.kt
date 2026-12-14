@@ -59,7 +59,6 @@ object ReaderHtml {
 
     private const val MAX_CSV_ROWS = 10_000
     private const val MAX_CSV_COLS = 200
-    private const val MAX_CSV_FIELD = 32_000
     internal const val MAX_IMAGE_BYTES = 6 * 1024 * 1024
     internal const val MAX_IMAGE_TOTAL = 40 * 1024 * 1024
 
@@ -786,22 +785,25 @@ object ReaderHtml {
             if (!(row.size == 1 && row[0].isEmpty())) rows.add(row)
             row = ArrayList()
         }
-        while (i < text.length && rows.size < limit) {
-            val ch = text[i]
-            if (quoted) {
-                // A quote never closed would take the rest of the file into one cell: past a cell's worth, it was a plain character.
-                if (i - quoteAt > MAX_CSV_FIELD) { quoted = false; field.setLength(0); field.append('"'); i = quoteAt + 1; continue }
-                if (ch == '"') {
-                    if (i + 1 < text.length && text[i + 1] == '"') { field.append('"'); i++ } else quoted = false
-                } else field.append(ch)
-            } else when (ch) {
-                '"' -> if (field.isBlank()) { field.setLength(0); quoted = true; quoteAt = i } else field.append(ch)
-                delimiter -> { row.add(field.toString()); field.setLength(0) }
-                '\r' -> Unit
-                '\n' -> endRow()
-                else -> field.append(ch)
+        while (true) {
+            while (i < text.length && rows.size < limit) {
+                val ch = text[i]
+                if (quoted) {
+                    if (ch == '"') {
+                        if (i + 1 < text.length && text[i + 1] == '"') { field.append('"'); i++ } else quoted = false
+                    } else field.append(ch)
+                } else when (ch) {
+                    '"' -> if (field.isBlank()) { field.setLength(0); quoted = true; quoteAt = i } else field.append(ch)
+                    delimiter -> { row.add(field.toString()); field.setLength(0) }
+                    '\r' -> Unit
+                    '\n' -> endRow()
+                    else -> field.append(ch)
+                }
+                i++
             }
-            i++
+            if (!quoted) break
+            // A quote never closed would hold the rest of the file in one cell, so it was a plain character.
+            quoted = false; field.setLength(0); field.append('"'); i = quoteAt + 1
         }
         if (rows.size < limit && (field.isNotEmpty() || row.isNotEmpty())) endRow()
         return rows

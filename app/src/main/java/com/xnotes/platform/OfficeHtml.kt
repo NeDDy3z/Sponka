@@ -194,7 +194,8 @@ object OfficeHtml {
             if (!state.skip) run.append(s)
         }
 
-        var i = 0
+        // A byte order mark is no text of the file.
+        var i = if (source.startsWith('\uFEFF')) 1 else 0
         val n = source.length
         while (i < n) {
             val c = source[i]
