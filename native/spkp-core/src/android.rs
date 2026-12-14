@@ -91,7 +91,7 @@ jni_fn!(Java_com_xnotes_paint_PaintNative_destroy(env, h: jlong) {
     }
 });
 
-jni_fn!(Java_com_xnotes_paint_PaintNative_loadLayer(env, h: jlong, _id: jint, name: JString<'l>, visible: jboolean, opacity: jfloat, blend: JString<'l>, png: JByteArray<'l>) -> jboolean {
+jni_fn!(Java_com_xnotes_paint_PaintNative_loadLayer(env, h: jlong, name: JString<'l>, visible: jboolean, opacity: jfloat, blend: JString<'l>, png: JByteArray<'l>) -> jboolean {
     let (name, blend) = (text(&mut env, &name), text(&mut env, &blend));
     let png = env.convert_byte_array(&png).unwrap_or_default();
     flag(session(h).is_some_and(|s| s.load_layer(&name, visible == JNI_TRUE, opacity, &blend, &png)))

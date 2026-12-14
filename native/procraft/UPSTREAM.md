@@ -11,4 +11,4 @@ To update, check out the new commit in a procraft clone and run from this folder
 
     rm -rf crates && mkdir crates && cp -R <procraft>/crates/engine <procraft>/crates/gpu crates/
 
-Then bump the version and commit above, and `PROCRAFT_VERSION` in `native/spkp-core`.
+Then bump the version and commit above, and the ProCraft version in `ui/AboutPane.kt`, `PaintCodec.ENGINE` and the README.

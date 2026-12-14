@@ -5141,7 +5141,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         return surface.bitmap
     }
 
-    /** The square thumbnail for the canvas at [uri]; null when it is not a readable canvas. */
     /** A painting's tile: the `thumbnail.png` its last save wrote (memory-cached only). */
     private suspend fun paintTileThumbnail(uri: String): ImageBitmap? {
         val generation = thumbnailGeneration
@@ -5155,6 +5154,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
     }
 
+    /** The square thumbnail for the canvas at [uri]; null when it is not a readable canvas. */
     suspend fun canvasTileThumbnail(uri: String): ImageBitmap? {
         val generation = thumbnailGeneration
         synchronized(noteThumbs) { noteThumbs.get(uri)?.let { return it } }
