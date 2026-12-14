@@ -3401,7 +3401,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         Tool.fromId(p.twoFingerDrag),
     )
 
-    /** The move grip lives in shared geometry helpers, so one switch covers notes and canvases alike. */
+    /** Angle snapping and the move grip live in shared geometry helpers, so one switch covers notes and canvases alike. */
     /** The gear's page numbers switch: only the view needs to hear it, so the caches stay. */
     fun setShowPageNumbers(on: Boolean) {
         applyHomePreferences(preferences.copy(showPageNumbers = on))
@@ -3409,6 +3409,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     private fun applyGeometryPrefs(p: Preferences) {
+        com.xnotes.canvas.ResizeMath.snapAngles = p.snapAngles
+        com.xnotes.core.stroke.ShapeRecognizer.straightenToAxes = p.snapAngles
         com.xnotes.canvas.ResizeMath.moveGripAlways = p.moveHandleAlways
         // The canvas only redraws its selection chrome when asked, so a switched grip shows at once.
         infiniteOrNull?.requestRender()

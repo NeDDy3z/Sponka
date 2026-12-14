@@ -27,6 +27,9 @@ object ResizeMath {
 
     const val MIN_SIZE = 24.0
 
+    /** Preferences' angle snapping: off, lines, line ends and rotation go exactly where the pen puts them. */
+    @Volatile var snapAngles = true
+
     /** Lowest scale a generic box-handle drag yields, so a selection can't collapse to zero or
      *  flip. A ratio floor (vs the absolute [MIN_SIZE]) keeps thin selections from exploding. */
     const val MIN_SCALE = 0.05
@@ -375,6 +378,7 @@ object ResizeMath {
     /** [p] pinned onto the nearest run every [step] (rad) from [anchor] when it lands within
      *  [snapWindow] of one, as far along it as [p] reaches. */
     fun snapAxis(anchor: Pt, p: Pt, step: Double = Math.PI / 4.0): Pt {
+        if (!snapAngles) return p
         val dx = p.x - anchor.x
         val dy = p.y - anchor.y
         if (dx == 0.0 && dy == 0.0) return p
@@ -498,7 +502,7 @@ class AngleSnap {
     }
 
     private fun pick(angle: Double, prev: Double, quarterTurns: Boolean): Double {
-        val step = TIERS.firstOrNull { radPerSec >= it.first }?.second
+        val step = if (ResizeMath.snapAngles) TIERS.firstOrNull { radPerSec >= it.first }?.second else null
         held?.let { h ->
             val off = abs(wrap(angle - h))
             if (off <= heldWindow && (step != null || heldAtAnySpeed || off <= SLOW_RELEASE_RAD)) return angle + wrap(h - angle)
@@ -523,8 +527,8 @@ class AngleSnap {
                 return nearest
             }
         }
-        // Left exactly where the drag put it, so a slow hand can place an angle between whole degrees.
-        return angle
+        // Snapping on, a free angle lands on a whole degree so equal readouts are equal angles; off, it stays exact.
+        return if (ResizeMath.snapAngles) Math.toRadians(Math.round(Math.toDegrees(angle)).toDouble()) else angle
     }
 
     private fun wrap(a: Double): Double = atan2(sin(a), cos(a))
