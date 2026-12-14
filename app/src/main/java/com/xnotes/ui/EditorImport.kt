@@ -34,7 +34,7 @@ enum class ImportKind {
         fun classify(name: String, mime: String?): ImportKind {
             val ext = name.substringAfterLast('.', "").lowercase()
             return when {
-                ext == "xnote" || ext == "xcanvas" -> OPEN
+                ext == "xnote" || ext == "xcanvas" || ext == "spkp" -> OPEN
                 ext == "pdf" || mime == "application/pdf" -> PDF
                 com.xnotes.core.util.ReaderKind.isBook(name) -> BOOK
                 ext in IMAGE_EXT || mime?.startsWith("image/") == true -> IMAGE

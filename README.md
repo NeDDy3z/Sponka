@@ -122,6 +122,7 @@ English and Czech are the only fully supported translations, checked and correct
 ## Special thanks
 
 - [@shardulvs](https://github.com/shardulvs) for creating xnotes
+- [ProCraft](https://github.com/artcraft-android/procraft) (v0.0.9-beta, commit 00cab1f) for the painting engine behind `.spkp` paintings, used with permission under MIT OR Apache-2.0
 - [@failure-404](https://github.com/failure-404) for creating the app icon and for a lot of help with managing the repository and coming up with ideas.
 
 ## License

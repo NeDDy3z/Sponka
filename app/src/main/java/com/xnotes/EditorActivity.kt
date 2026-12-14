@@ -459,6 +459,7 @@ private fun EditorScreen(
 
     // Read-only files open over everything; following a [[link]] stacks another, Back pops one.
     val readerStack = remember { androidx.compose.runtime.mutableStateListOf<com.xnotes.ui.ReaderFile>() }
+    var painting by remember { mutableStateOf<com.xnotes.ui.ReaderFile?>(null) }
     // Read-only files in split slots: one beside the primary note, or two side by side over everything.
     val readerSplit = remember { androidx.compose.runtime.mutableStateListOf<com.xnotes.ui.ReaderFile>() }
 
@@ -938,6 +939,8 @@ private fun EditorScreen(
         // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
         if (name != null && com.xnotes.core.util.ReaderKind.isReadable(name)) {
             readerStack.add(com.xnotes.ui.ReaderFile(uriStr, name))
+        } else if (com.xnotes.core.util.DocumentKind.ofName(name ?: "") == com.xnotes.core.util.DocumentKind.PAINT) {
+            painting = com.xnotes.ui.ReaderFile(uriStr, name.orEmpty())
         } else if (com.xnotes.core.util.DocumentKind.ofName(name ?: "") == com.xnotes.core.util.DocumentKind.CANVAS) {
             target.openCanvasAsync(uriStr, name)
         } else {
@@ -1664,6 +1667,13 @@ private fun EditorScreen(
                         val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                         com.xnotes.ui.TabDropZones(tabDrop, landscape, 0.5f)
                     }
+                }
+            }
+
+            painting?.let { file ->
+                androidx.activity.compose.BackHandler { painting = null }
+                androidx.compose.runtime.key(file.uri) {
+                    com.xnotes.ui.PaintScreen(editor, file, onClose = { painting = null })
                 }
             }
         }

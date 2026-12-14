@@ -8,7 +8,7 @@ import com.xnotes.core.util.ReaderKind
 /** Reads and writes note files under the explorer browse root, a SAF tree uri.
  * Works without the Editor, so background sync can run. */
 object LocalNoteStore {
-    private val NOTE_EXTENSIONS = listOf(".xnote", ".xcanvas")
+    private val NOTE_EXTENSIONS = listOf(".xnote", ".xcanvas", ".spkp")
     private const val SIDECAR_DIR = ".xnote"
     /** In a folder's sidecar: its colours, and in the top one the colour names, pins and sync conflict records. */
     private val SIDECAR_FILES = setOf("colors.json", "color-names.json", "pins.json", "conflicts.json", "descriptions.json")

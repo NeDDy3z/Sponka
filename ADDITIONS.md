@@ -14,6 +14,7 @@
 - **Images in notes**: add images or photos as pages, import many at once, or drop them in from other apps.
 - **Animated GIFs**: GIFs play on the page.
 - **Receive from xnotes**: open notes and canvases shared from xnotes.
+- **Painting**: paint pixel by pixel in `.spkp` files with brush, eraser, fill, colour picker, layers and undo, on the ProCraft engine.
 - **Tabs**: Sponka's own tabs instead of the xnotes ones. Colour-code them, reorder them, pair two into a split, swap sides, and open a file beside a note.
 - **Tab tools and settings**: the tabs menu has Tools to pick and reorder the xnotes tray tools (timer, Pomodoro, stopwatch, time and battery, hide toolbar), and Tab preferences for the tab width: fit, full name or fixed.
 - **Show or hide tabs**: with one tab the strip is hidden until Show tabs in the gear panel, with several it shows until Hide tabs.

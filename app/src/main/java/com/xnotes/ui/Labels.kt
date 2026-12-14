@@ -267,6 +267,7 @@ internal class ResourceWords(private val res: Resources) : ExplorerWords {
             EntryKind.NOTE -> R.string.kind_notes
             EntryKind.PDF -> R.string.kind_pdf_notes
             EntryKind.CANVAS -> R.string.kind_canvases
+            EntryKind.PAINT -> R.string.kind_paintings
             EntryKind.FILE -> R.string.kind_read_only_files
         },
     )

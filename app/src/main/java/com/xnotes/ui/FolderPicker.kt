@@ -279,6 +279,7 @@ internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, onPick: (uri:
                             val icon = when {
                                 f.isDir -> XnotesIcons.folder
                                 com.xnotes.core.util.DocumentKind.ofName(f.name) == com.xnotes.core.util.DocumentKind.CANVAS -> XnotesIcons.canvas
+                                com.xnotes.core.util.DocumentKind.ofName(f.name) == com.xnotes.core.util.DocumentKind.PAINT -> XnotesIcons.brush
                                 else -> XnotesIcons.file
                             }
                             Icon(icon, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(20.dp))

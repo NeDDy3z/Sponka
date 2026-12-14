@@ -644,6 +644,7 @@ private fun splitName(first: OpenTab, second: OpenTab) =
 
 private fun kindIcon(name: String): ImageVector = when (DocumentKind.ofName(name)) {
     DocumentKind.CANVAS -> XnotesIcons.canvas
+    DocumentKind.PAINT -> XnotesIcons.brush
     DocumentKind.PDF -> XnotesIcons.pdfFile
     else -> if (com.xnotes.core.util.ReaderKind.isReadable(name)) XnotesIcons.lock else XnotesIcons.note
 }

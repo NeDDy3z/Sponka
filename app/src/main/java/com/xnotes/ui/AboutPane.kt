@@ -52,6 +52,7 @@ private const val N_ISSUES_URL = "https://github.com/NeDDy3z/Sponka/issues/new"
 private const val N_WIKI_URL = "https://github.com/NeDDy3z/Sponka/wiki"
 private const val N_ROADMAP_URL = "https://github.com/users/NeDDy3z/projects/6"
 private const val XNOTES_REPO_URL = "https://github.com/shardulvs/xnotes-android"
+private const val PROCRAFT_REPO_URL = "https://github.com/artcraft-android/procraft"
 private const val SITE_URL = "https://sponka.neddy.dev"
 
 // GitHub logins shown on the About pane.
@@ -150,7 +151,11 @@ fun AboutPane() {
                 AboutLink(XnotesIcons.info, stringResource(R.string.about_privacy)) { open("$SITE_URL/privacy-policy") },
                 AboutLink(XnotesIcons.info, stringResource(R.string.about_terms)) { open("$SITE_URL/tos") },
             )
-            LinkCard(null, AboutLink(XnotesIcons.github, stringResource(R.string.about_based_on) + "xnotes ${BuildConfig.UPSTREAM_VERSION_NAME}") { open(XNOTES_REPO_URL) })
+            LinkCard(
+                null,
+                AboutLink(XnotesIcons.github, stringResource(R.string.about_based_on) + "xnotes ${BuildConfig.UPSTREAM_VERSION_NAME}") { open(XNOTES_REPO_URL) },
+                AboutLink(XnotesIcons.brush, stringResource(R.string.about_painting_engine) + "ProCraft 0.0.9-beta (00cab1f)") { open(PROCRAFT_REPO_URL) },
+            )
         }
     }
 }

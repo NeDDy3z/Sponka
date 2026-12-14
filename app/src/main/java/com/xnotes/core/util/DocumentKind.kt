@@ -17,6 +17,9 @@ enum class DocumentKind(val extension: String) {
 
     /** A PDF: a paged notebook too, one that keeps its note inside it once it has been written on. */
     PDF("pdf"),
+
+    /** A pixel painting, drawn with the ProCraft engine. */
+    PAINT("spkp"),
     ;
 
     /** The extension with its dot, as it appears at the end of a file name. */
