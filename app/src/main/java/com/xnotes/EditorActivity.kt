@@ -1530,7 +1530,7 @@ private fun EditorScreen(
                     val copy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         previewName(resolver, src)?.let { name -> com.xnotes.ui.copyToPreview(context, src, name)?.let { it.toString() to name } }
                     }
-                    if (copy == null) { editor.message = context.getString(R.string.err_open_note); return@launch }
+                    if (copy == null) { editor.message = resources.getString(R.string.err_open_note); return@launch }
                     val (uri, name) = copy
                     if (editor.browseRoot == null) editor.useInternalStorage()
                     // A PDF previews in the note editor, read-only.
