@@ -5637,7 +5637,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     private fun rememberOpened(uri: String, name: String?) {
         val key = documentKey(uri)
         val entry = com.xnotes.settings.RecentDoc(uri, name ?: uri.substringAfterLast('/'), System.currentTimeMillis())
-        setRecents((listOf(entry) + recentDocs.filterNot { documentKey(it.uri) == key }).take(RECENT_MAX))
+        if (!isPreviewUri(uri)) setRecents((listOf(entry) + recentDocs.filterNot { documentKey(it.uri) == key }).take(RECENT_MAX))
         val at = tabIndex(uri)
         setTabs(
             if (at < 0) openTabs + com.xnotes.settings.OpenTab(uri, entry.name)
@@ -6133,6 +6133,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
         if (uri != null || importCancelled.get()) {
             pendingImport = null
+        }
+        // A saved preview is in the notes now, so its temporary tab and copy go.
+        if (uri != null && isPreviewUri(pending.uri)) autosaveScope.launch {
+            closeTab(pending.uri)
+            deletePreview(appContext, pending.uri)
         }
         return uri
     }

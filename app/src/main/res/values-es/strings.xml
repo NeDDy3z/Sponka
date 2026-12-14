@@ -1450,6 +1450,8 @@
     <string name="reader_image">imagen</string>
     <string name="reader_empty">Este archivo está vacío.</string>
     <string name="convert_to_note">Convertir en nota</string>
+    <string name="preview_not_saved">No guardado en tus notas</string>
+    <string name="save_preview">Guardar</string>
     <string name="converting_to_pdf">Convirtiendo a PDF…</string>
     <string name="converting_to_note">Convirtiendo en nota...</string>
     <string name="err_convert">No se pudo convertir ese archivo.</string>

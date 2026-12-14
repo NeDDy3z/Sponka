@@ -52,6 +52,11 @@ internal class TabActions(
         editor.openTabs.firstOrNull { editor.isSameDocument(it.uri, uri) }?.takeIf { com.xnotes.core.util.ReaderKind.isReadable(it.name) }
 
     fun closeTab(uri: String) {
+        closeTabOnly(uri)
+        deletePreview(context, uri)
+    }
+
+    private fun closeTabOnly(uri: String) {
         readerSplit.removeAll { editor.isSameDocument(it.uri, uri) }
         val pane = editor.active
         val reader = readerStack.lastOrNull()

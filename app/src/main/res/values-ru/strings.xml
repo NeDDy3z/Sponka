@@ -697,6 +697,8 @@
     <string name="keep_originals">Оставить оригиналы</string>
     <string name="convert_to_pdf">Преобразовать в PDF</string>
     <string name="convert_to_note">Преобразовать в заметку</string>
+    <string name="preview_not_saved">Не сохранено в заметках</string>
+    <string name="save_preview">Сохранить</string>
     <string name="converting_to_pdf">Преобразование в PDF…</string>
     <string name="converting_to_note">Преобразование в заметку…</string>
     <string name="err_convert">Не удалось преобразовать файл.</string>

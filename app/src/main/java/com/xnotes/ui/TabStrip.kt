@@ -473,6 +473,14 @@ private fun Tab(
                     modifier = if (fullName) Modifier.padding(end = 4.dp) else Modifier.weight(1f),
                 )
                 if (tab.pinned) Icon(XnotesIcons.pin, contentDescription = stringResource(R.string.pinned), tint = dim, modifier = Modifier.size(12.dp))
+                if (isPreviewUri(tab.uri)) Text(
+                    stringResource(R.string.preview),
+                    color = dim,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 4.dp, end = 2.dp),
+                )
                 Box(
                     Modifier.size(24.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose),
                     contentAlignment = Alignment.Center,

@@ -739,6 +739,8 @@
     <string name="keep_originals">Originale behalten</string>
     <string name="convert_to_pdf">In PDF umwandeln</string>
     <string name="convert_to_note">In Notiz umwandeln</string>
+    <string name="preview_not_saved">Nicht in deinen Notizen gespeichert</string>
+    <string name="save_preview">Speichern</string>
     <string name="converting_to_pdf">Wird in PDF umgewandelt…</string>
     <string name="converting_to_note">Wird in Notiz umgewandelt…</string>
     <string name="err_convert">Die Datei konnte nicht umgewandelt werden.</string>

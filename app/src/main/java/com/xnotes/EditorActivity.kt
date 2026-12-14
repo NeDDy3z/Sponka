@@ -114,6 +114,7 @@ import com.xnotes.ui.insertImagePage
 import com.xnotes.ui.colorTab
 import com.xnotes.ui.keepOnlyTabs
 import com.xnotes.ui.pinTab
+import com.xnotes.ui.dropPreviews
 import com.xnotes.ui.moveTab
 import com.xnotes.ui.moveTabFirst
 import com.xnotes.ui.openTabs
@@ -181,6 +182,8 @@ class EditorActivity : ComponentActivity() {
     private var editor: Editor? = null
     // Files handed to us by another app ("Open with" / Share); consumed once the editor is ready.
     private var pendingImport by mutableStateOf<List<Uri>>(emptyList())
+    // A file opened from another app ("Open with"), shown as a preview until it is saved.
+    private var pendingPreview by mutableStateOf<Uri?>(null)
     // Whether the editor has composed; the first frame, and with it the system splash, waits for it.
     private var launched = false
 
@@ -196,7 +199,7 @@ class EditorActivity : ComponentActivity() {
         // The intent that started the task comes back whenever Android rebuilds it, from a saved state
         // or from Recents after the process died or the app was updated; it was handled the first time.
         val rebuilt = savedInstanceState != null || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
-        if (!rebuilt) pendingImport = importUris(intent)
+        if (!rebuilt) takeIntent(intent)
         // An editor that a destroyed activity left behind may still be saving. This activity's is
         // built once that is done; on a cold start nothing is pending and the content is set at once.
         lifecycleScope.launch {
@@ -224,6 +227,10 @@ class EditorActivity : ComponentActivity() {
             var ready by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 ed.restoreSession() // heavy load off-thread; the system splash stays up meanwhile
+                if (!rebuilt) {
+                    if (ed.shownUri?.let { com.xnotes.ui.isPreviewUri(it) } == true) ed.goHome()
+                    ed.dropPreviews(context)
+                }
                 com.xnotes.platform.PdfExports.resume() // PDFs the last run left with pages behind, or half copied
                 ready = true
                 ed.prewarmBackstage() // warm recents/explorer caches so the first backstage open is instant
@@ -238,6 +245,8 @@ class EditorActivity : ComponentActivity() {
                                 onToggleFullscreen = ed::toggleFullscreen,
                                 importUris = pendingImport,
                                 onImportConsumed = { pendingImport = emptyList() },
+                                previewUri = pendingPreview,
+                                onPreviewConsumed = { pendingPreview = null },
                             )
                             SideEffect { launched = true }
                             if (ed.onboardingOpen) com.xnotes.ui.Onboarding(ed)
@@ -295,17 +304,20 @@ class EditorActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        importUris(intent).takeIf { it.isNotEmpty() }?.let { pendingImport = it }
+        takeIntent(intent)
     }
 
-    // The files carried by an inbound VIEW ("Open with"), SEND or SEND_MULTIPLE ("Share") intent: PDFs, markdown,
+    private fun takeIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) intent.data?.let { pendingPreview = it }
+        else importUris(intent).takeIf { it.isNotEmpty() }?.let { pendingImport = it }
+    }
+
+    // The files carried by an inbound SEND or SEND_MULTIPLE ("Share") intent: PDFs, markdown,
     // and the notes and canvases xnotes shares as octet-stream, which only their names tell apart.
     private fun importUris(intent: Intent?): List<Uri> {
         fun wanted(u: Uri) = intent?.type in IMPORT_TYPES ||
             com.xnotes.core.util.DocumentKind.isDocument(displayNameOf(contentResolver, u).orEmpty())
         return when (intent?.action) {
-            // Only the import filters take VIEW, but a task started by another build's filters keeps its intent.
-            Intent.ACTION_VIEW -> listOfNotNull(intent.data?.takeIf { (intent.type ?: runCatching { contentResolver.getType(it) }.getOrNull()) in IMPORT_TYPES })
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.takeIf(::wanted))
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty().filter(::wanted)
             else -> emptyList()
@@ -392,6 +404,8 @@ private fun EditorScreen(
     onToggleFullscreen: () -> Unit,
     importUris: List<Uri> = emptyList(),
     onImportConsumed: () -> Unit = {},
+    previewUri: Uri? = null,
+    onPreviewConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -1508,6 +1522,23 @@ private fun EditorScreen(
                 },
             )
             val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair, ::openPair)
+            // A file from "Open with" opens as a preview tab: a copy in the cache, since the read grant ends with the intent.
+            LaunchedEffect(previewUri) {
+                val src = previewUri ?: return@LaunchedEffect
+                onPreviewConsumed() // consumed before any suspend point, which the key change would cancel
+                scope.launch {
+                    val copy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        previewName(resolver, src)?.let { name -> com.xnotes.ui.copyToPreview(context, src, name)?.let { it.toString() to name } }
+                    }
+                    if (copy == null) { editor.message = context.getString(R.string.err_open_note); return@launch }
+                    val (uri, name) = copy
+                    if (editor.browseRoot == null) editor.useInternalStorage()
+                    // A PDF previews in the note editor, read-only.
+                    val pdf = com.xnotes.core.util.DocumentKind.ofName(name) == com.xnotes.core.util.DocumentKind.PDF
+                    if (editor.tabIndex(uri) < 0) editor.setTabs(editor.openTabs + com.xnotes.settings.OpenTab(uri = uri, name = name, reading = pdf))
+                    tabActions.switchTab(uri)
+                }
+            }
             // A split reader left with no note beside it goes on alone, full screen.
             val besideFits = editor.noteOpen && editor.secondary?.noteOpen != true
             LaunchedEffect(readerSplit.size, besideFits) {
@@ -1590,6 +1621,17 @@ private fun EditorScreen(
                         drop = tabDrop,
                         onDropOut = { t, first -> tabActions.splitTab(t.uri, before = first) },
                     )
+                }
+                // Saving goes through the import name prompt on Home, as an imported file would.
+                (reader?.uri ?: pane.shownUri)?.takeIf { com.xnotes.ui.isPreviewUri(it) }?.let { shown ->
+                    com.xnotes.ui.PreviewBar {
+                        val file = pendingOf(Uri.parse(shown))
+                        val markdown = file.sourceName.substringAfterLast('.', "").lowercase() in MARKDOWN_EXTENSIONS
+                        editor.requestImport(file.kind, file.defaultName, file.uri, file.sourceName, file.mime, markdown = markdown)
+                        readerStack.clear()
+                        backstageView = com.xnotes.ui.BackstageView.HOME
+                        editor.goHomeAll()
+                    }
                 }
             }
             SplitHost(editor, actions, readerSplit, tabStrip, tabDrop, tabActions::swapSides) { file, modifier ->
@@ -2630,6 +2672,16 @@ private val MARKDOWN_EXTENSIONS = setOf("md", "markdown")
 
 /** What the import filters take: a PDF becomes a note on its pages, markdown a note of its text. */
 private val IMPORT_TYPES = MARKDOWN_TYPES + "application/pdf"
+
+/** The name a file from "Open with" previews under, with an extension from its type when its name has none; null if it can't be shown. */
+private fun previewName(resolver: android.content.ContentResolver, uri: Uri): String? {
+    fun shown(name: String) = com.xnotes.core.util.ReaderKind.isReadable(name) ||
+        com.xnotes.core.util.DocumentKind.ofName(name) == com.xnotes.core.util.DocumentKind.PDF
+    val name = displayNameOf(resolver, uri) ?: uri.lastPathSegment ?: return null
+    if (shown(name)) return name
+    val ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(runCatching { resolver.getType(uri) }.getOrNull()) ?: return null
+    return "$name.$ext".takeIf(::shown)
+}
 
 private fun displayNameOf(resolver: android.content.ContentResolver, uri: Uri): String? = runCatching {
     resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->

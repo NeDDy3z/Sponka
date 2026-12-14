@@ -1473,6 +1473,8 @@
     <string name="reader_image">obrázek</string>
     <string name="reader_empty">Tento soubor je prázdný.</string>
     <string name="convert_to_note">Převést na poznámku</string>
+    <string name="preview_not_saved">Neuloženo v poznámkách</string>
+    <string name="save_preview">Uložit</string>
     <string name="converting_to_pdf">Převádění do PDF…</string>
     <string name="converting_to_note">Převádění na poznámku...</string>
     <string name="err_convert">Tento soubor se nepodařilo převést.</string>

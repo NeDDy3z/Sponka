@@ -740,6 +740,8 @@
     <string name="keep_originals">Keep originals</string>
     <string name="convert_to_pdf">Convert to PDF</string>
     <string name="convert_to_note">Convert to note</string>
+    <string name="preview_not_saved">Not saved in your notes</string>
+    <string name="save_preview">Save</string>
     <string name="converting_to_pdf">Converting to PDF…</string>
     <string name="converting_to_note">Converting to note…</string>
     <string name="err_convert">Couldn’t convert that file.</string>

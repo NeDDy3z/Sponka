@@ -8,4 +8,6 @@
     <cache-path name="camera" path="camera/" />
     <!-- Release APKs downloaded by the in-app updater, opened by the package installer. -->
     <cache-path name="update" path="update/" />
+    <!-- A file opened from another app, kept only while its preview tab is open. -->
+    <cache-path name="preview" path="preview/" />
 </paths>

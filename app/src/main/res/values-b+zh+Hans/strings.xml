@@ -1318,6 +1318,8 @@
     <string name="reader_image">图片</string>
     <string name="reader_empty">此文件为空。</string>
     <string name="convert_to_note">转换为笔记</string>
+    <string name="preview_not_saved">未保存到笔记中</string>
+    <string name="save_preview">保存</string>
     <string name="converting_to_pdf">正在转换为 PDF...</string>
     <string name="converting_to_note">正在转换为笔记...</string>
     <string name="err_convert">无法转换该文件。</string>
