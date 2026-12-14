@@ -61,6 +61,10 @@ class CanvasSelection(private val doc: InfiniteDocument) {
     var lineTurn = 0.0
         private set
 
+    /** Whether the turn is of a lone line, which reads its own direction. */
+    var turnsLine = false
+        private set
+
     /** The connectors the drag under way keeps joined to what it moves. */
     var follow: GlueFollow = GlueFollow.NONE
         private set
@@ -82,6 +86,7 @@ class CanvasSelection(private val doc: InfiniteDocument) {
         startBox = null
         startGrabAngle = null
         lineTurn = 0.0
+        turnsLine = false
     }
 
     /**
@@ -187,6 +192,7 @@ class CanvasSelection(private val doc: InfiniteDocument) {
         startGrabAngle = if (grabAt == null || centre == null) null
         else kotlin.math.atan2(grabAt.y - centre.y, grabAt.x - centre.x)
         val line = (items.singleOrNull() as? ShapeItem)?.takeIf { it.shape.isEndpointShape }
+        turnsLine = line != null
         lineTurn = if (line == null) 0.0 else kotlin.math.atan2(line.end.y - line.start.y, line.end.x - line.start.x) - (box?.angle ?: 0.0)
     }
 

@@ -719,6 +719,11 @@ internal fun TouchControls(prefs: Preferences, update: (Preferences) -> Unit) {
         Chip(stringResource(R.string.pan_two), prefs.zoomLockPan == "double") { update(prefs.copy(zoomLockPan = "double")) }
         Chip(stringResource(R.string.pan_none), prefs.zoomLockPan == "none") { update(prefs.copy(zoomLockPan = "none")) }
     }
+    CheckRow(stringResource(R.string.caption_snap_rotation), prefs.snapRotation) { update(prefs.copy(snapRotation = it)) }
+    if (prefs.snapRotation) {
+        FieldLabel(stringResource(R.string.caption_snap_step))
+        OptionDropdown(Preferences.SNAP_ROTATION_STEPS.map { "$it" to "$it°" }, "${prefs.snapRotationStep}") { update(prefs.copy(snapRotationStep = it.toInt())) }
+    }
     CheckRow(stringResource(R.string.move_handle_always), prefs.moveHandleAlways) { update(prefs.copy(moveHandleAlways = it)) }
 }
 

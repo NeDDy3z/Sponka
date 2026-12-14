@@ -408,6 +408,10 @@ object ResizeMath {
     /** The direction from [from] to [to] on screen (y down), in whole degrees counter-clockwise from +x, 0..359. */
     fun angleDeg(from: Pt, to: Pt): Int = Math.round(Math.toDegrees(atan2(from.y - to.y, to.x - from.x))).toInt().mod(360)
 
+    /** A turn to [turn] (rad) as it reads: a lone [line]'s own direction, else where the rotate handle (above the box) points; right 0, up 90. */
+    fun turnDeg(turn: Double, line: Boolean): Int =
+        if (line) angleDeg(Pt.ZERO, Pt(cos(turn), sin(turn))) else angleDeg(Pt.ZERO, Pt(sin(turn), -cos(turn)))
+
     /** The run through [box]'s centre at [turn] (rad) past its own angle, reaching its corners. */
     fun turnedAxis(box: Obb, turn: Double): Pair<Pt, Pt> {
         val r = hypot(box.halfW, box.halfH)

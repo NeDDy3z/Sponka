@@ -1487,7 +1487,7 @@ class InfiniteInteraction(
         sel.box?.let { box ->
             val (a, b) = ResizeMath.turnedAxis(box, sel.lineTurn).let { (a, b) -> viewport.contentToViewport(a) to viewport.contentToViewport(b) }
             val turn = box.angle + sel.lineTurn
-            val deg = ResizeMath.angleDeg(Pt.ZERO, Pt(cos(turn), sin(turn)))
+            val deg = ResizeMath.turnDeg(turn, sel.turnsLine)
             onAngleReadout(AngleReadout(Pt(vx, vy), deg, if (ResizeMath.onSnapStep(turn)) snapGuide(a, b) else null))
         }
         onSelectionChanged()

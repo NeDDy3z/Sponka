@@ -269,4 +269,12 @@ class ResizeMathTest {
         assertEquals(Pt(100.0, 100.0), s)
         assertEquals(Pt(130.0, 160.0), e)
     }
+
+    @Test
+    fun turnReadsWhereTheHandlePoints() {
+        val q = Math.PI / 2
+        // Turning clockwise on screen (y down) from the handle up: up 90, right 0, down 270, left 180.
+        assertEquals(listOf(90, 0, 270, 180), listOf(0.0, q, 2 * q, -q).map { ResizeMath.turnDeg(it, line = false) })
+        assertEquals(listOf(0, 270, 90), listOf(0.0, q, -q).map { ResizeMath.turnDeg(it, line = true) })
+    }
 }

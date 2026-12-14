@@ -598,6 +598,7 @@ class InteractionController(
     private var txStartAngle = 0.0
     /** A lone line's own direction less the box angle, so a turn snaps and reads the line, not its upright box. */
     private var txLineTurn = 0.0
+    private var txLine = false
     /** Where the pen is during a rotate drag, for the angle readout beside it. */
     private var txPointer: Pt? = null
 
@@ -2914,7 +2915,7 @@ class InteractionController(
                 val a = state.fromPageSpace(one.pageIndex, line.start)
                 val b = state.fromPageSpace(one.pageIndex, line.end)
                 atan2(b.y - a.y, b.x - a.x) - txStartAngle
-            } ?: 0.0
+            }.also { txLine = it != null } ?: 0.0
         }
         mode = PointerMode.TRANSFORM
         onSelectionMenu(null) // hide while transforming
@@ -5642,7 +5643,7 @@ class InteractionController(
             val (a, b) = ResizeMath.turnedAxis(obb, txLineTurn).let { (a, b) -> state.contentToViewport(a) to state.contentToViewport(b) }
             val turn = obb.angle + txLineTurn
             if (ResizeMath.onSnapStep(turn)) drawSnapGuide(r, a, b)
-            val deg = ResizeMath.angleDeg(Pt.ZERO, Pt(cos(turn), sin(turn)))
+            val deg = ResizeMath.turnDeg(turn, txLine)
             drawReadout(r, "$deg°", state.contentToViewport(pointer) + Pt(30.0, -30.0) * density, density, state.palette)
         }
     }
