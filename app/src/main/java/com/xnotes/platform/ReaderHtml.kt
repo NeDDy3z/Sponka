@@ -551,7 +551,7 @@ object ReaderHtml {
 
     /** [source] is the Markdown file; [image] reads a local image it links to (path as written), or null. */
     fun markdown(source: String, labels: Labels = Labels(), math: MathTypeset? = null, image: ZipRead? = null): String {
-        val text = source.removePrefix("\uFEFF").replace("\r\n", "\n")
+        val text = source.replace("\r\n", "\n")
         if (text.isBlank()) return "<p class=\"missing\">${esc(labels.empty)}</p>"
         val (front, body) = splitFrontmatter(text)
         var html = mdRenderer.render(mdParser.parse(obsidianSyntax(body, math)))
@@ -729,7 +729,7 @@ object ReaderHtml {
     // --- CSV ---
 
     fun csv(source: String, labels: Labels = Labels()): String {
-        var text = source.removePrefix("\uFEFF")
+        var text = source
         // Excel's "sep=;" first line names the delimiter and is no row.
         val sep = csvSep.find(text)?.also { text = text.substring(it.range.last + 1) }?.groupValues?.get(1)?.single()
         if (text.isBlank()) return "<p class=\"missing\">${esc(labels.empty)}</p>"
@@ -793,7 +793,8 @@ object ReaderHtml {
                         if (i + 1 < text.length && text[i + 1] == '"') { field.append('"'); i++ } else quoted = false
                     } else field.append(ch)
                 } else when (ch) {
-                    '"' -> if (field.isBlank()) { field.setLength(0); quoted = true; quoteAt = i } else field.append(ch)
+                    // No quote left in the file to close it: a plain character, not a cell holding the rest of the file.
+                    '"' -> if (field.isBlank() && text.indexOf('"', i + 1) >= 0) { field.setLength(0); quoted = true; quoteAt = i } else field.append(ch)
                     delimiter -> { row.add(field.toString()); field.setLength(0) }
                     '\r' -> Unit
                     '\n' -> endRow()
@@ -802,7 +803,7 @@ object ReaderHtml {
                 i++
             }
             if (!quoted) break
-            // A quote never closed would hold the rest of the file in one cell, so it was a plain character.
+            // Doubled quotes kept it open to the end, so it was a plain character.
             quoted = false; field.setLength(0); field.append('"'); i = quoteAt + 1
         }
         if (rows.size < limit && (field.isNotEmpty() || row.isNotEmpty())) endRow()

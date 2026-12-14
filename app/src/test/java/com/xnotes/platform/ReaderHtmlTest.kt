@@ -92,6 +92,8 @@ class ReaderHtmlTest {
         val rows = ReaderHtml.parseCsv(unclosed, ',')
         assertEquals(listOf("\"x", "y"), rows[0])
         assertEquals(10_001, rows.size)
+        // Doubled quotes that keep it open to the end fall back the same way.
+        assertEquals(listOf(listOf("\"a\"\"", "b")), ReaderHtml.parseCsv("\"a\"\",b", ','))
         // A long cell whose quote does close stays one cell.
         val long = "a,${"b, ".repeat(20_000)}"
         assertEquals(listOf(listOf("id", "text"), listOf("1", long)), ReaderHtml.parseCsv("id,text\n1,\"$long\"", ','))
@@ -101,6 +103,7 @@ class ReaderHtmlTest {
     fun decodeTextReadsUtf16ByItsMark() {
         assertEquals("ab\u010d", decodeText(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + "ab\u010d".toByteArray(Charsets.UTF_16LE)))
         assertEquals("ab", decodeText(byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + "ab".toByteArray(Charsets.UTF_16BE)))
+        assertEquals("{\\rtf1 ab}", decodeText("\uFEFF{\\rtf1 ab}".toByteArray()))
     }
 
     @Test

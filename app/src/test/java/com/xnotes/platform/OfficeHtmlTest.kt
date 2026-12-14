@@ -32,7 +32,6 @@ class OfficeHtmlTest {
         assertFalse(html.contains("Test;"))
         assertTrue(html.contains("Hello <b>bold</b> and café"))
         assertTrue(html.contains("€ done"))
-        assertEquals(OfficeHtml.rtf(rtf), OfficeHtml.rtf("\uFEFF" + rtf))
     }
 
     @Test

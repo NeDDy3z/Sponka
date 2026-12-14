@@ -23,12 +23,12 @@ internal fun ZipFile.readEntry(path: String, max: Int = 64 * 1024 * 1024): ByteA
 
 internal fun ZipFile.asZipRead() = ReaderHtml.ZipRead { readEntry(it) }
 
-/** UTF-16 by its byte order mark (Notepad's "Unicode"), else UTF-8, falling back to the local legacy code page for files that are not (Excel's CSV export). */
+/** UTF-16 by its byte order mark (Notepad's "Unicode"), else UTF-8 without its mark, falling back to the local legacy code page for files that are not (Excel's CSV export). */
 internal fun decodeText(bytes: ByteArray, language: String = Locale.getDefault().language): String {
     if (bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
     if (bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
     return try {
-        Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString().removePrefix("\uFEFF")
     } catch (_: CharacterCodingException) {
         val legacy = when (language) {
             "cs", "sk", "pl", "hu", "sl", "hr" -> "windows-1250"

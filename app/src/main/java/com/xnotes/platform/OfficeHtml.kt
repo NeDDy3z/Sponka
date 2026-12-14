@@ -11,8 +11,7 @@ object OfficeHtml {
 
     // --- TXT ---
 
-    fun text(source: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
-        val text = source.removePrefix("\uFEFF")
+    fun text(text: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
         if (text.isBlank()) return empty(labels)
         return Blocks("<pre class=\"text\">").text(text).done()
     }
@@ -47,8 +46,7 @@ object OfficeHtml {
     private val texToken = Regex("(%[^\\n]*)|(\\\\(?:[a-zA-Z@]+\\*?|.))|(\\$\\$?)")
 
     /** LaTeX source as written, its commands, maths delimiters and comments set apart. */
-    fun tex(source: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
-        val text = source.removePrefix("\uFEFF")
+    fun tex(text: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
         if (text.isBlank()) return empty(labels)
         val out = Blocks("<pre class=\"code tex\">")
         var last = 0
@@ -69,7 +67,7 @@ object OfficeHtml {
 
     /** The file as written, its tags, attributes and comments set apart; a file on one line is laid out a tag a line. */
     fun xml(source: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
-        var text = source.removePrefix("\uFEFF").trim()
+        var text = source.trim()
         if (text.isEmpty()) return empty(labels)
         if (text.count { it == '\n' } < 2 && text.length > 200) text = indent(text)
         val out = Blocks("<pre class=\"code xml\">")
@@ -149,7 +147,7 @@ object OfficeHtml {
 
     /** RTF as paragraphs with their bold, italic, underlined and struck-through runs. */
     fun rtf(source: String, labels: ReaderHtml.Labels = ReaderHtml.Labels()): String {
-        if (!source.removePrefix("\uFEFF").trimStart().startsWith("{\\rtf")) return text(source, labels)
+        if (!source.trimStart().startsWith("{\\rtf")) return text(source, labels)
         val paras = ArrayList<String>()
         val para = StringBuilder()
         val run = StringBuilder()
@@ -194,8 +192,7 @@ object OfficeHtml {
             if (!state.skip) run.append(s)
         }
 
-        // A byte order mark is no text of the file.
-        var i = if (source.startsWith('\uFEFF')) 1 else 0
+        var i = 0
         val n = source.length
         while (i < n) {
             val c = source[i]
