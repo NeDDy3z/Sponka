@@ -1050,32 +1050,41 @@ class PrefsNav(
     val current: Int?,
     val onBack: () -> Unit,
     val onPick: (Int) -> Unit,
+    val summaries: List<String> = emptyList(),
 )
 
 @Composable
-internal fun PrefSectionsPanel(titles: List<String>, current: String?, icons: List<ImageVector> = emptyList(), onPick: (String) -> Unit) {
+internal fun PrefSectionsPanel(
+    titles: List<String>,
+    current: String?,
+    icons: List<ImageVector> = emptyList(),
+    summaries: List<String> = emptyList(),
+    onPick: (String) -> Unit,
+) {
     val palette = LocalPalette.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
         for ((i, title) in titles.withIndex()) {
             val selected = title == current
             val color = (if (selected) palette.selectionForeground else palette.text).toComposeColor()
-            Row(
-                Modifier
-                    .sidebarRow(selected)
-                    .clickable { onPick(title) }
-                    .padding(sidebarRowPadding()),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                icons.getOrNull(i)?.let { Icon(it, null, tint = (if (selected) palette.selectionForeground else palette.accent).toComposeColor(), modifier = Modifier.size(18.dp)) }
-                Text(
-                    title,
-                    color = color,
-                    fontSize = 15.sp,
-                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Tooltip(title, hint = summaries.getOrNull(i), side = TipSide.RIGHT) {
+                Row(
+                    Modifier
+                        .sidebarRow(selected)
+                        .clickable { onPick(title) }
+                        .padding(sidebarRowPadding()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    icons.getOrNull(i)?.let { Icon(it, null, tint = (if (selected) palette.selectionForeground else palette.accent).toComposeColor(), modifier = Modifier.size(18.dp)) }
+                    Text(
+                        title,
+                        color = color,
+                        fontSize = 15.sp,
+                        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
