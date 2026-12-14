@@ -62,8 +62,10 @@ data class Preferences(
     val zoomLockPan: String = "single",
     /** Whether holding a freehand ink stroke still snaps it to a recognized shape. */
     val detectShapes: Boolean = true,
-    /** Whether rotating a selection snaps to the nearest 90 degrees. */
-    val snapRotation90: Boolean = false,
+    /** Rotation, lines and line ends snap to whole steps of [snapRotationStep] degrees; off, they keep the exact angle. */
+    val snapRotation: Boolean = true,
+    /** One of [SNAP_ROTATION_STEPS]. */
+    val snapRotationStep: Int = 1,
     /** The move grip shows under every selection, not only small or thin ones. */
     val moveHandleAlways: Boolean = false,
     /** Language for handwriting-to-text (Convert to text): BCP-47 tag, "cs" (Czech) | "en" (English). */
@@ -280,7 +282,8 @@ data class Preferences(
         .put("math_input", mathInput)
         .put("zoom_lock_pan", zoomLockPan)
         .put("detect_shapes", detectShapes)
-        .put("snap_rotation_90", snapRotation90)
+        .put("snap_rotation", snapRotation)
+        .put("snap_rotation_step", snapRotationStep)
         .put("move_handle_always", moveHandleAlways)
         .put("ocr_language", ocrLanguage)
         .put("math_model", mathModel)
@@ -412,6 +415,9 @@ data class Preferences(
         .put("autoscroll_speed", autoScrollSpeed)
 
     companion object {
+        /** The degree steps Snap rotation offers. */
+        val SNAP_ROTATION_STEPS = listOf(1, 15, 30, 45, 90, 180)
+
         /** The keep screen on times in minutes, between Off and Forever. */
         val KEEP_SCREEN_ON_STOPS = listOf(15, 30, 45, 60, 120)
 
@@ -518,7 +524,8 @@ data class Preferences(
                 mathInput = o.optBoolean("math_input", true),
                 zoomLockPan = zoomLockPan,
                 detectShapes = o.optBoolean("detect_shapes", true),
-                snapRotation90 = o.optBoolean("snap_rotation_90", false),
+                snapRotation = o.optBoolean("snap_rotation", true),
+                snapRotationStep = o.optInt("snap_rotation_step", if (o.optBoolean("snap_rotation_90", false)) 90 else 1).takeIf { it in SNAP_ROTATION_STEPS } ?: 1,
                 moveHandleAlways = o.optBoolean("move_handle_always", false),
                 ocrLanguage = o.optString("ocr_language", "cs").ifEmpty { "cs" },
                 mathModel = o.optString("math_model", "pix2text-mfr").ifEmpty { "pix2text-mfr" },

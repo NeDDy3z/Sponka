@@ -132,7 +132,7 @@
     <string name="caption_snap_to_shapes">Ajustar às formas</string>
     <string name="caption_select_whole_items">Só itens totalmente envolvidos</string>
     <string name="caption_circle_lasso">Circundar para selecionar</string>
-    <string name="caption_snap_to_margins">Ajustar às margens, aos bordos da página e ao centro</string>
+    <string name="caption_snap_to_margins">Ajustar às margens</string>
     <string name="caption_dash">Traço</string>
     <string name="caption_gap">Intervalo</string>
     <string name="caption_intensity">Intensidade</string>
@@ -1646,7 +1646,8 @@
     <string name="split_one_toolbar">Uma barra de ferramentas</string>
     <string name="pref_disable_back_button">Desativar botão Voltar</string>
     <string name="pref_updates">Atualizações</string>
-    <string name="pref_snap_rotation_90">Ajustar rotação a 90 graus</string>
+    <string name="caption_snap_rotation">Ajustar rotação</string>
+    <string name="caption_snap_step">Passo</string>
     <string name="pref_ocr_handwriting_language">Idioma do reconhecimento de escrita manual (Converter em texto)</string>
     <string name="pref_ocr_math">Matemática manuscrita (Converter em matemática)</string>
     <string name="math_model_description">Modelos no dispositivo que convertem fórmulas manuscritas selecionadas em LaTeX. Escolha um e transfira-o uma vez; depois funciona sem ligação.</string>

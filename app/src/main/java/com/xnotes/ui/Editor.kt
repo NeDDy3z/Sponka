@@ -1041,6 +1041,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             for (t in ToolDefaults.persistedTools) it.setToolConfig(t, settings.configFor(t))
             it.armShapeConfig(settings.shapeConfig)
             it.onDetectShapesChanged = { v -> snapHeldToShapes = v }
+            it.preferencesHost = this
             it.toolbarColors = toolbarColors
             it.recentColors = settings.recentColors
             it.toolbarColorCount = toolbarColorCount
@@ -3396,19 +3397,20 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         penButtonTool(p.penButton2Tool, Tool.PAN),
         p.zoomLockPan,
         p.detectShapes,
-        p.snapRotation90,
         Tool.fromId(p.oneFingerDrag) ?: Tool.PAN,
         Tool.fromId(p.twoFingerDrag),
     )
 
-    /** The move grip lives in shared geometry helpers, so one switch covers notes and canvases alike. */
     /** The gear's page numbers switch: only the view needs to hear it, so the caches stay. */
     fun setShowPageNumbers(on: Boolean) {
         applyHomePreferences(preferences.copy(showPageNumbers = on))
         view.pageNumbers = on
     }
 
+    /** Angle snapping and the move grip live in shared geometry helpers, so one switch covers notes and canvases alike. */
     private fun applyGeometryPrefs(p: Preferences) {
+        com.xnotes.canvas.ResizeMath.snapStepDeg = if (p.snapRotation) p.snapRotationStep else 0
+        com.xnotes.core.stroke.ShapeRecognizer.straightenToAxes = p.snapRotation
         com.xnotes.canvas.ResizeMath.moveGripAlways = p.moveHandleAlways
         // The canvas only redraws its selection chrome when asked, so a switched grip shows at once.
         infiniteOrNull?.requestRender()
@@ -3444,7 +3446,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         controller.twoFingerTool = Tool.fromId(p.twoFingerDrag)
         controller.zoomLockPan = p.zoomLockPan
         controller.detectShapes = p.detectShapes
-        controller.snapRotation90 = p.snapRotation90
         applyGeometryPrefs(p)
         view.pageNumbers = p.showPageNumbers
         flowText.markdownInput = p.markdownInput
@@ -8960,6 +8961,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** The live config for a stroke tool (read by its config popup). */
     override fun toolConfig(tool: Tool): com.xnotes.core.tools.ToolConfig = controller.configFor(tool)
+
+    override val hostPreferences: Preferences get() = preferences
+    override fun updatePreferences(p: Preferences) = applyHomePreferences(p)
 
     override var snapHeldToShapes: Boolean
         get() = settings.prefs.detectShapes

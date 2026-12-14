@@ -133,7 +133,7 @@
     <string name="caption_snap_to_shapes">Прилипати до фігур</string>
     <string name="caption_select_whole_items">Лише повністю охоплені елементи</string>
     <string name="caption_circle_lasso">Обвести для вибору</string>
-    <string name="caption_snap_to_margins">Прилипати до полів, країв сторінки і центру</string>
+    <string name="caption_snap_to_margins">Прилипати до полів</string>
     <string name="caption_dash">Штрих</string>
     <string name="caption_gap">Проміжок</string>
     <string name="caption_intensity">Інтенсивність</string>
@@ -1625,7 +1625,8 @@
     <string name="split_one_toolbar">Одна панель інструментів</string>
     <string name="pref_disable_back_button">Вимкнути кнопку \"Назад\"</string>
     <string name="pref_updates">Оновлення</string>
-    <string name="pref_snap_rotation_90">Прив\'язувати поворот до 90 градусів</string>
+    <string name="caption_snap_rotation">Прив\'язувати поворот</string>
+    <string name="caption_snap_step">Крок</string>
     <string name="pref_ocr_handwriting_language">Мова розпізнавання рукописного тексту (Перетворити на текст)</string>
     <string name="pref_ocr_math">Рукописна математика (Перетворити на формулу)</string>
     <string name="math_model_description">Моделі на пристрої, що перетворюють вибрані рукописні формули на LaTeX. Виберіть одну й завантажте її один раз, потім вона працює офлайн.</string>

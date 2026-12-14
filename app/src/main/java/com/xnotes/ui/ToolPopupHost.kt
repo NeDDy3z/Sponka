@@ -41,6 +41,11 @@ interface ToolPopupHost : SwatchHost {
     /** Apply and persist a tool's style. */
     fun updateToolConfig(tool: Tool, config: ToolConfig)
 
+    /** The app's preferences, where the select popup's Snap rotation lives. */
+    val hostPreferences: com.xnotes.settings.Preferences
+
+    fun updatePreferences(p: com.xnotes.settings.Preferences)
+
     /** Global "snap held strokes to shapes" (dwell shape detection), shared across every stroke tool. */
     var snapHeldToShapes: Boolean
 
