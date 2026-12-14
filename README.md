@@ -65,7 +65,7 @@ Some of the major features planned for the near future:
 
 ## Install
 
-<table>
+<table align="center">
 <tr>
 <td align="center">
 <a href="https://play.google.com/store/apps/details?id=com.neddy.nnotes"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="80" alt="Google Play" /></a>
@@ -83,11 +83,6 @@ The GitHub version updates itself from inside the app. If you prefer, you can al
 
 > [!NOTE]
 > The Google Play version is currently in closed testing. Public release is scheduled for **December 15, 2026**. To join, email your Google account email to [info@neddy.dev](mailto:info@neddy.dev) and then join [here](https://play.google.com/apps/testing/com.neddy.nnotes).
-
-> [!NOTE]
-> There is no F-Droid release yet, the app is still in F-Droid's review process.
->
-> The F-Droid version is missing handwriting and math recognition (OCR), because F-Droid's policies don't allow non-free libraries like ML Kit. We're working on a free replacement.
 
 
 ### Versioning
