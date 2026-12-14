@@ -5142,6 +5142,19 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     /** The square thumbnail for the canvas at [uri]; null when it is not a readable canvas. */
+    /** A painting's tile: the `thumbnail.png` its last save wrote (memory-cached only). */
+    private suspend fun paintTileThumbnail(uri: String): ImageBitmap? {
+        val generation = thumbnailGeneration
+        synchronized(noteThumbs) { noteThumbs.get(uri)?.let { return it } }
+        return withContext(thumbDispatcher) {
+            val bytes = runCatching {
+                appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { com.xnotes.format.PaintCodec.readThumbnail(it) }
+            }.getOrNull() ?: return@withContext null
+            val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
+            publishThumbnail(uri, bmp, generation)
+        }
+    }
+
     suspend fun canvasTileThumbnail(uri: String): ImageBitmap? {
         val generation = thumbnailGeneration
         synchronized(noteThumbs) { noteThumbs.get(uri)?.let { return it } }
@@ -5186,6 +5199,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             readerThumbnail(uri, name)
         } else if (com.xnotes.core.util.DocumentKind.ofName(name) == com.xnotes.core.util.DocumentKind.CANVAS) {
             canvasTileThumbnail(uri)
+        } else if (com.xnotes.core.util.DocumentKind.ofName(name) == com.xnotes.core.util.DocumentKind.PAINT) {
+            paintTileThumbnail(uri)
         } else {
             noteTileThumbnail(uri, name, modified)
         }
@@ -5407,7 +5422,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     /** Drop a note's cached tile (memory + disk) so it re-renders with fresh content next time it's shown. */
-    private fun invalidateThumb(uri: String) {
+    internal fun invalidateThumb(uri: String) {
         synchronized(noteThumbs) { noteThumbs.remove(uri); noteThumbs.remove(pageThumbKey(uri)) }
         thumbCache.remove(uri)
         thumbCache.remove(pageThumbKey(uri))
@@ -5866,6 +5881,21 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
     }
 
+    /** Creates a `.spkp` of [width] x [height] with a white background and one empty layer; returns its URI, or null. IO. */
+    fun createBlankPaintFile(treeUri: String, parentDocId: String, rawName: String, width: Int, height: Int): String? {
+        val name = uniqueDocumentName(treeUri, parentDocId, rawName, com.xnotes.core.util.DocumentKind.PAINT)
+        fun png(color: Int): ByteArray {
+            val bmp = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+            bmp.eraseColor(color)
+            return java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it); bmp.recycle() }.toByteArray()
+        }
+        val layers = listOf(
+            com.xnotes.format.PaintLayer(1, appContext.getString(R.string.paint_layer_background), true, 1.0, "normal", png(android.graphics.Color.WHITE)),
+            com.xnotes.format.PaintLayer(2, appContext.getString(R.string.paint_layer_n, 1), true, 1.0, "normal", png(android.graphics.Color.TRANSPARENT)),
+        )
+        return createNoteFile(treeUri, parentDocId, name) { com.xnotes.format.PaintCodec.write(com.xnotes.format.PaintFile(width, height, layers, null), it) }
+    }
+
     /** Creates a blank `.xnote` under [parentDocId]; returns its URI, or null. IO — call off-thread. */
     fun createBlankNoteFile(treeUri: String, parentDocId: String, rawName: String): String? {
         val name = uniqueDocumentName(treeUri, parentDocId, rawName, com.xnotes.core.util.DocumentKind.NOTE)
@@ -5939,10 +5969,17 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Saves the picked `.xnote` or `.xcanvas` ([sourceName] tells which) at [file] into a new file under [parentDocId]
      *  (named after [rawName]); returns its URI, or null. Streamed copy, so a big embedded PDF never loads into RAM. IO. */
     fun createNoteFileFromFile(treeUri: String, parentDocId: String, rawName: String, file: java.io.File, sourceName: String = ""): String? {
-        val kind = com.xnotes.core.util.DocumentKind.ofName(sourceName)?.takeIf { it == com.xnotes.core.util.DocumentKind.CANVAS }
+        val kind = com.xnotes.core.util.DocumentKind.ofName(sourceName)
+            ?.takeIf { it == com.xnotes.core.util.DocumentKind.CANVAS || it == com.xnotes.core.util.DocumentKind.PAINT }
             ?: com.xnotes.core.util.DocumentKind.NOTE
         val reads = runCatching { // validate it reads (no PDF extraction)
-            java.io.FileInputStream(file).use { if (kind == com.xnotes.core.util.DocumentKind.CANVAS) canvasCodec.read(it) else codec.read(it) }
+            java.io.FileInputStream(file).use {
+                when (kind) {
+                    com.xnotes.core.util.DocumentKind.CANVAS -> canvasCodec.read(it)
+                    com.xnotes.core.util.DocumentKind.PAINT -> com.xnotes.format.PaintCodec.read(it)
+                    else -> codec.read(it)
+                }
+            }
         }.isSuccess
         if (!reads) return null
         val name = uniqueDocumentName(treeUri, parentDocId, rawName, kind)
@@ -8177,6 +8214,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 // A canvas has no pages or PDF; the entry just marks it read at this modified time.
                 com.xnotes.platform.DocMetaStore.Meta(0, false, entry.modified)
             }
+            DocumentKind.PAINT -> com.xnotes.platform.DocMetaStore.Meta(0, false, entry.modified)
             DocumentKind.PDF -> {
                 // The note inside says how many pages; a PDF without one is asked, else counted when its tile is drawn.
                 val uri = android.net.Uri.parse(entry.documentUri)

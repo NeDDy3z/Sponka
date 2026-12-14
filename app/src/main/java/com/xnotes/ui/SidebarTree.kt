@@ -110,6 +110,7 @@ private fun TreeRow(e: BrowseEntry, depth: Int, open: Boolean, showExtensions: B
 private fun treeIcon(e: BrowseEntry): ImageVector = when {
     e.isDir -> XnotesIcons.folder
     DocumentKind.ofName(e.name) == DocumentKind.CANVAS -> XnotesIcons.canvas
+    DocumentKind.ofName(e.name) == DocumentKind.PAINT -> XnotesIcons.brush
     DocumentKind.ofName(e.name) == null -> XnotesIcons.lock
     else -> XnotesIcons.file
 }

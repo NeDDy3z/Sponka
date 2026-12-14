@@ -182,6 +182,7 @@ internal fun entryKind(e: BrowseEntry): EntryKind = when {
     e.isDir -> EntryKind.FOLDER
     else -> when (DocumentKind.ofName(e.name)) {
         DocumentKind.CANVAS -> EntryKind.CANVAS
+        DocumentKind.PAINT -> EntryKind.PAINT
         DocumentKind.PDF -> EntryKind.PDF
         DocumentKind.NOTE -> EntryKind.NOTE
         null -> EntryKind.FILE
@@ -193,6 +194,7 @@ internal fun kindIcon(k: EntryKind): ImageVector = when (k) {
     EntryKind.NOTE -> XnotesIcons.file
     EntryKind.PDF -> XnotesIcons.pdf
     EntryKind.CANVAS -> XnotesIcons.canvas
+    EntryKind.PAINT -> XnotesIcons.brush
     EntryKind.FILE -> XnotesIcons.lock
 }
 
@@ -202,6 +204,7 @@ internal fun kindLabel(k: EntryKind): String = when (k) {
     EntryKind.NOTE -> stringResource(R.string.kind_note)
     EntryKind.PDF -> stringResource(R.string.kind_pdf_note)
     EntryKind.CANVAS -> stringResource(R.string.kind_canvas)
+    EntryKind.PAINT -> stringResource(R.string.kind_painting)
     EntryKind.FILE -> stringResource(R.string.kind_read_only_file)
 }
 
@@ -277,6 +280,7 @@ internal fun KindBadge(b: ExplorerBody, e: BrowseEntry, modifier: Modifier = Mod
     when (val kind = b.kind(e)) {
         EntryKind.PDF -> TileBadge(kindIcon(kind), "PDF", modifier)
         EntryKind.CANVAS -> TileBadge(kindIcon(kind), stringResource(R.string.kind_canvas), modifier)
+        EntryKind.PAINT -> TileBadge(kindIcon(kind), stringResource(R.string.kind_painting), modifier)
         EntryKind.FILE -> TileBadge(kindIcon(kind), ReaderKind.badge(e.name).orEmpty(), modifier)
         else -> {}
     }
@@ -644,7 +648,7 @@ internal fun ListRow(b: ExplorerBody, e: BrowseEntry, wide: Boolean) {
                 Icon(kindIcon(kind), null, tint = dim, modifier = Modifier.size(16.dp))
                 Text(kindLabel(kind), color = dim, fontSize = 13.sp, maxLines = 1)
             }
-            Text(if (e.isDir || kind == EntryKind.CANVAS || kind == EntryKind.FILE) "–" else b.pages(e).takeIf { it > 0 }?.toString() ?: "", color = fg, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.width(LIST_PAGES_W))
+            Text(if (e.isDir || kind == EntryKind.CANVAS || kind == EntryKind.PAINT || kind == EntryKind.FILE) "–" else b.pages(e).takeIf { it > 0 }?.toString() ?: "", color = fg, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.width(LIST_PAGES_W))
             Text(
                 if (e.isDir) b.counts[e.documentUri]?.let { itemsLabel(b.words, it) } ?: "" else formatSize(e.size),
                 color = if (e.isDir) dim else fg, fontSize = 13.sp, textAlign = TextAlign.End, maxLines = 1,
