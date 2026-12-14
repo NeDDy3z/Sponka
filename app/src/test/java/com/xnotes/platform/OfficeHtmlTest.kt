@@ -11,6 +11,19 @@ class OfficeHtmlTest {
     private val parser = { KXmlParser() }
 
     @Test
+    fun longTextIsCutIntoBlocksWithEveryLineKeptAndPartsAtBlockEnds() {
+        val text = (1..1000).joinToString("\n") { "line $it" }
+        val html = OfficeHtml.text(text)
+        assertEquals(5, Regex("<pre class=\"text\">").findAll(html).count())
+        // A block after the first opens with a spare line end, which the parser drops.
+        val lines = html.replace("</pre><pre class=\"text\">\n", "").removePrefix("<pre class=\"text\">").removeSuffix("</pre>")
+        assertEquals(text, lines)
+        assertTrue(ReaderHtml.pageChunks(html, max = 3000).size > 1)
+        val xml = OfficeHtml.xml((1..500).joinToString("\n") { "<a x=\"$it\">t</a>" })
+        assertTrue(xml.split("</pre>").all { it.isEmpty() || it.count { c -> c == '<' } == it.count { c -> c == '>' } })
+    }
+
+    @Test
     fun rtfKeepsTextAndFormattingButNotItsTables() {
         val rtf = "{\\rtf1\\ansi\\ansicpg1252{\\fonttbl{\\f0 Times New Roman;}}{\\colortbl;\\red0\\green0\\blue0;}" +
             "{\\*\\generator Test;}\\pard Hello \\b bold\\b0  and caf\\'e9\\par \\u8364? done\\par}"

@@ -83,6 +83,24 @@ class ReaderHtmlTest {
     }
 
     @Test
+    fun csvTakesExcelSepLineQuotesAfterSpacesAndAnUnclosedQuote() {
+        val sep = ReaderHtml.csv("sep=;\na;b\n1;2")
+        assertTrue(sep, sep.contains("<th>a</th><th>b</th>"))
+        assertEquals(listOf(listOf("a", "b,c")), ReaderHtml.parseCsv("a, \"b,c\"", ','))
+        // An unclosed quote stays a plain character rather than taking the rest of the file.
+        val unclosed = "\"x,y\n" + (1..10_000).joinToString("\n") { "row$it,${"z".repeat(10)}" }
+        val rows = ReaderHtml.parseCsv(unclosed, ',')
+        assertEquals(listOf("\"x", "y"), rows[0])
+        assertEquals(10_001, rows.size)
+    }
+
+    @Test
+    fun decodeTextReadsUtf16ByItsMark() {
+        assertEquals("ab\u010d", decodeText(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + "ab\u010d".toByteArray(Charsets.UTF_16LE)))
+        assertEquals("ab", decodeText(byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + "ab".toByteArray(Charsets.UTF_16BE)))
+    }
+
+    @Test
     fun csvHandlesQuotesAndDetectsSemicolons() {
         val text = "name;note\n\"Doe; J\";\"said \"\"hi\"\"\nthen left\"\nx;1"
         assertEquals(';', ReaderHtml.detectDelimiter(text))
@@ -300,7 +318,7 @@ class ReaderHtmlTest {
         val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
         val read = ReaderHtml.ZipRead { path -> mapOf("img/a b.png" to png, "pic.jpg" to jpeg)[path] }
         val html = ReaderHtml.markdown("![alt](<img/a b.png>)\n\n![[pic.jpg|300]]\n\n![gone](none.png)\n\n![web](https://x.org/a.png)", image = read)
-        assertTrue(html, html.contains("<img src=\"data:image/png;base64,iVBORw0KGgoA\" alt=\"alt\">"))
+        assertTrue(html, html.contains("<img src=\"data:image/png;base64,iVBORw0KGgoA\" alt=\"alt\" decoding=\"async\">"))
         assertTrue(html, html.contains("<img src=\"data:image/jpeg;base64,/9j/4A==\""))
         assertTrue(html, html.contains("<span class=\"missing\">[gone]</span>"))
         assertTrue(html, html.contains("<span class=\"missing\">[web]</span>"))

@@ -51,9 +51,11 @@ internal object ReaderSlides {
         return out.toString()
     }
 
+    private val odfLength = Regex("(-?[0-9.]+)([a-z]*)")
+
     /** A length such as 2.5cm, 12pt or 1in, in centimetres. */
     internal fun odfCm(v: String?): Double? {
-        val m = Regex("(-?[0-9.]+)([a-z]*)").matchEntire(v?.trim() ?: return null) ?: return null
+        val m = odfLength.matchEntire(v?.trim() ?: return null) ?: return null
         val n = m.groupValues[1].toDoubleOrNull() ?: return null
         return when (m.groupValues[2]) { "cm", "" -> n; "mm" -> n / 10; "in" -> n * 2.54; "pt" -> n * 2.54 / 72; "pc" -> n * 2.54 / 6; "px" -> n * 2.54 / 96; else -> null }
     }
@@ -97,15 +99,16 @@ internal object ReaderSlides {
         val images = Images(labels, zip)
         var size = 28.0 to 21.0
         fun pct(v: Double, of: Double) = String.format(java.util.Locale.ROOT, "%.3f%%", v * 100 / of)
-        fun textCss(style: String?): String {
-            if (style == null) return ""
+        // Each style's CSS is worked out once; a deck repeats a few styles over every run of text.
+        val textCssOf = HashMap<String, String>()
+        fun textCss(style: String?): String = if (style == null) "" else textCssOf.getOrPut(style) {
             val css = StringBuilder()
             look(style, "color")?.let { css.append("color:").append(it).append(';') }
             odfCm(look(style, "font-size"))?.let { css.append("font-size:").append(String.format(java.util.Locale.ROOT, "%.3fcqw", it / size.first * 100)).append(';') }
             look(style, "font-weight")?.let { if (it == "bold" || (it.toIntOrNull() ?: 0) >= 600) css.append("font-weight:bold;") }
             if (look(style, "font-style") == "italic") css.append("font-style:italic;")
             look(style, "text-underline-style")?.let { if (it != "none") css.append("text-decoration:underline;") }
-            return css.toString()
+            css.toString()
         }
         // A fill as CSS and, for a picture fill, the picture's path.
         fun fillOf(style: String?): Pair<String?, String?> = when (look(style, "fill")) {

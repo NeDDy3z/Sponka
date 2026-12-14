@@ -151,9 +151,12 @@ internal fun ReaderScreen(
     val paper = readerPaper(prefs)
     var pageBox by remember { mutableStateOf(IntSize.Zero) }
     // Other pages are counted part by part on a hidden page, then the whole file counts them like a deck its slides.
-    var partPages by remember(chunks, view, paper, prefs.readerTextZoom, sideRoom, pageBox) { mutableStateOf(emptyList<Int>()) }
+    // The screen's size cuts pages only on "screen" paper; on a set paper size a fullscreen or side panel toggle keeps the count.
+    var partPages by remember(chunks, view, paper, prefs.readerTextZoom, if (paper == "screen") "$sideRoom|$pageBox" else "") { mutableStateOf(emptyList<Int>()) }
     // Counting waits for the page in view, so the first page is not slowed by the count beside it.
     var shown by remember(file.uri) { mutableStateOf(false) }
+    // A file too big for the WebView kills its renderer; the reader then says so rather than the app crashing.
+    var rendererGone by remember(file.uri) { mutableStateOf(false) }
     val counted = slides || (paged && partPages.size == chunks.size)
     val starts = remember(slides, slideStarts, partPages) { if (slides) slideStarts else partPages.runningFold(0, Int::plus) }
     // Pages in the whole file as the reader lays it out now; 0 while not known.
@@ -280,7 +283,7 @@ internal fun ReaderScreen(
                 )
             }
             Box(Modifier.fillMaxSize().onSizeChanged { pageBox = it }) {
-                when (val c = content) {
+                when (val c = if (rendererGone) ReaderContent.Failed else content) {
                     null -> {
                         // Like a note opening: only a read slow enough to notice shows the spinner.
                         var slow by remember { mutableStateOf(false) }
@@ -292,8 +295,9 @@ internal fun ReaderScreen(
                         val part = chunk.coerceIn(0, chunks.lastIndex)
                         if (shown && paged && !slides && chunks.size > 1 && partPages.size < chunks.size) {
                             val next = partPages.size
-                            val countPage = remember(c, colors, look, view, next, paper) { ReaderHtml.readerPage(chunks[next], colors, view, paper, nonce, look, c.wide, false) }
-                            PageCounter(countPage, c.zip, prefs.readerTextZoom, view, sideRoom.value.roundToInt()) { n -> if (partPages.size == next) partPages = partPages + n }
+                            // Colours and the paper look change no page's size, so a theme change does not count again.
+                            val countPage = remember(c, view, next, paper) { ReaderHtml.readerPage(chunks[next], colors, view, paper, nonce, look, c.wide, false) }
+                            PageCounter(countPage, c.zip, prefs.readerTextZoom, view, sideRoom.value.roundToInt(), onGone = { rendererGone = true }) { n -> if (partPages.size == next) partPages = partPages + n }
                         }
                         // A curl is the turn's animation, so the page script turns at once under it.
                         val curl = prefs.pageCurl && prefs.readerTurnAnimation && (view == "single" || view == "double" || view == "cover")
@@ -309,6 +313,7 @@ internal fun ReaderScreen(
                             zoomSpec, zoomLocked, zoomRange,
                             modifier = Modifier.fillMaxSize(),
                             onCreated = { webView = it },
+                            onGone = { rendererGone = true },
                             onEntered = { enterAt = null },
                             onEdge = { d ->
                                 val next = part + d
@@ -928,6 +933,7 @@ private fun ReaderWebView(
     zoomRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier,
     onCreated: (ReaderWebView) -> Unit,
+    onGone: () -> Unit,
     onEntered: () -> Unit,
     onEdge: (Int) -> Boolean,
     onTap: () -> Unit,
@@ -946,6 +952,7 @@ private fun ReaderWebView(
     val onEdgeNow = rememberUpdatedState(onEdge)
     val tapToTurnNow = rememberUpdatedState(tapToTurn)
     val smoothNow = rememberUpdatedState(smooth)
+    val onGoneNow = rememberUpdatedState(onGone)
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
@@ -973,6 +980,11 @@ private fun ReaderWebView(
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         // A page may not navigate on its own (a Markdown file's meta refresh), only on a tap.
                         if (request.hasGesture()) onLinkNow.value(request.url.toString())
+                        return true
+                    }
+
+                    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                        onGoneNow.value()
                         return true
                     }
 
@@ -1105,8 +1117,9 @@ private fun ReaderWebView(
 /** A hidden page that lays out [html] as the reader would, only to count its pages. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int, view: String, inset: Int, onCount: (Int) -> Unit) {
+private fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int, view: String, inset: Int, onGone: () -> Unit, onCount: (Int) -> Unit) {
     val onCountNow = rememberUpdatedState(onCount)
+    val onGoneNow = rememberUpdatedState(onGone)
     AndroidView(
         modifier = Modifier.fillMaxSize().alpha(0f),
         factory = { ctx ->
@@ -1121,6 +1134,11 @@ private fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int
                 }
                 webViewClient = object : WebViewClient() {
                     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = bookImage(request)
+
+                    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                        onGoneNow.value()
+                        return true
+                    }
                 }
             }
         },
