@@ -261,7 +261,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
         NavRow(stringResource(R.string.title_view), viewSubtitle(editor), onClick = { go(NotePage.VIEW) }) { ViewPreview(vs.mode) }
     }
     // A PDF opens in the editor too; this makes a note of it beside it and opens that.
-    val pdfUri = editor.currentUri?.takeIf { editor.openIsPdf }
+    val pdfUri = editor.currentUri?.takeIf { editor.openIsPdf && !isPreviewUri(it) }
     if (pdfUri != null) {
         PanelGap()
         ConvertToNoteCard(editor.state.document.displayName.orEmpty()) {
@@ -448,8 +448,10 @@ private fun ColumnScope.FileHomePage(
         val view = readerViewOf(p, file)
         NavRow(stringResource(R.string.title_view), fileViewSubtitle(p, view), onClick = { go(FilePage.VIEW) }) { ViewPreview(fileViewingMode(view)) }
     }
-    Spacer(Modifier.height(10.dp))
-    ConvertToNoteCard(file.name, onConvertToNote)
+    if (!isPreviewUri(file.uri)) {
+        Spacer(Modifier.height(10.dp))
+        ConvertToNoteCard(file.name, onConvertToNote)
+    }
 }
 
 /** The file's colours and paper, and the bars docked or floating. */
