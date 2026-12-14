@@ -8,7 +8,20 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
-internal data class LayerInfo(val id: Int, val name: String, val visible: Boolean, val opacity: Float, val blend: String)
+internal data class LayerInfo(
+    val id: Int,
+    val name: String,
+    val visible: Boolean,
+    val opacity: Float,
+    val blend: String,
+    val alphaLock: Boolean,
+    val clipped: Boolean,
+)
+
+private fun layerInfo(line: String): LayerInfo {
+    val f = line.split('\t')
+    return LayerInfo(f[0].toInt(), f[1], f[2] == "1", f[3].toFloat(), f[4], f[5] == "1", f[6] == "1")
+}
 
 /** One open painting. The GPU work is not thread safe, so every native call runs on this session's own thread. */
 internal class PaintSession private constructor(val width: Int, val height: Int) {
@@ -31,10 +44,7 @@ internal class PaintSession private constructor(val width: Int, val height: Int)
 
     suspend fun <T> call(block: PaintNative.(Long) -> T): T = withContext(dispatcher) { PaintNative.block(h) }
 
-    suspend fun layers(): List<LayerInfo> = call { layers(it) }.lineSequence().filter { it.isNotEmpty() }.map { line ->
-        val f = line.split('\t')
-        LayerInfo(f[0].toInt(), f[1], f[2] == "1", f[3].toFloat(), f[4])
-    }.toList()
+    suspend fun layers(): List<LayerInfo> = call { layers(it) }.lineSequence().filter { it.isNotEmpty() }.map(::layerInfo).toList()
 
     private val saveLock = Mutex()
     private var savedChanges = 0L
@@ -48,10 +58,8 @@ internal class PaintSession private constructor(val width: Int, val height: Int)
     private suspend fun snapshot(): Pair<PaintFile, Long>? = call { h ->
         val changes = changes(h)
         if (changes == savedChanges) return@call null
-        val layers = layers(h).lineSequence().filter { it.isNotEmpty() }.map { line ->
-            val f = line.split('\t')
-            val id = f[0].toInt()
-            PaintLayer(id, f[1], f[2] == "1", f[3].toDouble(), f[4], exportLayer(h, id))
+        val layers = layers(h).lineSequence().filter { it.isNotEmpty() }.map(::layerInfo).map { l ->
+            PaintLayer(l.id, l.name, l.visible, l.opacity.toDouble(), l.blend, exportLayer(h, l.id), l.alphaLock, l.clipped)
         }.toList()
         PaintFile(width, height, layers, thumbnail(h, 512)) to changes
     }
@@ -69,7 +77,7 @@ internal class PaintSession private constructor(val width: Int, val height: Int)
                 s.call {
                     s.h = create(file.width, file.height)
                     for (l in file.layers) {
-                        check(loadLayer(s.h, l.name, l.visible, l.opacity.toFloat(), l.blend, l.png)) { "unreadable layer ${l.id}" }
+                        check(loadLayer(s.h, l.name, l.visible, l.opacity.toFloat(), l.blend, l.alphaLock, l.clipped, l.png)) { "unreadable layer ${l.id}" }
                     }
                     clearHistory(s.h)
                 }
