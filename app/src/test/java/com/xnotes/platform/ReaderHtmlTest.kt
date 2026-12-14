@@ -331,6 +331,20 @@ class ReaderHtmlTest {
     }
 
     @Test
+    fun repeatedImageCountsAgainstBudgetEachUse() {
+        val logo = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + ByteArray(ReaderHtml.MAX_IMAGE_BYTES - 4)
+        val images = ReaderHtml.Images(ReaderHtml.Labels(), ReaderHtml.ZipRead { logo })
+        val uses = (1..20).map { images.tag("logo.jpg", "logo") }
+        assertEquals(ReaderHtml.MAX_IMAGE_TOTAL / ReaderHtml.MAX_IMAGE_BYTES, uses.count { it.startsWith("<img") })
+    }
+
+    @Test
+    fun pageChunksSplitSheetsLikeChapters() {
+        val chunks = ReaderHtml.pageChunks("<section class=\"sheet\"><p>a</p></section><section class=\"sheet\"><p>b</p></section>", max = 1, longest = 1000)
+        assertEquals(2, chunks.size)
+    }
+
+    @Test
     fun pageChunksSplitChaptersThenLongOnesAfterAParagraph() {
         val long = "<section class=\"chapter\" id=\"ch1\">" + "<p>abcdefgh</p>".repeat(10) + "</section>"
         val body = "<h1>T</h1><section class=\"chapter\" id=\"ch0\"><p>a</p></section>$long"

@@ -40,7 +40,8 @@ internal object ReaderSheets {
         sheets.forEachIndexed { i, (name, path) ->
             val bytes = zip.read(path) ?: return@forEachIndexed
             // Each sheet its own section, so a workbook is loaded a few sheets at a time rather than all as one part.
-            out.append("<section class=\"chapter\">")
+            // Not "chapter": a chapter starts a new page, and sheets flow on one after another.
+            out.append("<section class=\"sheet\">")
             if (sheets.size > 1) out.append("<h2 id=\"sheet$i\">").append(esc(name)).append("</h2>")
             out.append(sheetTable(bytes, shared, styles, newParser, labels)).append("</section>")
         }

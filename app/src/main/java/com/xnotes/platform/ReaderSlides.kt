@@ -99,9 +99,9 @@ internal object ReaderSlides {
         val images = Images(labels, zip)
         var size = 28.0 to 21.0
         fun pct(v: Double, of: Double) = String.format(java.util.Locale.ROOT, "%.3f%%", v * 100 / of)
-        // Each style's CSS is worked out once; a deck repeats a few styles over every run of text.
-        val textCssOf = HashMap<String, String>()
-        fun textCss(style: String?): String = if (style == null) "" else textCssOf.getOrPut(style) {
+        // Each style's CSS is worked out once per page width; a deck repeats a few styles over every run of text.
+        val textCssOf = HashMap<Pair<String, Double>, String>()
+        fun textCss(style: String?): String = if (style == null) "" else textCssOf.getOrPut(style to size.first) {
             val css = StringBuilder()
             look(style, "color")?.let { css.append("color:").append(it).append(';') }
             odfCm(look(style, "font-size"))?.let { css.append("font-size:").append(String.format(java.util.Locale.ROOT, "%.3fcqw", it / size.first * 100)).append(';') }

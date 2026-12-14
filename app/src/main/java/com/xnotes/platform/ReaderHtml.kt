@@ -175,8 +175,8 @@ object ReaderHtml {
         val parts = ArrayList<String>()
         val pending = StringBuilder()
         var pendingWeight = 0
-        // Short chapters and slides share a part; a long one is cut after a paragraph.
-        for (section in body.split(Regex("(?=<section class=\"(?:chapter|slide)\")"))) {
+        // Short chapters, sheets and slides share a part; a long one is cut after a paragraph.
+        for (section in body.split(Regex("(?=<section class=\"(?:chapter|sheet|slide)\")"))) {
             if (section.isBlank()) continue
             // A slide is drawn whole, so only flowing text is cut.
             for (piece in if (section.startsWith("<section class=\"slide\"")) listOf(section) else cutLong(section, longest)) {
@@ -875,20 +875,22 @@ object ReaderHtml {
     internal class Images(private val labels: Labels, private val zip: ZipRead? = null) {
         private var spent = 0L
 
-        // A picture used again (a logo on every slide) is read, encoded and counted against the budget once.
-        private val byPath = HashMap<String, String?>()
+        // A picture used again (a logo on every slide) is read and encoded once, but each use still counts against the budget, as each is pasted into the page.
+        private val byPath = HashMap<String, Pair<String, Int>>()
 
         fun tag(path: String, alt: String = ""): String {
-            val url = if (path in byPath) byPath[path] else zip?.read(path)?.let(::dataUrl).also { byPath[path] = it }
-            return url?.let { img(it, alt) } ?: missing(alt)
+            byPath[path]?.let { (url, size) -> return if (afford(size)) img(url, alt) else missing(alt) }
+            val bytes = zip?.read(path) ?: return missing(alt)
+            return dataUrl(bytes)?.also { byPath[path] = it to bytes.size }?.let { img(it, alt) } ?: missing(alt)
         }
 
         fun tag(bytes: ByteArray, alt: String = ""): String = dataUrl(bytes)?.let { img(it, alt) } ?: missing(alt)
 
+        private fun afford(size: Int) = (spent + size <= MAX_IMAGE_TOTAL).also { if (it) spent += size }
+
         private fun dataUrl(bytes: ByteArray): String? {
             val mime = sniff(bytes) ?: return null
-            if (bytes.size > MAX_IMAGE_BYTES || spent + bytes.size > MAX_IMAGE_TOTAL) return null
-            spent += bytes.size
+            if (bytes.size > MAX_IMAGE_BYTES || !afford(bytes.size)) return null
             return "data:$mime;base64,${Base64.getEncoder().encodeToString(bytes)}"
         }
 
