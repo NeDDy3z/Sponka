@@ -83,7 +83,11 @@ internal fun ToolMenu(
     focusable: Boolean = true,
     action: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
-) {
+) = ToolMenuSheet(onDismiss, focusable) { ToolMenuPage(title, width, action = action, content = content) }
+
+/** The sheet of a tool's menu, for one that holds several [ToolMenuPage]s. */
+@Composable
+internal fun ToolMenuSheet(onDismiss: () -> Unit, focusable: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     DropdownMenu(
         expanded = true,
         onDismissRequest = onDismiss,
@@ -93,24 +97,35 @@ internal fun ToolMenu(
         inWindow = true,
     ) {
         // Sized text keeps material's 24sp line otherwise, which the fixed rows clip.
-        ProvideTextStyle(LocalTextStyle.current.copy(lineHeight = 1.3.em)) {
-            Column(Modifier.width(width).padding(horizontal = 10.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Held in from the sheet's round corners, which a title or chip at the cards' edge would crowd.
-                Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 4.dp, end = 4.dp).height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        title,
-                        color = LocalPalette.current.text.toComposeColor(),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    action?.invoke(this)
-                }
-                content()
-            }
+        ProvideTextStyle(LocalTextStyle.current.copy(lineHeight = 1.3.em)) { content() }
+    }
+}
+
+/** One page of a tool's menu; given [onBack], its title is the way back to the page before. */
+@Composable
+internal fun ToolMenuPage(
+    title: String,
+    width: Dp = TOOL_MENU_WIDTH,
+    onBack: (() -> Unit)? = null,
+    action: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.width(width).padding(horizontal = 10.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Held in from the sheet's round corners, which a title or chip at the cards' edge would crowd.
+        if (onBack != null) MenuBack(title, onBack)
+        else Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 4.dp, end = 4.dp).height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                color = LocalPalette.current.text.toComposeColor(),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            action?.invoke(this)
         }
+        content()
     }
 }
 
