@@ -626,6 +626,13 @@
     <string name="tray_timer">Timer</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Stoppuhr</string>
+    <string name="tray_cast">Übertragen</string>
+    <string name="cast_screen">Bildschirm</string>
+    <string name="cast_note">Öffne den Link in einem Browser im selben Netzwerk. Jeder in diesem Netzwerk, der ihn hat, kann zusehen.</string>
+    <string name="cast_watching">Zuschauer: %1$d</string>
+    <string name="cast_failed">Übertragung konnte nicht gestartet werden. Prüfe, ob WLAN an ist.</string>
+    <string name="cast_ended">Die Übertragung ist beendet</string>
+    <string name="cast_viewer_hint">Doppelklick für Vollbild</string>
     <string name="tray_clock">Uhrzeit und Akku</string>
     <string name="tray_hide_toolbar">Werkzeugleiste ausblenden</string>
     <string name="tray_start">Start</string>

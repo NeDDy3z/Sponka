@@ -1766,6 +1766,16 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
      * they meet, and the highlighter, which is composited at its own alpha — is meshed whole, as
      * are the taper pen and the straight-line tools, which have no settled run to speak of.
      */
+    /** The stroke only the front buffer is showing, drawn in viewport space: a copy of [view] lacks it. */
+    fun paintFrontInk(r: com.xnotes.core.pal.Renderer) {
+        val stroke = wetOwner?.takeIf { frontInk } ?: return
+        r.withSave {
+            r.scale(viewport.zoom, viewport.zoom)
+            r.translate(-viewport.scrollX, -viewport.scrollY)
+            stroke.paint(r)
+        }
+    }
+
     private fun publishWetStroke(stroke: Stroke?) {
         // Pen back down under the wand: the held batch goes solid again, so a long stroke cannot
         // outlive a fade that had already started.

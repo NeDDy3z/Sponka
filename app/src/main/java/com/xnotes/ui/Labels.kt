@@ -156,6 +156,7 @@ val ToolbarItem.labelRes: Int
         ToolbarItem.TIMER -> R.string.tray_timer
         ToolbarItem.POMODORO -> R.string.tray_pomodoro
         ToolbarItem.STOPWATCH -> R.string.tray_stopwatch
+        ToolbarItem.CAST -> R.string.tray_cast
         ToolbarItem.COLORS -> R.string.toolbar_colours
         ToolbarItem.PENCILCASE -> R.string.toolbar_pencilcase
     }

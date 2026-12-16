@@ -3685,6 +3685,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      */
     fun retire() {
         secondary?.retire()
+        trayOrNull?.cast?.stop()
         com.xnotes.platform.PdfExports.forget(pdfReplaced)
         RetiredEditors.inProcess.add(background)
     }
@@ -4413,6 +4414,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 }
             }
         }
+    }
+
+    /** [page] as it is cast, [longPx] on its long side, rendered off the main thread. */
+    suspend fun castPage(page: Page, longPx: Int): android.graphics.Bitmap? = withContext(Dispatchers.Default) {
+        val scale = longPx / maxOf(state.outerW(page), state.outerH(page))
+        renderThumbnail(page, (state.outerW(page) * scale).roundToInt().coerceAtLeast(1), active = { isActive })?.let { rotateForView(it) }
     }
 
     /** Rotate a page-space bitmap by the view rotation, for thumbnails that mirror the canvas. */
@@ -12243,7 +12250,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** The top bar's tray; one for the app, held by the primary editor. */
     val tray: Tray get() = (if (pane == Pane.PRIMARY) this else sibling ?: this).let { p ->
-        p.trayOrNull ?: Tray(com.xnotes.platform.JsonStore(java.io.File(appContext.filesDir, "tray.json"))).also { p.trayOrNull = it }
+        p.trayOrNull ?: Tray(com.xnotes.platform.JsonStore(java.io.File(appContext.filesDir, "tray.json")), com.xnotes.cast.Cast(p.view.context) { p.active }).also { p.trayOrNull = it }
     }
 
     /** Close every open pane, so the backstage is what's left. */

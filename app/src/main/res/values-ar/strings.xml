@@ -630,6 +630,13 @@
     <string name="tray_timer">مؤقّت</string>
     <string name="tray_pomodoro">بومودورو</string>
     <string name="tray_stopwatch">ساعة إيقاف</string>
+    <string name="tray_cast">البث</string>
+    <string name="cast_screen">الشاشة</string>
+    <string name="cast_note">افتح الرابط في متصفح على الشبكة نفسها. يمكن لأي شخص على تلك الشبكة لديه الرابط المشاهدة.</string>
+    <string name="cast_watching">المشاهدون: %1$d</string>
+    <string name="cast_failed">تعذّر بدء البث. تأكد من تشغيل Wi-Fi.</string>
+    <string name="cast_ended">انتهى البث</string>
+    <string name="cast_viewer_hint">انقر نقرًا مزدوجًا لملء الشاشة</string>
     <string name="tray_clock">الوقت والبطارية</string>
     <string name="tray_hide_toolbar">إخفاء شريط الأدوات</string>
     <string name="tray_start">بدء</string>

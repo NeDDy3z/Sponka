@@ -54,10 +54,11 @@ enum class ToolbarItem(val id: String) {
     /** Notes only: opens the gear panel's View page on its own. Off by default. */
     VIEW("view"),
 
-    /** The tab strip's timer, Pomodoro and stopwatch, on the bar too. Off by default. */
+    /** The tab strip's timer, Pomodoro, stopwatch and cast, on the bar too. Off by default. */
     TIMER("timer"),
     POMODORO("pomodoro"),
-    STOPWATCH("stopwatch");
+    STOPWATCH("stopwatch"),
+    CAST("cast");
 
     companion object {
         fun fromId(id: String?): ToolbarItem? = entries.firstOrNull { it.id == id }
@@ -168,12 +169,13 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             ToolbarItem.PENCILCASE to ToolbarItem.PAN,
             ToolbarItem.MARGINS to ToolbarItem.READER,
             ToolbarItem.VIEW to ToolbarItem.MARGINS,
+            ToolbarItem.CAST to ToolbarItem.STOPWATCH,
         )
 
         /** Items that join the bar hidden, both in [DEFAULT] and when added to a stored layout. */
         private val HIDDEN_BY_DEFAULT = setOf(
             ToolbarItem.ADD_PAGE, ToolbarItem.MARGINS, ToolbarItem.VIEW,
-            ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH,
+            ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST,
         )
 
         /**
@@ -187,7 +189,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             ToolbarItem.PAN, ToolbarItem.SELECT, ToolbarItem.WAND, ToolbarItem.INSERT_SPACE,
             ToolbarItem.TAPE, ToolbarItem.SHAPE, ToolbarItem.TEXT_BOX,
             ToolbarItem.IMAGE, ToolbarItem.COLORS, ToolbarItem.PENCILCASE, ToolbarItem.UNDO, ToolbarItem.REDO,
-            ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH,
+            ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST,
         )
 
         /** Everything the paged bar can hold: the whole enum. Page, zoom and view settings live behind the gear on both bars. */
@@ -204,7 +206,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             listOf(ToolbarItem.COLORS),
             listOf(ToolbarItem.UNDO, ToolbarItem.REDO),
             listOf(ToolbarItem.SEARCH, ToolbarItem.ADD_PAGE, ToolbarItem.READER, ToolbarItem.MARGINS, ToolbarItem.VIEW),
-            listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH),
+            listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST),
         )
 
         /** Mirrors the hardcoded canvas bar (see InfiniteToolbar.kt). */
@@ -216,7 +218,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             listOf(ToolbarItem.IMAGE),
             listOf(ToolbarItem.COLORS),
             listOf(ToolbarItem.UNDO, ToolbarItem.REDO),
-            listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH),
+            listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST),
         )
 
         private fun of(vararg groups: List<ToolbarItem>): ToolbarLayout =

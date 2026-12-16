@@ -223,7 +223,7 @@ private fun ToolbarItemView(
         ToolbarItem.ADD_PAGE -> ToolbarIcon(XnotesIcons.addPage, stringResource(R.string.add_page)) { editor.addPage() }
         ToolbarItem.MARGINS -> MarginsButton(editor)
         ToolbarItem.VIEW -> ViewButton(editor)
-        ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH -> TrayToolButton(editor.tray, item)
+        ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST -> TrayToolButton(editor.tray, item)
 
         ToolbarItem.PENCILCASE ->
             PencilcaseButton(editor)

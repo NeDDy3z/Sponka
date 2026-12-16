@@ -1892,6 +1892,13 @@
     <string name="tray_timer">Таймер</string>
     <string name="tray_pomodoro">Помодоро</string>
     <string name="tray_stopwatch">Секундомір</string>
+    <string name="tray_cast">Трансляція</string>
+    <string name="cast_screen">Екран</string>
+    <string name="cast_note">Відкрийте посилання в браузері в тій самій мережі. Дивитися може будь-хто в цій мережі, хто має посилання.</string>
+    <string name="cast_watching">Глядачів: %1$d</string>
+    <string name="cast_failed">Не вдалося почати трансляцію. Перевірте, чи ввімкнено Wi-Fi.</string>
+    <string name="cast_ended">Трансляцію завершено</string>
+    <string name="cast_viewer_hint">Двічі клацніть для повного екрана</string>
     <string name="tray_clock">Час і батарея</string>
     <string name="tray_hide_toolbar">Сховати панель інструментів</string>
     <string name="tray_start">Старт</string>

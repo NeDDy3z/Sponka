@@ -483,6 +483,7 @@ private fun itemIcon(item: ToolbarItem): ImageVector = when (item) {
     ToolbarItem.TIMER -> XnotesIcons.hourglass
     ToolbarItem.POMODORO -> XnotesIcons.pomodoro
     ToolbarItem.STOPWATCH -> XnotesIcons.stopwatch
+    ToolbarItem.CAST -> XnotesIcons.cast
     ToolbarItem.COLORS -> XnotesIcons.more
     ToolbarItem.PENCILCASE -> Icons.Outlined.DesignServices
 }

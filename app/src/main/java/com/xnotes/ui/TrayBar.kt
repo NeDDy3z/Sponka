@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xnotes.R
+import com.xnotes.cast.Cast
 import com.xnotes.core.tray.Countdown
 import com.xnotes.core.tray.MINUTE_MS
 import com.xnotes.core.tray.Phase
@@ -108,6 +110,13 @@ internal fun TrayCells(tray: Tray) {
                     TrayItem.TIMER -> TimerCell(tray, open == item, { open = item }, { open = null })
                     TrayItem.POMODORO -> PomodoroCell(tray, open == item, { open = item }, { open = null })
                     TrayItem.STOPWATCH -> StopwatchCell(tray, open == item, { open = item }, { open = null })
+                    TrayItem.CAST -> {
+                        val name = stringResource(R.string.tray_cast)
+                        val on = tray.cast.url != null
+                        Cell(name, lit = on, held = open == item, onClick = { open = item }, popup = { Popover(open == item, name, { open = null }) { CastPopover(tray.cast) } }) {
+                            CellIcon(XnotesIcons.cast, lit = on)
+                        }
+                    }
                     TrayItem.CLOCK -> ClockCell(tray, open == item, { open = item }, { open = null })
                     TrayItem.HIDE_TOOLBAR -> Cell(stringResource(R.string.tray_hide_toolbar), lit = tray.toolbarHidden, onClick = tray::toggleToolbar) {
                         CellIcon(XnotesIcons.toolbarHide, lit = tray.toolbarHidden)
@@ -118,13 +127,14 @@ internal fun TrayCells(tray: Tray) {
     }
 }
 
-/** A toolbar button for a tray tool: lit while it counts, opening the same menu as its cell. */
+/** A toolbar button for a tray tool: lit while it counts or casts, opening the same menu as its cell. */
 @Composable
 internal fun TrayToolButton(tray: Tray, item: com.xnotes.core.tools.ToolbarItem) {
     var open by remember { mutableStateOf(false) }
     val run = when (item) {
         com.xnotes.core.tools.ToolbarItem.TIMER -> tray.timer.run
         com.xnotes.core.tools.ToolbarItem.POMODORO -> tray.pomodoro.run
+        com.xnotes.core.tools.ToolbarItem.CAST -> Run.IDLE // nothing to tick
         else -> tray.stopwatch.run
     }
     // The strip's ticker may be hidden, so the button keeps the clock going while it counts or is open.
@@ -147,6 +157,11 @@ internal fun TrayToolButton(tray: Tray, item: com.xnotes.core.tools.ToolbarItem)
                 val name = stringResource(R.string.tray_pomodoro)
                 ToolbarIcon(XnotesIcons.pomodoro, name, active = open || run != Run.IDLE) { if (run == Run.DONE) tray.acknowledgePomodoro() else open = true }
                 Popover(open, name, close) { PomodoroPopover(tray) }
+            }
+            com.xnotes.core.tools.ToolbarItem.CAST -> {
+                val name = stringResource(R.string.tray_cast)
+                ToolbarIcon(XnotesIcons.cast, name, active = open || tray.cast.url != null) { open = true }
+                Popover(open, name, close) { CastPopover(tray.cast) }
             }
             else -> {
                 val name = stringResource(R.string.tray_stopwatch)
@@ -392,6 +407,7 @@ internal fun trayLabel(item: TrayItem): String = stringResource(
         TrayItem.TIMER -> R.string.tray_timer
         TrayItem.POMODORO -> R.string.tray_pomodoro
         TrayItem.STOPWATCH -> R.string.tray_stopwatch
+        TrayItem.CAST -> R.string.tray_cast
         TrayItem.CLOCK -> R.string.tray_clock
         TrayItem.HIDE_TOOLBAR -> R.string.tray_hide_toolbar
     },
@@ -401,6 +417,7 @@ internal fun trayIcon(item: TrayItem): ImageVector = when (item) {
     TrayItem.TIMER -> XnotesIcons.hourglass
     TrayItem.POMODORO -> XnotesIcons.pomodoro
     TrayItem.STOPWATCH -> XnotesIcons.stopwatch
+    TrayItem.CAST -> XnotesIcons.cast
     TrayItem.CLOCK -> XnotesIcons.clock
     TrayItem.HIDE_TOOLBAR -> XnotesIcons.toolbarHide
 }
@@ -558,6 +575,36 @@ private fun MinutesRow(label: String, minutes: Int, step: Int, onChange: (Int) -
             )
         }
     }
+}
+
+@Composable
+private fun CastPopover(cast: Cast) {
+    val url = cast.url
+    MenuCard(buildList {
+        if (url != null) add {
+            Column(Modifier.padding(10.dp)) {
+                PanelCaption(stringResource(R.string.cast_watching, cast.viewers))
+                SelectionContainer {
+                    Text(url.removePrefix("http://"), color = LocalPalette.current.text.toComposeColor(), fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        }
+        add {
+            Box(Modifier.padding(10.dp)) {
+                PanelSegmented(listOf(stringResource(R.string.caption_page), stringResource(R.string.cast_screen)), if (cast.wholePage) 0 else 1, { cast.wholePage = it == 0 })
+            }
+        }
+    })
+    if (url == null) {
+        MenuAction(stringResource(R.string.tray_start), XnotesIcons.play, Modifier.fillMaxWidth()) { cast.start() }
+    } else {
+        MenuAction(stringResource(R.string.recording_stop), XnotesIcons.close, Modifier.fillMaxWidth()) { cast.stop() }
+    }
+    Text(
+        stringResource(if (cast.failed) R.string.cast_failed else R.string.cast_note),
+        color = LocalPalette.current.textDim.toComposeColor(), fontSize = 12.sp, lineHeight = 16.sp,
+        modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 6.dp),
+    )
 }
 
 @Composable

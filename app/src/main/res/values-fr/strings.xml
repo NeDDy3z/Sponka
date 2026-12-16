@@ -1843,6 +1843,13 @@
     <string name="tray_timer">Minuteur</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Chronomètre</string>
+    <string name="tray_cast">Diffuser</string>
+    <string name="cast_screen">Écran</string>
+    <string name="cast_note">Ouvrez le lien dans un navigateur sur le même réseau. Toute personne de ce réseau qui a le lien peut regarder.</string>
+    <string name="cast_watching">Spectateurs : %1$d</string>
+    <string name="cast_failed">Impossible de démarrer la diffusion. Vérifiez que le Wi-Fi est activé.</string>
+    <string name="cast_ended">La diffusion est terminée</string>
+    <string name="cast_viewer_hint">Double-cliquez pour le plein écran</string>
     <string name="tray_clock">Heure et batterie</string>
     <string name="tray_hide_toolbar">Masquer la barre d\'outils</string>
     <string name="tray_start">Démarrer</string>

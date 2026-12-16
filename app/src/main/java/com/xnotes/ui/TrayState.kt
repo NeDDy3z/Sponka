@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.xnotes.cast.Cast
 import com.xnotes.core.tray.Countdown
 import com.xnotes.core.tray.Phase
 import com.xnotes.core.tray.Pomodoro
@@ -18,7 +19,7 @@ import org.json.JSONObject
 
 /** The tray at the right of the top bar: what it holds and where its timers are, one set for the window. */
 @Stable
-class Tray internal constructor(private val store: JsonStore) {
+class Tray internal constructor(private val store: JsonStore, val cast: Cast) {
 
     var items by mutableStateOf<List<TrayItem>>(emptyList())
         private set
@@ -71,6 +72,7 @@ class Tray internal constructor(private val store: JsonStore) {
             TrayItem.TIMER -> timer = timer.reset()
             TrayItem.POMODORO -> pomodoro = pomodoro.reset()
             TrayItem.STOPWATCH -> stopwatch = stopwatch.reset()
+            TrayItem.CAST -> cast.stop()
             TrayItem.HIDE_TOOLBAR -> toolbarHidden = false
             TrayItem.CLOCK -> Unit
         }
@@ -148,6 +150,7 @@ class Tray internal constructor(private val store: JsonStore) {
                     .put("battery", showBattery)
                     .put("tabsHidden", tabsHidden)
                     .put("singleTabShown", singleTabShown)
+                    .put("castWholePage", cast.wholePage)
                     .put("timer", span(timer.span).put("set", timer.setMs))
                     .put(
                         "pomodoro",
@@ -179,6 +182,7 @@ class Tray internal constructor(private val store: JsonStore) {
         showBattery = o.optBoolean("battery", true)
         tabsHidden = o.optBoolean("tabsHidden", false)
         singleTabShown = o.optBoolean("singleTabShown", false)
+        cast.wholePage = o.optBoolean("castWholePage", true)
         o.optJSONObject("timer")?.let { t ->
             val set = t.optLong("set", Countdown.DEFAULT_MS).coerceIn(Countdown.MIN_MS, Countdown.MAX_MS)
             timer = Countdown(set, span(t, set))

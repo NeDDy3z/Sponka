@@ -185,7 +185,7 @@ fun InfiniteToolbar(
                     ToolbarItem.PENCILCASE ->
                         PencilcaseButton(owner)
 
-                    ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH ->
+                    ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST ->
                         TrayToolButton(owner.tray, item)
 
                     ToolbarItem.UNDO ->

@@ -627,6 +627,13 @@
     <string name="tray_timer">Timer</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Stopwatch</string>
+    <string name="tray_cast">Cast</string>
+    <string name="cast_screen">Screen</string>
+    <string name="cast_note">Open the link in a browser on the same network. Anyone on that network who has it can watch.</string>
+    <string name="cast_watching">Watching: %1$d</string>
+    <string name="cast_failed">Could not start casting. Check that Wi-Fi is on.</string>
+    <string name="cast_ended">The cast has ended</string>
+    <string name="cast_viewer_hint">Double-click for full screen</string>
     <string name="tray_clock">Time and battery</string>
     <string name="tray_hide_toolbar">Hide toolbar</string>
     <string name="tray_start">Start</string>

@@ -33,7 +33,7 @@ class ToolbarLayoutTest {
         assertEquals(listOf(ToolbarItem.UNDO, ToolbarItem.REDO), d.sections[7].entries.map { it.item })
         assertEquals(listOf(ToolbarItem.SEARCH, ToolbarItem.ADD_PAGE, ToolbarItem.READER, ToolbarItem.MARGINS, ToolbarItem.VIEW), d.sections[8].entries.map { it.item })
         assertEquals(listOf(true, false, true, false, false), d.sections[8].entries.map { it.visible })
-        assertEquals(listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH), d.sections[9].entries.map { it.item })
+        assertEquals(listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST), d.sections[9].entries.map { it.item })
         assertTrue(d.sections[9].entries.none { it.visible })
     }
 

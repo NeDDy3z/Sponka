@@ -1814,6 +1814,13 @@
     <string name="tray_timer">计时器</string>
     <string name="tray_pomodoro">番茄钟</string>
     <string name="tray_stopwatch">秒表</string>
+    <string name="tray_cast">投屏</string>
+    <string name="cast_screen">屏幕</string>
+    <string name="cast_note">在同一网络的浏览器中打开此链接。该网络中任何拥有链接的人都可以观看。</string>
+    <string name="cast_watching">观看人数：%1$d</string>
+    <string name="cast_failed">无法开始投屏。请检查 Wi-Fi 是否已开启。</string>
+    <string name="cast_ended">投屏已结束</string>
+    <string name="cast_viewer_hint">双击进入全屏</string>
     <string name="tray_clock">时间和电量</string>
     <string name="tray_hide_toolbar">隐藏工具栏</string>
     <string name="tray_start">开始</string>

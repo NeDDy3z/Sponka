@@ -1669,6 +1669,7 @@ private fun EditorScreen(
                 }
             }
 
+            SideEffect { editor.tray.cast.covered = preferencesOpen || readerStack.isNotEmpty() }
             if (preferencesOpen) {
                 com.xnotes.ui.PreferencesWindow(
                     editor, importCodeTheme, importFont, backup,

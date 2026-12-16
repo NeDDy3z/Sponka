@@ -625,6 +625,13 @@
     <string name="tray_timer">타이머</string>
     <string name="tray_pomodoro">뽀모도로</string>
     <string name="tray_stopwatch">스톱워치</string>
+    <string name="tray_cast">캐스트</string>
+    <string name="cast_screen">화면</string>
+    <string name="cast_note">같은 네트워크의 브라우저에서 링크를 여세요. 그 네트워크에서 링크를 아는 사람은 누구나 볼 수 있습니다.</string>
+    <string name="cast_watching">시청 중: %1$d</string>
+    <string name="cast_failed">캐스트를 시작할 수 없습니다. Wi-Fi가 켜져 있는지 확인하세요.</string>
+    <string name="cast_ended">캐스트가 종료되었습니다</string>
+    <string name="cast_viewer_hint">두 번 클릭하면 전체 화면</string>
     <string name="tray_clock">시간 및 배터리</string>
     <string name="tray_hide_toolbar">도구 모음 숨기기</string>
     <string name="tray_start">시작</string>

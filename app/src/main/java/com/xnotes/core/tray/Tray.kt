@@ -5,6 +5,7 @@ enum class TrayItem(val id: String) {
     TIMER("timer"),
     POMODORO("pomodoro"),
     STOPWATCH("stopwatch"),
+    CAST("cast"),
     CLOCK("clock"),
     HIDE_TOOLBAR("hide_toolbar");
 

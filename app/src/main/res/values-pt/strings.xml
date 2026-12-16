@@ -627,6 +627,13 @@
     <string name="tray_timer">Timer</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Cronômetro</string>
+    <string name="tray_cast">Transmitir</string>
+    <string name="cast_screen">Tela</string>
+    <string name="cast_note">Abra o link em um navegador na mesma rede. Qualquer pessoa nessa rede que tenha o link pode assistir.</string>
+    <string name="cast_watching">Assistindo: %1$d</string>
+    <string name="cast_failed">Não foi possível iniciar a transmissão. Verifique se o Wi-Fi está ligado.</string>
+    <string name="cast_ended">A transmissão terminou</string>
+    <string name="cast_viewer_hint">Clique duas vezes para tela cheia</string>
     <string name="tray_clock">Hora e bateria</string>
     <string name="tray_hide_toolbar">Ocultar barra de ferramentas</string>
     <string name="tray_start">Iniciar</string>

@@ -627,6 +627,13 @@
     <string name="tray_timer">טיימר</string>
     <string name="tray_pomodoro">פומודורו</string>
     <string name="tray_stopwatch">שעון עצר</string>
+    <string name="tray_cast">שידור</string>
+    <string name="cast_screen">מסך</string>
+    <string name="cast_note">פתחו את הקישור בדפדפן באותה רשת. כל מי שנמצא ברשת הזו ויש לו את הקישור יכול לצפות.</string>
+    <string name="cast_watching">צופים: %1$d</string>
+    <string name="cast_failed">לא ניתן להתחיל את השידור. בדקו שה-Wi-Fi פועל.</string>
+    <string name="cast_ended">השידור הסתיים</string>
+    <string name="cast_viewer_hint">לחיצה כפולה למסך מלא</string>
     <string name="tray_clock">שעה וסוללה</string>
     <string name="tray_hide_toolbar">הסתרת סרגל הכלים</string>
     <string name="tray_start">התחלה</string>

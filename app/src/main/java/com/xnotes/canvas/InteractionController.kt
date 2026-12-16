@@ -353,6 +353,9 @@ class InteractionController(
         }
     val inking: Boolean get() = liveStroke != null
 
+    /** The stroke under the pen and the page it is on. */
+    val liveInk: Pair<Int, Stroke>? get() = liveStroke?.let { s -> strokePageIndex?.let { it to s } }
+
     private var strokePageIndex: Int? = null
 
     /** Event time of the live stroke's first sample; later samples store `eventTime − this` (the speed pen reads it). */
@@ -5437,6 +5440,18 @@ class InteractionController(
         if (toolType == MotionEvent.TOOL_TYPE_STYLUS) e.getPressure(pointerIndex).toDouble().coerceIn(0.0, 1.0) else 1.0
 
     // --- overlay ---
+
+    /** The stroke only the front buffer is showing, drawn in viewport space: a copy of the window lacks it. */
+    fun paintFrontInk(r: Renderer) {
+        if (frontInk?.live != true) return
+        val stroke = liveStroke ?: return
+        val origin = state.origin()
+        r.withSave {
+            r.translate(origin.x, origin.y)
+            r.scale(state.zoom, state.zoom)
+            paintClippedToPage(r, strokePageIndex) { stroke.paint(r) }
+        }
+    }
 
     fun drawOverlay(r: Renderer) {
         val origin = state.origin()

@@ -625,6 +625,13 @@
     <string name="tray_timer">ตัวจับเวลา</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">นาฬิกาจับเวลา</string>
+    <string name="tray_cast">แคสต์</string>
+    <string name="cast_screen">หน้าจอ</string>
+    <string name="cast_note">เปิดลิงก์ในเบราว์เซอร์บนเครือข่ายเดียวกัน ทุกคนในเครือข่ายนั้นที่มีลิงก์สามารถรับชมได้</string>
+    <string name="cast_watching">กำลังรับชม: %1$d</string>
+    <string name="cast_failed">เริ่มแคสต์ไม่ได้ ตรวจสอบว่าเปิด Wi-Fi อยู่</string>
+    <string name="cast_ended">แคสต์สิ้นสุดแล้ว</string>
+    <string name="cast_viewer_hint">ดับเบิลคลิกเพื่อเต็มหน้าจอ</string>
     <string name="tray_clock">เวลาและแบตเตอรี่</string>
     <string name="tray_hide_toolbar">ซ่อนแถบเครื่องมือ</string>
     <string name="tray_start">เริ่ม</string>
