@@ -11,10 +11,12 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import com.xnotes.R
+import java.util.IdentityHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import com.xnotes.core.geometry.Pt
 import com.xnotes.core.geometry.Rect
+import com.xnotes.core.model.CanvasItem
 import com.xnotes.core.model.ImageItem
 import com.xnotes.core.model.Page
 import com.xnotes.core.model.Stroke
@@ -567,11 +569,22 @@ class CanvasView @JvmOverloads constructor(
                     r.clipRect(pr)
                     r.translate(pr.left, pr.top)
                     st.applyPageTransform(r, page)
+                    val gifs = IdentityHashMap<CanvasItem, Pt>()
                     for (item in page.items) {
                         if (item !is ImageItem || st.isLiftedItem(item) || !item.bounds().intersects(visLocal)) continue
-                        val movie = AnimatedGifs.movieOf(item.image) ?: continue
-                        AnimatedGifs.drawFrame(canvas, item, movie)
-                        playing = true
+                        if (AnimatedGifs.movieOf(item.image) != null) gifs[item] = Pt.ZERO
+                    }
+                    if (gifs.isEmpty()) return@withSave
+                    playing = true
+                    LiftedPainter.paint(r, page.items, gifs, st.isLiftedItem) { item, over ->
+                        val movie = if (item in gifs) AnimatedGifs.movieOf((item as ImageItem).image) else null
+                        if (movie == null) return@paint st.paintItem(item, over)
+                        AnimatedGifs.drawFrame(canvas, item as ImageItem, movie)
+                        if (st.isUnderText(page, item)) over.withSave {
+                            over.clipRect(item.bounds())
+                            st.paintFlow?.invoke(page, over, item.bounds())
+                            st.paintMath?.invoke(page, over, item.bounds())
+                        }
                     }
                 }
             }
