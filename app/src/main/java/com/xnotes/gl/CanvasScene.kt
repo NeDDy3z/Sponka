@@ -133,8 +133,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
      * couple of uniforms rather than a re-tessellation and a re-upload of every selected item on
      * every touch sample.
      *
-     * A lifted item draws above the rest for the length of the drag, which is what the paged canvas
-     * does with its own lifted selection.
+     * A lifted item keeps its place in the stack for the length of the drag.
      */
     private val lifted = ArrayList<CanvasItem>()
     private var liftAt = LiftTransform.NONE
@@ -369,7 +368,28 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         var runStart = -1
         var runCount = 0
         val fade = fade
+        val dragged = lifted.mapNotNull { records[it] }.sortedBy { it.z }
+        var nextDragged = 0
+        val onTop = ArrayList<Record>()
+        if (dragged.isNotEmpty()) {
+            drawLiftedHalos(program, frame, camChunkX, camChunkY)
+            rebind(program, frame, camChunkX, camChunkY)
+        }
+        fun drawDraggedBelow(z: Int) {
+            while (nextDragged < dragged.size && dragged[nextDragged].z < z) {
+                val record = dragged[nextDragged++]
+                if (drawsOverHighlights(record)) {
+                    onTop.add(record)
+                    continue
+                }
+                flushRun(runStart, runCount)
+                runStart = -1
+                runCount = 0
+                drawLifted(record, program, frame, camChunkX, camChunkY)
+            }
+        }
         for (record in visible) {
+            drawDraggedBelow(record.z)
             val faded = fade != null && fade.fades(record.item)
             if (record.image != null || record.text != null) {
                 flushRun(runStart, runCount)
@@ -449,6 +469,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
                 }
             }
         }
+        drawDraggedBelow(Int.MAX_VALUE)
         flushRun(runStart, runCount)
 
         for (d in deferred) {
@@ -456,7 +477,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
             rebind(program, frame, camChunkX, camChunkY)
         }
 
-        drawLifted(program, frame, camChunkX, camChunkY)
+        for (record in onTop) drawLifted(record, program, frame, camChunkX, camChunkY)
         drawWet(program, frame, camChunkX, camChunkY)
         if (frame.minimapVisible) drawMinimap(frame)
 
@@ -495,32 +516,28 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         lastDrawCalls += 9
     }
 
+    /** A dragged highlight blends over the finished picture, as does tape laid over a highlight already held back. */
+    private fun drawsOverHighlights(record: Record): Boolean =
+        (!record.item.isBehindHighlighter() && record.parts.any { it.pass == InkPass.MULTIPLY || it.pass == InkPass.SCREEN }) ||
+            (record.parts.any { it.covers } && deferred.any { it.record.bounds.intersects(liftAt.bounds(record.bounds)) })
+
     /**
-     * The selection under a drag, drawn above the rest with the drag pushed in as a uniform.
+     * One item of the selection under a drag, with the drag pushed in as a uniform.
      *
      * Nothing is re-tessellated and nothing is re-uploaded, which is the whole point: the cost of
      * dragging is the same for one stroke and for a hundred. The opaque batching the main loop does
      * is skipped, since a selection is a handful of items rather than a screenful.
      */
-    private fun drawLifted(program: InkShader, frame: FrameState, camChunkX: Double, camChunkY: Double) {
-        if (lifted.isEmpty()) return
-        val view = viewRect(frame)
-        drawLiftedHalos(program, frame, camChunkX, camChunkY)
+    private fun drawLifted(record: Record, program: InkShader, frame: FrameState, camChunkX: Double, camChunkY: Double) {
+        val bounds = liftAt.bounds(record.bounds)
+        if (!bounds.intersects(viewRect(frame))) return
         applyView(program, frame, camChunkX, camChunkY, liftAt)
         if (!store.bindForDraw(contextGen)) return
         store.bindAttributes(program)
-        for (item in lifted) {
-            val record = records[item] ?: continue
-            val bounds = liftAt.bounds(record.bounds)
-            if (!bounds.intersects(view)) continue
-            if (record.image != null || record.text != null) {
-                if (record.image != null) drawImage(record, record.image, frame, liftAt)
-                record.text?.let { drawText(record.item, it, frame, liftAt) }
-                applyView(program, frame, camChunkX, camChunkY, liftAt)
-                store.bindForDraw(contextGen)
-                store.bindAttributes(program)
-                continue
-            }
+        if (record.image != null || record.text != null) {
+            if (record.image != null) drawImage(record, record.image, frame, liftAt)
+            record.text?.let { drawText(record.item, it, frame, liftAt) }
+        } else {
             for (part in record.parts) {
                 when (part.pass) {
                     InkPass.OPAQUE -> {
@@ -542,6 +559,8 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
             }
         }
         rebind(program, frame, camChunkX, camChunkY)
+        store.bindForDraw(contextGen)
+        store.bindAttributes(program)
     }
 
     /**

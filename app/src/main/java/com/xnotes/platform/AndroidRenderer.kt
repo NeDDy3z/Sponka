@@ -6,6 +6,7 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.os.Build
 import com.xnotes.core.geometry.Flip
@@ -94,6 +95,17 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
         layerPaint.reset()
         layerPaint.alpha = (alpha.coerceIn(0.0, 1.0) * 255).toInt()
         layerPaint.blendMode = native
+        canvas.saveLayer(
+            bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(),
+            layerPaint,
+        )
+        scaleStack.addLast(scaleX)
+        scaleStack.addLast(scaleY)
+    }
+
+    override fun saveLayerAtop(bounds: Rect) {
+        layerPaint.reset()
+        layerPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
         canvas.saveLayer(
             bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(),
             layerPaint,

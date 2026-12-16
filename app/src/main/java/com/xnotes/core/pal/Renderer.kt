@@ -109,6 +109,9 @@ interface Renderer {
      */
     fun saveLayerBlended(bounds: Rect, alpha: Double, blend: BlendMode) = saveLayerAlpha(bounds, alpha)
 
+    /** Begin an offscreen layer over [bounds] that shows only where something is already painted, over it. Pair with [restore]. */
+    fun saveLayerAtop(bounds: Rect) = saveLayerAlpha(bounds, 1.0)
+
     fun translate(dx: Double, dy: Double)
     fun scale(sx: Double, sy: Double)
 

@@ -5446,27 +5446,7 @@ class InteractionController(
 
             markupOverlay?.draw(r)
 
-            // Lifted (selected) items, drawn live at the move offset; one that bends to stay joined is drawn below.
-            for (sel in selection) {
-                if (sel.item in followed || sel.item === editingText) continue // the open editor shows a box being typed
-                val pr = state.pageRects.getOrNull(sel.pageIndex) ?: continue
-                if (state.isUnderText(state.document.pages[sel.pageIndex], sel.item)) continue // painted under the ink
-                r.withSave {
-                    r.translate(pr.left + moveOffset.x, pr.top + moveOffset.y)
-                    state.applyPageTransform(r, state.document.pages[sel.pageIndex])
-                    state.paintItem(sel.item, r)
-                }
-            }
-
-            // Connectors kept joined to what moves, placed in the model frame by frame.
-            for ((pi, f) in follows) {
-                val pr = state.pageRects.getOrNull(pi) ?: continue
-                r.withSave {
-                    r.translate(pr.left, pr.top)
-                    state.applyPageTransform(r, state.document.pages[pi])
-                    for (item in f.items) state.paintItem(item, r)
-                }
-            }
+            paintLifted(r)
 
             // The text box being typed in, out of the cache and drawn here as it changes.
             editingText?.let { box ->
@@ -5645,6 +5625,28 @@ class InteractionController(
             if (ResizeMath.onSnapStep(turn)) drawSnapGuide(r, a, b)
             val deg = ResizeMath.turnDeg(turn, txLine)
             drawReadout(r, "$deg°", state.contentToViewport(pointer) + Pt(30.0, -30.0) * density, density, state.palette)
+        }
+    }
+
+    /** Paint what is lifted out of the ink cache, each item where the stack has it: under whatever on its page is over it. */
+    private fun paintLifted(r: Renderer) {
+        for (pi in (selection.map { it.pageIndex } + follows.map { it.first }).distinct()) {
+            val pr = state.pageRects.getOrNull(pi) ?: continue
+            val page = state.document.pages[pi]
+            // How far each is from where the page holds it: the selection by the drag, and not at all what bends to stay joined.
+            val shift = state.vectorToPageSpace(moveOffset)
+            val live = java.util.IdentityHashMap<CanvasItem, Pt>()
+            for (sel in selection) {
+                if (sel.pageIndex != pi || sel.item in followed || sel.item === editingText) continue // the open editor shows a box being typed
+                if (!state.isUnderText(page, sel.item)) live[sel.item] = shift // else painted under the ink
+            }
+            follows.forEach { (at, f) -> if (at == pi) f.items.forEach { live[it] = Pt.ZERO } }
+            if (live.isEmpty()) continue
+            r.withSave {
+                r.translate(pr.left, pr.top)
+                state.applyPageTransform(r, page)
+                LiftedPainter.paint(r, page.items, live, state.isLiftedItem, state::paintItem)
+            }
         }
     }
 
