@@ -2,8 +2,10 @@ package com.xnotes.core.model
 
 import com.xnotes.core.geometry.Flip
 import com.xnotes.core.geometry.Rect
+import com.xnotes.core.history.ReplaceImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -43,5 +45,19 @@ class ImageCropTest {
     @Test fun theWholePictureIsNothingToCrop() {
         assertTrue(ImageCrop.isWhole(Rect.ltrb(0.0, 0.0, 1.0, 1.0)))
         assertFalse(ImageCrop.isWhole(bottomHalfOfLeft))
+    }
+
+    @Test fun aGifKeepsItsFileAndShowsThePartOfIt() {
+        val gif = picture()
+        val file = gif.image
+        fun crop(f: Rect) = ReplaceImage(gif, file to gif.rect, file to ImageCrop.croppedRect(gif, f), ImageCrop.partOf(gif, f)).also { it.redo() }
+        crop(bottomHalfOfLeft)
+        assertEquals(Rect.ltrb(0.25, 0.5, 0.75, 1.0), gif.part)
+        val again = crop(Rect.ltrb(0.5, 0.0, 1.0, 1.0))
+        assertEquals(Rect.ltrb(0.5, 0.5, 0.75, 1.0), gif.part)
+        assertEquals(Rect(50.0, 100.0, 25.0, 100.0), gif.rect)
+        again.undo()
+        assertEquals(Rect.ltrb(0.25, 0.5, 0.75, 1.0), gif.part)
+        assertSame(file, gif.image)
     }
 }

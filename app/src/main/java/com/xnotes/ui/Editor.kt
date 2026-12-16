@@ -2425,12 +2425,15 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val image = item.image
         val source = com.xnotes.core.model.ImageCrop.sourceRect(item, image.width, image.height, part)
         autosaveScope.launch {
-            val cut = withContext(Dispatchers.IO) { com.xnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, imageDir) }
+            val cut = withContext(Dispatchers.IO) {
+                if (com.xnotes.canvas.AnimatedGifs.movieOf(image) != null) image
+                else com.xnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, imageDir)
+            }
             if (cut == null || item.image !== image) {
                 if (cut == null) message = appContext.getString(R.string.err_crop)
                 return@launch
             }
-            val cmd = com.xnotes.core.history.ReplaceImage(item, image to item.rect, cut to com.xnotes.core.model.ImageCrop.croppedRect(item, part))
+            val cmd = com.xnotes.core.history.ReplaceImage(item, image to item.rect, cut to com.xnotes.core.model.ImageCrop.croppedRect(item, part), if (cut === image) com.xnotes.core.model.ImageCrop.partOf(item, part) else null)
             val was = touchedRegions(cmd)
             cmd.redo()
             history.push(cmd)

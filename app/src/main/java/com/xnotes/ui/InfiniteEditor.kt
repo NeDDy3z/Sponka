@@ -777,7 +777,8 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
         val image = item.image
         val source = com.xnotes.core.model.ImageCrop.sourceRect(item, image.width, image.height, part)
         decodeExecutor.execute {
-            val cut = com.xnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, dir)
+            val cut = if (com.xnotes.canvas.AnimatedGifs.movieOf(image) != null) image
+            else com.xnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, dir)
             mainHandler.post {
                 if (cut == null || item.image !== image) {
                     if (cut == null) onMessage?.invoke(appContext.getString(R.string.err_crop), null)
@@ -785,7 +786,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
                 }
                 val cmd = com.xnotes.core.infinite.OnCanvas(
                     document,
-                    com.xnotes.core.history.ReplaceImage(item, image to item.rect, cut to com.xnotes.core.model.ImageCrop.croppedRect(item, part)),
+                    com.xnotes.core.history.ReplaceImage(item, image to item.rect, cut to com.xnotes.core.model.ImageCrop.croppedRect(item, part), if (cut === image) com.xnotes.core.model.ImageCrop.partOf(item, part) else null),
                     listOf(item),
                 )
                 cmd.redo()

@@ -545,19 +545,21 @@ class Regroup(private val items: List<CanvasItem>, private val group: Int?) : Co
 
 /**
  * A picture swapped for another of itself, as a crop does: its file and its box, before and after.
- * A crop writes just what showed, so the part it showed of the old file is all of the new one.
+ * A crop writes just what showed, so the part it showed of the old file is all of the new one;
+ * a GIF keeps its file, to go on playing, and shows [partAfter] of it.
  */
 class ReplaceImage(
     private val item: ImageItem,
     private val before: Pair<ImageData, Rect>,
     private val after: Pair<ImageData, Rect>,
+    private val partAfter: Rect? = null,
 ) : Command {
     private val partBefore = item.part
 
     override fun redo() {
         item.image = after.first
         item.rect = after.second
-        item.part = null
+        item.part = partAfter
     }
 
     override fun undo() {
