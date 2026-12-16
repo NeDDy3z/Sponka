@@ -195,6 +195,7 @@ internal fun MenuRow(label: String, content: @Composable RowScope.() -> Unit) {
 /**
  * A slider under its [label] and value. One a switch opens is its [child] and sits close under it.
  * It lands on whole numbers unless given another [step], so the value shown is the value given.
+ * [onType] takes a typed value in place of the slider's own handling, so it can widen the range.
  */
 @Composable
 internal fun MenuSlider(
@@ -204,12 +205,19 @@ internal fun MenuSlider(
     step: Float = 1f,
     child: Boolean = false,
     onChangeFinished: (() -> Unit)? = null,
+    onType: ((Float) -> Unit)? = null,
     onChange: (Float) -> Unit,
 ) {
     val shown = if (step > 0f) snapTo(value, range, step) else value.coerceIn(range.start, range.endInclusive)
     val number = if (step % 1f != 0f) "%.1f".format(shown).trimEnd('0').trimEnd('.', ',') else "%.0f".format(shown)
     Column(Modifier.padding(start = 10.dp, end = 10.dp, top = if (child) 0.dp else 10.dp, bottom = 8.dp)) {
-        PanelCaption(label) { CaptionValue(number) }
+        PanelCaption(label) {
+            CaptionValue(number) { v ->
+                if (onType != null) return@CaptionValue onType(v)
+                onChange(if (step > 0f) snapTo(v, range, step) else v.coerceIn(range.start, range.endInclusive))
+                onChangeFinished?.invoke()
+            }
+        }
         StepSlider(
             value = shown,
             onValueChange = { onChange(if (step > 0f) snapTo(it, range, step) else it) },
@@ -225,7 +233,8 @@ internal fun MenuSlider(
 
 /**
  * A slider whose [shown] value reads dim while it follows a default ([own] false); with its own
- * value it takes the accent and, given [onReset], a way back to the default.
+ * value it takes the accent and, given [onReset], a way back to the default. [typed] turns a number
+ * typed over [shown] into the slider's own.
  */
 @Composable
 internal fun ParamSlider(
@@ -236,6 +245,7 @@ internal fun ParamSlider(
     own: Boolean,
     steps: Int = 0,
     child: Boolean = false,
+    typed: (Float) -> Float = { it },
     onReset: (() -> Unit)? = null,
     onChange: (Float) -> Unit,
 ) {
@@ -255,7 +265,9 @@ internal fun ParamSlider(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Text(shown, color = (if (own) palette.accent else palette.textDim).toComposeColor(), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            TypedValue(shown, color = (if (own) palette.accent else palette.textDim).toComposeColor(), weight = FontWeight.Medium) {
+                onChange(typed(it).coerceIn(range.start, range.endInclusive))
+            }
             if (own && onReset != null) {
                 val tip = stringResource(R.string.use_default)
                 Tooltip(tip) {

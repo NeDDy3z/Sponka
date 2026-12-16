@@ -252,6 +252,12 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
                 MenuSlider(
                     stringResource(R.string.caption_thickness), width,
                     range.start.toFloat()..range.endInclusive.toFloat(), step = ToolConversions.widthStep(wide).toFloat(),
+                    onType = {
+                        val typed = ToolConversions.snapWidth(tool, it.toDouble(), ToolConversions.FINE_WIDTH_STEP)
+                        wide = wide || ToolConversions.needsExpandedRange(tool, typed)
+                        width = typed.toFloat()
+                        emit()
+                    },
                 ) { width = it; emit() }
                 MenuSwitch(stringResource(R.string.expand_range), wide) {
                     wide = it
@@ -418,7 +424,7 @@ private fun templateValueGroups(
             val spacing = style.spacing ?: lower?.spacing ?: (sp.default * k)
             ParamSlider(
                 sp.label ?: stringResource(R.string.caption_spacing), "%.1f mm".format(spacing / k), spacing.toFloat(), lo..hi,
-                own = style.spacing != null, onReset = { apply(style.copy(spacing = null)) },
+                own = style.spacing != null, typed = { (it * k).toFloat() }, onReset = { apply(style.copy(spacing = null)) },
             ) { apply(style.copy(spacing = it.toDouble())) }
         }
     }
@@ -1056,6 +1062,7 @@ internal fun DropdownMenu(
     val opened = remember(expanded) { Eyedropper.ended }
     val ended = expanded && Eyedropper.ended != opened
     LaunchedEffect(ended) { if (ended) onDismissRequest() }
+    val typing = remember { mutableStateOf(false) }
     // A menu that asks for it is drawn inside the pane's window, where glass can see the page.
     val menus = com.xnotes.ui.glass.reachableMenus()
     if (inWindow && menus != null) {
@@ -1069,13 +1076,17 @@ internal fun DropdownMenu(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         offset = offset,
-        properties = if (pinned) PopupProperties(focusable = false, dismissOnClickOutside = false) else properties,
+        properties = when {
+            pinned -> PopupProperties(focusable = typing.value, dismissOnClickOutside = false)
+            typing.value -> PopupProperties(focusable = true)
+            else -> properties
+        },
         shape = shape,
         containerColor = containerColor,
         border = BorderStroke(1.dp, palette.border.toComposeColor()),
     ) {
         // A menu or tip opened from inside this one hangs off its own row, not beside the rail.
-        CompositionLocalProvider(LocalMenuOffset provides DpOffset.Zero, LocalTipSide provides TipSide.BELOW) { content() }
+        CompositionLocalProvider(LocalMenuOffset provides DpOffset.Zero, LocalTipSide provides TipSide.BELOW, LocalMenuTyping provides typing) { content() }
     }
 }
 

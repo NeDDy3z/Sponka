@@ -35,6 +35,13 @@ private val CORNER_PRESETS = listOf(0.0, 8.0, 16.0)
 internal fun BoxStyleCard(style: BoxStyle, recents: List<Rgba>, onChange: (BoxStyle, preview: Boolean) -> Unit) {
     val ink = LocalPalette.current.text
     val none = stringResource(R.string.none)
+    // A +/- tap or a typed value drags then settles before a recompose, so settle must send what was just dragged.
+    var last = style
+    fun drag(next: BoxStyle) {
+        last = next
+        onChange(next, true)
+    }
+    val settle = { onChange(last, false) }
     MenuCard(buildList<MenuGroup> {
         add {
             MenuRow(stringResource(R.string.box_fill)) {
@@ -55,8 +62,8 @@ internal fun BoxStyleCard(style: BoxStyle, recents: List<Rgba>, onChange: (BoxSt
         add {
             MenuSlider(
                 stringResource(R.string.box_thickness), style.borderWidth.toFloat(), 0f..BoxStyle.MAX_BORDER.toFloat(),
-                onChangeFinished = { onChange(style, false) },
-            ) { onChange(style.copy(borderWidth = it.toDouble()), true) }
+                onChangeFinished = settle,
+            ) { drag(style.copy(borderWidth = it.toDouble())) }
         }
         add {
             MenuSegmented(
@@ -65,8 +72,8 @@ internal fun BoxStyleCard(style: BoxStyle, recents: List<Rgba>, onChange: (BoxSt
             ) { onChange(style.copy(corner = CORNER_PRESETS[it]), false) }
             MenuSlider(
                 stringResource(R.string.box_corners), style.corner.toFloat(), 0f..BoxStyle.MAX_CORNER.toFloat(),
-                step = 1f, onChangeFinished = { onChange(style, false) },
-            ) { onChange(style.copy(corner = it.toDouble()), true) }
+                step = 1f, onChangeFinished = settle,
+            ) { drag(style.copy(corner = it.toDouble())) }
         }
     })
 }

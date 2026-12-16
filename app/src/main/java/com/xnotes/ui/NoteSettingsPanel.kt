@@ -549,6 +549,7 @@ private fun ColumnScope.FileViewPage(editor: Editor, file: ReaderFile, autoscrol
                     stringResource(R.string.speed_mm_s, tenths(speed)),
                     speed.toFloat(),
                     com.xnotes.settings.Preferences.AUTOSCROLL_MIN.toFloat()..com.xnotes.settings.Preferences.AUTOSCROLL_MAX.toFloat(),
+                    typed = { it * 10 },
                 ) { v -> v.roundToInt().let { if (it != speed) set(p.copy(autoScrollSpeed = it)) } }
             }
         }
@@ -1182,7 +1183,9 @@ private fun MarginsPage(editor: Editor, s: MarginsState, onBack: () -> Unit) {
 
     Spacer(Modifier.height(16.dp))
     PanelCaption(stringResource(s.edge.labelRes)) {
-        CaptionValue("${percent.roundToInt()}%" + if (own == null) stringResource(R.string.default_suffix) else "")
+        CaptionValue("${percent.roundToInt()}%" + if (own == null) stringResource(R.string.default_suffix) else "") {
+            s.apply(editor, margins.withEdge(s.edge, it.coerceIn(0f, 100f) / 100.0))
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PanelChip(stringResource(R.string.default_choice), own == null) { s.apply(editor, margins.withEdge(s.edge, null)) }
@@ -1268,7 +1271,11 @@ private fun TextMargins(editor: Editor, s: MarginsState) {
     PanelSegmented(edges.map { e -> e?.let { stringResource(it.labelRes) } ?: stringResource(R.string.edge_all) }, edges.indexOf(edge), { edge = edges[it] })
     Spacer(Modifier.height(12.dp))
     PanelCaption(stringResource(edge?.labelRes ?: R.string.edge_all)) {
-        CaptionValue("%.0f mm (%d px)".format(mm, px) + if (tab == 1 && pageMargins == null) stringResource(R.string.default_suffix) else "")
+        CaptionValue("%.0f mm (%d px)".format(mm, px) + if (tab == 1 && pageMargins == null) stringResource(R.string.default_suffix) else "") {
+            val typed = it.roundToInt().toDouble().coerceIn(FlowMargins.MIN_MM, FlowMargins.MAX_MM)
+            if (typed > NARROW_MARGIN_MM) expanded = true
+            apply(margins.withMm(edge, typed))
+        }
     }
     StepSlider(
         value = mm.toFloat().coerceIn(FlowMargins.MIN_MM.toFloat(), maxMm.toFloat()),
@@ -1473,6 +1480,7 @@ private fun ViewPage(editor: Editor, s: ViewState, onBack: () -> Unit, onFilters
                     stringResource(R.string.speed_mm_s, tenths(speed)),
                     speed.toFloat(),
                     Preferences.AUTOSCROLL_MIN.toFloat()..Preferences.AUTOSCROLL_MAX.toFloat(),
+                    typed = { it * 10 },
                 ) { editor.pickAutoScrollSpeed(it.roundToInt()) }
             }
         }

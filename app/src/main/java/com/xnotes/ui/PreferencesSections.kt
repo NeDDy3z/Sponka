@@ -873,7 +873,9 @@ internal fun ToolbarLookControls(editor: Editor, prefs: Preferences, updateHome:
             Chip(stringResource(label), look.size == size) { updateHome(prefs.copy(toolbarLook = look.copy(size = size))) }
         }
     }
-    FieldLabel(stringResource(R.string.pref_toolbar_colours_n, editor.toolbarColorCount))
+    FieldLabel(stringResource(R.string.pref_toolbar_colours_n, editor.toolbarColorCount)) {
+        editor.applyToolbarColorCount(Math.round(it).coerceIn(1, InkPalette.MAX_SWATCHES))
+    }
     // Follows the switch below straight from these prefs, so flipping it shows at once.
     CompositionLocalProvider(LocalSliderButtons provides prefs.sliderButtons) {
         StepSlider(

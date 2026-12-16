@@ -155,6 +155,7 @@ private fun MinimapPage(editor: InfiniteEditor, onBack: () -> Unit) {
             minimapSlider(editor.minimapScale),
             0f..1f,
             buttonStep = MINIMAP_BUTTON_STEP,
+            typed = { minimapSlider(it / 100.0) },
         ) { editor.styleMinimap(minimapSize(it), editor.minimapTouchable) }
     }
 }

@@ -87,7 +87,10 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             val borderless = !connecting && chip.kind.isClosed && config.fill
             val widest = ToolConversions.widthRange(Tool.SHAPE, config.expandRange).endInclusive
             add {
-                MenuSlider(stringResource(R.string.caption_thickness), config.strokeWidth.toFloat(), (if (borderless) 0f else 1f)..widest.toFloat(), step = ToolConversions.widthStep(config.expandRange).toFloat()) {
+                MenuSlider(stringResource(R.string.caption_thickness), config.strokeWidth.toFloat(), (if (borderless) 0f else 1f)..widest.toFloat(), step = ToolConversions.widthStep(config.expandRange).toFloat(), onType = {
+                    val typed = if (borderless && it <= 0f) 0.0 else ToolConversions.snapWidth(Tool.SHAPE, it.toDouble(), ToolConversions.FINE_WIDTH_STEP)
+                    emit(config.copy(strokeWidth = typed, expandRange = config.expandRange || ToolConversions.needsExpandedRange(Tool.SHAPE, typed)))
+                }) {
                     emit(config.copy(strokeWidth = it.toDouble()))
                 }
                 MenuSwitch(stringResource(R.string.expand_range), config.expandRange) { on ->

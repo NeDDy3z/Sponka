@@ -201,11 +201,9 @@ internal fun PanelCaption(text: String, modifier: Modifier = Modifier, end: (@Co
     Spacer(Modifier.height(6.dp))
 }
 
-/** The accent figure at a caption's end, such as an edge's percentage. */
+/** The accent figure at a caption's end, such as an edge's percentage; given [onType], a tap types another. */
 @Composable
-internal fun CaptionValue(text: String) {
-    Text(text, color = LocalPalette.current.accent.toComposeColor(), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-}
+internal fun CaptionValue(text: String, onType: ((Float) -> Unit)? = null) = TypedValue(text, weight = FontWeight.Medium, onType = onType)
 
 /** A quiet hint at a caption's end. */
 @Composable
@@ -359,7 +357,7 @@ internal fun PanelToggle(label: String, checked: Boolean, onChange: (Boolean) ->
     }
 }
 
-/** A labelled slider with its value at the caption's end. */
+/** A labelled slider with its value at the caption's end; [typed] turns a number typed there into a position. */
 @Composable
 internal fun PanelSlider(
     label: String,
@@ -369,9 +367,12 @@ internal fun PanelSlider(
     enabled: Boolean = true,
     onChangeFinished: (() -> Unit)? = null,
     buttonStep: Float? = null,
+    typed: (Float) -> Float = { it },
     onChange: (Float) -> Unit,
 ) {
-    PanelCaption(label) { CaptionValue(value) }
+    PanelCaption(label) {
+        CaptionValue(value, if (!enabled) null else { v -> onChange(typed(v).coerceIn(range.start, range.endInclusive)); onChangeFinished?.invoke() })
+    }
     StepSlider(
         value = position.coerceIn(range.start, range.endInclusive),
         onValueChange = onChange,

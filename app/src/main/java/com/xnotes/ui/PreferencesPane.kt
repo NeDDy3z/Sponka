@@ -406,14 +406,17 @@ fun PreferencesPane(
                         val title = stringResource(R.string.pref_keep_screen_on)
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {
                             Text(title, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.searchAnchor(title))
-                            Text(
+                            TypedValue(
                                 when (screenStops[screenStop]) {
                                     -1 -> stringResource(R.string.off)
                                     0 -> stringResource(R.string.pref_keep_screen_on_forever)
                                     else -> stringResource(R.string.tray_minutes, screenStops[screenStop])
                                 },
-                                color = LocalPalette.current.accent.toComposeColor(), fontSize = 13.sp,
-                            )
+                                endAlign = false,
+                            ) { typed ->
+                                val m = Preferences.KEEP_SCREEN_ON_STOPS.minBy { kotlin.math.abs(it - typed) }
+                                updateHome(prefs.copy(keepScreenOn = true, keepScreenOnMinutes = m))
+                            }
                         }
                         StepSlider(
                             value = screenStop.toFloat(),
@@ -637,7 +640,10 @@ fun PreferencesPane(
                     FieldLabel(
                         if (cacheStop == 0) stringResource(R.string.pref_cache_memory_auto, (editor.automaticCacheBudget() shr 20).toInt())
                         else stringResource(R.string.pref_cache_memory_mb, cacheMin + (cacheStop - 1) * cacheStep),
-                    )
+                    ) {
+                        val stop = Math.round((it - cacheMin) / cacheStep).coerceIn(0, cacheStops - 1)
+                        update(prefs.copy(cacheMemoryMb = cacheMin + stop * cacheStep))
+                    }
                     StepSlider(
                         value = cacheStop.toFloat(),
                         onValueChange = {
@@ -850,9 +856,8 @@ internal fun GlassIntensity(value: Int, onChange: (Int) -> Unit) {
 private const val GLASS_DETENT = 3
 
 @Composable
-internal fun FieldLabel(text: String) {
-    Text(text, color = LocalPalette.current.accent.toComposeColor(), fontSize = 13.sp, modifier = Modifier.searchAnchor(text))
-}
+internal fun FieldLabel(text: String, onType: ((Float) -> Unit)? = null) =
+    TypedValue(text, Modifier.searchAnchor(text), endAlign = false, onType = onType)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -891,7 +896,9 @@ internal fun CustomMaterialControls(prefs: Preferences, update: (Preferences) ->
         Text(stringResource(description), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     }
     val percent = Math.round(prefs.materialContrast * 100).toInt()
-    FieldLabel(stringResource(R.string.material_contrast, if (percent > 0) "+$percent%" else "$percent%"))
+    FieldLabel(stringResource(R.string.material_contrast, if (percent > 0) "+$percent%" else "$percent%")) {
+        update(prefs.copy(materialContrast = Math.round(it.coerceIn(-100f, 100f) / 10) / 10.0))
+    }
     StepSlider(
         value = prefs.materialContrast.toFloat(),
         onValueChange = { update(prefs.copy(materialContrast = Math.round(it * 10) / 10.0)) },
