@@ -2,6 +2,7 @@ package com.xnotes.ui
 
 import com.xnotes.ui.glass.glassHere
 import com.xnotes.ui.glass.drawGlassBead
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -34,8 +35,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -45,13 +48,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -134,6 +142,7 @@ fun Toolbar(
     )
     // Pinned outside the scrolling strip, so closing a split pane is always one tap away.
     ToolbarFrame(
+        armed = glideKeyOf(editor.tool),
         trailing = {
             onClosePane?.let {
                 ClosePaneButton(it)
@@ -251,6 +260,7 @@ private fun ToolButton(
             icon,
             stringResource(tool.labelRes),
             active = armed,
+            glideKey = glideKeyOf(tool),
             hint = if (armed && configurable) stringResource(R.string.tip_tap_for_settings) else null,
             shortcut = PAGED_TOOL_KEYS[tool],
         ) {
@@ -281,6 +291,13 @@ private fun ToolButton(
 
 /** Which of [family] a merged toolbar button shows: the armed one, else [last], the one last armed there. */
 internal fun shownOf(family: List<Tool>, armed: Tool, last: Tool): Tool = if (armed in family) armed else last
+
+/** The button the gliding circle sits under for [tool]: every kind of a merged button shares one key. */
+internal fun glideKeyOf(tool: Tool): Any = when (tool) {
+    in Tool.PENS -> Tool.PENS
+    in Tool.SELECTIONS -> Tool.SELECTIONS
+    else -> tool
+}
 
 /** The single keys that arm a tool in a note (see [Editor.handleKeyDown]). */
 private val PAGED_TOOL_KEYS = mapOf(
@@ -327,6 +344,17 @@ internal fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismis
 }
 
 private const val SELECT_FADE_MS = 150
+
+/**
+ * The armed-tool circle of one bar, drawn once behind the row so it can glide from the old tool to
+ * the new one. Tool buttons report their centres here and the row paints the circle.
+ */
+internal class ToolGlide {
+    val centers = mutableStateMapOf<Any, Offset>()
+    var row: LayoutCoordinates? = null
+}
+
+internal val LocalToolGlide = staticCompositionLocalOf<ToolGlide?> { null }
 
 /** One hop of the glide along the bar: where it set out from and is headed, and how far it may stretch. */
 internal class GlideTrip {
@@ -389,6 +417,32 @@ internal fun rememberGlide(along: Float?): Glide {
     return remember { Glide(trip, progress, shown) }
 }
 
+/** Paints [glide]'s circle under the button keyed [armed], gliding across to each new tool. */
+@Composable
+internal fun Modifier.toolGlide(glide: ToolGlide, armed: Any?): Modifier {
+    val target = glide.centers[armed]
+    val density = LocalDensity.current
+    val bar = LocalBar.current
+    val r = with(density) { bar.circle.toPx() / 2 }
+    val motion = rememberGlide(target?.let { if (bar.vertical) it.y else it.x })
+    // Where the circle sits across the bar, kept from the last tool so a fade out stays put.
+    val across = remember { floatArrayOf(0f) }
+    if (target != null) across[0] = if (bar.vertical) target.x else target.y
+    val fill = LocalPalette.current.selectionBackground.toComposeColor()
+    val bead = glassHere()
+    val dark = LocalPalette.current.isDark
+    return onPlaced { glide.row = it }.drawBehind {
+        if (motion.visible == 0f) return@drawBehind
+        val s = motion.stretch
+        val start = motion.start(2 * r)
+        val topLeft = if (bar.vertical) Offset(across[0] - r, start) else Offset(start, across[0] - r)
+        val size = if (bar.vertical) Size(2 * r, 2 * r + s) else Size(2 * r + s, 2 * r)
+        val faded = fill.copy(alpha = fill.alpha * motion.visible)
+        if (bead) drawGlassBead(topLeft, size, faded, dark)
+        else drawRoundRect(faded, topLeft = topLeft, size = size, cornerRadius = CornerRadius(r))
+    }
+}
+
 /** How long a gliding mark's icon takes to turn, so it changes with the mark's arrival rather than ahead of it. */
 internal const val GLIDE_TINT_MS = 2 * SELECT_FADE_MS
 
@@ -400,8 +454,9 @@ private const val GLIDE_BASE_MS = 80f
 private const val GLIDE_MAX_MS = 300
 
 /**
- * A toolbar button, named by a tooltip when the pen hovers it. While [active] it sits in a circle,
- * which comes and goes at once.
+ * A toolbar button, named by a tooltip when the pen hovers it. With a [glideKey] it is one of the
+ * bar's tools and its selection is the bar's gliding circle; otherwise [active] fades in a circle
+ * of its own.
  */
 @Composable
 internal fun ToolbarIcon(
@@ -409,17 +464,25 @@ internal fun ToolbarIcon(
     contentDescription: String,
     active: Boolean = false,
     enabled: Boolean = true,
+    glideKey: Any? = null,
     hint: String? = null,
     shortcut: String? = null,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val bar = LocalBar.current
-    val tint = when {
-        !enabled -> palette.disabled.toComposeColor()
-        active -> palette.selectionForeground.toComposeColor()
-        else -> palette.textDim.toComposeColor()
-    }
+    val glide = if (glideKey != null) LocalToolGlide.current else null
+    val tint by animateColorAsState(
+        when {
+            !enabled -> palette.disabled.toComposeColor()
+            active -> palette.selectionForeground.toComposeColor()
+            else -> palette.textDim.toComposeColor()
+        },
+        // A gliding circle takes a moment to arrive, so the icon turns with it rather than ahead of it.
+        tween(if (glide != null) GLIDE_TINT_MS else SELECT_FADE_MS), label = "toolTint",
+    )
+    val fill by animateFloatAsState(if (active && glide == null) 1f else 0f, tween(SELECT_FADE_MS), label = "toolFill")
+    if (glide != null) DisposableEffect(glide, glideKey) { onDispose { glide.centers.remove(glideKey) } }
     val circle = palette.selectionBackground.toComposeColor()
     // As glass a button's own mark is the same bead the gliding one is.
     val bead = glassHere()
@@ -435,9 +498,16 @@ internal fun ToolbarIcon(
             Box(
                 Modifier
                     .size(bar.circle)
+                    .then(
+                        if (glide == null || glideKey == null) Modifier
+                        else Modifier.onGloballyPositioned { c ->
+                            glide.row?.let { glide.centers[glideKey] = it.localPositionOf(c, Offset(c.size.width / 2f, c.size.height / 2f)) }
+                        },
+                    )
                     .drawBehind {
-                        if (!active) return@drawBehind
-                        if (bead) drawGlassBead(Offset.Zero, size, circle, palette.isDark) else drawCircle(circle)
+                        if (fill <= 0f) return@drawBehind
+                        val faded = circle.copy(alpha = circle.alpha * fill)
+                        if (bead) drawGlassBead(Offset.Zero, size, faded, palette.isDark) else drawCircle(faded)
                     },
                 contentAlignment = Alignment.Center,
             ) {
