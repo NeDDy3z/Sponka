@@ -307,8 +307,8 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(R.string.caption_inverse), inverse) { inverse = it; emit() } }
             // SCALE off: ink keeps a constant on-screen thickness whatever zoom you draw at.
             add { MenuSwitch(stringResource(R.string.caption_scale), scale) { scale = it; emit() } }
-            // Global dwell shape detection (holding the pen still). Off for the highlighter, which never dwells.
-            if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
+            // Global dwell shape detection (holding the pen still), one switch for every tool. A straight line never snaps.
+            if (tool.isStroke && !(tool == Tool.HIGHLIGHTER && straight)) add {
                 MenuSwitch(stringResource(R.string.caption_snap_to_shapes), snapShapes) { snapShapes = it; editor.snapHeldToShapes = it }
             }
             // Stored on the eraser, whose erase rules a scribble follows.
