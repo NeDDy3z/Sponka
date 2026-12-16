@@ -1120,6 +1120,7 @@ internal fun DropdownMenuItem(
             .sizeIn(minWidth = 112.dp, maxWidth = 280.dp, minHeight = 42.dp)
             .clip(MaterialTheme.shapes.small)
             .background(if (selected) palette.selectionBackground.toComposeColor() else Color.Transparent)
+            .menuHover(palette.accent.toComposeColor().copy(alpha = 0.10f), enabled && !selected)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(start = 12.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
