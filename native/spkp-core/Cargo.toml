@@ -1,0 +1,27 @@
+[package]
+name = "spkp-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license = "MIT OR Apache-2.0"
+description = "Sponka's painting session around ProCraft's engine and GPU renderer, for .spkp files"
+
+[lib]
+name = "spkp"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+procraft-engine = { workspace = true }
+procraft-gpu = { workspace = true }
+png = { workspace = true }
+log = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.21", default-features = false }
+ndk = { version = "0.9", default-features = false }
+raw-window-handle = "0.6"
+android_logger = { version = "0.15", default-features = false }
+
+# ProCraft's strict lints are for its own crates; the JNI glue needs unsafe.
+[lints]

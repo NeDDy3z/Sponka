@@ -181,7 +181,7 @@ import kotlin.math.roundToInt
 enum class BackstageView { HOME, PREFERENCES, ABOUT, TRASH }
 
 /** Whether the Home explorer is awaiting a new file/folder name. */
-internal enum class CreateMode { NONE, FILE, CANVAS, FOLDER, TEMPLATE }
+internal enum class CreateMode { NONE, FILE, CANVAS, PAINT, FOLDER, TEMPLATE }
 
 /** Entries copied or cut in the explorer; each remembers the folder it was listed in. */
 private data class ClipItem(val entries: List<BrowseEntry>, val isCut: Boolean)
@@ -995,6 +995,7 @@ private fun NewItemMenuItems(
     )
     item(XnotesIcons.edit, stringResource(R.string.new_note_menu)) { onCreateMode(CreateMode.FILE) }
     item(XnotesIcons.canvas, stringResource(R.string.new_canvas_menu)) { onCreateMode(CreateMode.CANVAS) }
+    item(XnotesIcons.brush, stringResource(R.string.new_painting_menu)) { onCreateMode(CreateMode.PAINT) }
     item(XnotesIcons.pages, stringResource(R.string.use_template)) { onCreateMode(CreateMode.TEMPLATE) }
     item(XnotesIcons.importDoc, stringResource(R.string.import_file)) { onImportPdf() }
     if (folders) item(XnotesIcons.newFolder, stringResource(R.string.new_folder_menu)) { onCreateMode(CreateMode.FOLDER) }
@@ -1711,6 +1712,7 @@ private fun ExplorerSection(
                 EntryKind.FOLDER -> stringResource(R.string.kind_no_folders)
                 EntryKind.NOTE -> stringResource(R.string.kind_no_notes)
                 EntryKind.CANVAS -> stringResource(R.string.kind_no_canvases)
+                EntryKind.PAINT -> stringResource(R.string.kind_no_paintings)
                 EntryKind.FILE -> stringResource(R.string.kind_no_read_only_files)
             },
             EmptyArt.SEARCH,
@@ -1774,7 +1776,7 @@ private fun ExplorerSection(
                             val k = kindFilter
                             ExplorerChip(k?.let { words.kinds(it) } ?: stringResource(R.string.all_kinds), k != null, icon = XnotesIcons.filter, trailing = XnotesIcons.chevronDown, labelled = labelled) { kindOpen = true }
                             DropdownMenu(expanded = kindOpen, onDismissRequest = { kindOpen = false }) {
-                                (listOf<EntryKind?>(null) + listOf(EntryKind.NOTE, EntryKind.PDF, EntryKind.CANVAS, EntryKind.FILE)).forEach { option ->
+                                (listOf<EntryKind?>(null) + listOf(EntryKind.NOTE, EntryKind.PDF, EntryKind.CANVAS, EntryKind.PAINT, EntryKind.FILE)).forEach { option ->
                                     ChoiceMenuItem(option == kindFilter, onClick = { kindOpen = false; kindFilter = option }) { fg ->
                                         Text(option?.let { words.kinds(it) } ?: stringResource(R.string.all_kinds), color = fg)
                                     }
@@ -1985,6 +1987,7 @@ private fun ExplorerSection(
                     EmptyPane(empty.text, empty.art, if (!empty.offersCreate) null else { {
                         PrimaryButton(XnotesIcons.edit, stringResource(R.string.new_note_menu)) { onCreateMode(CreateMode.FILE) }
                         PrimaryButton(XnotesIcons.canvas, stringResource(R.string.new_canvas_menu)) { onCreateMode(CreateMode.CANVAS) }
+                        PrimaryButton(XnotesIcons.brush, stringResource(R.string.new_painting_menu)) { onCreateMode(CreateMode.PAINT) }
                         PrimaryButton(XnotesIcons.importDoc, stringResource(R.string.import_pdf), onClick = calls.importPdf)
                     } })
                 }
@@ -2301,8 +2304,9 @@ private fun ExplorerSection(
     }
     // Name entry for a new canvas, new folder, or a pending PDF import. Hidden while an import is
     // actually being written, so only the "Importing…" dialog shows.
-    if ((createMode == CreateMode.CANVAS || createMode == CreateMode.FOLDER || pendingImport != null) && !editor.importing) {
+    if ((createMode == CreateMode.CANVAS || createMode == CreateMode.PAINT || createMode == CreateMode.FOLDER || pendingImport != null) && !editor.importing) {
         val isFolder = pendingImport == null && createMode == CreateMode.FOLDER
+        var paintSize by remember { mutableStateOf(screenPaintSize(context)) }
         // A file coming in is asked whether it stays as it is unless Preferences already says.
         val keepExt = pendingImport?.keepExt
         val keepOriginal = keepExt != null && prefs.importPdfAs == "pdf"
@@ -2311,7 +2315,7 @@ private fun ExplorerSection(
         val target = if (pendingImport?.pickFolder == true) pickPath.lastOrNull()?.first ?: editor.browseRootDocId(root) else pendingImport?.parentDocId ?: createDocId
         val default = when {
             pendingImport != null -> pendingImport.defaultName // import names default to the source file
-            createMode == CreateMode.FILE || createMode == CreateMode.CANVAS ->
+            createMode == CreateMode.FILE || createMode == CreateMode.CANVAS || createMode == CreateMode.PAINT ->
                 nextUntitled(editor, editor.cachedChildren(root, createDocId))
             else -> "" // new folder
         }
@@ -2320,6 +2324,7 @@ private fun ExplorerSection(
                 pendingImport != null -> pendingImport.title ?: stringResource(R.string.import_title)
                 isFolder -> stringResource(R.string.new_folder)
                 createMode == CreateMode.CANVAS -> stringResource(R.string.new_canvas)
+                createMode == CreateMode.PAINT -> stringResource(R.string.new_painting)
                 else -> stringResource(R.string.new_note)
             },
             initial = default,
@@ -2341,9 +2346,15 @@ private fun ExplorerSection(
                     }
                 }
             },
-            extra = if (pendingImport?.pickFolder == true) {
-                { FolderBrowser(editor, root, rootName ?: stringResource(R.string.folder), pickPath, height = 220.dp) }
-            } else null,
+            extra = when {
+                pendingImport?.pickFolder == true -> {
+                    { FolderBrowser(editor, root, rootName ?: stringResource(R.string.folder), pickPath, height = 220.dp) }
+                }
+                pendingImport == null && createMode == CreateMode.PAINT -> {
+                    { PaintSizeChips(paintSize) { paintSize = it } }
+                }
+                else -> null
+            },
             placeholder = if (isFolder) stringResource(R.string.folder_name) else null,
             allowEmpty = !isFolder, // a folder needs a name; a blank note name becomes "untitled_N"
             error = fieldError,
@@ -2368,6 +2379,11 @@ private fun ExplorerSection(
                     createMode == CreateMode.CANVAS -> scope.launch {
                         val uri = withContext(Dispatchers.IO) { editor.createBlankCanvasFile(root, createDocId, n) }
                         if (uri != null) { onCreateMode(CreateMode.NONE); refreshKey++; openCreated(uri) } else fieldError = resources.getString(R.string.err_create_canvas)
+                    }
+                    createMode == CreateMode.PAINT -> scope.launch {
+                        val (w, h) = paintSize
+                        val uri = withContext(Dispatchers.IO) { editor.createBlankPaintFile(root, createDocId, n, w, h) }
+                        if (uri != null) { onCreateMode(CreateMode.NONE); refreshKey++; openCreated(uri) } else fieldError = resources.getString(R.string.err_create_painting)
                     }
                 }
             },

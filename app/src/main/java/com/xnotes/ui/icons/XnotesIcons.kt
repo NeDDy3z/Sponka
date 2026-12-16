@@ -176,6 +176,14 @@ object XnotesIcons {
     val addPage = icon("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", "M12 12v6", "M9 15h6")
     // The infinite canvas: a ruled field running past its own edges.
     val canvas = icon(rect(3.0, 3.0, 18.0, 18.0), "M3 9h18", "M3 15h18", "M9 3v18", "M15 3v18")
+    val brush = icon("M11 10l3 3", "M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.71 1.79A1 1 0 0 0 3 21z", "M9.97 17.03 21.38 5.62a1 1 0 0 0-3-3L6.97 14.03")
+    val smudge = icon(
+        "M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2",
+        "M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2",
+        "M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8",
+        "M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15",
+    )
+    val bucket = icon("M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0z", "M5 2l5 5", "M2 13h15", "M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4z")
     // The overview map: the canvas frame opening at its corner for the panel that rests there,
     // which is where the minimap itself sits. Two bare squares one inside the other read as a
     // stacking order instead, and the inner one had no room to breathe.
