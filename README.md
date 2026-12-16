@@ -82,7 +82,7 @@ Some of the major features planned for the near future:
 The GitHub version updates itself from inside the app. If you prefer, you can also get it through [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/NeDDy3z/Sponka).
 
 > [!NOTE]
-> The Google Play version is currently in closed testing. Public release is scheduled for **December 15, 2026**. To join, email your Google account email to [info@neddy.dev](mailto:info@neddy.dev) and then join [here](https://play.google.com/apps/testing/com.neddy.nnotes).
+> The Google Play version is under review for public release, expected by **December 23, 2026**. To join the closed test until then, email your Google account email to [info@neddy.dev](mailto:info@neddy.dev) and then join [here](https://play.google.com/apps/testing/com.neddy.nnotes).
 
 
 ### Versioning
