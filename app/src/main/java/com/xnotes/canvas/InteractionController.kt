@@ -6063,9 +6063,9 @@ class InteractionController(
         fun snappedShapeWidth(stroke: Stroke, zoom: Double = 1.0): Double {
             val c = stroke.config
             val w = StrokeEngine.meanWidth(stroke.samples, c.baseWidth, c.pressureEnabled, c.pressureMinFactor)
-            val step = ToolConversions.WIDTH_STEP
+            val step = ToolConversions.widthStep(c.expandRange)
             // With Scale off the width was divided by the zoom, so it is rounded as seen on screen.
-            return (round(w * zoom / step) * step).coerceAtLeast(step) / zoom
+            return (round(w * zoom / step) * step).coerceAtLeast(ToolConversions.WIDTH_STEP) / zoom
         }
 
         /** With the Perfect switch on, a line/arrow keeps its angle to whole steps of this (deg). */

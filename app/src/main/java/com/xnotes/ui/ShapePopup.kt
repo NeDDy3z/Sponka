@@ -43,6 +43,7 @@ import com.xnotes.core.shapes.ShapePage
 import com.xnotes.core.shapes.ShapePreset
 import com.xnotes.core.shapes.ShapePresets
 import com.xnotes.core.tools.ShapeConfig
+import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConversions
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
@@ -84,9 +85,14 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             }
             // A filled closed shape may drop its border altogether.
             val borderless = !connecting && chip.kind.isClosed && config.fill
+            val widest = ToolConversions.widthRange(Tool.SHAPE, config.expandRange).endInclusive
             add {
-                MenuSlider(stringResource(R.string.caption_thickness), config.strokeWidth.toFloat(), (if (borderless) 0f else 1f)..20f, step = ToolConversions.WIDTH_STEP.toFloat()) {
+                MenuSlider(stringResource(R.string.caption_thickness), config.strokeWidth.toFloat(), (if (borderless) 0f else 1f)..widest.toFloat(), step = ToolConversions.widthStep(config.expandRange).toFloat()) {
                     emit(config.copy(strokeWidth = it.toDouble()))
+                }
+                MenuSwitch(stringResource(R.string.expand_range), config.expandRange) { on ->
+                    val keep = on || config.strokeWidth == 0.0
+                    emit(config.copy(expandRange = on, strokeWidth = if (keep) config.strokeWidth else narrowWidth(Tool.SHAPE, config.strokeWidth)))
                 }
             }
             if (!connecting && chip.kind.isClosed) {

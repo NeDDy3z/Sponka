@@ -90,7 +90,9 @@ class ToolsTest {
         assertEquals(4.0..120.0, ToolConversions.widthRange(Tool.HIGHLIGHTER))
         assertEquals(1.0..100.0, ToolConversions.widthRange(Tool.PEN))
         assertEquals(1.0..20.0, ToolConversions.widthRange(Tool.PEN, expanded = false))
-        assertEquals(1.0..20.0, ToolConversions.widthRange(Tool.SHAPE))
+        assertEquals(4.0..40.0, ToolConversions.widthRange(Tool.HIGHLIGHTER, expanded = false))
+        assertEquals(1.0..100.0, ToolConversions.widthRange(Tool.SHAPE))
+        assertEquals(1.0..20.0, ToolConversions.widthRange(Tool.SHAPE, expanded = false))
     }
 
     @Test fun widthSnapsToWholePixels() {

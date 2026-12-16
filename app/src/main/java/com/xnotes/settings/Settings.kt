@@ -24,6 +24,7 @@ import com.xnotes.core.tools.ShapeConfig
 import com.xnotes.core.shapes.ShapeKind
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConfig
+import com.xnotes.core.tools.ToolConversions
 import com.xnotes.core.tools.ToolDefaults
 import com.xnotes.core.tools.SelectionBarLayout
 import com.xnotes.core.tools.ToolbarLayout
@@ -643,6 +644,7 @@ data class Settings(
             .put("highlighter_behind", c.highlighterBehind)
             .put("opacity_enabled", c.opacityEnabled)
             .put("opacity", c.opacity)
+            .put("expand_range", c.expandRange)
             .put("markup_mode", c.markupMode.id)
             .put("markup_intensity", c.markupIntensity)
             .put("tape_mode", c.tapeMode.id)
@@ -705,6 +707,7 @@ data class Settings(
                 highlighterBehind = o.optBoolean("highlighter_behind", d.highlighterBehind),
                 opacityEnabled = o.optBoolean("opacity_enabled", d.opacityEnabled),
                 opacity = o.optDouble("opacity", d.opacity).coerceIn(ToolConfig.OPACITY_MIN, 1.0),
+                expandRange = o.optBoolean("expand_range", ToolConversions.needsExpandedRange(tool, o.optDouble("base_width", d.baseWidth))),
                 markupMode = if (o.has("markup_mode")) MarkupMode.fromId(o.optString("markup_mode")) else d.markupMode,
                 markupIntensity = o.optDouble("markup_intensity", d.markupIntensity)
                     .coerceIn(ToolConfig.MARKUP_INTENSITY_MIN, 1.0),
@@ -730,6 +733,7 @@ data class Settings(
             .apply { if (!c.scale) put("scale", false) }
             .put("shape_page", c.shapePage)
             .put("connector_page", c.connectorPage)
+            .put("expand_range", c.expandRange)
 
         private fun shapeConfig(o: JSONObject): ShapeConfig {
             // Settings from before chips name only a kind; its chip and that chip's heads stand in.
@@ -757,6 +761,7 @@ data class Settings(
                 headEnd = com.xnotes.core.shapes.Head.fromId(o.optString("head_end", chip.headEnd.id)),
                 shapePage = o.optInt("shape_page", com.xnotes.core.shapes.ShapePresets.pageOf(chip)),
                 connectorPage = o.optInt("connector_page", connector?.let { com.xnotes.core.shapes.ConnectorPresets.pageOf(it) } ?: 0),
+                expandRange = o.optBoolean("expand_range", false),
             )
         }
 

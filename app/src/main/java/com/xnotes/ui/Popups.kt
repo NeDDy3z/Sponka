@@ -152,8 +152,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     var topSpeed by remember(tool) { mutableStateOf(ToolConversions.dpPerMsToTopSpeed(base.speedTop).toFloat()) }
     var taperTip by remember(tool) { mutableStateOf((base.taperMinFactor * 100).toFloat()) }
     var width by remember(tool) { mutableStateOf(ToolConversions.snapWidth(tool, base.baseWidth, ToolConversions.FINE_WIDTH_STEP).toFloat()) }
-    // Opens expanded when the width already sits past the narrow range, so its slider never pins short.
-    var wide by remember(tool) { mutableStateOf(width > ToolConversions.PEN_NARROW_WIDTH) }
+    var wide by remember(tool) { mutableStateOf(base.expandRange) }
     var glow by remember(tool) { mutableStateOf(base.neon) }
     var glowIntensity by remember(tool) { mutableStateOf(ToolConversions.neonStrengthToIntensity(base.neonStrength).toFloat()) }
     var dashLen by remember(tool) { mutableStateOf(base.dashLength.toFloat()) }
@@ -208,6 +207,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             stabilizeCrossover = ToolConversions.crossoverToDpPerS(crossover.toDouble()),
             opacityEnabled = faded,
             opacity = op,
+            expandRange = wide,
         )
     }
 
@@ -219,9 +219,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     // Glow is offered on every stroke tool except the highlighter (translucent) and the
     // dashed pen (it draws a line, not a fillable ribbon, so a halo has nothing to hug).
     val hasGlow = tool.isStroke && tool != Tool.HIGHLIGHTER && tool != Tool.DASHED
-    val expandable = tool in Tool.PENS
-    val range = ToolConversions.widthRange(tool, expanded = !expandable || wide)
-    val widthStep = if (expandable && wide) ToolConversions.FINE_WIDTH_STEP else ToolConversions.WIDTH_STEP
+    val range = ToolConversions.widthRange(tool, expanded = wide)
 
     ToolMenu(stringResource(tool.labelRes), onDismiss) {
         // The stroke itself: how it comes out, its colour and its width.
@@ -253,9 +251,14 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             add {
                 MenuSlider(
                     stringResource(R.string.caption_thickness), width,
-                    range.start.toFloat()..range.endInclusive.toFloat(), step = widthStep.toFloat(),
+                    range.start.toFloat()..range.endInclusive.toFloat(), step = ToolConversions.widthStep(wide).toFloat(),
                 ) { width = it; emit() }
-                if (expandable) MenuSwitch(stringResource(R.string.expand_range), wide) { wide = it }
+                MenuSwitch(stringResource(R.string.expand_range), wide) {
+                    wide = it
+                    // The narrow slider draws the width it shows, not the finer one it was left on.
+                    if (!it) width = narrowWidth(tool, width.toDouble()).toFloat()
+                    emit()
+                }
             }
             if (tool == Tool.HIGHLIGHTER) add { MenuSlider(stringResource(R.string.caption_intensity), intensity, 10f..100f) { intensity = it; emit() } }
             if (tool == Tool.DASHED) {
@@ -325,6 +328,10 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
         })
     }
 }
+
+/** [width] as the slider shows it with Expand range off. */
+internal fun narrowWidth(tool: Tool, width: Double): Double =
+    ToolConversions.snapWidth(tool, width).coerceAtMost(ToolConversions.widthRange(tool, expanded = false).endInclusive)
 
 /** One side of a custom page in millimetres; only a value inside the settable range reaches [onChange]. */
 @Composable

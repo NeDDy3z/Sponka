@@ -23,4 +23,10 @@ class SnappedShapeWidthTest {
     @Test fun atNoZoomItRoundsToWholeSteps() {
         assertEquals(3.0, InteractionController.snappedShapeWidth(stroke(2.6)), 1e-9)
     }
+
+    @Test fun anExpandedPenKeepsItsHalfStep() {
+        val pen = stroke(2.5)
+        pen.config = pen.config.copy(expandRange = true)
+        assertEquals(2.5, InteractionController.snappedShapeWidth(pen), 1e-9)
+    }
 }

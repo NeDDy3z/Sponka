@@ -181,6 +181,20 @@ class SettingsTest {
         assertEquals(false, back.configFor(Tool.HIGHLIGHTER).stabilize)
     }
 
+    @Test fun expandRangeIsRememberedAndReadFromOlderWidths() {
+        val pen = com.xnotes.core.tools.ToolDefaults.configFor(Tool.PEN)
+        val shape = com.xnotes.core.tools.ShapeConfig(strokeWidth = 2.5, expandRange = true)
+        val json = Settings(tools = mapOf(Tool.PEN to pen.copy(expandRange = true)), shapeConfig = shape).toJson()
+        assertTrue(Settings.fromJson(json).configFor(Tool.PEN).expandRange)
+        assertEquals(shape, Settings.fromJson(json).shapeConfig)
+
+        fun saved(width: Double) = Settings(tools = mapOf(Tool.PEN to pen.copy(baseWidth = width))).toJson()
+            .also { it.getJSONObject("tools").getJSONObject("pen").remove("expand_range") }
+        assertTrue(Settings.fromJson(saved(2.5)).configFor(Tool.PEN).expandRange)
+        assertTrue(Settings.fromJson(saved(40.0)).configFor(Tool.PEN).expandRange)
+        assertFalse(Settings.fromJson(saved(3.0)).configFor(Tool.PEN).expandRange)
+    }
+
     @Test fun theMarkupToolsModeAndIntensityRoundTrip() {
         val markup = com.xnotes.core.tools.ToolConfig(markupMode = com.xnotes.core.tools.MarkupMode.SQUIGGLY, markupIntensity = 0.8)
         val back = Settings.fromJson(Settings(tools = mapOf(Tool.MARKUP to markup)).toJson())

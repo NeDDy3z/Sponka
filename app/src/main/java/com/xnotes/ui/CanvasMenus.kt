@@ -954,7 +954,7 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                         stringResource(R.string.caption_thickness),
                         width,
                         DrawStyle.MIN_WIDTH.toFloat()..DrawStyle.MAX_WIDTH.toFloat(),
-                        step = ToolConversions.WIDTH_STEP.toFloat(),
+                        step = ToolConversions.FINE_WIDTH_STEP.toFloat(),
                         onChangeFinished = { host.restyleSelection(null, null) },
                     ) { w ->
                         width = w

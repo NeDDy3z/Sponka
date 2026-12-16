@@ -178,6 +178,8 @@ data class ToolConfig(
     val opacityEnabled: Boolean = false,
     /** Ink opacity in [OPACITY_MIN, 1]. Only used when [opacityEnabled]. */
     val opacity: Double = 0.5,
+    /** The width slider's Expand range switch: a wider range in half steps. Pens and highlighter; never written to a file. */
+    val expandRange: Boolean = false,
 ) {
     /** A finger's move turned into the view's move: locked axes drop out, the rest is scaled (1 -> 0.2x, 10 -> 3x). */
     fun panDelta(dx: Double, dy: Double): Pt {
@@ -284,13 +286,13 @@ object ToolConversions {
 
     fun opacityToPercent(o: Double): Double = o * 100.0
 
-    /** WIDTH slider range per tool (spec 04 §5): 4..120 for the highlighter, 1..80 for the eraser
-     *  (its radius, default 24), tape's own range, pens 1..20 or 1..100 when [expanded], else 1..20. */
+    /** WIDTH slider range per tool (spec 04 §5): 4..40 or 4..120 when [expanded] for the highlighter, 1..80 for the
+     *  eraser (its radius, default 24), tape's own range, pens and shapes 1..20 or 1..100 when [expanded], else 1..20. */
     fun widthRange(tool: Tool, expanded: Boolean = true): ClosedFloatingPointRange<Double> = when (tool) {
-        Tool.HIGHLIGHTER -> 4.0..120.0
+        Tool.HIGHLIGHTER -> if (expanded) 4.0..120.0 else 4.0..40.0
         Tool.ERASER -> 1.0..80.0
         Tool.TAPE -> TapeItem.MIN_WIDTH..TapeItem.MAX_WIDTH
-        in Tool.PENS -> if (expanded) 1.0..PEN_MAX_WIDTH else 1.0..PEN_NARROW_WIDTH
+        Tool.SHAPE, in Tool.PENS -> if (expanded) 1.0..PEN_MAX_WIDTH else 1.0..PEN_NARROW_WIDTH
         else -> 1.0..20.0
     }
 
@@ -300,8 +302,14 @@ object ToolConversions {
     /** Every ink width slider moves in these steps, so the width its label shows is the width drawn. */
     const val WIDTH_STEP = 1.0
 
-    /** A pen's width slider steps with Expand range on. */
+    /** The width slider's steps with Expand range on. */
     const val FINE_WIDTH_STEP = 0.5
+
+    fun widthStep(expanded: Boolean): Double = if (expanded) FINE_WIDTH_STEP else WIDTH_STEP
+
+    /** Whether only the expanded range can show [width]: how settings saved before the switch was kept read it. */
+    fun needsExpandedRange(tool: Tool, width: Double): Boolean =
+        width > widthRange(tool, expanded = false).endInclusive || width % WIDTH_STEP != 0.0
 
     /** [value] on the [step] grid, held inside the tool's own range. */
     fun snapWidth(tool: Tool, value: Double, step: Double = WIDTH_STEP): Double {

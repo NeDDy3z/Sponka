@@ -49,6 +49,8 @@ data class ShapeConfig(
     val shapePage: Int = 0,
     /** The connector picker page last shown. */
     val connectorPage: Int = 0,
+    /** The thickness slider's Expand range switch: a wider range in half steps. */
+    val expandRange: Boolean = false,
 ) {
     /** The chosen connector chip, when the choice is a connector rather than a shape. */
     val connector: ConnectorPreset? get() = ConnectorPresets.byKey(preset)
