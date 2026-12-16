@@ -1,11 +1,11 @@
-- UML, circuits and logic shape pages
-- UML class box with rows, handles on module, package, lifeline and frame
-- Pentagonal prism shape
-- Move shapes between pages in Preferences
-- Highlighter can stay behind ink
-- Shapes scale line width when resized with other items
-- Hint which pens support stylus tap gestures
-- Legal links, thanks and team roles in About
-- Brazilian and European Portuguese translations
-- Dragged tab follows the finger
-- Fixed send to back for highlighters
+- Cast a note to a browser on your network
+- Tap a slider's number to type a value
+- Open app preferences over a note
+- Expand range for shapes and highlighter, and it stays on
+- Snap to shapes for highlighter
+- Stickers have their own page in the insert menu
+- Toolbar highlight glides between tools
+- Arabic, Hebrew, Italian, Korean and Thai translations
+- Moved items keep their order while dragging
+- Fixed drawing and writing over GIFs
+- Fixed cropped GIFs not playing
