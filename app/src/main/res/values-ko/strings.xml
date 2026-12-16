@@ -609,6 +609,7 @@
     <string name="hide_tabs">탭 숨기기</string>
     <string name="show_tabs">탭 표시</string>
     <string name="tabs_settings">탭 환경설정</string>
+    <string name="app_preferences">앱 환경설정</string>
     <string name="tab_width">탭 너비</string>
     <string name="tab_width_fit">맞춤</string>
     <string name="tab_width_full">전체 이름</string>

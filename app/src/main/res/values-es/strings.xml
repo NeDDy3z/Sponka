@@ -1851,6 +1851,7 @@
     <string name="hide_tabs">Ocultar pestañas</string>
     <string name="show_tabs">Mostrar pestañas</string>
     <string name="tabs_settings">Preferencias de pestañas</string>
+    <string name="app_preferences">Preferencias de la aplicación</string>
     <string name="tab_width">Ancho de pestaña</string>
     <string name="tab_width_fit">Ajustar</string>
     <string name="tab_width_full">Nombre completo</string>

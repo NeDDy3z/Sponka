@@ -610,6 +610,7 @@
     <string name="hide_tabs">Tabs ausblenden</string>
     <string name="show_tabs">Tabs anzeigen</string>
     <string name="tabs_settings">Tab-Einstellungen</string>
+    <string name="app_preferences">App-Einstellungen</string>
     <string name="tab_width">Tab-Breite</string>
     <string name="tab_width_fit">Anpassen</string>
     <string name="tab_width_full">Voller Name</string>

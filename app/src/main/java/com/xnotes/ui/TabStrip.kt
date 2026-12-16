@@ -196,6 +196,7 @@ internal fun TabStrip(
     tray: Tray,
     prefs: Preferences,
     onPrefs: (Preferences) -> Unit,
+    onOpenPreferences: () -> Unit,
     drop: TabDropOut,
     onDropOut: (OpenTab, first: Boolean) -> Unit,
 ) {
@@ -273,7 +274,7 @@ internal fun TabStrip(
             }
         }
         TrayCells(tray)
-        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, onCreate, onImport, shareBar, onShareBar, onRename, onPin, tray, prefs, onPrefs)
+        TabCounter(tabs, slots, active, visible, shown != null, onSelect, onClose, onMove, onMoveFirst, onSplit, onSwap, onUnsplit, onCloseSplit, onColor, onCloseOthers, onOpenNote, onCreate, onImport, shareBar, onShareBar, onRename, onPin, tray, prefs, onPrefs, onOpenPreferences)
     }
 }
 
@@ -676,6 +677,7 @@ private fun TabCounter(
     tray: Tray,
     prefs: Preferences,
     onPrefs: (Preferences) -> Unit,
+    onOpenPreferences: () -> Unit,
 ) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
@@ -683,6 +685,7 @@ private fun TabCounter(
     var acting by remember { mutableStateOf<String?>(null) }
     var colours by remember { mutableStateOf(false) }
     var tools by remember { mutableStateOf(false) }
+    var preferences by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     var confirmClose by remember { mutableStateOf(false) }
@@ -699,7 +702,7 @@ private fun TabCounter(
             },
         )
     }
-    LaunchedEffect(open) { if (!open) { acting = null; colours = false; tools = false; settings = false; creating = false } }
+    LaunchedEffect(open) { if (!open) { acting = null; colours = false; tools = false; preferences = false; settings = false; creating = false } }
     // The list follows the tabs' width when asked: whole names, or the fixed width and the row's icon and button.
     val listWidth = when {
         !prefs.tabListWidth || prefs.tabWidth == 0 -> Modifier.width(LIST_WIDTH)
@@ -744,6 +747,7 @@ private fun TabCounter(
             val page = when {
                 tools -> CounterPage(CounterPage.TOOLS)
                 settings -> CounterPage(CounterPage.SETTINGS)
+                preferences -> CounterPage(CounterPage.PREFERENCES)
                 creating -> CounterPage(CounterPage.NEW)
                 // A tab closed while its page is open drops back to the list.
                 acting == null || tabs.none { it.uri == acting } -> CounterPage(CounterPage.LIST)
@@ -778,6 +782,11 @@ private fun TabCounter(
                         ListRow(XnotesIcons.pages, stringResource(R.string.use_template)) { open = false; onCreate(CreateMode.TEMPLATE) }
                         ListRow(XnotesIcons.importDoc, stringResource(R.string.import_file)) { open = false; onImport() }
                     }
+                    p.kind == CounterPage.PREFERENCES -> ListPage {
+                        MenuBack(stringResource(R.string.preferences)) { preferences = false }
+                        ListRow(XnotesIcons.tabs, stringResource(R.string.tabs_settings), next = true) { settings = true }
+                        ListRow(XnotesIcons.sliders, stringResource(R.string.app_preferences)) { open = false; onOpenPreferences() }
+                    }
                     p.kind == CounterPage.SETTINGS -> ListPage {
                         MenuBack(stringResource(R.string.tabs_settings)) { settings = false }
                         TabWidthSettings(prefs, onPrefs)
@@ -807,7 +816,7 @@ private fun TabCounter(
                         ListRow(XnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
                         ListRow(XnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; confirmClose = true }
                         ListRow(XnotesIcons.wrench, stringResource(R.string.tools), next = true) { tools = true }
-                        ListRow(XnotesIcons.settings, stringResource(R.string.tabs_settings), next = true) { settings = true }
+                        ListRow(XnotesIcons.settings, stringResource(R.string.preferences), next = true) { preferences = true }
                         if (onCloseSplit != null) ListRow(XnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
                         if (shareBar != null) ListSwitch(XnotesIcons.toolbar, stringResource(R.string.split_one_toolbar), shareBar, onShareBar)
                         MenuDivider()
@@ -849,8 +858,9 @@ private data class CounterPage(val kind: Int, val uri: String? = null) {
         const val TAB = 3
         const val COLOURS = 4
         const val NEW = 5
+        const val PREFERENCES = 6
 
-        fun depth(p: CounterPage) = when (p.kind) { LIST -> 0; COLOURS -> 2; else -> 1 }
+        fun depth(p: CounterPage) = when (p.kind) { LIST -> 0; COLOURS, SETTINGS -> 2; else -> 1 }
     }
 }
 

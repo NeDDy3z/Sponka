@@ -1798,6 +1798,7 @@
     <string name="hide_tabs">隐藏标签页</string>
     <string name="show_tabs">显示标签页</string>
     <string name="tabs_settings">标签页偏好设置</string>
+    <string name="app_preferences">应用偏好设置</string>
     <string name="tab_width">标签页宽度</string>
     <string name="tab_width_fit">自适应</string>
     <string name="tab_width_full">完整名称</string>

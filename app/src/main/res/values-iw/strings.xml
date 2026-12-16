@@ -611,6 +611,7 @@
     <string name="hide_tabs">הסתרת הכרטיסיות</string>
     <string name="show_tabs">הצגת הכרטיסיות</string>
     <string name="tabs_settings">העדפות כרטיסיות</string>
+    <string name="app_preferences">העדפות האפליקציה</string>
     <string name="tab_width">רוחב כרטיסייה</string>
     <string name="tab_width_fit">התאמה</string>
     <string name="tab_width_full">שם מלא</string>

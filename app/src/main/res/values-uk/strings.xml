@@ -1876,6 +1876,7 @@
     <string name="hide_tabs">Сховати вкладки</string>
     <string name="show_tabs">Показати вкладки</string>
     <string name="tabs_settings">Налаштування вкладок</string>
+    <string name="app_preferences">Налаштування застосунку</string>
     <string name="tab_width">Ширина вкладки</string>
     <string name="tab_width_fit">За розміром</string>
     <string name="tab_width_full">Повна назва</string>

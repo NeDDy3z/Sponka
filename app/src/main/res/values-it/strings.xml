@@ -611,6 +611,7 @@
     <string name="hide_tabs">Nascondi schede</string>
     <string name="show_tabs">Mostra schede</string>
     <string name="tabs_settings">Preferenze schede</string>
+    <string name="app_preferences">Preferenze app</string>
     <string name="tab_width">Larghezza schede</string>
     <string name="tab_width_fit">Adatta</string>
     <string name="tab_width_full">Nome intero</string>

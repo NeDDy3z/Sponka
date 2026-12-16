@@ -1876,6 +1876,7 @@
     <string name="hide_tabs">Скрыть вкладки</string>
     <string name="show_tabs">Показать вкладки</string>
     <string name="tabs_settings">Настройки вкладок</string>
+    <string name="app_preferences">Настройки приложения</string>
     <string name="tab_width">Ширина вкладки</string>
     <string name="tab_width_fit">По размеру</string>
     <string name="tab_width_full">Полное имя</string>

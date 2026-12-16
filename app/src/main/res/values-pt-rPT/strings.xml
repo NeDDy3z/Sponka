@@ -611,6 +611,7 @@
     <string name="hide_tabs">Ocultar separadores</string>
     <string name="show_tabs">Mostrar separadores</string>
     <string name="tabs_settings">Preferências dos separadores</string>
+    <string name="app_preferences">Preferências da aplicação</string>
     <string name="tab_width">Largura do separador</string>
     <string name="tab_width_fit">Ajustar</string>
     <string name="tab_width_full">Nome completo</string>

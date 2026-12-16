@@ -614,6 +614,7 @@
     <string name="hide_tabs">إخفاء علامات التبويب</string>
     <string name="show_tabs">إظهار علامات التبويب</string>
     <string name="tabs_settings">تفضيلات علامات التبويب</string>
+    <string name="app_preferences">تفضيلات التطبيق</string>
     <string name="tab_width">عرض علامة التبويب</string>
     <string name="tab_width_fit">ملاءمة</string>
     <string name="tab_width_full">الاسم الكامل</string>

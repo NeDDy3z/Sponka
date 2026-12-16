@@ -1827,6 +1827,7 @@
     <string name="hide_tabs">Masquer les onglets</string>
     <string name="show_tabs">Afficher les onglets</string>
     <string name="tabs_settings">Préférences des onglets</string>
+    <string name="app_preferences">Préférences de l\'application</string>
     <string name="tab_width">Largeur des onglets</string>
     <string name="tab_width_fit">Ajuster</string>
     <string name="tab_width_full">Nom complet</string>

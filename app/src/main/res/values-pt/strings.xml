@@ -611,6 +611,7 @@
     <string name="hide_tabs">Ocultar abas</string>
     <string name="show_tabs">Mostrar abas</string>
     <string name="tabs_settings">Preferências das abas</string>
+    <string name="app_preferences">Preferências do app</string>
     <string name="tab_width">Largura da aba</string>
     <string name="tab_width_fit">Ajustar</string>
     <string name="tab_width_full">Nome completo</string>

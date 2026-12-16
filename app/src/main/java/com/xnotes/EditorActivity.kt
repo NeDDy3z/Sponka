@@ -1552,6 +1552,7 @@ private fun EditorScreen(
                 editor.setPairRatio(shownPair.first, editor.splitRatio)
             }
             val tabDrop = remember { com.xnotes.ui.TabDropOut() }
+            var preferencesOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
             val tabStrip: @Composable () -> Unit = {
                 editor.prefsVersion // re-read the preferences below whenever they change
                 val tabs = editor.openTabs
@@ -1618,6 +1619,7 @@ private fun EditorScreen(
                         tray = editor.tray,
                         prefs = editor.preferences,
                         onPrefs = editor::applyHomePreferences,
+                        onOpenPreferences = { preferencesOpen = true },
                         drop = tabDrop,
                         onDropOut = { t, first -> tabActions.splitTab(t.uri, before = first) },
                     )
@@ -1665,6 +1667,21 @@ private fun EditorScreen(
                         com.xnotes.ui.TabDropZones(tabDrop, landscape, 0.5f)
                     }
                 }
+            }
+
+            if (preferencesOpen) {
+                com.xnotes.ui.PreferencesWindow(
+                    editor, importCodeTheme, importFont, backup,
+                    onOpenAbout = {
+                        preferencesOpen = false
+                        guardedAll {
+                            readerStack.clear()
+                            backstageView = com.xnotes.ui.BackstageView.ABOUT
+                            editor.goHomeAll()
+                        }
+                    },
+                    onClose = { preferencesOpen = false },
+                )
             }
         }
     }

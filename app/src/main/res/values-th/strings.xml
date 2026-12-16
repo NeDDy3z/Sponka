@@ -609,6 +609,7 @@
     <string name="hide_tabs">ซ่อนแท็บ</string>
     <string name="show_tabs">แสดงแท็บ</string>
     <string name="tabs_settings">ค่ากำหนดแท็บ</string>
+    <string name="app_preferences">ค่ากำหนดแอป</string>
     <string name="tab_width">ความกว้างแท็บ</string>
     <string name="tab_width_fit">พอดี</string>
     <string name="tab_width_full">ชื่อเต็ม</string>

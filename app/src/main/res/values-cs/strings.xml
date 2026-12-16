@@ -1876,6 +1876,7 @@
     <string name="hide_tabs">Skrýt karty</string>
     <string name="show_tabs">Zobrazit karty</string>
     <string name="tabs_settings">Předvolby karet</string>
+    <string name="app_preferences">Předvolby aplikace</string>
     <string name="tab_width">Šířka karty</string>
     <string name="tab_width_fit">Přizpůsobit</string>
     <string name="tab_width_full">Celý název</string>

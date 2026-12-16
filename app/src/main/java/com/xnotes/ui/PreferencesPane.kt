@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.gestures.scrollBy
@@ -54,6 +55,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -194,6 +197,8 @@ fun PreferencesPane(
     canHostNav: Boolean = false,
     /** Handed the categories while Home's sidebar shows them, null otherwise. */
     onSidebarNav: (State<PrefsNav>?) -> Unit = {},
+    /** Over an open note there is no Home to go back to, so the title row ends in an X instead. */
+    onClose: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     val focusManager = LocalFocusManager.current
@@ -313,7 +318,7 @@ fun PreferencesPane(
                 IconButton(onClick = { category = null }) {
                     Icon(XnotesIcons.prev, stringResource(R.string.preferences), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                 }
-            } else if (compact) {
+            } else if (compact && onClose == null) {
                 Tooltip(stringResource(R.string.back_to_home)) {
                     IconButton(onClick = onBackToHome) {
                         Icon(XnotesIcons.prev, stringResource(R.string.back_to_home), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
@@ -343,6 +348,11 @@ fun PreferencesPane(
             }
             IconButton(onClick = { search.open = !search.open; if (!search.open) search.query = "" }) {
                 Icon(XnotesIcons.search, stringResource(R.string.search_settings), tint = palette.text.toComposeColor(), modifier = Modifier.size(22.dp))
+            }
+            if (onClose != null) {
+                IconButton(onClick = onClose) {
+                    Icon(XnotesIcons.close, stringResource(R.string.close), tint = palette.text.toComposeColor(), modifier = Modifier.size(22.dp))
+                }
             }
         }
         if (search.open && compact) {
@@ -701,6 +711,51 @@ fun PreferencesPane(
                 toolbarDrag.retarget()
             }
             delay(16L)
+        }
+    }
+}
+
+/** Preferences in a window over the open note, which shows each change behind it as it is made. */
+@Composable
+internal fun PreferencesWindow(
+    editor: Editor,
+    onImportCodeTheme: () -> Unit,
+    onImportFont: () -> Unit,
+    onBackup: (export: Boolean, withNotes: Boolean) -> Unit,
+    onOpenAbout: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val shape = MaterialTheme.shapes.large
+    val focus = remember { FocusRequester() }
+    var syncLogOpen by rememberSaveable { mutableStateOf(false) }
+    // Taken from the note, or a hardware keyboard would go on editing it.
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    BackHandler(onBack = onClose)
+    // In the activity's own window, so the eyedropper and messages reach it.
+    Box(
+        Modifier.fillMaxSize()
+            .background(palette.materialColors.scrim.withAlpha(82).toComposeColor())
+            .pointerInput(onClose) { detectTapGestures { onClose() } }
+            .imePadding()
+            .padding(16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.widthIn(max = 640.dp).heightIn(max = 760.dp).fillMaxSize()
+                .clip(shape)
+                .background(panelColors().sheet)
+                .border(1.dp, palette.border.toComposeColor(), shape)
+                .focusRequester(focus)
+                .focusable()
+                .pointerInput(Unit) { detectTapGestures { } }
+                .padding(horizontal = PANE_GUTTER, vertical = 8.dp),
+        ) {
+            PreferencesPane(
+                editor, compact = true, sidebarOpen = false, onShowSidebar = {}, onBackToHome = onClose,
+                onImportCodeTheme = onImportCodeTheme, onImportFont = onImportFont, onBackup = onBackup,
+                syncLogOpen = syncLogOpen, onSyncLog = { syncLogOpen = it }, onOpenAbout = onOpenAbout, onClose = onClose,
+            )
         }
     }
 }
