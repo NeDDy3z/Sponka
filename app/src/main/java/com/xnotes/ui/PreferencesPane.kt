@@ -373,9 +373,8 @@ fun PreferencesPane(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (category == null && !searching) {
-                PrefCard(spacing = 0.dp) {
-                    PrefCategory.entries.forEachIndexed { i, c ->
-                        if (i > 0) CardDivider(start = 36.dp)
+                Column {
+                    PrefCategory.entries.forEach { c ->
                         Row(
                             Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { category = c }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
