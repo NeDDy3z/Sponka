@@ -477,7 +477,6 @@ private fun nativeName(tag: String): String {
 
 /** Supported languages. Android 13+ sets the app language directly and rebuilds the activity.
  * Older versions follow the system language, so this list is for reference only. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LanguageSection() {
     val palette = LocalPalette.current
@@ -485,17 +484,13 @@ internal fun LanguageSection() {
     Text(stringResource(R.string.pref_language_disclaimer), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     if (Build.VERSION.SDK_INT >= 33) {
         val manager = context.getSystemService(android.app.LocaleManager::class.java)
-        // The full tag, so the two Portuguese chips are not both on.
-        val current = remember { manager.applicationLocales.get(0)?.toLanguageTag() }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(stringResource(R.string.pref_language_system_default), current == null) {
-                manager.applicationLocales = android.os.LocaleList.getEmptyLocaleList()
-            }
-            for (tag in APP_LANGUAGES) {
-                Chip(nativeName(tag), current == java.util.Locale.forLanguageTag(tag).toLanguageTag()) {
-                    manager.applicationLocales = android.os.LocaleList.forLanguageTags(tag)
-                }
-            }
+        // The full tag, so the two Portuguese entries stay apart; "" is the system default.
+        val current = remember { manager.applicationLocales.get(0)?.toLanguageTag() ?: "" }
+        val options = listOf("" to stringResource(R.string.pref_language_system_default)) +
+            APP_LANGUAGES.map { java.util.Locale.forLanguageTag(it).toLanguageTag() to nativeName(it) }
+        OptionDropdown(options, current, dividerBefore = options[1].first) { tag ->
+            manager.applicationLocales =
+                if (tag.isEmpty()) android.os.LocaleList.getEmptyLocaleList() else android.os.LocaleList.forLanguageTags(tag)
         }
     } else {
         Text(stringResource(R.string.pref_language_system), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
