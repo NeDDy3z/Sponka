@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -957,9 +958,12 @@ private fun PageSelectionBar(
     val palette = LocalPalette.current
     val shape = MaterialTheme.shapes.large
     // The bar sits at the panel's foot, so its tips open upward.
-    CompositionLocalProvider(LocalTipSide provides TipSide.ABOVE) {
+    CompositionLocalProvider(LocalTipSide provides TipSide.ABOVE) { BoxWithConstraints(modifier) {
+        // A thin panel drops Copy, then Delete (both stay in the three-dot menu); close, count, select all and more always fit.
+        // shortcut: the count's width is a guess of four digits, measure it if counts grow longer.
+        val spare = ((maxWidth - 180.dp) / 36.dp).toInt()
         Row(
-            modifier
+            Modifier
                 .padding(8.dp)
                 .fillMaxWidth()
                 .height(52.dp)
@@ -981,11 +985,11 @@ private fun PageSelectionBar(
             Spacer(Modifier.weight(1f))
             if (!editor.allPagesSelected) BarAction(XnotesIcons.selectAll, stringResource(R.string.select_all)) { editor.selectAllPages() }
             else BarAction(XnotesIcons.deselectAll, stringResource(R.string.deselect_all)) { editor.clearPageSelection() }
-            BarAction(XnotesIcons.copy, stringResource(R.string.copy)) { editor.copyPages(editor.selectedPageIndices()) }
-            BarAction(XnotesIcons.trash, stringResource(R.string.delete), tint = palette.danger) { editor.deletePages(editor.selectedPageIndices()) }
+            if (spare >= 2) BarAction(XnotesIcons.copy, stringResource(R.string.copy)) { editor.copyPages(editor.selectedPageIndices()) }
+            if (spare >= 1) BarAction(XnotesIcons.trash, stringResource(R.string.delete), tint = palette.danger) { editor.deletePages(editor.selectedPageIndices()) }
             PageSelectionMore(editor, onSharePages, onSavePagesAsPdf, onSavePagesAsImages)
         }
-    }
+    } }
 }
 
 /** The current text style with figures of one width, so counts and page numbers line up. */
