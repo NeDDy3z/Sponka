@@ -569,9 +569,7 @@ internal fun HomeLayoutControls(editor: Editor, prefs: Preferences, updateHome: 
         fontSize = 12.sp,
     )
     FieldLabel(stringResource(R.string.pref_default_layout))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ExplorerLayout.entries.forEach { l -> Chip(stringResource(l.labelRes), editor.explorerView.layout == l) { editor.setDefaultLayout(l) } }
-    }
+    ChoiceDropdown(ExplorerLayout.entries.map { it to stringResource(it.labelRes) }, editor.explorerView.layout) { editor.setDefaultLayout(it) }
     FieldLabel(stringResource(R.string.pref_switcher_layouts))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ExplorerLayout.entries.forEach { l ->
@@ -597,11 +595,10 @@ internal fun HomeLayoutControls(editor: Editor, prefs: Preferences, updateHome: 
         section(stringResource(R.string.sync_now), prefs.sidebarSync) { prefs.copy(sidebarSync = !prefs.sidebarSync) }
     }
     FieldLabel(stringResource(R.string.pref_home_opens_to))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(stringResource(R.string.top_folder), prefs.homeOpensTo == "top") { updateHome(prefs.copy(homeOpensTo = "top")) }
-        Chip(stringResource(R.string.last_folder), prefs.homeOpensTo == "last") { updateHome(prefs.copy(homeOpensTo = "last")) }
-        Chip(stringResource(R.string.recent_and_pinned), prefs.homeOpensTo == "shelves") { updateHome(prefs.copy(homeOpensTo = "shelves")) }
-    }
+    OptionDropdown(
+        listOf("top" to stringResource(R.string.top_folder), "last" to stringResource(R.string.last_folder), "shelves" to stringResource(R.string.recent_and_pinned)),
+        prefs.homeOpensTo,
+    ) { updateHome(prefs.copy(homeOpensTo = it)) }
     val swipeLabels = mapOf(
         "sidebar_open" to stringResource(R.string.swipe_sidebar_open),
         "sidebar_close" to stringResource(R.string.swipe_sidebar_close),
@@ -616,22 +613,25 @@ internal fun HomeLayoutControls(editor: Editor, prefs: Preferences, updateHome: 
     OptionDropdown(swipeOptions, prefs.homeSwipeLeft) { updateHome(prefs.copy(homeSwipeLeft = it)) }
     val words = rememberExplorerWords()
     FieldLabel(stringResource(R.string.pref_dates))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(words.daysAgo(2), prefs.dateStyle == "relative") { updateHome(prefs.copy(dateStyle = "relative")) }
-        Chip("${words.shortWeekday(java.time.DayOfWeek.WEDNESDAY)} ${clockText(words, java.time.LocalTime.of(17, 30), is24Hour(LocalContext.current, prefs.clock))}", prefs.dateStyle == "day") { updateHome(prefs.copy(dateStyle = "day")) }
-        Chip(words.dayMonthYear(16, java.time.Month.SEPTEMBER, 2026), prefs.dateStyle == "date") { updateHome(prefs.copy(dateStyle = "date")) }
-    }
+    OptionDropdown(
+        listOf(
+            "relative" to words.daysAgo(2),
+            "day" to "${words.shortWeekday(java.time.DayOfWeek.WEDNESDAY)} ${clockText(words, java.time.LocalTime.of(17, 30), is24Hour(LocalContext.current, prefs.clock))}",
+            "date" to words.dayMonthYear(16, java.time.Month.SEPTEMBER, 2026),
+        ),
+        prefs.dateStyle,
+    ) { updateHome(prefs.copy(dateStyle = it)) }
     FieldLabel(stringResource(R.string.pref_time))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(stringResource(R.string.theme_system), prefs.clock == "system") { updateHome(prefs.copy(clock = "system")) }
-        Chip(clockText(words, java.time.LocalTime.of(17, 30), true), prefs.clock == "24") { updateHome(prefs.copy(clock = "24")) }
-        Chip(clockText(words, java.time.LocalTime.of(17, 30), false), prefs.clock == "12") { updateHome(prefs.copy(clock = "12")) }
-    }
+    OptionDropdown(
+        listOf(
+            "system" to stringResource(R.string.theme_system),
+            "24" to clockText(words, java.time.LocalTime.of(17, 30), true),
+            "12" to clockText(words, java.time.LocalTime.of(17, 30), false),
+        ),
+        prefs.clock,
+    ) { updateHome(prefs.copy(clock = it)) }
     FieldLabel(stringResource(R.string.pref_tapping_file))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(stringResource(R.string.tap_opens), !prefs.tapPreviews) { updateHome(prefs.copy(tapPreviews = false)) }
-        Chip(stringResource(R.string.tap_previews), prefs.tapPreviews) { updateHome(prefs.copy(tapPreviews = true)) }
-    }
+    ChoiceDropdown(listOf(false to stringResource(R.string.tap_opens), true to stringResource(R.string.tap_previews)), prefs.tapPreviews) { updateHome(prefs.copy(tapPreviews = it)) }
     FieldLabel(stringResource(R.string.pref_import_pdfs))
     OptionDropdown(
         listOf(
@@ -642,12 +642,15 @@ internal fun HomeLayoutControls(editor: Editor, prefs: Preferences, updateHome: 
         prefs.importPdfAs,
     ) { updateHome(prefs.copy(importPdfAs = it)) }
     FieldLabel(stringResource(R.string.pref_keep_deleted))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(stringResource(R.string.off), prefs.trashDays == 0) { updateHome(prefs.copy(trashDays = 0)) }
-        Chip(pluralStringResource(R.plurals.days_count, 7, 7), prefs.trashDays == 7) { updateHome(prefs.copy(trashDays = 7)) }
-        Chip(pluralStringResource(R.plurals.days_count, 30, 30), prefs.trashDays == 30) { updateHome(prefs.copy(trashDays = 30)) }
-        Chip(stringResource(R.string.until_emptied), prefs.trashDays == Preferences.TRASH_FOREVER) { updateHome(prefs.copy(trashDays = Preferences.TRASH_FOREVER)) }
-    }
+    ChoiceDropdown(
+        listOf(
+            0 to stringResource(R.string.off),
+            7 to pluralStringResource(R.plurals.days_count, 7, 7),
+            30 to pluralStringResource(R.plurals.days_count, 30, 30),
+            Preferences.TRASH_FOREVER to stringResource(R.string.until_emptied),
+        ),
+        prefs.trashDays,
+    ) { updateHome(prefs.copy(trashDays = it)) }
     if (editor.browseRoot != null) {
         FieldLabel(stringResource(R.string.pref_colour_names))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -706,14 +709,10 @@ internal fun TouchControls(prefs: Preferences, update: (Preferences) -> Unit) {
     FieldLabel(stringResource(R.string.pref_two_finger_drag))
     OptionDropdown(listOf("zoom" to stringResource(R.string.finger_pan_zoom)) + tools, prefs.twoFingerDrag) { update(prefs.copy(twoFingerDrag = it)) }
     FieldLabel(stringResource(R.string.pref_zoom_lock_pan))
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Chip(stringResource(R.string.pan_single), prefs.zoomLockPan == "single") { update(prefs.copy(zoomLockPan = "single")) }
-        Chip(stringResource(R.string.pan_two), prefs.zoomLockPan == "double") { update(prefs.copy(zoomLockPan = "double")) }
-        Chip(stringResource(R.string.pan_none), prefs.zoomLockPan == "none") { update(prefs.copy(zoomLockPan = "none")) }
-    }
+    OptionDropdown(
+        listOf("single" to stringResource(R.string.pan_single), "double" to stringResource(R.string.pan_two), "none" to stringResource(R.string.pan_none)),
+        prefs.zoomLockPan,
+    ) { update(prefs.copy(zoomLockPan = it)) }
     CheckRow(stringResource(R.string.caption_snap_rotation), prefs.snapRotation) { update(prefs.copy(snapRotation = it)) }
     if (prefs.snapRotation) {
         FieldLabel(stringResource(R.string.caption_snap_step))
@@ -779,31 +778,29 @@ internal fun GestureControls(prefs: Preferences, update: (Preferences) -> Unit) 
 internal fun ThemeControls(prefs: Preferences, update: (Preferences) -> Unit, updateHome: (Preferences) -> Unit) {
     val palette = LocalPalette.current
     FieldLabel(stringResource(R.string.pref_ui_theme))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(stringResource(R.string.theme_system), prefs.uiAppearance == "system") { update(prefs.copy(uiAppearance = "system")) }
-        Chip(stringResource(R.string.theme_dark), prefs.uiAppearance == "dark") { update(prefs.copy(uiAppearance = "dark")) }
-        Chip(stringResource(R.string.theme_light), prefs.uiAppearance == "light") { update(prefs.copy(uiAppearance = "light")) }
-        Chip(stringResource(R.string.theme_oled), prefs.uiAppearance == "oled") { update(prefs.copy(uiAppearance = "oled")) }
-    }
+    OptionDropdown(
+        listOf(
+            "system" to stringResource(R.string.theme_system),
+            "dark" to stringResource(R.string.theme_dark),
+            "light" to stringResource(R.string.theme_light),
+            "oled" to stringResource(R.string.theme_oled),
+        ),
+        prefs.uiAppearance,
+    ) { update(prefs.copy(uiAppearance = it)) }
     // OLED is always pure black, so it has no background presets.
     if (prefs.uiAppearance != "oled") {
         FieldLabel(stringResource(R.string.pref_background_brightness))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((level, label) in listOf(-0.6 to R.string.background_darker, 0.0 to R.string.background_default, 0.4 to R.string.background_dim, 0.8 to R.string.background_soft)) {
-                Chip(stringResource(label), prefs.backgroundBrightness == level) { update(prefs.copy(backgroundBrightness = level)) }
-            }
-        }
+        ChoiceDropdown(
+            listOf(-0.6 to R.string.background_darker, 0.0 to R.string.background_default, 0.4 to R.string.background_dim, 0.8 to R.string.background_soft).map { it.first to stringResource(it.second) },
+            prefs.backgroundBrightness,
+        ) { update(prefs.copy(backgroundBrightness = it)) }
     }
     val systemColours = prefs.materialMode == MaterialColourMode.SYSTEM
     FieldLabel(stringResource(R.string.material_tone))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(stringResource(R.string.material_system_colours), systemColours) {
-            update(prefs.copy(materialMode = MaterialColourMode.SYSTEM))
-        }
-        Chip(stringResource(R.string.material_custom), !systemColours) {
-            update(prefs.copy(materialMode = MaterialColourMode.CUSTOM))
-        }
-    }
+    ChoiceDropdown(
+        listOf(MaterialColourMode.SYSTEM to stringResource(R.string.material_system_colours), MaterialColourMode.CUSTOM to stringResource(R.string.material_custom)),
+        prefs.materialMode,
+    ) { update(prefs.copy(materialMode = it)) }
     if (!systemColours) {
         MaterialColourPicker(prefs, update)
         CustomMaterialControls(prefs, update)
@@ -811,11 +808,10 @@ internal fun ThemeControls(prefs: Preferences, update: (Preferences) -> Unit, up
         Text(stringResource(R.string.material_system_fallback), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     }
     FieldLabel(stringResource(R.string.pref_corners))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((style, label) in listOf(CornerStyle.SHARP to R.string.corners_sharp, CornerStyle.ROUNDED to R.string.corners_rounded, CornerStyle.SOFT to R.string.corners_soft)) {
-            Chip(stringResource(label), prefs.cornerStyle == style) { updateHome(prefs.copy(cornerStyle = style)) }
-        }
-    }
+    ChoiceDropdown(
+        listOf(CornerStyle.SHARP to R.string.corners_sharp, CornerStyle.ROUNDED to R.string.corners_rounded, CornerStyle.SOFT to R.string.corners_soft).map { it.first to stringResource(it.second) },
+        prefs.cornerStyle,
+    ) { updateHome(prefs.copy(cornerStyle = it)) }
     // Below Android 12 nothing can blur behind the chrome, so glass is not offered there.
     if (Build.VERSION.SDK_INT >= 31) {
         CheckRow(stringResource(R.string.pref_liquid_glass), prefs.liquidGlass) { updateHome(prefs.copy(liquidGlass = it)) }
@@ -843,31 +839,28 @@ internal fun ToolbarLookControls(editor: Editor, prefs: Preferences, updateHome:
     // The look, like the swatch count below, is one setting for both bars.
     val look = prefs.toolbarLook
     FieldLabel(stringResource(R.string.pref_toolbar_style))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(stringResource(R.string.toolbar_docked), !look.floating) { updateHome(prefs.copy(toolbarLook = look.copy(floating = false))) }
-        Chip(stringResource(R.string.toolbar_floating), look.floating) { updateHome(prefs.copy(toolbarLook = look.copy(floating = true))) }
+    ChoiceDropdown(listOf(false to stringResource(R.string.toolbar_docked), true to stringResource(R.string.toolbar_floating)), look.floating) {
+        updateHome(prefs.copy(toolbarLook = look.copy(floating = it)))
     }
     FieldLabel(stringResource(R.string.pref_toolbar_position))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((position, label) in listOf(
+    ChoiceDropdown(
+        listOf(
             ToolbarPosition.TOP to R.string.edge_top,
             ToolbarPosition.BOTTOM to R.string.edge_bottom,
             ToolbarPosition.LEFT to R.string.edge_left,
             ToolbarPosition.RIGHT to R.string.edge_right,
-        )) {
-            Chip(stringResource(label), look.position == position) { updateHome(prefs.copy(toolbarLook = look.copy(position = position))) }
-        }
-    }
+        ).map { it.first to stringResource(it.second) },
+        look.position,
+    ) { updateHome(prefs.copy(toolbarLook = look.copy(position = it))) }
     FieldLabel(stringResource(R.string.pref_toolbar_size))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((size, label) in listOf(
+    ChoiceDropdown(
+        listOf(
             ToolbarSize.COMPACT to R.string.toolbar_size_compact,
             ToolbarSize.REGULAR to R.string.toolbar_size_regular,
             ToolbarSize.COMFORTABLE to R.string.toolbar_size_comfortable,
-        )) {
-            Chip(stringResource(label), look.size == size) { updateHome(prefs.copy(toolbarLook = look.copy(size = size))) }
-        }
-    }
+        ).map { it.first to stringResource(it.second) },
+        look.size,
+    ) { updateHome(prefs.copy(toolbarLook = look.copy(size = it))) }
     FieldLabel(stringResource(R.string.pref_toolbar_colours_n, editor.toolbarColorCount)) {
         editor.applyToolbarColorCount(Math.round(it).coerceIn(1, InkPalette.MAX_SWATCHES))
     }

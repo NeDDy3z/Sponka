@@ -468,9 +468,8 @@ fun PreferencesPane(
                 PrefCard { ThemeControls(prefs, ::update, ::updateHome) }
                 PrefCard {
                     FieldLabel(stringResource(R.string.pref_sidebar_style))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip(stringResource(R.string.toolbar_docked), !prefs.sidebarFloating) { updateHome(prefs.copy(sidebarFloating = false)) }
-                        Chip(stringResource(R.string.toolbar_floating), prefs.sidebarFloating) { updateHome(prefs.copy(sidebarFloating = true)) }
+                    ChoiceDropdown(listOf(false to stringResource(R.string.toolbar_docked), true to stringResource(R.string.toolbar_floating)), prefs.sidebarFloating) {
+                        updateHome(prefs.copy(sidebarFloating = it))
                     }
                 }
                 if (editor.treeSitterAvailable) {
@@ -577,14 +576,10 @@ fun PreferencesPane(
                         }
                     } else {
                         FieldLabel(stringResource(R.string.pref_orientation))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip(stringResource(R.string.orientation_portrait), prefs.defaultPageOrientation == Orientation.PORTRAIT) {
-                                update(prefs.copy(defaultPageOrientation = Orientation.PORTRAIT))
-                            }
-                            Chip(stringResource(R.string.orientation_landscape), prefs.defaultPageOrientation == Orientation.LANDSCAPE) {
-                                update(prefs.copy(defaultPageOrientation = Orientation.LANDSCAPE))
-                            }
-                        }
+                        ChoiceDropdown(
+                            listOf(Orientation.PORTRAIT to stringResource(R.string.orientation_portrait), Orientation.LANDSCAPE to stringResource(R.string.orientation_landscape)),
+                            prefs.defaultPageOrientation,
+                        ) { update(prefs.copy(defaultPageOrientation = it)) }
                     }
                     CheckRow(stringResource(R.string.pref_hide_page_borders), prefs.hidePageBorders) {
                         update(prefs.copy(hidePageBorders = it))
@@ -812,9 +807,7 @@ internal fun PenButtonRows(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.pen_button_hold), color = dim, fontSize = 12.sp, modifier = Modifier.widthIn(min = 44.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                penButtonOptions.forEach { (id, label) -> Chip(stringResource(label), hold == id) { onHold(id) } }
-            }
+            OptionDropdown(penButtonOptions.map { (id, label) -> id to stringResource(label) }, hold, onSelect = onHold)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.pen_button_tap), color = dim, fontSize = 12.sp, modifier = Modifier.widthIn(min = 44.dp))
@@ -875,13 +868,7 @@ internal fun CustomMaterialControls(prefs: Preferences, update: (Preferences) ->
     // The light theme takes the accent as picked, so only a theme that can turn dark offers a style.
     if (prefs.uiAppearance != "light") {
         FieldLabel(stringResource(R.string.material_style))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            styles.forEach { (style, label) ->
-                Chip(stringResource(label), prefs.materialStyle == style) {
-                    update(prefs.copy(materialStyle = style))
-                }
-            }
-        }
+        ChoiceDropdown(styles.map { it.first to stringResource(it.second) }, prefs.materialStyle) { update(prefs.copy(materialStyle = it)) }
         val description = when (prefs.materialStyle) {
             MaterialStyle.TONAL_SPOT -> R.string.material_style_soft_description
             MaterialStyle.VIBRANT -> R.string.material_style_vivid_description
@@ -1160,6 +1147,11 @@ private fun RowScope.MillimetreField(label: String, value: Double, onChange: (Do
         )
     }
 }
+
+/** [OptionDropdown] over typed values, for settings that are not stored as string ids. */
+@Composable
+internal fun <T> ChoiceDropdown(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
+    OptionDropdown(options.mapIndexed { i, o -> "$i" to o.second }, "${options.indexOfFirst { it.first == selected }}") { onSelect(options[it.toInt()].first) }
 
 /** The shared preferences dropdown: a bordered field showing the current choice and a down chevron. */
 @Composable
