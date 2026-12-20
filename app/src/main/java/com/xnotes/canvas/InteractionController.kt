@@ -826,6 +826,8 @@ class InteractionController(
     private fun takeBackTouch() {
         tapCandidate = false
         val movedView = movingView()
+        // An erase a palm cut short still switches back once it has taken something.
+        if (mode == PointerMode.ERASE && endErase()) maybeSwitchBackAfterErase()
         abortGesture()
         if (movedView) downView?.let { state.restoreView(it); onViewChanged() }
         requestRender()
@@ -2059,7 +2061,8 @@ class InteractionController(
         return dirty
     }
 
-    private fun endErase() {
+    /** Commits the erase as one undo step; true when it took anything. */
+    private fun endErase(): Boolean {
         eraserSpeed.reset()
         if (lassoErasing) return endLassoErase()
         val cmds = ArrayList<Command>()
@@ -2088,18 +2091,17 @@ class InteractionController(
         eraserCursor = null
         mode = PointerMode.IDLE
         requestRender()
+        return cmds.isNotEmpty()
     }
 
     /**
-     * "Switch back after erasing": once a toolbar-eraser drag lifts, re-arm the pen/highlighter
-     * that was active before the eraser. Only when the armed tool is the eraser (so a stylus-tip or
-     * side-button erase, which never changed the armed tool, is left alone) and the remembered tool
-     * is a stroke tool (a pen or the highlighter).
+     * "Switch back after erasing": once a toolbar-eraser drag lifts, re-arm whatever tool was active
+     * before the eraser. Only when the armed tool is the eraser, so a stylus-tip or side-button
+     * erase, which never changed the armed tool, is left alone.
      */
     private fun maybeSwitchBackAfterErase() {
         if (tool != Tool.ERASER || !configFor(Tool.ERASER).switchBackAfterErase) return
-        val back = toolBeforeEraser ?: return
-        if (back.isStroke) setTool(back)
+        toolBeforeEraser?.let { setTool(it) }
     }
 
     /**
@@ -2364,15 +2366,17 @@ class InteractionController(
 
     // --- LASSO ---
 
-    private fun endLassoErase() {
+    private fun endLassoErase(): Boolean {
         lassoErasing = false
         mode = PointerMode.IDLE
+        var took = false
         if (lassoPoints.size >= 3) {
             val drawable = state.drawablePageRange()
             val members = SelectionMath.lassoMembers(state.document.pages, state.pageRects, lassoPoints, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.ERASER).erasableKinds) { i, p ->
                 state.toPageSpace(i, p)
             }.filter { it.pageIndex in drawable }
             val markups = lassoEraseMarkups(drawable)
+            took = members.isNotEmpty() || markups.isNotEmpty()
             if (members.isNotEmpty()) {
                 setSelection(members)
                 deleteSelection(markups)
@@ -2384,6 +2388,7 @@ class InteractionController(
         }
         lassoPoints.clear()
         requestRender()
+        return took
     }
 
     /** Takes off the text markups with a corner inside the lasso, when the eraser is set to. */
