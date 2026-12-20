@@ -326,4 +326,14 @@ class SvgReaderTest {
         assertEquals(128, solid(read("""<rect width="1" height="1" fill="rgb(50%,0,0)"/>""").paths[0].fill)!!.r, )
         assertNotNull(solid(read("""<rect width="1" height="1" fill="rebeccapurple"/>""").paths[0].fill))
     }
+
+    @Test
+    fun `a nested svg places its content by its own x, y and viewBox`() {
+        val scene = read("""<svg x="50" y="20" width="40" height="40" viewBox="100 100 10 10"><rect x="100" y="100" width="10" height="10"/></svg>""")
+        val pts = points(scene)
+        assertEquals(50.0, pts.minOf { it.x }, 1e-9)
+        assertEquals(90.0, pts.maxOf { it.x }, 1e-9)
+        assertEquals(20.0, pts.minOf { it.y }, 1e-9)
+        assertEquals(60.0, pts.maxOf { it.y }, 1e-9)
+    }
 }

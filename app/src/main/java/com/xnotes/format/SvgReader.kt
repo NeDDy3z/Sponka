@@ -121,6 +121,17 @@ object SvgReader {
                 .times(Affine.translate(-vb.left, -vb.top))
         }
 
+        /** A nested `svg` is its own viewport: offset by x/y, with its viewBox fitted into it. */
+        private fun nestedViewport(el: Element): Affine {
+            val n = numbers(attr(el, "viewBox"))
+            val vb = if (n.size == 4 && n[2] > 0.0 && n[3] > 0.0) Rect(n[0], n[1], n[2], n[3]) else null
+            // shortcut: percentages resolve against the document box, not the parent viewport; fine until nested svgs nest percentages.
+            val w = length(attr(el, "width"), width, width)
+            val h = length(attr(el, "height"), height, height)
+            val at = Affine.translate(length(attr(el, "x"), 0.0, width), length(attr(el, "y"), 0.0, height))
+            return if (w > 0.0 && h > 0.0) at.times(viewBoxTransform(vb, w, h, attr(el, "preserveAspectRatio"))) else at
+        }
+
         private fun walk(el: Element, parentCtm: Affine, parentStyle: Style) {
             for (child in children(el)) {
                 if (paths.size >= MAX_PATHS) {
@@ -141,7 +152,7 @@ object SvgReader {
             val style = clipped(inherited, el, ctm)
             when (name) {
                 "g", "a", "switch" -> walk(el, ctm, style)
-                "svg" -> walk(el, ctm, style) // a nested viewport, treated as a plain group
+                "svg" -> walk(el, ctm.times(nestedViewport(el)), style)
                 "use" -> expandUse(el, ctm, style)
                 "path" -> emit(SvgPathData.parse(attr(el, "d") ?: ""), ctm, style)
                 "rect" -> emit(rect(el), ctm, style)

@@ -9,6 +9,7 @@ import com.xnotes.core.infinite.MeshPart
 import com.xnotes.core.model.Rgba
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -43,6 +44,18 @@ object VectorMesher {
     ): List<MeshPart> {
         if (scene.isEmpty || rect.w <= 0.0 || rect.h <= 0.0) return emptyList()
         val place = placement(scene, rect, orientation, angle, flip)
+        var parts = meshAt(scene, place, tolerance)
+        // Coarser curves before the ceiling drops paths, so a dense background cannot hide what follows it.
+        var coarser = tolerance
+        repeat(COARSER_RETRIES) {
+            if (parts.sumOf { it.mesh.vertexCount } < MAX_VERTICES) return parts
+            coarser *= 4.0
+            parts = meshAt(scene, place, coarser)
+        }
+        return parts
+    }
+
+    private fun meshAt(scene: VectorScene, place: Affine, tolerance: Double): List<MeshPart> {
         val scale = place.lengthScale()
         val parts = ArrayList<MeshPart>()
         var vertices = 0
@@ -198,6 +211,12 @@ object VectorMesher {
                 continue
             }
             for (run in StrokeOutliner.dash(line.points, line.closed, dash, path.dashOffset * scale)) {
+                // A near-zero round-capped dash is a dot: one disc, not a ribbon and two, keeps dotted grids cheap.
+                val dot = run.size == 2 && hypot(run[1].x - run[0].x, run[1].y - run[0].y) < halfWidth * 0.2
+                if (dot && path.cap == LineCap.ROUND) {
+                    mb.circle((run[0].x + run[1].x) / 2.0, (run[0].y + run[1].y) / 2.0, halfWidth, tolerance)
+                    continue
+                }
                 StrokeOutliner.outline(
                     mb, run, false, halfWidth,
                     path.cap, path.join, path.miterLimit, tolerance,
@@ -222,4 +241,6 @@ object VectorMesher {
      * dropped rather than taking the canvas down with it.
      */
     const val MAX_VERTICES = 800_000
+
+    private const val COARSER_RETRIES = 2
 }

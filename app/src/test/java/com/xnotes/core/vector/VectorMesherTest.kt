@@ -302,4 +302,23 @@ class VectorMesherTest {
         assertEquals(255, parts[0].color.r)
         assertEquals(255, parts[1].color.b)
     }
+
+    @Test
+    fun `a dense dotted grid does not starve the paths drawn after it`() {
+        val grid = (0 until 190).joinToString("") { i ->
+            val y = i * 4.4435
+            """<line x1="0" y1="$y" x2="842" y2="$y" stroke="#ccc" stroke-width="1" stroke-linecap="round" stroke-dasharray="0.05 4.3935"/>"""
+        }
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 842 842">$grid""" +
+            """<path d="M100 100 C200 50 300 150 400 100" stroke="red" stroke-width="2" fill="none"/></svg>"""
+        val scene = SvgReader.parse(svg.toByteArray())
+        for (side in listOf(842.0, 4 * 842.0)) {
+            val parts = VectorMesher.mesh(
+                scene, Rect(0.0, 0.0, side, side), 0, 0.0,
+                com.xnotes.core.infinite.StrokeTessellator.DEFAULT_TOLERANCE,
+            )
+            assertEquals(255, parts.last().color.r)
+            assertEquals(0, parts.last().color.g)
+        }
+    }
 }
