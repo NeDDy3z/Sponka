@@ -143,6 +143,7 @@ internal fun PaintScreen(editor: Editor, file: ReaderFile, onClose: () -> Unit) 
             .groupBy({ it.first }, { it.second }).toList()
     }
 
+    val openKey = remember { Any() }
     LaunchedEffect(file.uri) {
         session = runCatching {
             val paint = withContext(Dispatchers.IO) {
@@ -164,13 +165,16 @@ internal fun PaintScreen(editor: Editor, file: ReaderFile, onClose: () -> Unit) 
     suspend fun save(s: PaintSession) {
         val saved = s.save { paint ->
             withContext(Dispatchers.IO) {
-                val temp = java.io.File.createTempFile("paint", ".spkp", editor.saveTmpDir)
-                try {
-                    temp.outputStream().use { PaintCodec.write(paint, it) }
-                    com.xnotes.core.util.copyOver(temp, 64 * 1024) { context.contentResolver.openOutputStream(android.net.Uri.parse(file.uri), "wt") }
-                } finally {
-                    temp.delete()
-                }
+                // A file removed or no longer granted must not crash the app; the painting stays open and unsaved.
+                runCatching {
+                    val temp = java.io.File.createTempFile("paint", ".spkp", editor.saveTmpDir)
+                    try {
+                        temp.outputStream().use { PaintCodec.write(paint, it) }
+                        com.xnotes.core.util.copyOver(temp, 64 * 1024) { context.contentResolver.openOutputStream(android.net.Uri.parse(file.uri), "wt") }
+                    } finally {
+                        temp.delete()
+                    }
+                }.getOrDefault(false)
             }
         }
         if (saved) editor.invalidateThumb(file.uri)
@@ -184,7 +188,7 @@ internal fun PaintScreen(editor: Editor, file: ReaderFile, onClose: () -> Unit) 
         save(s)
     }
 
-    LaunchedEffect(session, edits, menu) {
+    LaunchedEffect(session, layers, menu) {
         val s = session ?: return@LaunchedEffect
         if (menu != PaintMenu.LAYERS) return@LaunchedEffect
         thumbs = s.call { h -> layers.associate { it.id to layerThumbnail(h, it.id, 96).image() }.filterValues { it != null }.mapValues { it.value!! } }
@@ -192,11 +196,20 @@ internal fun PaintScreen(editor: Editor, file: ReaderFile, onClose: () -> Unit) 
 
     DisposableEffect(session) {
         val s = session
+        // Sync leaves a file alone while it is open here, so a pulled copy can't be overwritten by the next save.
+        com.xnotes.sync.OpenNotes.set(openKey, file.uri)
         onDispose {
-            if (s == null) return@onDispose
+            if (s == null) {
+                com.xnotes.sync.OpenNotes.set(openKey, null)
+                return@onDispose
+            }
             // a move left open would save its lifted pixels as a layer of their own
             if (overlay.moved != null) s.post { transformEnd(it, true) }
-            editor.autosaveScope.launch { runCatching { save(s) }; s.close() }
+            editor.autosaveScope.launch {
+                runCatching { save(s) }
+                s.close()
+                com.xnotes.sync.OpenNotes.set(openKey, null)
+            }
         }
     }
 
@@ -227,6 +240,7 @@ internal fun PaintScreen(editor: Editor, file: ReaderFile, onClose: () -> Unit) 
         // The painting keeps its bar on top, whatever edge the note toolbar was moved to.
         androidx.compose.runtime.CompositionLocalProvider(LocalToolbarLook provides LocalToolbarLook.current.copy(position = com.xnotes.settings.ToolbarPosition.TOP, floating = false)) {
             ToolbarFrame(
+                armed = tool,
                 trailing = {
                     val moving = overlay.moved != null
                     ToolbarIcon(XnotesIcons.undo, stringResource(R.string.undo), enabled = canUndo && !moving) { op { undo(it) } }
@@ -248,7 +262,7 @@ internal fun PaintScreen(editor: Editor, file: ReaderFile, onClose: () -> Unit) 
                 fun ToolButton(t: PaintTool, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, popup: (@Composable () -> Unit)?) {
                     val armed = tool == t
                     Box {
-                        ToolbarIcon(icon, label, active = armed, hint = if (armed && popup != null) stringResource(R.string.tip_tap_for_settings) else null) {
+                        ToolbarIcon(icon, label, active = armed, glideKey = t, hint = if (armed && popup != null) stringResource(R.string.tip_tap_for_settings) else null) {
                             if (armed && popup != null) {
                                 menu = if (menu == PaintMenu.TOOL) null else PaintMenu.TOOL
                             } else {

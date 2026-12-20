@@ -13,7 +13,7 @@ internal object PaintNative {
     external fun create(width: Int, height: Int): Long
     external fun destroy(h: Long)
 
-    /** Adds a layer on top from [png] (as [exportLayer] wrote it); false when the PNG is unreadable or the wrong size. */
+    /** Adds a layer on top from [png] (as [encodeLayer] wrote it); false when the PNG is unreadable or the wrong size. */
     external fun loadLayer(h: Long, name: String, visible: Boolean, opacity: Float, blend: String, alphaLock: Boolean, clipped: Boolean, png: ByteArray): Boolean
     external fun clearHistory(h: Long)
 
@@ -80,7 +80,10 @@ internal object PaintNative {
     /** The layer as a PNG at most [maxSide] across. */
     external fun layerThumbnail(h: Long, id: Int, maxSide: Int): ByteArray
 
-    external fun exportLayer(h: Long, id: Int): ByteArray
+    /** The layer's pixels held natively; pass them to [encodeLayer] once, which frees them. 0 when they can't be read. */
+    external fun readLayer(h: Long, id: Int): Long
+    /** The pixels [readLayer] gave as a PNG, empty when it fails. Needs no session, so it runs off the paint thread. */
+    external fun encodeLayer(pixels: Long, width: Int, height: Int): ByteArray
     external fun thumbnail(h: Long, maxSide: Int): ByteArray
     /** Grows with every change to pixels or layers, so a save knows whether anything is new. */
     external fun changes(h: Long): Long

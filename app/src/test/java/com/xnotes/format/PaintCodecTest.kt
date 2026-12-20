@@ -41,6 +41,21 @@ class PaintCodecTest {
         assertArrayEquals(byteArrayOf(42), PaintCodec.readThumbnail(bytes.inputStream()))
     }
 
+    @Test
+    fun refusesToWriteALayerWithoutPixels() {
+        val out = ByteArrayOutputStream()
+        val file = PaintFile(4, 4, listOf(PaintLayer(1, "Background", true, 1.0, "normal", ByteArray(0))), byteArrayOf(1))
+        assertTrue(runCatching { PaintCodec.write(file, out) }.exceptionOrNull() is SpkpFormatException)
+        assertEquals(0, out.size())
+    }
+
+    @Test(expected = SpkpFormatException::class)
+    fun rejectsAHugeCanvas() {
+        val file = PaintFile(PaintCodec.MAX_SIDE + 1, 4, listOf(PaintLayer(1, "Background", true, 1.0, "normal", byteArrayOf(1))), null)
+        val bytes = ByteArrayOutputStream().also { PaintCodec.write(file, it) }.toByteArray()
+        PaintCodec.read(bytes.inputStream())
+    }
+
     @Test(expected = SpkpFormatException::class)
     fun rejectsZipWithoutManifest() {
         val bytes = ByteArrayOutputStream().also { java.util.zip.ZipOutputStream(it).close() }.toByteArray()

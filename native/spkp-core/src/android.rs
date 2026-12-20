@@ -376,8 +376,18 @@ jni_fn!(Java_com_xnotes_paint_PaintNative_layerThumbnail(env, h: jlong, layer: j
     bytes(&mut env, data)
 });
 
-jni_fn!(Java_com_xnotes_paint_PaintNative_exportLayer(env, h: jlong, layer: jint) -> jbyteArray {
-    let data = session(h).and_then(|s| s.export_layer(id(layer)));
+jni_fn!(Java_com_xnotes_paint_PaintNative_readLayer(env, h: jlong, layer: jint) -> jlong {
+    session(h).and_then(|s| s.read_layer(id(layer))).map_or(0, |px| Box::into_raw(Box::new(px)) as jlong)
+});
+
+jni_fn!(Java_com_xnotes_paint_PaintNative_encodeLayer(env, pixels: jlong, width: jint, height: jint) -> jbyteArray {
+    if pixels == 0 {
+        return bytes(&mut env, None);
+    }
+    // SAFETY: made by `readLayer`, freed once here.
+    let px = unsafe { Box::from_raw(pixels as *mut Vec<u8>) };
+    let data = crate::encode_png(&px, width.max(1) as u32, height.max(1) as u32);
+    drop(px);
     bytes(&mut env, data)
 });
 

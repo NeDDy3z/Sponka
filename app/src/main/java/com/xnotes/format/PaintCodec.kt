@@ -32,12 +32,18 @@ object PaintCodec {
     const val FORMAT = "spkp"
     const val VERSION = 1
     const val ENGINE = "procraft 0.0.9-beta@00cab1f"
+    /** Twice the largest size offered for a new painting; anything bigger is a broken or hostile file. */
+    const val MAX_SIDE = 8192
 
     fun write(file: PaintFile, out: OutputStream) {
+        // An empty export means the engine couldn't read a layer; writing it would leave a file that never opens again.
+        for (layer in file.layers) if (layer.png.isEmpty()) throw SpkpFormatException("no pixels for layer ${layer.id}")
+        if (file.thumbnail?.isEmpty() == true) throw SpkpFormatException("empty thumbnail")
         ZipOutputStream(out).use { zos ->
             zos.setLevel(java.util.zip.Deflater.BEST_SPEED)
-            for (layer in file.layers) zos.putStored("layers/${layer.id}.png", layer.png)
+            // First, so explorer tiles find it without streaming past the layers.
             file.thumbnail?.let { zos.putStored("thumbnail.png", it) }
+            for (layer in file.layers) zos.putStored("layers/${layer.id}.png", layer.png)
             zos.putNextEntry(ZipEntry("manifest.json").apply { method = ZipEntry.DEFLATED })
             val w = java.io.BufferedWriter(java.io.OutputStreamWriter(zos, Charsets.UTF_8))
             val j = JsonWrite(w)
@@ -100,7 +106,7 @@ object PaintCodec {
             throw SpkpFormatException("bad manifest: ${e.message}")
         }
         if (format != FORMAT) throw SpkpFormatException("not a .spkp file")
-        if (width <= 0 || height <= 0) throw SpkpFormatException("bad canvas size")
+        if (width !in 1..MAX_SIDE || height !in 1..MAX_SIDE) throw SpkpFormatException("bad canvas size")
         return PaintFile(width, height, layers, entries["thumbnail.png"])
     }
 

@@ -603,10 +603,15 @@ impl Session {
 
     /// The layer's pixels as a PNG of premultiplied RGBA8, as ProCraft keeps them.
     pub fn export_layer(&mut self, id: LayerId) -> Option<Vec<u8>> {
+        let px = self.read_layer(id)?;
+        encode_png(&px, self.doc.width(), self.doc.height())
+    }
+
+    /// The layer's premultiplied RGBA8 pixels; [`encode_png`] turns them into what [`Session::export_layer`] gives.
+    pub fn read_layer(&mut self, id: LayerId) -> Option<Vec<u8>> {
         let (Some(gpu), Some(canvas)) = (&self.gpu, &mut self.canvas) else { return None };
         canvas.render_finished(gpu, &mut self.doc);
-        let px = canvas.read_layer(gpu, id).ok()?;
-        encode_png(&px, self.doc.width(), self.doc.height())
+        canvas.read_layer(gpu, id).ok()
     }
 
     /// The whole picture at most `max_side` pixels across, as a PNG of straight RGBA8.
@@ -707,6 +712,10 @@ fn decode_png(png: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(png));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().ok()?;
+    // Checked before the buffer is made, so a header claiming a huge picture can't exhaust memory.
+    if reader.info().width != width || reader.info().height != height {
+        return None;
+    }
     let mut buf = vec![0; reader.output_buffer_size()?];
     let info = reader.next_frame(&mut buf).ok()?;
     if info.width != width || info.height != height {
@@ -722,7 +731,7 @@ fn decode_png(png: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
     }
 }
 
-fn encode_png(rgba: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
+pub fn encode_png(rgba: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     let mut enc = png::Encoder::new(&mut out, width, height);
     enc.set_color(png::ColorType::Rgba);

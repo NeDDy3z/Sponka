@@ -2,6 +2,8 @@ package com.xnotes.paint
 
 import com.xnotes.format.PaintFile
 import com.xnotes.format.PaintLayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,13 +57,23 @@ internal class PaintSession private constructor(val width: Int, val height: Int)
         write(paint).also { if (it) savedChanges = changes }
     }
 
-    private suspend fun snapshot(): Pair<PaintFile, Long>? = call { h ->
-        val changes = changes(h)
-        if (changes == savedChanges) return@call null
-        val layers = layers(h).lineSequence().filter { it.isNotEmpty() }.map(::layerInfo).map { l ->
-            PaintLayer(l.id, l.name, l.visible, l.opacity.toDouble(), l.blend, exportLayer(h, l.id), l.alphaLock, l.clipped)
-        }.toList()
-        PaintFile(width, height, layers, thumbnail(h, 512)) to changes
+    /**
+     * Reads one layer at a time and encodes it off the paint thread, so strokes keep flowing during a save.
+     * Null when nothing changed, or when the painting changed while it was read (the next save catches up).
+     */
+    private suspend fun snapshot(): Pair<PaintFile, Long>? {
+        val (changes, infos) = call { changes(it) to layers(it) }
+        if (changes == savedChanges) return null
+        val layers = infos.lineSequence().filter { it.isNotEmpty() }.map(::layerInfo).toList().map { l ->
+            // Not cancellable between the read and the encode: the encode frees the pixels.
+            val png = withContext(NonCancellable) {
+                val pixels = call { readLayer(it, l.id) }
+                withContext(Dispatchers.Default) { PaintNative.encodeLayer(pixels, width, height) }
+            }
+            PaintLayer(l.id, l.name, l.visible, l.opacity.toDouble(), l.blend, png, l.alphaLock, l.clipped)
+        }
+        val thumbnail = call { if (changes(it) == changes) thumbnail(it, 512) else null } ?: return null
+        return PaintFile(width, height, layers, thumbnail) to changes
     }
 
     fun close() {
