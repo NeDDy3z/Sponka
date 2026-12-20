@@ -581,6 +581,8 @@
     <string name="mono_suffix">"  mono"</string>
     <string name="remove">Odebrat</string>
     <string name="pref_toolbar">Panel nástrojů</string>
+    <string name="pref_note_toolbar">Panel nástrojů poznámky</string>
+    <string name="pref_canvas_toolbar">Panel nástrojů plátna</string>
     <string name="pref_toolbar_help">Klepnutím nástroj zobrazíš nebo skryješ. Dlouhým stisknutím ho přetáhneš v rámci sekce nebo mezi sekcemi. Dlouhým stisknutím horní části sekce přesuneš celou sekci.</string>
     <string name="audio_rename">Přejmenovat audio</string>
     <string name="pref_selection_bar">Panel výběru</string>

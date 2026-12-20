@@ -878,16 +878,18 @@ internal fun ToolbarLookControls(editor: Editor, prefs: Preferences, updateHome:
     CheckRow(stringResource(R.string.pref_share_split_toolbar), prefs.shareSplitToolbar) { updateHome(prefs.copy(shareSplitToolbar = it)) }
 }
 
-/** The xnote/xcanvas toolbar tabs and their drag-and-drop customizer. */
+/** The drag-and-drop toolbar customizer, under xnote/xcanvas tabs unless a page shows one bar. */
 @Composable
-internal fun ToolbarLayoutControls(drag: ToolbarDrag) {
+internal fun ToolbarLayoutControls(drag: ToolbarDrag, tabs: Boolean = true) {
     val palette = LocalPalette.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Chip("xnote", selected = !drag.canvasTab) { drag.showTab(false) }
-        Chip("xcanvas", selected = drag.canvasTab) { drag.showTab(true) }
+        if (tabs) {
+            Chip("xnote", selected = !drag.canvasTab) { drag.showTab(false) }
+            Chip("xcanvas", selected = drag.canvasTab) { drag.showTab(true) }
+        }
         Spacer(Modifier.weight(1f))
         ResetLayoutButton("${stringResource(R.string.pref_toolbar)} (${if (drag.canvasTab) "xcanvas" else "xnote"})", onReset = drag::reset)
     }

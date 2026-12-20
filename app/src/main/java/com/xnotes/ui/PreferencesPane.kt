@@ -127,13 +127,20 @@ private enum class PrefCategory(val title: Int, val summary: Int, val icon: Imag
     GENERAL(R.string.pref_general, R.string.pref_general_summary, XnotesIcons.settings),
     APPEARANCE(R.string.pref_appearance, R.string.pref_appearance_summary, XnotesIcons.palette),
     INPUT(R.string.pref_input, R.string.pref_input_summary, XnotesIcons.edit),
+    TOOLBAR(R.string.pref_toolbar, R.string.pref_toolbar_summary, XnotesIcons.sliders),
     OCR(R.string.pref_ocr, R.string.pref_ocr_summary, XnotesIcons.scanText),
     NEW_NOTES(R.string.pref_new_notes, R.string.pref_new_notes_summary, XnotesIcons.addPage),
     HOME(R.string.pref_home_explorer, R.string.pref_home_summary, XnotesIcons.home),
     EXPORT_IMPORT(R.string.pref_export_import, R.string.pref_export_import_summary, XnotesIcons.share),
     PERFORMANCE(R.string.pref_performance, R.string.pref_performance_summary, XnotesIcons.gauge),
-    TOOLBAR(R.string.pref_toolbar, R.string.pref_toolbar_summary, XnotesIcons.sliders),
     CLOUD_SYNC(R.string.pref_cloud_sync, R.string.pref_cloud_sync_summary, XnotesIcons.cloud),
+}
+
+/** The Toolbar category's own pages, one for each bar or picker that is arranged by dragging. */
+private enum class ToolbarSub(val title: Int) {
+    NOTE(R.string.pref_note_toolbar),
+    CANVAS(R.string.pref_canvas_toolbar),
+    SHAPES(R.string.pref_shapes_heading),
 }
 
 /** Settings people often look for in the wrong category, listed under each one with where they live. */
@@ -227,6 +234,7 @@ fun PreferencesPane(
     }
     // Null shows the list of categories; a search shows every category so its matches can be stepped through.
     var category by rememberSaveable { mutableStateOf<PrefCategory?>(null) }
+    var toolbarSub by rememberSaveable { mutableStateOf<ToolbarSub?>(null) }
     val searching = search.query.isNotBlank()
     val all = searching
     fun shown(c: PrefCategory) = all || category == c
@@ -237,8 +245,12 @@ fun PreferencesPane(
         category = PrefCategory.CLOUD_SYNC
         onSyncFocused()
     }
-    LaunchedEffect(category) { scrollState.scrollTo(0) }
+    LaunchedEffect(category) {
+        if (category != PrefCategory.TOOLBAR) toolbarSub = null
+        scrollState.scrollTo(0)
+    }
     BackHandler(enabled = category != null) { category = null }
+    BackHandler(enabled = toolbarSub != null) { toolbarSub = null }
     // Wide screens open on the category list beside Home's sidebar; a picked category swaps in the settings sidebar.
     val ownSidebar = !compact && category != null
     var mathPracticeOpen by remember { mutableStateOf(false) }
@@ -268,6 +280,10 @@ fun PreferencesPane(
     }
     // Hoisted here so the toolbar drag ghost can be drawn at the pane root, above the scroll.
     val toolbarDrag = remember { ToolbarDrag(editor) }
+    LaunchedEffect(toolbarSub) {
+        toolbarSub?.let { toolbarDrag.showTab(it == ToolbarSub.CANVAS) }
+        scrollState.scrollTo(0)
+    }
     var paneTopLeft by remember { mutableStateOf(Offset.Zero) }
     var viewport by remember { mutableStateOf(Rect.Zero) }
 
@@ -314,7 +330,11 @@ fun PreferencesPane(
         // shifts the settings below: a back arrow to Home on compact, else a hamburger when hidden.
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             val open = category
-            if (open != null && compact) {
+            if (toolbarSub != null) {
+                IconButton(onClick = { toolbarSub = null }) {
+                    Icon(XnotesIcons.prev, stringResource(R.string.pref_toolbar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                }
+            } else if (open != null && compact) {
                 IconButton(onClick = { category = null }) {
                     Icon(XnotesIcons.prev, stringResource(R.string.preferences), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                 }
@@ -338,7 +358,7 @@ fun PreferencesPane(
                 }
             }
             Spacer(Modifier.width(4.dp))
-            Text(open?.let { stringResource(it.title) } ?: stringResource(R.string.preferences), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(toolbarSub?.let { stringResource(it.title) } ?: open?.let { stringResource(it.title) } ?: stringResource(R.string.preferences), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
             // Wide screens fit the search in the title row, beside its icon; phones drop it below.
             if (search.open && !compact) {
                 Spacer(Modifier.width(16.dp))
@@ -660,22 +680,29 @@ fun PreferencesPane(
             }
             if (shown(PrefCategory.TOOLBAR)) {
                 header(PrefCategory.TOOLBAR)
-                PrefCard { ToolbarLookControls(editor, prefs, ::updateHome) }
-                PrefCard { ToolbarLayoutControls(toolbarDrag) }
-                PrefCard(stringResource(R.string.pref_hidden_shapes)) { ShapeToolControls(prefs, ::updateHome, toolbarDrag) }
-                PrefCard(stringResource(R.string.pref_selection_bar)) { SelectionBarControls(editor, toolbarDrag) }
-                PrefCard(stringResource(R.string.pref_tab_bar_tools)) { TabBarToolControls(toolbarDrag) }
-                // Already a card of its own, shared with the tabs menu.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.tabs_settings), color = palette.text.toComposeColor(), fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp).searchAnchor(stringResource(R.string.tabs_settings)))
-                    TabWidthSettings(prefs, ::updateHome)
+                when (toolbarSub.takeIf { !searching }) {
+                    ToolbarSub.NOTE, ToolbarSub.CANVAS -> PrefCard { ToolbarLayoutControls(toolbarDrag, tabs = false) }
+                    ToolbarSub.SHAPES -> PrefCard(stringResource(R.string.pref_hidden_shapes)) { ShapeToolControls(prefs, ::updateHome, toolbarDrag) }
+                    null -> {
+                        PrefCard { ToolbarLookControls(editor, prefs, ::updateHome) }
+                        Column {
+                            ToolbarSub.entries.forEach { sub -> SubPageRow(stringResource(sub.title)) { toolbarSub = sub } }
+                        }
+                        PrefCard(stringResource(R.string.pref_selection_bar)) { SelectionBarControls(editor, toolbarDrag) }
+                        PrefCard(stringResource(R.string.pref_tab_bar_tools)) { TabBarToolControls(toolbarDrag) }
+                        // Already a card of its own, shared with the tabs menu.
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(stringResource(R.string.tabs_settings), color = palette.text.toComposeColor(), fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp).searchAnchor(stringResource(R.string.tabs_settings)))
+                            TabWidthSettings(prefs, ::updateHome)
+                        }
+                    }
                 }
             }
             if (shown(PrefCategory.CLOUD_SYNC)) {
                 header(PrefCategory.CLOUD_SYNC)
                 Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_sync))) { CloudSyncSection(editor, onOpenLog = { onSyncLog(true) }) }
             }
-            category?.takeIf { !searching }?.let { open -> RelatedLinks(open) { category = it } }
+            category?.takeIf { !searching && toolbarSub == null }?.let { open -> RelatedLinks(open) { category = it } }
             Spacer(Modifier.size(8.dp))
         }
         }
@@ -783,6 +810,19 @@ internal fun PrefCard(title: String? = null, spacing: Dp = 10.dp, content: @Comp
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
+    }
+}
+
+/** A row that opens a page of its own, looking like a row of the category list. */
+@Composable
+private fun SubPageRow(title: String, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, color = palette.text.toComposeColor(), fontSize = 16.sp, modifier = Modifier.weight(1f).searchAnchor(title))
+        Icon(XnotesIcons.chevronRight, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
     }
 }
 

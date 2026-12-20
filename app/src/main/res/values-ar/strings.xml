@@ -600,6 +600,8 @@
     <string name="mono_suffix">"  أحادي المسافة"</string>
     <string name="remove">إزالة</string>
     <string name="pref_toolbar">شريط الأدوات</string>
+    <string name="pref_note_toolbar">شريط أدوات الملاحظة</string>
+    <string name="pref_canvas_toolbar">شريط أدوات اللوحة</string>
     <string name="pref_toolbar_help">انقر على أداة لإظهارها أو إخفائها. اضغط عليها مطولًا لسحبها داخل القسم أو بين الأقسام. اضغط مطولًا على أعلى القسم لنقله كله.</string>
     <string name="audio_rename">إعادة تسمية الصوت</string>
     <string name="pref_selection_bar">شريط أدوات التحديد</string>

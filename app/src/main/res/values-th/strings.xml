@@ -595,6 +595,8 @@
     <string name="mono_suffix">"  ความกว้างคงที่"</string>
     <string name="remove">นำออก</string>
     <string name="pref_toolbar">แถบเครื่องมือ</string>
+    <string name="pref_note_toolbar">แถบเครื่องมือโน้ต</string>
+    <string name="pref_canvas_toolbar">แถบเครื่องมือแคนวาส</string>
     <string name="pref_toolbar_help">แตะเครื่องมือเพื่อแสดงหรือซ่อน กดค้างเพื่อลากภายในส่วนหรือข้ามส่วน กดค้างที่ด้านบนของส่วนเพื่อย้ายทั้งส่วน</string>
     <string name="audio_rename">เปลี่ยนชื่อเสียง</string>
     <string name="pref_selection_bar">แถบเครื่องมือการเลือก</string>

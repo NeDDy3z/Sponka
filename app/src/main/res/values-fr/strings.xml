@@ -581,6 +581,8 @@
     <string name="mono_suffix">"  mono"</string>
     <string name="remove">Supprimer</string>
     <string name="pref_toolbar">Barre d\'outils</string>
+    <string name="pref_note_toolbar">Barre d\'outils des notes</string>
+    <string name="pref_canvas_toolbar">Barre d\'outils du canevas</string>
     <string name="pref_toolbar_help">Touchez un outil pour l\'afficher ou le masquer. Appuyez longuement pour le déplacer au sein d\'une section ou vers une autre. Appuyez longuement sur le haut d\'une section pour la déplacer entièrement.</string>
     <string name="audio_rename">Renommer l\'audio</string>
     <string name="pref_selection_bar">Barre de sélection</string>

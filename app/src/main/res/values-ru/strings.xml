@@ -598,6 +598,8 @@
     <string name="mono_suffix">"  моноширинный"</string>
     <string name="remove">Удалить</string>
     <string name="pref_toolbar">Панель инструментов</string>
+    <string name="pref_note_toolbar">Панель инструментов заметки</string>
+    <string name="pref_canvas_toolbar">Панель инструментов холста</string>
     <string name="pref_toolbar_help">Нажмите на инструмент, чтобы показать или скрыть его. Удерживайте, чтобы перетащить его внутри раздела или между разделами. Удерживайте верх раздела, чтобы переместить раздел целиком.</string>
     <string name="audio_rename">Переименовать аудио</string>
     <string name="pref_selection_bar">Панель выделения</string>

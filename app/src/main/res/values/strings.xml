@@ -597,6 +597,8 @@
     <string name="mono_suffix">"  mono"</string>
     <string name="remove">Remove</string>
     <string name="pref_toolbar">Toolbar</string>
+    <string name="pref_note_toolbar">Note toolbar</string>
+    <string name="pref_canvas_toolbar">Canvas toolbar</string>
     <string name="pref_toolbar_help">Tap a tool to show or hide it. Long-press to drag it within or across sections. Long-press a section\'s top to move the whole section.</string>
     <string name="audio_rename">Rename audio</string>
     <string name="pref_selection_bar">Selection toolbar</string>

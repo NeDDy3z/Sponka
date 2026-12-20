@@ -581,6 +581,8 @@
     <string name="mono_suffix">"  mono"</string>
     <string name="remove">Quitar</string>
     <string name="pref_toolbar">Barra de herramientas</string>
+    <string name="pref_note_toolbar">Barra de herramientas de notas</string>
+    <string name="pref_canvas_toolbar">Barra de herramientas del lienzo</string>
     <string name="pref_toolbar_help">Toca una herramienta para mostrarla u ocultarla. Mantén pulsado para arrastrarla dentro de una sección o entre secciones. Mantén pulsada la parte superior de una sección para moverla entera.</string>
     <string name="audio_rename">Renombrar audio</string>
     <string name="pref_selection_bar">Barra de selección</string>

@@ -596,6 +596,8 @@
     <string name="mono_suffix">"  mono"</string>
     <string name="remove">Entfernen</string>
     <string name="pref_toolbar">Werkzeugleiste</string>
+    <string name="pref_note_toolbar">Notiz-Werkzeugleiste</string>
+    <string name="pref_canvas_toolbar">Canvas-Werkzeugleiste</string>
     <string name="pref_toolbar_help">Tippe auf ein Werkzeug, um es ein- oder auszublenden. Halte gedrückt, um es innerhalb oder zwischen Bereichen zu ziehen. Halte den oberen Rand eines Bereichs gedrückt, um den ganzen Bereich zu verschieben.</string>
     <string name="audio_rename">Audio umbenennen</string>
     <string name="pref_selection_bar">Auswahl-Werkzeugleiste</string>

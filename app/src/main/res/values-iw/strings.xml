@@ -597,6 +597,8 @@
     <string name="mono_suffix">"  רוחב קבוע"</string>
     <string name="remove">הסרה</string>
     <string name="pref_toolbar">סרגל כלים</string>
+    <string name="pref_note_toolbar">סרגל כלים של פתק</string>
+    <string name="pref_canvas_toolbar">סרגל כלים של קנבס</string>
     <string name="pref_toolbar_help">הקשה על כלי מציגה או מסתירה אותו. לחיצה ארוכה מאפשרת לגרור אותו בתוך מקטע או בין מקטעים. לחיצה ארוכה על ראש המקטע מזיזה את המקטע כולו.</string>
     <string name="audio_rename">שינוי שם האודיו</string>
     <string name="pref_selection_bar">סרגל הבחירה</string>

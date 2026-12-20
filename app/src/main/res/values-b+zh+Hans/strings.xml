@@ -517,6 +517,8 @@
     <string name="mono_suffix">"  等宽"</string>
     <string name="remove">移除</string>
     <string name="pref_toolbar">工具栏</string>
+    <string name="pref_note_toolbar">笔记工具栏</string>
+    <string name="pref_canvas_toolbar">画布工具栏</string>
     <string name="pref_toolbar_help">点按工具以显示或隐藏。长按可在分组内或分组间拖动。长按分组顶部可移动整个分组。</string>
     <string name="audio_rename">重命名音频</string>
     <string name="pref_selection_bar">选择工具栏</string>

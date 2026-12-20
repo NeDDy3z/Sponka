@@ -595,6 +595,8 @@
     <string name="mono_suffix">"  고정폭"</string>
     <string name="remove">제거</string>
     <string name="pref_toolbar">도구 모음</string>
+    <string name="pref_note_toolbar">노트 도구 모음</string>
+    <string name="pref_canvas_toolbar">캔버스 도구 모음</string>
     <string name="pref_toolbar_help">도구를 누르면 표시하거나 숨길 수 있습니다. 길게 누른 후 드래그하면 섹션 안이나 다른 섹션으로 옮길 수 있습니다. 섹션 상단을 길게 누르면 섹션 전체를 옮길 수 있습니다.</string>
     <string name="audio_rename">오디오 이름 변경</string>
     <string name="pref_selection_bar">선택 도구 모음</string>
