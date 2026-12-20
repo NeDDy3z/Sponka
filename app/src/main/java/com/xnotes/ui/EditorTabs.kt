@@ -12,6 +12,7 @@ internal fun Editor.setTabs(tabs: List<com.xnotes.settings.OpenTab>) {
         if (t.pair != null && tabs.getOrNull(i + 1)?.let { documentKey(it.uri) == documentKey(t.pair) } != true) t.copy(pair = null) else t
     }
     if (list == openTabs) return
+    parkedTabs.retain(list.mapTo(HashSet()) { documentKey(it.uri) })
     sharedTabs.value = list
     settings = settings.copy(openTabs = list)
     saveSettingsSoon()

@@ -666,6 +666,10 @@
     <string name="pref_next_note_named">The next note would be named %1$s</string>
     <string name="pref_cache_memory_auto">"Cache memory  Automatic (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"Cache memory  %1$d MB"</string>
+    <string name="pref_tab_memory">Tab memory</string>
+    <string name="pref_tab_memory_help">Tabs you are not looking at keep their undo while they fit. Past this, the least recently used are unloaded and open again from their file.</string>
+    <string name="pref_automatic_is">Automatic is %1$d MB on this device.</string>
+    <string name="tab_cap_closed">Closed \"%1$s\" to keep %2$d tabs open</string>
     <string name="pref_hidden_shapes">Shapes and connectors in the shape tool</string>
     <string name="pref_hidden_shapes_help">Untick a page to hide all of its chips, or tap a chip to hide just that one. Drag a page by its handle, or long-press a chip and drag it, to change the order.</string>
     <string name="pref_shapes_heading">Shapes</string>

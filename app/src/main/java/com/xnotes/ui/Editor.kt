@@ -397,6 +397,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     internal val appContext = context.applicationContext
 
+    /** Tabs off screen kept loaded, first of all as [setTabs] may run during construction; see [parkedTabs]. */
+    private val ownParkedTabs = ParkedTabs()
+
     /** The context the views are built from, kept so a second pane can be built the same way. The
      *  application context will not do: it is not attached to a display, so the cutout probe throws
      *  on it and any View made from it misses the activity's theme. */
@@ -1108,6 +1111,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * main thread; the model swap itself hops back to the main thread.
      */
     suspend fun openCanvasAsync(uri: String, name: String?): Boolean {
+        unparked(uri)?.let { parked ->
+            val kept = parked.document as? com.xnotes.core.infinite.InfiniteDocument ?: return@let
+            openCanvasDocument(kept, uri, name)
+            infinite.restoreUndo(parked.undo)
+            rememberOpened(uri, name)
+            return true
+        }
         val doc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {
@@ -1129,7 +1139,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (noteOpen && !canvasOpen) leaveNoteInPlace()
         flushAutosave() // a paged note may be open underneath; do not leave its edits unwritten
         // A canvas swapped for another in place (a tab) writes its edits out first.
-        if (canvasOpen) infiniteOrNull?.let { it.commitText(); flushCanvasAutosave() }
+        if (canvasOpen) infiniteOrNull?.let { AudioRecording.stopFor(it); it.commitText(); flushCanvasAutosave(); parkCanvas() }
         doc.path = uri
         doc.displayName = displayName
         shownUri = uri
@@ -3571,6 +3581,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             editor.view.requestRender()
         }
         settingsRepo.save(settings)
+        parkedTabs.fit(tabBudget())
     }
 
     /** Apply preferences only the home screen reads, without the canvas refresh [applyPreferences] does. */
@@ -4507,8 +4518,17 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * the loaded note and leaves the explorer as it was. A second tap while one open is in flight is
      * ignored, so two reads never race to swap in a document.
      */
-    suspend fun openAsync(uri: String, name: String? = null) =
-        openFrom(uri, name) { timing -> readStoredNote(uri, name, timing, ask = true) }
+    suspend fun openAsync(uri: String, name: String? = null) {
+        if (opening) return
+        val parked = unparked(uri)
+        val kept = parked?.document as? Document
+        if (kept == null) return openFrom(uri, name) { timing -> readStoredNote(uri, name, timing, ask = true) }
+        openFrom(uri, name) { kept }
+        if (state.document === kept) {
+            history.restore(parked.undo)
+            refreshContent()
+        }
+    }
 
     /**
      * [openAsync]'s work, with the note read by [read]. [unsaved] opens it as holding changes its
@@ -4603,6 +4623,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         flowText.endSession()
         saveViewState()
         flushAutosave()
+        parkNote()
         val closed = autosaveUri
         autosaveUri = null
         endReadOnly()
@@ -4622,6 +4643,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         AudioPlayback.closeFor(canvas)
         canvas.commitText()
         flushCanvasAutosave()
+        if (parkCanvas()) canvas.replaceDocument(com.xnotes.core.infinite.InfiniteDocument())
         val closed = canvasAutosaveUri
         canvasAutosaveUri = null
         canvasOpen = false
@@ -5652,8 +5674,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val entry = com.xnotes.settings.RecentDoc(uri, name ?: uri.substringAfterLast('/'), System.currentTimeMillis())
         if (!isPreviewUri(uri)) setRecents((listOf(entry) + recentDocs.filterNot { documentKey(it.uri) == key }).take(RECENT_MAX))
         val at = tabIndex(uri)
+        parkedTabs.take(key) // on screen again, from whichever source
         setTabs(
-            if (at < 0) openTabs + com.xnotes.settings.OpenTab(uri, entry.name)
+            if (at < 0) capped(openTabs + com.xnotes.settings.OpenTab(uri, entry.name), uri)
             else openTabs.toMutableList().also { it[at] = it[at].copy(uri = uri, name = entry.name) },
         )
         shownUri = uri
@@ -8709,6 +8732,90 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
     }
 
+    // --- tab memory: documents of tabs off screen kept with their undo, up to a budget ---
+
+    /** The window's parked tabs, which both panes share; the primary editor holds them. */
+    internal val parkedTabs: ParkedTabs get() = (if (pane == Pane.PRIMARY) this else sibling ?: this).ownParkedTabs
+
+    /** The note this pane last set aside, still its inert buffer, so it is never parked twice. */
+    private var parkedNote: Document? = null
+
+    /** Sets the outgoing note aside for its tab with its undo, when its file holds it whole. */
+    private fun parkNote() {
+        val doc = state.document
+        if (doc === parkedNote) return
+        parkedNote = doc
+        val uri = doc.path ?: return
+        // A PDF lives on in temps and exports the open note holds, so it opens from its file again.
+        if (doc.dirty || doc.pdfFile != null || openIsPdf || tabIndex(uri) < 0) return
+        for (page in doc.pages) for (item in page.items) (item as? com.xnotes.core.model.Stroke)?.releaseGeometry()
+        val undo = history.take()
+        park(uri, Parked(doc, undo, com.xnotes.core.tabs.Footprint.of(doc, undo.size)), noteWriteJob)
+    }
+
+    /** Sets the outgoing canvas aside for its tab with its undo, when its file holds it whole; true when it did, and the caller must let the canvas go. */
+    private fun parkCanvas(): Boolean {
+        val canvas = infiniteOrNull ?: return false
+        val doc = canvas.document
+        val uri = doc.path ?: return false
+        if (doc.dirty || tabIndex(uri) < 0) return false
+        val undo = canvas.history.take()
+        park(uri, Parked(doc, undo, com.xnotes.core.tabs.Footprint.of(doc.items, undo.size)), canvasWriteJob)
+        return true
+    }
+
+    /** Keeps [parked] for [uri]'s tab once [write], the save of it going out, has landed. */
+    private fun park(uri: String, parked: Parked, write: kotlinx.coroutines.Job?) {
+        val key = documentKey(uri)
+        val before = knownStamps[uri]
+        val writing = write?.isActive == true
+        parkedTabs.put(key, parked)
+        parkedTabs.fit(tabBudget())
+        autosaveScope.launch {
+            write?.join()
+            val known = knownStamps[uri]
+            // A write that failed or forked leaves the stamp as it was, and the file without these edits.
+            if (writing && known === before) { parkedTabs.drop(key, parked); return@launch }
+            parked.stamp = known ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { stampOf(uri) }
+        }
+    }
+
+    /** What is parked for [uri]'s tab, when its file has not changed since; it leaves the parked tabs either way. */
+    private suspend fun unparked(uri: String): Parked? {
+        val parked = parkedTabs.take(documentKey(uri)) ?: return null
+        val stamp = parked.stamp ?: return null
+        val now = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { stampOf(uri) } ?: return null
+        return parked.takeIf { stamp.matches(now) }
+    }
+
+    /** What an automatic tab memory budget comes to, in bytes. */
+    fun automaticTabBudget(): Long = com.xnotes.core.tabs.TabBudget.automatic(Runtime.getRuntime().maxMemory())
+
+    /** The most tab memory a user may set, in MB. */
+    fun maxTabMemoryMb(): Int = com.xnotes.core.tabs.TabBudget.maxMb(Runtime.getRuntime().maxMemory())
+
+    /** The memory the tabs off screen may hold, in bytes: the user's figure or the automatic one. */
+    fun tabBudget(): Long = settings.prefs.tabMemoryMb.let { if (it > 0) it.toLong() shl 20 else automaticTabBudget() }
+
+    /** Memory runs low: every parked tab is let go, to open again from its file. */
+    fun trimTabs() = parkedTabs.clear()
+
+    /**
+     * [tabs] with the least recently opened closed past [com.xnotes.core.tabs.TabBudget.MAX_TABS], saying so.
+     * Pinned tabs, those on screen, [opened] and read-only files, whose screen this cannot see, stay.
+     */
+    private fun capped(tabs: List<com.xnotes.settings.OpenTab>, opened: String): List<com.xnotes.settings.OpenTab> {
+        val over = tabs.size - com.xnotes.core.tabs.TabBudget.MAX_TABS
+        if (over <= 0) return tabs
+        val shown = (listOfNotNull(this, sibling).filter { it.noteOpen }.mapNotNull { it.shownUri } + opened).map(::documentKey).toSet()
+        val used = recentDocs.associate { documentKey(it.uri) to it.opened }
+        val gone = tabs.filter { !it.pinned && documentKey(it.uri) !in shown && !com.xnotes.core.util.ReaderKind.isReadable(it.name) }
+            .sortedBy { used[documentKey(it.uri)] ?: 0L }.take(over)
+        gone.lastOrNull()?.let { say(appContext.getString(R.string.tab_cap_closed, it.name, com.xnotes.core.tabs.TabBudget.MAX_TABS)) }
+        gone.forEach { if (isPreviewUri(it.uri)) deletePreview(appContext, it.uri) }
+        return tabs - gone.toSet()
+    }
+
     private fun replaceDocument(doc: Document) {
         AudioRecording.stopFor(this) // closing the note places its recording
         AudioPlayback.closeFor(this)
@@ -8726,7 +8833,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         controller.clearSelection()
         controller.resetGestureState() // drop the outgoing note's fling/elastic so it can't bleed in
         clearPageSelection()
+        parkNote()
         state.document = doc
+        parkedNote = null
         shownUri = doc.path
         rebuildPdfSource()
         adoptOpenPdf(doc) // outgoing note's PDF source is now closed; delete its temp file
@@ -12279,7 +12388,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         // so leaving one is just popping the layer.
         if (canvasOpen) {
             infinite.commitText() // an open label goes down with what was typed
+            val leaving = infinite.document
             flushCanvasThen(showOverlay = true) {
+                if (infinite.document === leaving && parkCanvas()) infinite.replaceDocument(com.xnotes.core.infinite.InfiniteDocument())
                 val closed = canvasAutosaveUri
                 canvasAutosaveUri = null
                 canvasOpen = false
@@ -12291,7 +12402,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         commitText() // commit an open text box before leaving (also hides its keyboard)
         flowText.endSession() // end any live flow caret (flushes typing, hides the keyboard)
         saveViewState() // remember this folder note's view before leaving
+        val leaving = state.document
         flushThen(showOverlay = true) {
+            if (state.document === leaving) parkNote()
             // Regenerate this folder note's grid tile now that editing is done (off-thread, low priority);
             // a non-folder note (no autosave binding) isn't in the explorer, so there's nothing to do.
             autosaveUri?.let { uri -> autosaveScope.launch { regenerateClosedNoteThumb(uri) } }

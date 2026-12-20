@@ -2784,6 +2784,12 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
         view.publish()
     }
 
+    /** Puts back the undo a canvas set aside took with it. */
+    fun restoreUndo(stacks: History.Stacks) {
+        history.restore(stacks)
+        refresh()
+    }
+
     // --- view ---
 
     private var appliedInitialView = false

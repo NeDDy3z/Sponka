@@ -373,6 +373,10 @@ class EditorActivity : ComponentActivity() {
             com.xnotes.platform.PdfiumDocument.trimAll()
             com.xnotes.platform.ImageDecoder.trim()
         }
+        // Hiding the UI is no reason to unload a tab; only memory running low is.
+        if (level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_MODERATE) {
+            editor?.trimTabs()
+        }
     }
 
     /** The status and navigation bars in the theme's desk colour, which Android 15 and later already show behind them. */
