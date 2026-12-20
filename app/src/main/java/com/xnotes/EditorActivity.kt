@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -96,6 +97,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowInsetsCompat
@@ -1338,6 +1340,7 @@ private fun EditorScreen(
     // inset. Insets are consumed below so inner imePadding only adds what the bars don't cover.
     val contentInsets = if (fullscreen) WindowInsets(0, 0, 0, 0) else WindowInsets.systemBars
     Scaffold(
+        modifier = Modifier.onFocusChanged { editor.focusHeld = it.hasFocus },
         snackbarHost = { SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.ime.exclude(contentInsets))) },
         contentWindowInsets = contentInsets,
     ) { inner ->
@@ -1876,6 +1879,14 @@ private class ExportProgress(val done: Int, val total: Int, val counting: String
     }
 }
 
+/** Tells [onTouch] of every touch that reaches the page itself, watched on the way in and never consumed. */
+private fun Modifier.onPageTouch(editor: Editor, onTouch: () -> Unit): Modifier = pointerInput(editor) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        onTouch()
+    }
+}
+
 /**
  * A tap here, or any pen stroke, lets the side panel's page selection go; a finger that scrolls or
  * pinches keeps it. Watched on the way in and never consumed, so whatever is under it still acts.
@@ -2199,6 +2210,18 @@ private fun EditorPane(
     LaunchedEffect(focused, editor.noteOpen) {
         if (focused && editor.noteOpen) runCatching { focusRequester.requestFocus() }
     }
+    // Focus that lands nowhere (a field closing, a tab switch, a return to the app) comes back here.
+    val focusLost = LocalWindowInfo.current.isWindowFocused && !app.focusHeld
+    LaunchedEffect(focused, editor.noteOpen, focusLost) {
+        if (focused && editor.noteOpen && focusLost) runCatching { focusRequester.requestFocus() }
+    }
+    // A touch on the page takes the keyboard back from a field, unless the page is taking typing itself.
+    val pageTakesKeys = {
+        val canvas = editor.canvasOpen
+        val typing = if (canvas) editor.infinite.editingField != null || editor.infinite.surfaces.hasFocus()
+        else editor.editingField != null || editor.surfaces.hasFocus()
+        if (!typing) runCatching { focusRequester.requestFocus() }
+    }
     val takeFocus = Modifier.pointerInput(editor) {
         awaitPointerEventScope {
             while (true) {
@@ -2247,7 +2270,7 @@ private fun EditorPane(
                                     canvas.insertImage(bytes, canvas.viewport.viewportToContent(com.xnotes.core.geometry.Pt(x, y)))
                                 }
                             },
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().onPageTouch(editor, pageTakesKeys),
                             update = { canvas.view.publish() },
                         )
                         canvas.editingField?.let { field ->
@@ -2341,7 +2364,7 @@ private fun EditorPane(
                                             editor.insertImageAt(bytes, editor.state.viewportToContent(com.xnotes.core.geometry.Pt(x, y)))
                                         }
                                     },
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier.fillMaxSize().onPageTouch(editor, pageTakesKeys),
                                     update = { editor.view.requestRender() }, // repaint on (re)attach so a push never flashes blank
                                 )
                             }
