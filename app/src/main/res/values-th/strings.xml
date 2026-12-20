@@ -664,6 +664,10 @@
     <string name="pref_next_note_named">โน้ตถัดไปจะมีชื่อว่า %1$s</string>
     <string name="pref_cache_memory_auto">"หน่วยความจำแคช  อัตโนมัติ (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"หน่วยความจำแคช  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"หน่วยความจำแท็บ  อัตโนมัติ (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"หน่วยความจำแท็บ  %1$d MB"</string>
+    <string name="pref_tab_memory_help">แท็บที่คุณไม่ได้ดูจะเก็บประวัติการเลิกทำไว้ตราบที่ยังพอ เกินจากนั้น แท็บที่ใช้น้อยที่สุดจะถูกยกเลิกการโหลดและเปิดใหม่จากไฟล์</string>
+    <string name="tab_cap_closed">ปิด \"%1$s\" เพื่อให้เปิดแท็บไว้ %2$d แท็บ</string>
     <string name="pref_hidden_shapes">รูปร่างและเส้นเชื่อมในเครื่องมือรูปร่าง</string>
     <string name="pref_hidden_shapes_help">เลิกเลือกหน้าเพื่อซ่อนรูปร่างทั้งหมดในหน้านั้น หรือแตะรูปร่างเพื่อซ่อนเฉพาะอันนั้น หากต้องการเปลี่ยนลำดับ ให้ลากที่จับของหน้า หรือกดค้างที่รูปร่างแล้วลาก</string>
     <string name="pref_shapes_heading">รูปร่าง</string>

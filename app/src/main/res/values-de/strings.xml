@@ -665,6 +665,10 @@
     <string name="pref_next_note_named">Die nächste Notiz würde %1$s heißen</string>
     <string name="pref_cache_memory_auto">"Cache-Speicher  Automatisch (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"Cache-Speicher  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"Tab-Speicher  Automatisch (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"Tab-Speicher  %1$d MB"</string>
+    <string name="pref_tab_memory_help">Nicht sichtbare Tabs behalten ihren Rückgängig-Verlauf, solange sie hineinpassen. Darüber hinaus werden die am längsten unbenutzten entladen und aus ihrer Datei neu geöffnet.</string>
+    <string name="tab_cap_closed">\"%1$s\" geschlossen, damit %2$d Tabs offen bleiben</string>
     <string name="pref_hidden_shapes">Formen und Verbinder im Formwerkzeug</string>
     <string name="pref_hidden_shapes_help">Entferne das Häkchen bei einer Seite, um alle ihre Chips auszublenden, oder tippe auf einen Chip, um nur diesen auszublenden. Ziehe eine Seite am Griff oder halte einen Chip gedrückt und ziehe ihn, um die Reihenfolge zu ändern.</string>
     <string name="pref_shapes_heading">Formen</string>

@@ -665,6 +665,10 @@
     <string name="pref_next_note_named">Nästa anteckning skulle få namnet %1$s</string>
     <string name="pref_cache_memory_auto">"Cacheminne  Automatiskt (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"Cacheminne  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"Flikminne  Automatiskt (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"Flikminne  %1$d MB"</string>
+    <string name="pref_tab_memory_help">Flikar du inte tittar på behåller sin ångrahistorik så länge de får plats. Utöver det laddas de minst nyligen använda ur och öppnas igen från sin fil.</string>
+    <string name="tab_cap_closed">Stängde \"%1$s\" för att hålla %2$d flikar öppna</string>
     <string name="pref_hidden_shapes">Former och kopplingar i formverktyget</string>
     <string name="pref_hidden_shapes_help">Avmarkera en sida för att dölja alla dess knappar, eller tryck på en knapp för att dölja bara den. Dra en sida i dess handtag, eller tryck länge på en knapp och dra den, för att ändra ordningen.</string>
     <string name="pref_shapes_heading">Former</string>

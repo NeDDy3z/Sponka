@@ -669,6 +669,10 @@
     <string name="pref_next_note_named">ستُسمّى الملاحظة التالية %1$s</string>
     <string name="pref_cache_memory_auto">"ذاكرة التخزين المؤقت  تلقائي (%1$d ميغابايت)"</string>
     <string name="pref_cache_memory_mb">"ذاكرة التخزين المؤقت  %1$d ميغابايت"</string>
+    <string name="pref_tab_memory_auto">"ذاكرة الألسنة  تلقائي (%1$d ميغابايت)"</string>
+    <string name="pref_tab_memory_mb">"ذاكرة الألسنة  %1$d ميغابايت"</string>
+    <string name="pref_tab_memory_help">تحتفظ الألسنة التي لا تنظر إليها بسجل التراجع ما دامت تتسع. بعد ذلك تُفرَّغ الأقدم استخدامًا وتُفتح من ملفها من جديد.</string>
+    <string name="tab_cap_closed">أُغلق \"%1$s\" لإبقاء %2$d ألسنة مفتوحة</string>
     <string name="pref_hidden_shapes">الأشكال والموصلات في أداة الشكل</string>
     <string name="pref_hidden_shapes_help">ألغِ تحديد صفحة لإخفاء كل أزرارها، أو انقر على زر لإخفائه وحده. لتغيير الترتيب، اسحب الصفحة من مقبضها، أو اضغط مطولًا على زر واسحبه.</string>
     <string name="pref_shapes_heading">الأشكال</string>

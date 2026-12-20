@@ -665,6 +665,10 @@
     <string name="pref_next_note_named">അടുത്ത നോട്ടിന്റെ പേര് %1$s ആയിരിക്കും</string>
     <string name="pref_cache_memory_auto">"കാഷെ മെമ്മറി  ഓട്ടോമാറ്റിക് (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"കാഷെ മെമ്മറി  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"ടാബ് മെമ്മറി  ഓട്ടോമാറ്റിക് (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"ടാബ് മെമ്മറി  %1$d MB"</string>
+    <string name="pref_tab_memory_help">നിങ്ങൾ നോക്കാത്ത ടാബുകൾ ഇടം ഉള്ളിടത്തോളം അവയുടെ പഴയപടിയാക്കൽ ചരിത്രം സൂക്ഷിക്കും. അതിനപ്പുറം, ഏറ്റവും കുറച്ച് ഉപയോഗിച്ചവ ഒഴിവാക്കി ഫയലിൽ നിന്ന് വീണ്ടും തുറക്കും.</string>
+    <string name="tab_cap_closed">%2$d ടാബുകൾ തുറന്നിരിക്കാൻ \"%1$s\" അടച്ചു</string>
     <string name="pref_hidden_shapes">ആകൃതി ടൂളിലെ ആകൃതികളും കണക്റ്ററുകളും</string>
     <string name="pref_hidden_shapes_help">ഒരു പേജിന്റെ എല്ലാ ചിപ്പുകളും മറയ്ക്കാൻ അതിന്റെ ടിക്ക് മാറ്റുക, അല്ലെങ്കിൽ ഒന്ന് മാത്രം മറയ്ക്കാൻ ആ ചിപ്പിൽ ടാപ്പ് ചെയ്യുക. ക്രമം മാറ്റാൻ ഒരു പേജ് അതിന്റെ ഹാൻഡിലിൽ പിടിച്ച് വലിക്കുക, അല്ലെങ്കിൽ ഒരു ചിപ്പ് ദീർഘനേരം അമർത്തി വലിക്കുക.</string>
     <string name="pref_shapes_heading">ആകൃതികൾ</string>

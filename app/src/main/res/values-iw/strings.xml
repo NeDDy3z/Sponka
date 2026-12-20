@@ -666,6 +666,10 @@
     <string name="pref_next_note_named">שם הפתק הבא יהיה %1$s</string>
     <string name="pref_cache_memory_auto">"זיכרון מטמון  אוטומטי (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"זיכרון מטמון  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"זיכרון כרטיסיות  אוטומטי (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"זיכרון כרטיסיות  %1$d MB"</string>
+    <string name="pref_tab_memory_help">כרטיסיות שאינך מסתכל בהן שומרות את היסטוריית הביטול כל עוד הן נכנסות. מעבר לכך, אלה שבשימוש הכי פחות לאחרונה נפרקות ונפתחות מחדש מהקובץ.</string>
+    <string name="tab_cap_closed">\"%1$s\" נסגרה כדי להשאיר %2$d כרטיסיות פתוחות</string>
     <string name="pref_hidden_shapes">צורות ומחברים בכלי הצורות</string>
     <string name="pref_hidden_shapes_help">ביטול הסימון של דף מסתיר את כל הפריטים שלו, והקשה על פריט מסתירה רק אותו. כדי לשנות את הסדר, אפשר לגרור דף בידית שלו, או ללחוץ לחיצה ארוכה על פריט ולגרור אותו.</string>
     <string name="pref_shapes_heading">צורות</string>

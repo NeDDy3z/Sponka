@@ -666,6 +666,10 @@
     <string name="pref_next_note_named">A próxima nota se chamaria %1$s</string>
     <string name="pref_cache_memory_auto">"Memória de cache  Automática (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"Memória de cache  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"Memória das abas  Automática (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"Memória das abas  %1$d MB"</string>
+    <string name="pref_tab_memory_help">As abas que você não está vendo mantêm o histórico de desfazer enquanto couberem. Acima disso, as menos usadas são descarregadas e reabertas a partir do arquivo.</string>
+    <string name="tab_cap_closed">\"%1$s\" foi fechada para manter %2$d abas abertas</string>
     <string name="pref_hidden_shapes">Formas e conectores na ferramenta de formas</string>
     <string name="pref_hidden_shapes_help">Desmarque uma página para ocultar todos os seus chips, ou toque em um chip para ocultar só ele. Arraste uma página pela alça, ou mantenha pressionado um chip e arraste, para mudar a ordem.</string>
     <string name="pref_shapes_heading">Formas</string>

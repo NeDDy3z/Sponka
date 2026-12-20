@@ -598,6 +598,10 @@
     <string name="pref_next_note_named">Další poznámka by se jmenovala %1$s</string>
     <string name="pref_cache_memory_auto">"Paměť cache  Automaticky (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"Paměť cache  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"Paměť karet  Automaticky (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"Paměť karet  %1$d MB"</string>
+    <string name="pref_tab_memory_help">Karty, které zrovna nevidíte, si drží historii zpět, dokud se vejdou. Nad tento limit se nejdéle nepoužité uvolní a znovu otevřou ze souboru.</string>
+    <string name="tab_cap_closed">Zavřeno \"%1$s\", aby zůstalo otevřeno %2$d karet</string>
     <string name="pref_hidden_shapes">Tvary a spojnice v nástroji Tvar</string>
     <string name="pref_hidden_shapes_help">Odškrtnutím stránky skryješ všechny její čipy, klepnutím na čip skryješ jen ten jeden. Pořadí změníš přetažením stránky za úchyt nebo dlouhým stisknutím a přetažením čipu.</string>
     <string name="pref_shapes_heading">Tvary</string>

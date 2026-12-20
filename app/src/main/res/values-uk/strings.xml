@@ -615,6 +615,10 @@
     <string name="pref_next_note_named">Наступну нотатку буде названо %1$s</string>
     <string name="pref_cache_memory_auto">"Пам\'ять кешу  Автоматично (%1$d МБ)"</string>
     <string name="pref_cache_memory_mb">"Пам\'ять кешу  %1$d МБ"</string>
+    <string name="pref_tab_memory_auto">"Пам\'ять вкладок  Автоматично (%1$d МБ)"</string>
+    <string name="pref_tab_memory_mb">"Пам\'ять вкладок  %1$d МБ"</string>
+    <string name="pref_tab_memory_help">Вкладки, на які ви не дивитесь, зберігають історію скасування, поки вміщаються. Понад це найдавніше використані вивантажуються й знову відкриваються з файлу.</string>
+    <string name="tab_cap_closed">Закрито \"%1$s\", щоб лишити відкритими %2$d вкладок</string>
     <string name="pref_hidden_shapes">Фігури та з\'єднувачі в інструменті фігур</string>
     <string name="pref_hidden_shapes_help">Зніміть позначку зі сторінки, щоб приховати всі її елементи, або торкніться елемента, щоб приховати лише його. Перетягуйте сторінку за ручку або утримуйте елемент і перетягуйте, щоб змінити порядок.</string>
     <string name="pref_shapes_heading">Фігури</string>

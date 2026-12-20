@@ -664,6 +664,10 @@
     <string name="pref_next_note_named">다음 노트 이름: %1$s</string>
     <string name="pref_cache_memory_auto">"캐시 메모리  자동(%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"캐시 메모리  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"탭 메모리  자동 (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"탭 메모리  %1$d MB"</string>
+    <string name="pref_tab_memory_help">보고 있지 않은 탭은 공간이 허용하는 동안 실행 취소 기록을 유지합니다. 이를 넘으면 가장 오래 사용하지 않은 탭이 내려지고 파일에서 다시 열립니다.</string>
+    <string name="tab_cap_closed">탭 %2$d개를 유지하려고 \"%1$s\"을(를) 닫았습니다</string>
     <string name="pref_hidden_shapes">도형 도구에 표시할 도형 및 연결선</string>
     <string name="pref_hidden_shapes_help">페이지를 선택 해제하면 해당 항목이 모두 숨겨지고, 항목을 누르면 그 항목만 숨겨집니다. 순서를 바꾸려면 페이지는 핸들로 드래그하고, 항목은 길게 누른 후 드래그하세요.</string>
     <string name="pref_shapes_heading">도형</string>

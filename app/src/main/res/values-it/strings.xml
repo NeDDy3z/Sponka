@@ -666,6 +666,10 @@
     <string name="pref_next_note_named">La prossima nota si chiamerebbe %1$s</string>
     <string name="pref_cache_memory_auto">"Memoria cache  Automatica (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"Memoria cache  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"Memoria schede  Automatica (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"Memoria schede  %1$d MB"</string>
+    <string name="pref_tab_memory_help">Le schede che non stai guardando mantengono la cronologia annulla finché ci stanno. Oltre, quelle usate meno di recente vengono scaricate e riaperte dal loro file.</string>
+    <string name="tab_cap_closed">Chiusa \"%1$s\" per tenere aperte %2$d schede</string>
     <string name="pref_hidden_shapes">Forme e connettori nello strumento Forma</string>
     <string name="pref_hidden_shapes_help">Deseleziona una pagina per nasconderne tutte le voci, o tocca una voce per nascondere solo quella. Per cambiare l’ordine, trascina una pagina dalla maniglia o tieni premuta una voce e trascinala.</string>
     <string name="pref_shapes_heading">Forme</string>

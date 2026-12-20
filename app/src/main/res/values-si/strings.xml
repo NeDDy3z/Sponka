@@ -665,6 +665,10 @@
     <string name="pref_next_note_named">මීළඟ සටහන %1$s ලෙස නම් කෙරේ</string>
     <string name="pref_cache_memory_auto">"හැඹිලි මතකය  ස්වයංක්‍රීය (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"හැඹිලි මතකය  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"ටැබ් මතකය  ස්වයංක්‍රීය (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"ටැබ් මතකය  %1$d MB"</string>
+    <string name="pref_tab_memory_help">ඔබ නොබලන ටැබ් ඉඩ ඇති තාක් ඒවායේ අහෝසි කිරීමේ ඉතිහාසය තබා ගනී. ඉන් ඔබ්බට, අඩුවෙන්ම භාවිත කළ ඒවා ඉවත් කර ගොනුවෙන් නැවත විවෘත කෙරේ.</string>
+    <string name="tab_cap_closed">ටැබ් %2$d ක් විවෘතව තබා ගැනීමට \"%1$s\" වසා දමන ලදී</string>
     <string name="pref_hidden_shapes">හැඩ මෙවලමේ හැඩ සහ සම්බන්ධක</string>
     <string name="pref_hidden_shapes_help">පිටුවක සියලු චිප් සැඟවීමට එහි සලකුණ ඉවත් කරන්න, නැතහොත් එක් චිපයක් පමණක් සැඟවීමට එය තට්ටු කරන්න. අනුපිළිවෙළ වෙනස් කිරීමට පිටුවක් එහි හසුරුවෙන් අදින්න, නැතහොත් චිපයක් දිගු ඔබා අදින්න.</string>
     <string name="pref_shapes_heading">හැඩ</string>

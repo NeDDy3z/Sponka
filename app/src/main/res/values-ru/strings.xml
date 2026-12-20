@@ -615,6 +615,10 @@
     <string name="pref_next_note_named">Следующая заметка получит имя %1$s</string>
     <string name="pref_cache_memory_auto">"Память кэша  Авто (%1$d МБ)"</string>
     <string name="pref_cache_memory_mb">"Память кэша  %1$d МБ"</string>
+    <string name="pref_tab_memory_auto">"Память вкладок  Авто (%1$d МБ)"</string>
+    <string name="pref_tab_memory_mb">"Память вкладок  %1$d МБ"</string>
+    <string name="pref_tab_memory_help">Вкладки, которые вы не видите, хранят историю отмены, пока помещаются. Сверх этого самые давно не использованные выгружаются и снова открываются из файла.</string>
+    <string name="tab_cap_closed">Закрыта \"%1$s\", чтобы оставить открытыми %2$d вкладок</string>
     <string name="pref_hidden_shapes">Фигуры и соединители в инструменте фигур</string>
     <string name="pref_hidden_shapes_help">Снимите отметку со страницы, чтобы скрыть все её значки, или нажмите на значок, чтобы скрыть только его. Перетаскивайте страницу за ручку или удерживайте значок и перетаскивайте его, чтобы изменить порядок.</string>
     <string name="pref_shapes_heading">Фигуры</string>

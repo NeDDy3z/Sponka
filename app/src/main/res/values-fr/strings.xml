@@ -598,6 +598,10 @@
     <string name="pref_next_note_named">La prochaine note s\'appellerait %1$s</string>
     <string name="pref_cache_memory_auto">"Mémoire cache  Automatique (%1$d Mo)"</string>
     <string name="pref_cache_memory_mb">"Mémoire cache  %1$d Mo"</string>
+    <string name="pref_tab_memory_auto">"Mémoire des onglets  Automatique (%1$d Mo)"</string>
+    <string name="pref_tab_memory_mb">"Mémoire des onglets  %1$d Mo"</string>
+    <string name="pref_tab_memory_help">Les onglets que vous ne regardez pas gardent leur historique d\'annulation tant qu\'ils tiennent. Au-delà, les moins utilisés sont déchargés et rouverts depuis leur fichier.</string>
+    <string name="tab_cap_closed">\"%1$s\" fermé pour garder %2$d onglets ouverts</string>
     <string name="pref_hidden_shapes">Formes et connecteurs de l\'outil de formes</string>
     <string name="pref_hidden_shapes_help">Décochez une page pour masquer toutes ses puces, ou touchez une puce pour masquer uniquement celle-ci. Faites glisser une page par sa poignée, ou appuyez longuement sur une puce et faites-la glisser, pour changer l\'ordre.</string>
     <string name="pref_shapes_heading">Formes</string>

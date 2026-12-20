@@ -598,6 +598,10 @@
     <string name="pref_next_note_named">La siguiente nota se llamaría %1$s</string>
     <string name="pref_cache_memory_auto">"Memoria caché  Automática (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"Memoria caché  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"Memoria de pestañas  Automática (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"Memoria de pestañas  %1$d MB"</string>
+    <string name="pref_tab_memory_help">Las pestañas que no estás viendo conservan su historial de deshacer mientras quepan. Por encima, las menos usadas se descargan y se vuelven a abrir desde su archivo.</string>
+    <string name="tab_cap_closed">Se cerró \"%1$s\" para mantener %2$d pestañas abiertas</string>
     <string name="pref_hidden_shapes">Formas y conectores de la herramienta de formas</string>
     <string name="pref_hidden_shapes_help">Desmarca una página para ocultar todos sus chips, o toca un chip para ocultar solo ese. Arrastra una página por su asa, o mantén pulsado un chip y arrástralo, para cambiar el orden.</string>
     <string name="pref_shapes_heading">Formas</string>
