@@ -570,6 +570,7 @@ internal fun NativeField(
 
 /** [EditText] that reports a keyboard-dismissing BACK press so the caller can blur it (the platform
  *  otherwise keeps the field focused — and its caret blinking — after the keyboard slides away). */
+@android.annotation.SuppressLint("AppCompatCustomView")
 private class PickerEditText(context: Context) : EditText(context) {
     var onImeBack: (() -> Unit)? = null
     private val keyboard = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
