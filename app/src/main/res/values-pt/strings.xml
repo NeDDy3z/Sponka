@@ -839,7 +839,6 @@
     <string name="view_options">Opções de visualização</string>
     <string name="move_to_folder">Mover para a pasta</string>
     <string name="move_here">Mover para cá</string>
-    <string name="drag_to_move">Arraste para mover</string>
     <string name="preview">Pré-visualizar</string>
     <string name="move_to_folder_ellipsis">Mover para a pasta…</string>
     <string name="name_colour_ellipsis">Nomear cor…</string>

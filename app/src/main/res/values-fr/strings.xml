@@ -763,7 +763,6 @@
     <string name="view_options">Options d\'affichage</string>
     <string name="move_to_folder">Déplacer vers un dossier</string>
     <string name="move_here">Déplacer ici</string>
-    <string name="drag_to_move">Faire glisser pour déplacer</string>
     <string name="preview">Aperçu</string>
     <string name="move_to_folder_ellipsis">Déplacer vers un dossier…</string>
     <string name="name_colour_ellipsis">Nommer la couleur…</string>

@@ -839,7 +839,6 @@
     <string name="view_options">אפשרויות תצוגה</string>
     <string name="move_to_folder">העברה לתיקייה</string>
     <string name="move_here">העברה לכאן</string>
-    <string name="drag_to_move">גרירה להזזה</string>
     <string name="preview">תצוגה מקדימה</string>
     <string name="move_to_folder_ellipsis">העברה לתיקייה…</string>
     <string name="name_colour_ellipsis">מתן שם לצבע…</string>

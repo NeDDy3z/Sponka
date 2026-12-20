@@ -764,7 +764,6 @@
     <string name="view_options">Opciones de vista</string>
     <string name="move_to_folder">Mover a carpeta</string>
     <string name="move_here">Mover aquí</string>
-    <string name="drag_to_move">Arrastra para mover</string>
     <string name="preview">Vista previa</string>
     <string name="move_to_folder_ellipsis">Mover a carpeta…</string>
     <string name="name_colour_ellipsis">Nombrar color…</string>

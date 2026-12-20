@@ -845,7 +845,6 @@
     <string name="view_options">خيارات العرض</string>
     <string name="move_to_folder">نقل إلى مجلد</string>
     <string name="move_here">نقل إلى هنا</string>
-    <string name="drag_to_move">السحب للنقل</string>
     <string name="preview">معاينة</string>
     <string name="move_to_folder_ellipsis">نقل إلى مجلد…</string>
     <string name="name_colour_ellipsis">تسمية اللون…</string>

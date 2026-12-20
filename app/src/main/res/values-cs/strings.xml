@@ -765,7 +765,6 @@
     <string name="view_options">Možnosti zobrazení</string>
     <string name="move_to_folder">Přesunout do složky</string>
     <string name="move_here">Přesunout sem</string>
-    <string name="drag_to_move">Přesuň tažením</string>
     <string name="preview">Náhled</string>
     <string name="move_to_folder_ellipsis">Přesunout do složky…</string>
     <string name="name_colour_ellipsis">Pojmenovat barvu…</string>

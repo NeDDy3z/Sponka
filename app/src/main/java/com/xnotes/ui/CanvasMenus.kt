@@ -50,9 +50,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -333,8 +330,6 @@ fun SelectionMenu(
     } else {
         rect.bottom.toFloat() + gapBelow
     }
-    // Dragged by its grip; starts over each time the bar comes back, since it is only remembered while shown.
-    var dragged by remember { mutableStateOf(Offset.Zero) }
 
     fun applies(a: SelectionAction): Boolean = when (a) {
         SelectionAction.PLAY, SelectionAction.AUDIO_RENAME, SelectionAction.AUDIO_UNLINK -> audio != null
@@ -426,20 +421,14 @@ fun SelectionMenu(
                 .layout { measurable, constraints ->
                     val margin = 8.dp.roundToPx()
                     val bar = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = (constraints.maxWidth - 2 * margin).coerceAtLeast(0)))
-                    val x = (centerX - bar.width / 2f + dragged.x).roundToInt().coerceIn(margin, (constraints.maxWidth - bar.width - margin).coerceAtLeast(margin))
-                    val y = (yPx + dragged.y).roundToInt().let { if (constraints.hasBoundedHeight) it.coerceIn(0, (constraints.maxHeight - bar.height).coerceAtLeast(0)) else it }
+                    val x = (centerX - bar.width / 2f).roundToInt().coerceIn(margin, (constraints.maxWidth - bar.width - margin).coerceAtLeast(margin))
+                    val y = yPx.roundToInt().let { if (constraints.hasBoundedHeight) it.coerceIn(0, (constraints.maxHeight - bar.height).coerceAtLeast(0)) else it }
                     layout(bar.width, bar.height) { bar.place(x, y) }
                 }
                 .floatingBar()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = BAR_END),
         ) {
-            Box(
-                Modifier.size(20.dp, 48.dp).pointerInput(Unit) { detectDragGestures { change, by -> change.consume(); dragged += by } },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(XnotesIcons.grip, stringResource(R.string.drag_to_move), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
-            }
             for (a in barActions) Box {
                 ActionIcon(
                     if (a == SelectionAction.PLAY && playing) XnotesIcons.pause else a.icon,

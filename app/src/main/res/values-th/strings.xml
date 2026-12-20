@@ -835,7 +835,6 @@
     <string name="view_options">ตัวเลือกมุมมอง</string>
     <string name="move_to_folder">ย้ายไปยังโฟลเดอร์</string>
     <string name="move_here">ย้ายมาที่นี่</string>
-    <string name="drag_to_move">ลากเพื่อย้าย</string>
     <string name="preview">ตัวอย่าง</string>
     <string name="move_to_folder_ellipsis">ย้ายไปยังโฟลเดอร์…</string>
     <string name="name_colour_ellipsis">ตั้งชื่อสี…</string>

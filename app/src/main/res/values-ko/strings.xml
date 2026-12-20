@@ -835,7 +835,6 @@
     <string name="view_options">보기 옵션</string>
     <string name="move_to_folder">폴더로 이동</string>
     <string name="move_here">여기로 이동</string>
-    <string name="drag_to_move">드래그하여 이동</string>
     <string name="preview">미리보기</string>
     <string name="move_to_folder_ellipsis">폴더로 이동…</string>
     <string name="name_colour_ellipsis">색상 이름 지정…</string>

@@ -789,7 +789,6 @@
     <string name="view_options">Параметри перегляду</string>
     <string name="move_to_folder">Перемістити до папки</string>
     <string name="move_here">Перемістити сюди</string>
-    <string name="drag_to_move">Перетягніть, щоб перемістити</string>
     <string name="preview">Попередній перегляд</string>
     <string name="move_to_folder_ellipsis">Перемістити до папки…</string>
     <string name="name_colour_ellipsis">Назвати колір…</string>

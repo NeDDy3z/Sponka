@@ -703,7 +703,6 @@
     <string name="view_options">视图选项</string>
     <string name="move_to_folder">移动到文件夹</string>
     <string name="move_here">移到此处</string>
-    <string name="drag_to_move">拖动以移动</string>
     <string name="preview">预览</string>
     <string name="move_to_folder_ellipsis">移动到文件夹…</string>
     <string name="name_colour_ellipsis">为颜色命名…</string>

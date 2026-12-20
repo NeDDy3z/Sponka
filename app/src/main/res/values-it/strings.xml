@@ -839,7 +839,6 @@
     <string name="view_options">Opzioni di visualizzazione</string>
     <string name="move_to_folder">Sposta in una cartella</string>
     <string name="move_here">Sposta qui</string>
-    <string name="drag_to_move">Trascina per spostare</string>
     <string name="preview">Anteprima</string>
     <string name="move_to_folder_ellipsis">Sposta in una cartella…</string>
     <string name="name_colour_ellipsis">Dai nome al colore…</string>

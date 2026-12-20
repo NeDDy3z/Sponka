@@ -837,7 +837,6 @@
     <string name="view_options">Ansichtsoptionen</string>
     <string name="move_to_folder">In Ordner verschieben</string>
     <string name="move_here">Hierher verschieben</string>
-    <string name="drag_to_move">Zum Verschieben ziehen</string>
     <string name="preview">Vorschau</string>
     <string name="move_to_folder_ellipsis">In Ordner verschieben…</string>
     <string name="name_colour_ellipsis">Farbe benennen…</string>
