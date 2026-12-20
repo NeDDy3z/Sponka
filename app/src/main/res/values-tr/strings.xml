@@ -596,6 +596,8 @@
     <string name="mono_suffix">"  mono"</string>
     <string name="remove">Kaldır</string>
     <string name="pref_toolbar">Araç çubuğu</string>
+    <string name="pref_note_toolbar">Not araç çubuğu</string>
+    <string name="pref_canvas_toolbar">Tuval araç çubuğu</string>
     <string name="pref_toolbar_help">Göstermek veya gizlemek için bir araca dokunun. Bölümler içinde veya arasında sürüklemek için basılı tutun. Tüm bölümü taşımak için bölümün üst kısmına basılı tutun.</string>
     <string name="audio_rename">Sesi yeniden adlandır</string>
     <string name="pref_selection_bar">Seçim araç çubuğu</string>
@@ -663,6 +665,10 @@
     <string name="pref_next_note_named">Sonraki notun adı: %1$s</string>
     <string name="pref_cache_memory_auto">"Önbellek belleği  Otomatik (%1$d MB)"</string>
     <string name="pref_cache_memory_mb">"Önbellek belleği  %1$d MB"</string>
+    <string name="pref_tab_memory_auto">"Sekme belleği  Otomatik (%1$d MB)"</string>
+    <string name="pref_tab_memory_mb">"Sekme belleği  %1$d MB"</string>
+    <string name="pref_tab_memory_help">Bakmadığınız sekmeler sığdıkları sürece geri alma geçmişlerini tutar. Bunun ötesinde en uzun süredir kullanılmayanlar boşaltılır ve dosyalarından yeniden açılır.</string>
+    <string name="tab_cap_closed">%2$d sekme açık kalsın diye \"%1$s\" kapatıldı</string>
     <string name="pref_hidden_shapes">Şekil aracındaki şekiller ve bağlayıcılar</string>
     <string name="pref_hidden_shapes_help">Bir sayfanın tüm öğelerini gizlemek için işaretini kaldırın veya yalnızca tek bir öğeyi gizlemek için ona dokunun. Sırayı değiştirmek için sayfayı tutamacından sürükleyin veya bir öğeye basılı tutup sürükleyin.</string>
     <string name="pref_shapes_heading">Şekiller</string>
@@ -835,7 +841,6 @@
     <string name="view_options">Görünüm seçenekleri</string>
     <string name="move_to_folder">Klasöre taşı</string>
     <string name="move_here">Buraya taşı</string>
-    <string name="drag_to_move">Taşımak için sürükle</string>
     <string name="preview">Önizleme</string>
     <string name="move_to_folder_ellipsis">Klasöre taşı…</string>
     <string name="name_colour_ellipsis">Rengi adlandır…</string>
