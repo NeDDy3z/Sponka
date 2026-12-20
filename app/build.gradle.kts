@@ -29,7 +29,7 @@ android {
         targetSdk = 36
         versionCode = 144
         versionName = "1.22.0"
-        buildConfigField("String", "UPSTREAM_VERSION_NAME", "\"0.9.13\"")
+        buildConfigField("String", "UPSTREAM_VERSION_NAME", "\"0.9.14\"")
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
