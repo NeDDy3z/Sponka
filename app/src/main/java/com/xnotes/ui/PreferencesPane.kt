@@ -771,11 +771,11 @@ internal fun CategoryHeader(text: String) {
     Text(text, color = LocalPalette.current.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(top = 8.dp).searchAnchor(text))
 }
 
-/** A group of related settings: an optional [title] over a filled card, in light theme too. */
+/** A group of related settings: an optional [title] over a filled card, unfilled in the light theme. */
 @Composable
 internal fun PrefCard(title: String? = null, spacing: Dp = 10.dp, content: @Composable ColumnScope.() -> Unit) {
     val palette = LocalPalette.current
-    val fill = if (palette.isDark || com.xnotes.ui.glass.LocalOnGlass.current) panelColors().card else palette.surfaceHi.toComposeColor()
+    val fill = if (palette.isDark || com.xnotes.ui.glass.LocalOnGlass.current) panelColors().card else Color.Transparent
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         title?.let { Text(it, color = palette.text.toComposeColor(), fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp).searchAnchor(it)) }
         Column(
