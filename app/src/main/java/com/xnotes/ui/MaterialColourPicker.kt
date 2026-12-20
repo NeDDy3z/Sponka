@@ -1,25 +1,22 @@
 package com.xnotes.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,10 +27,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xnotes.R
@@ -63,6 +64,8 @@ private val colourPresets = listOf(
     ColourPreset(R.string.material_desert, rgb(0xe58748), rgb(0x957e50)),
 )
 
+/** The colour presets as round swatches, each its accent over its surface, then one for a colour of your own. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> Unit) {
     val palette = LocalPalette.current
@@ -71,28 +74,37 @@ internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> U
     val coloured = light || prefs.materialStyle != MaterialStyle.MONOCHROME
     val tinted = coloured && prefs.materialStyle != MaterialStyle.RAINBOW
     val selected = colourPresets.firstOrNull { it.accent == prefs.materialAccent && it.surface == prefs.materialSurface }
-    Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.material_colour_presets), color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+    var picking by remember { mutableStateOf(false) }
+    Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.material_colour_presets), color = palette.text.toComposeColor(), fontSize = 13.sp)
             Text(stringResource(selected?.name ?: R.string.material_custom), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
         }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val columns = when { maxWidth >= 480.dp -> 4; maxWidth >= 360.dp -> 3; else -> 2 }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                colourPresets.chunked(columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        row.forEach { preset ->
-                            PresetChoice(preset, preset == selected, coloured, showSurface = !light, Modifier.weight(1f)) {
-                                update(prefs.copy(materialAccent = preset.accent, materialSurface = preset.surface))
-                            }
-                        }
-                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+        FlowRow(
+            Modifier.selectableGroup().alpha(if (coloured) 1f else 0.4f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (preset in colourPresets) {
+                Swatch(preset == selected, coloured, stringResource(preset.name), Modifier.drawBehind {
+                    drawRect(preset.accent.toComposeColor())
+                    val surface = preset.surface
+                    if (!light && surface != null) {
+                        drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, surface.toComposeColor())
                     }
-                }
+                }) { update(prefs.copy(materialAccent = preset.accent, materialSurface = preset.surface)) }
             }
-        }
-        CustomColourField(stringResource(R.string.pref_accent_colour), prefs.materialAccent, coloured, Modifier.fillMaxWidth()) {
-            update(prefs.copy(materialAccent = it))
+            val custom = selected == null
+            val accent = prefs.materialAccent.toComposeColor()
+            val outline = palette.textDim.toComposeColor()
+            Box {
+                Swatch(custom, coloured, stringResource(R.string.pref_accent_colour), Modifier.drawBehind {
+                    if (custom) drawRect(accent)
+                    else drawCircle(outline, radius = size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))))
+                }) { picking = true }
+                if (!custom) Icon(XnotesIcons.plus, null, tint = outline, modifier = Modifier.align(Alignment.Center).size(16.dp))
+                if (picking) ColorPickerPopup(prefs.materialAccent, emptyList(), { picking = false }) { update(prefs.copy(materialAccent = it)) }
+            }
         }
         if (!light) {
             // Auto takes the surfaces from the accent.
@@ -109,60 +121,19 @@ internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> U
     }
 }
 
+/** One round swatch, [fill] drawn inside its circle, ringed in the accent while [selected]. */
 @Composable
-private fun PresetChoice(preset: ColourPreset, selected: Boolean, enabled: Boolean, showSurface: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Swatch(selected: Boolean, enabled: Boolean, label: String, fill: Modifier, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    val shape = MaterialTheme.shapes.small
-    val foreground = if (selected) palette.selectionForeground else palette.text
-    Column(
-        modifier.alpha(if (enabled) 1f else 0.4f).clip(shape)
-            .background((if (selected) palette.selectionBackground else palette.surface).toComposeColor())
-            .border(1.dp, (if (selected) palette.accent else palette.border).toComposeColor(), shape)
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .then(if (selected) Modifier.border(2.dp, palette.accent.toComposeColor(), CircleShape) else Modifier)
             .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 48.dp).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().height(16.dp).clip(MaterialTheme.shapes.extraSmall), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            Box(Modifier.weight(1f).height(16.dp).background(preset.accent.toComposeColor()))
-            if (showSurface) preset.surface?.let { Box(Modifier.weight(1f).height(16.dp).background(it.toComposeColor())) }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(preset.name), color = foreground.toComposeColor(), fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (selected) Icon(XnotesIcons.check, null, tint = foreground.toComposeColor(), modifier = Modifier.size(14.dp))
-        }
-    }
-}
-
-@Composable
-private fun CustomColourField(
-    label: String, colour: Rgba, enabled: Boolean, modifier: Modifier, compact: Boolean = false, onPick: (Rgba) -> Unit,
-) {
-    val palette = LocalPalette.current
-    val shape = MaterialTheme.shapes.small
-    var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        Row(
-            Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f).clip(shape)
-                .background(palette.surface.toComposeColor()).border(1.dp, palette.border.toComposeColor(), shape)
-                .clickable(enabled = enabled, role = Role.Button) { open = true }
-                .heightIn(min = 56.dp).padding(horizontal = 10.dp, vertical = if (compact) 6.dp else 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(Modifier.size(if (compact) 20.dp else 24.dp).clip(MaterialTheme.shapes.extraSmall).background(colour.toComposeColor()))
-            if (compact) {
-                Text(label, color = palette.text.toComposeColor(), fontSize = 12.sp, modifier = Modifier.weight(1f))
-            } else {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(label, color = palette.text.toComposeColor(), fontSize = 12.sp)
-                    Text(
-                        Rgba.toHex(colour).uppercase(),
-                        color = palette.textDim.toComposeColor(), fontSize = 12.sp,
-                    )
-                }
-            }
-            Icon(XnotesIcons.palette, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
-        }
-        if (open && enabled) ColorPickerPopup(colour, emptyList(), { open = false }, onPick)
-    }
+            .semantics { contentDescription = label }
+            .padding(5.dp)
+            .clip(CircleShape)
+            .then(fill),
+    )
 }
