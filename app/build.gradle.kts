@@ -156,6 +156,29 @@ androidComponents {
     }
 }
 
+// The painting engine (native/spkp-core around the vendored ProCraft crates) is Rust, built with
+// cargo-ndk for the same ABIs as the CMake libraries. Needs rustup with the Android targets and
+// `cargo install cargo-ndk`.
+val rustJniLibs = layout.buildDirectory.dir("rustJniLibs")
+val cargoNdk by tasks.registering(Exec::class) {
+    val native = rootProject.file("native")
+    inputs.files(fileTree(native) { exclude("target/**") })
+    outputs.dir(rustJniLibs)
+    workingDir = native
+    val home = System.getProperty("user.home")
+    environment("PATH", "$home/.cargo/bin:/opt/homebrew/opt/rustup/bin:${System.getenv("PATH")}")
+    environment("ANDROID_NDK_HOME", android.ndkDirectory.absolutePath)
+    // Gradle looks the executable up on its own PATH, which may not have the Rust tools.
+    val cargo = listOf("$home/.cargo/bin/cargo", "/opt/homebrew/opt/rustup/bin/cargo").firstOrNull { file(it).exists() } ?: "cargo"
+    commandLine(
+        cargo, "ndk", "-t", "arm64-v8a", "-t", "armeabi-v7a", "-t", "x86_64", "--platform", "26",
+        "-o", rustJniLibs.get().asFile.absolutePath, "build", "--release", "--locked", "-p", "spkp-core",
+    )
+}
+android.sourceSets.getByName("main").jniLibs.srcDir(rustJniLibs)
+// Only packaging needs the libraries, so unit tests and lint build without Rust.
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach { dependsOn(cargoNdk) }
+
 // F-Droid runs verified builds: its from-source APK must byte-match the released one. AGP's
 // auto-merged baseline profile (assets/dexopt/baseline.prof, built from the Compose/AndroidX
 // library profiles) is not reproducible across build hosts, so omit it from release builds.
