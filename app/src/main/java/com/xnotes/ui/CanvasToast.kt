@@ -6,13 +6,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -32,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.xnotes.core.geometry.Pt
 import com.xnotes.core.infinite.OverlayTessellator
 import com.xnotes.ui.theme.LocalPalette
+import com.xnotes.ui.theme.Palette
 import com.xnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.delay
 
@@ -71,12 +77,29 @@ fun BoxScope.CanvasToastPill(host: ToastHost) {
             text = shown ?: "",
             color = palette.text.toComposeColor(),
             fontSize = 13.sp,
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(palette.menuBg.toComposeColor())
-                .border(1.dp, palette.border.toComposeColor(), RoundedCornerShape(50))
-                .padding(horizontal = 18.dp, vertical = 9.dp),
+            modifier = Modifier.toastPill(palette),
         )
+    }
+}
+
+private fun Modifier.toastPill(palette: Palette) = clip(RoundedCornerShape(50))
+    .background(palette.menuBg.toComposeColor())
+    .border(1.dp, palette.border.toComposeColor(), RoundedCornerShape(50))
+    .padding(horizontal = 18.dp, vertical = 9.dp)
+
+/** A snackbar in the same pill as [CanvasToastPill], its action, such as Undo, in the accent colour. */
+@Composable
+fun PillSnackbar(data: SnackbarData) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 24.dp).toastPill(palette),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(data.visuals.message, color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f, fill = false))
+        data.visuals.actionLabel?.let {
+            Text(it, color = palette.accent.toComposeColor(), fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable { data.performAction() })
+        }
     }
 }
 

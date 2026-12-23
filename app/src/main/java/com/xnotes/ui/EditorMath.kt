@@ -18,16 +18,16 @@ import kotlinx.coroutines.withContext
 fun Editor.recognizeInkAsText() {
     val sel = controller.inkSelection() ?: return
     val lang = settings.prefs.ocrLanguage
-    android.widget.Toast.makeText(appContext, appContext.getString(R.string.ocr_recognizing_handwriting), android.widget.Toast.LENGTH_SHORT).show()
+    say(appContext.getString(R.string.ocr_recognizing_handwriting))
     autosaveScope.launch {
         val text = try {
             withContext(Dispatchers.IO) { com.xnotes.platform.HandwritingOcr.recognize(sel.strokes, lang) }
         } catch (e: Exception) {
-            android.widget.Toast.makeText(appContext, appContext.getString(R.string.ocr_handwriting_failed, e.message), android.widget.Toast.LENGTH_LONG).show()
+            say(appContext.getString(R.string.ocr_handwriting_failed, e.message))
             return@launch
         }
         if (text.isBlank()) {
-            android.widget.Toast.makeText(appContext, appContext.getString(R.string.ocr_no_text), android.widget.Toast.LENGTH_SHORT).show()
+            say(appContext.getString(R.string.ocr_no_text))
             return@launch
         }
         controller.replaceInkWithText(sel, text)
