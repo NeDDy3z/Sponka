@@ -9,7 +9,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.draw.clip
@@ -169,9 +168,11 @@ fun Onboarding(editor: Editor) {
             delay(16L)
         }
     }
-    LaunchedEffect(stepIndex) { scroll.scrollTo(0) }
-    // Back walks the pages; on the first one it is swallowed, since storage must be picked.
-    BackHandler(enabled = !practiceOpen) { if (stepIndex > 0) leave(::back) }
+    var toolbarSub by rememberSaveable(stepIndex) { mutableStateOf<ToolbarSub?>(null) }
+    LaunchedEffect(stepIndex, toolbarSub) { scroll.scrollTo(0) }
+    // Back leaves a toolbar subpage first, then walks the pages; on the first one it is swallowed, since storage must be picked.
+    fun goBack() { if (toolbarSub != null) toolbarSub = null else leave(::back) }
+    BackHandler(enabled = !practiceOpen && (stepIndex > 0 || toolbarSub != null)) { goBack() }
 
     if (practiceOpen) {
         MathPractice(editor.preferences.mathModel, onBack = { practiceOpen = false })
@@ -210,18 +211,9 @@ fun Onboarding(editor: Editor) {
                                         Text(stringResource(R.string.onboarding_welcome_text), color = palette.text.toComposeColor(), fontSize = 18.sp, textAlign = TextAlign.Center)
                                         Spacer(Modifier.height(40.dp))
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                SheetButton(
-                                                    stringResource(R.string.onboarding_quick_setup),
-                                                    Modifier.fillMaxWidth().border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.medium),
-                                                ) { fullSetup = false; forward() }
-                                                Text(stringResource(R.string.onboarding_quick_setup_text), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
-                                            }
-                                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                SheetButton(stringResource(R.string.onboarding_full_setup), Modifier.fillMaxWidth(), ButtonKind.CONFIRM) {
-                                                    fullSetup = true; forward()
-                                                }
-                                                Text(stringResource(R.string.onboarding_full_setup_text), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
+                                            OutlinedSheetButton(stringResource(R.string.onboarding_quick_setup), Modifier.weight(1f)) { fullSetup = false; forward() }
+                                            SheetButton(stringResource(R.string.onboarding_full_setup), Modifier.weight(1f), ButtonKind.CONFIRM) {
+                                                fullSetup = true; forward()
                                             }
                                         }
                                         Spacer(Modifier.height(40.dp))
@@ -230,7 +222,7 @@ fun Onboarding(editor: Editor) {
                                 }
                                 OnboardingStep.STORAGE -> {
                                     // Language comes first so the rest of the setup reads in it.
-                                    LanguageSection()
+                                    PrefCard(stringResource(R.string.pref_language)) { LanguageSection() }
                                     Spacer(Modifier.height(8.dp))
                                     SectionTitle(stringResource(R.string.onboarding_storage_title))
                                     val root = editor.browseRoot
@@ -262,35 +254,41 @@ fun Onboarding(editor: Editor) {
                                 }
                                 OnboardingStep.THEME -> {
                                     SectionTitle(stringResource(R.string.pref_appearance))
-                                    ThemeControls(prefs, ::update, ::updateHome)
+                                    PrefCard(stringResource(R.string.pref_card_interface)) { ThemeControls(prefs, ::update, ::updateHome) }
                                     // The same two switches as Preferences > General.
-                                    CheckRow(stringResource(R.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
-                                    CheckRow(stringResource(R.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
+                                    PrefCard(stringResource(R.string.pref_card_screen)) {
+                                        CheckRow(stringResource(R.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
+                                        CheckRow(stringResource(R.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
+                                    }
                                 }
                                 OnboardingStep.INPUT -> {
                                     SectionTitle(stringResource(R.string.pref_input))
-                                    InputControls(prefs, ::update)
+                                    InputControls(editor, prefs, ::update)
                                 }
                                 OnboardingStep.HOME -> {
                                     SectionTitle(stringResource(R.string.pref_home_explorer))
-                                    HomeExplorerControls(editor, prefs, ::updateHome)
+                                    HomeExplorerControls(editor, prefs, ::updateHome, drag.sidebar)
                                 }
                                 OnboardingStep.SYNC -> CloudSyncSection(editor, onOpenLog = null)
-                                OnboardingStep.PERMISSIONS -> PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null)
+                                OnboardingStep.PERMISSIONS -> PrefCard(stringResource(R.string.pref_permissions)) {
+                                    PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null)
+                                }
                                 OnboardingStep.OCR -> {
                                     SectionTitle(stringResource(R.string.pref_ocr))
                                     if (com.xnotes.BuildConfig.OCR) {
-                                        FieldLabel(stringResource(R.string.pref_ocr_handwriting_language))
-                                        HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
-                                        FieldLabel(stringResource(R.string.pref_ocr_math))
-                                        MathAddonControls(prefs, ::update, onTrain = { practiceOpen = true })
+                                        PrefCard(stringResource(R.string.pref_ocr_handwriting_language)) {
+                                            HandwritingLanguageControls(prefs.ocrLanguage) { update(prefs.copy(ocrLanguage = it)) }
+                                        }
+                                        PrefCard(stringResource(R.string.pref_ocr_math)) {
+                                            MathAddonControls(prefs, ::update, onTrain = { practiceOpen = true })
+                                        }
                                     } else {
-                                        OcrUnavailableNote()
+                                        PrefCard { OcrUnavailableNote() }
                                     }
                                 }
                                 OnboardingStep.TOOLBAR -> {
-                                    SectionTitle(stringResource(R.string.pref_toolbar))
-                                    ToolbarSettings(editor, prefs, ::updateHome, drag)
+                                    SectionTitle(stringResource(toolbarSub?.title ?: R.string.pref_toolbar))
+                                    ToolbarPage(editor, prefs, ::updateHome, drag, toolbarSub) { toolbarSub = it }
                                 }
                                 OnboardingStep.DONE -> {
                                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -316,7 +314,7 @@ fun Onboarding(editor: Editor) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     // Back on the leading edge, the way forward on the trailing one.
-                    if (stepIndex > 0) SheetButton(stringResource(R.string.onboarding_back)) { leave(::back) }
+                    if (stepIndex > 0) SheetButton(stringResource(R.string.onboarding_back)) { goBack() }
                     Spacer(Modifier.weight(1f))
                     if (step == OnboardingStep.DONE) {
                         SheetButton(stringResource(R.string.onboarding_finish), kind = ButtonKind.CONFIRM, onClick = editor::finishOnboarding)

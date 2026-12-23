@@ -40,18 +40,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xnotes.BuildConfig
 import com.xnotes.R
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 
-// n-notes: this fork. xnotes: the original project it's built on.
+// The project's links.
 private const val N_REPO_URL = "https://github.com/NeDDy3z/Sponka"
 private const val N_ISSUES_URL = "https://github.com/NeDDy3z/Sponka/issues/new"
 private const val N_WIKI_URL = "https://github.com/NeDDy3z/Sponka/wiki"
 private const val N_ROADMAP_URL = "https://github.com/users/NeDDy3z/projects/6"
-private const val XNOTES_REPO_URL = "https://github.com/shardulvs/xnotes-android"
 private const val SITE_URL = "https://sponka.neddy.dev"
 
 // GitHub logins shown on the About pane.
@@ -150,7 +148,6 @@ fun AboutPane() {
                 AboutLink(XnotesIcons.info, stringResource(R.string.about_privacy)) { open("$SITE_URL/privacy-policy") },
                 AboutLink(XnotesIcons.info, stringResource(R.string.about_terms)) { open("$SITE_URL/tos") },
             )
-            LinkCard(null, AboutLink(XnotesIcons.github, stringResource(R.string.about_based_on) + "xnotes ${BuildConfig.UPSTREAM_VERSION_NAME}") { open(XNOTES_REPO_URL) })
         }
     }
 }
@@ -161,9 +158,8 @@ private class AboutLink(val icon: ImageVector, val label: String, val detail: St
 @Composable
 private fun LinkCard(title: String?, vararg links: AboutLink) {
     val palette = LocalPalette.current
-    PrefCard(title, spacing = 0.dp) {
-        links.forEachIndexed { i, link ->
-            if (i > 0) CardDivider(start = 36.dp)
+    PrefCard(title, spacing = 0.dp, vertical = 4.dp) {
+        links.forEach { link ->
             Row(
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = link.onClick).padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -171,8 +167,9 @@ private fun LinkCard(title: String?, vararg links: AboutLink) {
             ) {
                 Icon(link.icon, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(22.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(link.label, color = palette.text.toComposeColor(), fontSize = 16.sp)
-                    link.detail?.let { PrefHelp(it) }
+                    Text(link.label, color = palette.text.toComposeColor(), fontSize = 16.sp, lineHeight = 20.sp)
+                    // A tight line, so a row with a detail keeps the same top and bottom space as the sides.
+                    link.detail?.let { Text(it, color = palette.textDim.toComposeColor(), fontSize = 12.sp, lineHeight = 16.sp) }
                 }
                 Icon(XnotesIcons.chevronRight, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
             }

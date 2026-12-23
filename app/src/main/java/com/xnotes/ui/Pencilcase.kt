@@ -613,7 +613,6 @@ internal fun ChoiceDropdown(options: List<String>, selected: Int, onSelect: (Int
                 .height(36.dp)
                 .clip(shape)
                 .background(palette.bg.toComposeColor())
-                .border(1.dp, palette.border.toComposeColor(), shape)
                 .clickable(role = androidx.compose.ui.semantics.Role.DropdownList) { open = true }
                 .padding(start = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

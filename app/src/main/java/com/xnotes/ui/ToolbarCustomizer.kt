@@ -510,6 +510,10 @@ class ToolbarDrag(private val editor: Editor) {
     /** The shape and connector lists under the bar, reordered by key. */
     internal val shapes = KeyReorder()
 
+    /** The home sidebar's sections, reordered by key. */
+    internal val sidebar = KeyReorder()
+    private val keyed: KeyReorder get() = if (sidebar.dragging != null) sidebar else shapes
+
     /** The selection bar's action being dragged, between the bar and its 3-dot menu. */
     private var action by mutableStateOf<SelectionAction?>(null)
     private var actionTarget by mutableStateOf<Pair<Int, Int>?>(null)
@@ -522,19 +526,17 @@ class ToolbarDrag(private val editor: Editor) {
     private val trayBounds = mutableMapOf<TrayItem, Rect>()
     private val trayListBounds = mutableMapOf<Int, Rect>()
 
-    val active: Boolean get() = item != null || section != null || action != null || trayItem != null || shapes.dragging != null
+    val active: Boolean get() = item != null || section != null || action != null || trayItem != null || keyed.dragging != null
     /** Where the finger is in whichever drag is running. */
-    val pointer: Offset get() = if (shapes.dragging != null) shapes.finger else finger
+    val pointer: Offset get() = if (keyed.dragging != null) keyed.finger else finger
     val layout: ToolbarLayout get() = if (canvasTab) editor.canvasToolbarLayout else editor.toolbarLayout
 
     fun apply(next: ToolbarLayout) {
         if (canvasTab) editor.applyCanvasToolbarLayout(next) else editor.applyToolbarLayout(next)
     }
 
-    fun reset() = apply(if (canvasTab) ToolbarLayout.CANVAS_DEFAULT else ToolbarLayout.DEFAULT)
-
     fun retarget() {
-        if (shapes.dragging != null) shapes.retarget()
+        if (keyed.dragging != null) keyed.retarget()
         else if (item != null) dropTarget = toolbarDropTarget(layout, finger, chipBounds, sectionBounds)
         else if (section != null) sectionDropTarget = toolbarSectionDropTarget(layout, finger, sectionBounds)
         else if (action != null) actionTarget = chipDropTarget(editor.selectionBarLayout.sections.map { s -> s.map { it.action } }, finger, actionBounds, actionListBounds)
@@ -637,7 +639,7 @@ class ToolbarDrag(private val editor: Editor) {
                         .border(1.dp, (if (dragging && actionTarget?.first == sec) palette.accent else palette.border).toComposeColor(), MaterialTheme.shapes.small)
                         .padding(8.dp),
                 ) {
-                    Text(stringResource(title), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                    Box(Modifier.padding(bottom = 6.dp)) { FieldLabel(stringResource(title)) }
                     if (entries.isEmpty()) Text(stringResource(R.string.drop_here), color = palette.textDim.toComposeColor(), fontSize = 11.sp)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -741,9 +743,9 @@ class ToolbarDrag(private val editor: Editor) {
         val y = (finger.y - grab.y - rootTopLeft.y).toInt()
         val chip = item
         val sec = section
-        if (shapes.dragging != null) {
-            val f = shapes.finger - shapes.grab - rootTopLeft
-            Box(Modifier.offset { IntOffset(f.x.toInt(), f.y.toInt()) }) { shapes.ghost() }
+        if (keyed.dragging != null) {
+            val f = keyed.finger - keyed.grab - rootTopLeft
+            Box(Modifier.offset { IntOffset(f.x.toInt(), f.y.toInt()) }) { keyed.ghost() }
         } else if (trayItem != null) {
             val t = trayItem ?: return
             Box(Modifier.offset { IntOffset(x, y) }) { ToolbarDragGhost(trayIcon(t), trayLabel(t)) }

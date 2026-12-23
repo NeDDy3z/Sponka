@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -152,12 +153,19 @@ internal fun SheetDialog(
     }
 }
 
+/** Whether controls stand on a settings card, so a plain button takes the raised fill rather than the card's own. */
+internal val LocalOnCard = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** Buttons on a settings card match the dropdowns' height. */
+internal val LocalButtonHeight = androidx.compose.runtime.staticCompositionLocalOf { 44.dp }
+
 /** A dialog's frame: the panel's sheet, [width] across unless the window is narrower. */
 @Composable
 private fun DialogSheet(width: Dp, gap: Dp, content: @Composable ColumnScope.() -> Unit) {
     val shape = MaterialTheme.shapes.large
     // Sized text keeps material's 24sp line otherwise, which the fixed rows clip.
-    ProvideTextStyle(LocalTextStyle.current.copy(lineHeight = 1.3.em)) {
+    // A dialog opened from a settings card sits on its own sheet, not on that card.
+    androidx.compose.runtime.CompositionLocalProvider(LocalOnCard provides false, LocalButtonHeight provides 44.dp, LocalTextStyle provides LocalTextStyle.current.copy(lineHeight = 1.3.em)) {
         Column(
             Modifier
                 .width(width)
@@ -178,10 +186,11 @@ internal fun SheetButton(
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.PLAIN,
     enabled: Boolean = true,
+    /** The fill of a plain or discard button: the card, or [PanelColors.raised] for one standing on a card. */
+    card: Color = if (LocalOnCard.current) panelColors().raised else panelColors().card,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val card = panelColors().card
     val (fill, ink) = when {
         !enabled -> card to palette.disabled.toComposeColor()
         kind == ButtonKind.CONFIRM -> palette.accent.toComposeColor() to palette.onAccent.toComposeColor()
@@ -192,7 +201,7 @@ internal fun SheetButton(
     }
     Box(
         modifier
-            .height(44.dp)
+            .height(LocalButtonHeight.current)
             .clip(MaterialTheme.shapes.medium)
             .background(fill)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -203,12 +212,10 @@ internal fun SheetButton(
     }
 }
 
-/** A [SheetButton] with an outline, for a button standing on its own outside a dialog. */
+/** A [SheetButton] on the raised fill, for a button standing on its own outside a dialog. */
 @Composable
-internal fun OutlinedSheetButton(label: String, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) {
-    val shape = MaterialTheme.shapes.medium
-    SheetButton(label, Modifier.border(1.dp, LocalPalette.current.border.toComposeColor(), shape), kind, enabled, onClick)
-}
+internal fun OutlinedSheetButton(label: String, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) =
+    SheetButton(label, modifier, kind, enabled, panelColors().raised, onClick)
 
 /** A row of a dialog's buttons, each as wide as the others. */
 @Composable
@@ -219,7 +226,7 @@ internal fun DialogButtons(content: @Composable RowScope.() -> Unit) {
 /** One button of [DialogButtons]. */
 @Composable
 internal fun RowScope.DialogButton(label: String, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) {
-    SheetButton(label, Modifier.weight(1f), kind, enabled, onClick)
+    SheetButton(label, Modifier.weight(1f), kind, enabled, onClick = onClick)
 }
 
 /** The usual foot: Cancel beside the button that goes ahead. */
@@ -235,6 +242,19 @@ internal fun ConfirmButtons(
         DialogButton(stringResource(R.string.cancel), onClick = onCancel)
         DialogButton(confirm, kind, enabled, onConfirm)
     }
+}
+
+/** An action as an accent text link, for secondary actions on a settings card. */
+@Composable
+internal fun TextLink(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Text(
+        label,
+        color = (if (enabled) palette.accent else palette.disabled).toComposeColor(),
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
+    )
 }
 
 /**
@@ -254,8 +274,6 @@ internal fun DialogField(
     onEscape: (() -> Unit)? = null,
     keyboard: KeyboardType = KeyboardType.Unspecified,
     mask: Boolean = false,
-    /** Ruled round even when idle, for a field standing on a card of the same fill. */
-    outlined: Boolean = false,
 ) {
     val palette = LocalPalette.current
     val focus = remember { FocusRequester() }
@@ -293,17 +311,17 @@ internal fun DialogField(
                 val edge = when {
                     error != null -> palette.danger
                     focused -> palette.accent
-                    outlined -> palette.border
                     else -> null
                 }
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp)
+                        // One line stands as tall as the buttons and dropdowns beside it.
+                        .then(if (lines == 1) Modifier.height(LocalButtonHeight.current) else Modifier.heightIn(min = 48.dp))
                         .clip(shape)
-                        .background(panelColors().card)
-                        .then(if (edge != null) Modifier.border(if (edge == palette.border) 1.dp else 1.5.dp, edge.toComposeColor(), shape) else Modifier)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .background(if (LocalOnCard.current) panelColors().raised else panelColors().card)
+                        .then(if (edge != null) Modifier.border(1.5.dp, edge.toComposeColor(), shape) else Modifier)
+                        .padding(horizontal = 16.dp, vertical = if (lines == 1) 0.dp else 12.dp),
                     contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
                 ) {
                     if (placeholder != null && value.text.isEmpty()) {
@@ -333,8 +351,6 @@ internal fun DialogField(
     onEscape: (() -> Unit)? = null,
     keyboard: KeyboardType = KeyboardType.Unspecified,
     mask: Boolean = false,
-    /** Ruled round even when idle, for a field standing on a card of the same fill. */
-    outlined: Boolean = false,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     DialogField(
@@ -352,24 +368,24 @@ internal fun DialogField(
         onEscape = onEscape,
         keyboard = keyboard,
         mask = mask,
-        outlined = outlined,
     )
 }
 
 /** One answer of a dialog that asks which: what it does over what that costs, on a card that takes the tap. */
 @Composable
-internal fun DialogChoice(title: String, detail: String? = null, onClick: () -> Unit) {
+internal fun DialogChoice(title: String, detail: String? = null, leading: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val palette = LocalPalette.current
     Row(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(panelColors().card)
+            .background(if (LocalOnCard.current) panelColors().raised else panelColors().card)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 16.dp, top = 14.dp, end = 12.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        leading?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, color = palette.text.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
             if (detail != null) Text(detail, color = palette.textDim.toComposeColor(), fontSize = 13.sp)

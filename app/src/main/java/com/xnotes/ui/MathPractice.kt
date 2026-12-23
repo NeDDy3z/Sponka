@@ -18,17 +18,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -118,7 +116,6 @@ fun MathPractice(modelId: String, onBack: () -> Unit) {
     var erasing by remember { mutableStateOf(false) }
     val lines = remember { mutableStateListOf<SnapshotStateList<Offset>>() }
     var historyVersion by remember { mutableIntStateOf(0) }
-    val accent = ButtonDefaults.buttonColors(containerColor = palette.accent.toComposeColor(), contentColor = palette.bg.toComposeColor())
 
     fun begin() {
         session = MathTraining.newSession()
@@ -150,11 +147,12 @@ fun MathPractice(modelId: String, onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.math_practice_title), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Spacer(Modifier.weight(1f))
-                    // The last page closes with its own button.
-                    if (phase != Phase.DONE) TextButton(onClick = onBack) { Text(stringResource(R.string.close), fontSize = 13.sp) }
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(XnotesIcons.prev, stringResource(R.string.link_back), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.math_practice_title), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 }
                 when (phase) {
                     Phase.INTRO -> {
@@ -163,16 +161,15 @@ fun MathPractice(modelId: String, onBack: () -> Unit) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (tip in TIPS) Bullet(stringResource(tip))
                         }
-                        Button(onClick = ::begin, colors = accent) { Text(stringResource(R.string.math_training_begin)) }
+                        SheetButton(stringResource(R.string.math_training_begin), Modifier.fillMaxWidth(), ButtonKind.CONFIRM, onClick = ::begin)
                         TrainingHistory(historyVersion) { historyVersion++ }
                     }
                     Phase.WRITING -> WritingPad(index, written, erasing, { erasing = it }, lines, ::next) { phase = Phase.DONE }
                     Phase.DONE -> {
                         Text(stringResource(R.string.math_training_done, written), color = palette.text.toComposeColor(), fontSize = 14.sp)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = ::begin) { Text(stringResource(R.string.math_training_again)) }
-                            Spacer(Modifier.weight(1f))
-                            Button(onClick = onBack, colors = accent) { Text(stringResource(R.string.close)) }
+                        DialogButtons {
+                            DialogButton(stringResource(R.string.math_training_again), onClick = ::begin)
+                            DialogButton(stringResource(R.string.close), ButtonKind.CONFIRM, onClick = onBack)
                         }
                     }
                 }
@@ -193,34 +190,34 @@ private fun Bullet(text: String) {
 /** The past training runs, newest first, each with a delete, plus Delete all. */
 @Composable
 private fun TrainingHistory(version: Int, onChanged: () -> Unit) {
-    val palette = LocalPalette.current
     val context = LocalContext.current
     val sessions = remember(version) { MathTraining.sessions(context) }
     var confirmAll by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.math_training_past), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-    if (sessions.isEmpty()) {
-        Text(stringResource(R.string.math_training_none), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
-        return
-    }
-    val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
-    for (s in sessions) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.math_training_session, format.format(Date(s.time)), s.count),
-                color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { MathTraining.deleteSession(context, s.id); onChanged() }) { Text(stringResource(R.string.delete), fontSize = 13.sp) }
+    PrefCard(stringResource(R.string.math_training_past)) {
+        if (sessions.isEmpty()) {
+            PrefHelp(stringResource(R.string.math_training_none))
+            return@PrefCard
         }
+        val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+        for (s in sessions) {
+            PrefRow(stringResource(R.string.math_training_session, format.format(Date(s.time)), s.count)) {
+                SheetButton(stringResource(R.string.delete), kind = ButtonKind.DISCARD) { MathTraining.deleteSession(context, s.id); onChanged() }
+            }
+        }
+        SheetButton(stringResource(R.string.math_training_delete_all), Modifier.fillMaxWidth(), ButtonKind.DISCARD) { confirmAll = true }
     }
-    TextButton(onClick = { confirmAll = true }) { Text(stringResource(R.string.math_training_delete_all), fontSize = 13.sp, color = palette.danger.toComposeColor()) }
-    if (confirmAll) {
-        AlertDialog(
-            onDismissRequest = { confirmAll = false },
-            text = { Text(stringResource(R.string.math_training_delete_all_confirm)) },
-            confirmButton = { TextButton(onClick = { MathTraining.deleteAll(context); confirmAll = false; onChanged() }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(onClick = { confirmAll = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
+    if (confirmAll) SheetDialog(
+        title = stringResource(R.string.math_training_delete_all),
+        onDismiss = { confirmAll = false },
+        text = stringResource(R.string.math_training_delete_all_confirm),
+        foot = {
+            ConfirmButtons(stringResource(R.string.delete), { confirmAll = false }, ButtonKind.DESTROY) {
+                MathTraining.deleteAll(context)
+                confirmAll = false
+                onChanged()
+            }
+        },
+    )
 }
 
 /** One formula to write: the target, a pen and eraser toolbar, and the pad. The stylus button or
@@ -238,7 +235,6 @@ private fun WritingPad(
     val palette = LocalPalette.current
     val target = EXERCISES[index]
     val ink = palette.text.toComposeColor()
-    val accent = ButtonDefaults.buttonColors(containerColor = palette.accent.toComposeColor(), contentColor = palette.bg.toComposeColor())
     val outline = LatexConfig(fontSize = 64.sp, theme = LatexTheme.light(ink.copy(alpha = 0.15f), Color.Transparent))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.math_training_formula, index + 1, EXERCISES.size), color = palette.accent.toComposeColor(), fontSize = 13.sp)
@@ -254,7 +250,8 @@ private fun WritingPad(
         IconToggleButton(checked = erasing, onCheckedChange = { onErasing(it) }) {
             Icon(XnotesIcons.eraser, stringResource(R.string.math_tool_eraser), tint = if (erasing) palette.accent.toComposeColor() else palette.textDim.toComposeColor())
         }
-        TextButton(onClick = { lines.clear() }, enabled = lines.isNotEmpty()) { Text(stringResource(R.string.math_practice_clear), fontSize = 13.sp) }
+        Spacer(Modifier.weight(1f))
+        SheetButton(stringResource(R.string.math_practice_clear), enabled = lines.isNotEmpty()) { lines.clear() }
     }
     Box(
         Modifier.fillMaxWidth().height(220.dp)
@@ -319,10 +316,9 @@ private fun WritingPad(
             }
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (written >= MIN_TRAINED) TextButton(onClick = onFinish) { Text(stringResource(R.string.math_training_finish), fontSize = 13.sp) }
-        Spacer(Modifier.weight(1f))
-        Button(onClick = onNext, colors = accent) { Text(stringResource(R.string.math_practice_next)) }
+    DialogButtons {
+        if (written >= MIN_TRAINED) DialogButton(stringResource(R.string.math_training_finish), onClick = onFinish)
+        DialogButton(stringResource(R.string.math_practice_next), ButtonKind.CONFIRM, onClick = onNext)
     }
 }
 

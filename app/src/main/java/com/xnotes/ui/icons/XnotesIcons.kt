@@ -452,4 +452,6 @@ object XnotesIcons {
     val scanText = icon("M3 7V5a2 2 0 0 1 2-2h2", "M17 3h2a2 2 0 0 1 2 2v2", "M21 17v2a2 2 0 0 1-2 2h-2", "M7 21H5a2 2 0 0 1-2-2v-2", "M7 8h8", "M7 12h10", "M7 16h6")
     val gauge = icon("m12 14 4-4", "M3.34 19a10 10 0 1 1 17.32 0")
     val cloud = icon("M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z")
+    // Lucide "globe", for a service with no logo of its own such as WebDAV.
+    val globe = icon("M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0", "M12 2a14.5 14.5 0 0 0 0 20a14.5 14.5 0 0 0 0-20", "M2 12h20")
 }

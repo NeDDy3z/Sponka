@@ -107,6 +107,7 @@ import com.xnotes.R
 import com.xnotes.platform.PdfOpenError
 import com.xnotes.sync.SyncManager
 import com.xnotes.ui.CanvasToastPill
+import com.xnotes.ui.PillSnackbar
 import com.xnotes.canvas.StylusButtonLatch
 import com.xnotes.ui.DialogButton
 import com.xnotes.ui.Editor
@@ -176,6 +177,9 @@ private fun standardPenAction(action: Int): Int = when (action) {
     else -> -1
 }
 
+/** Whether this process has shown the app before: a rebuilt activity is a start only in a new process. */
+private var startedInProcess = false
+
 class EditorActivity : ComponentActivity() {
 
     // The editor owns the fullscreen state (persisted preference, default depends on the display
@@ -202,11 +206,13 @@ class EditorActivity : ComponentActivity() {
         // or from Recents after the process died or the app was updated; it was handled the first time.
         val rebuilt = savedInstanceState != null || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         if (!rebuilt) takeIntent(intent)
+        val starting = savedInstanceState == null || !startedInProcess
+        startedInProcess = true
         // An editor that a destroyed activity left behind may still be saving. This activity's is
         // built once that is done; on a cold start nothing is pending and the content is set at once.
         lifecycleScope.launch {
             com.xnotes.ui.RetiredEditors.inProcess.await()
-            compose(rebuilt)
+            compose(rebuilt, starting)
         }
         val content = findViewById<View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
@@ -217,7 +223,7 @@ class EditorActivity : ComponentActivity() {
         })
     }
 
-    private fun compose(rebuilt: Boolean) {
+    private fun compose(rebuilt: Boolean, starting: Boolean) {
         setContent {
             val context = LocalContext.current
             val ed = remember { Editor(context).also { editor = it } }
@@ -233,6 +239,7 @@ class EditorActivity : ComponentActivity() {
                     if (ed.shownUri?.let { com.xnotes.ui.isPreviewUri(it) } == true) ed.goHome()
                     ed.dropPreviews(context)
                 }
+                if (starting && ed.preferences.startsOn == "home") ed.leaveRestoredCanvas()
                 com.xnotes.platform.PdfExports.resume() // PDFs the last run left with pages behind, or half copied
                 ready = true
                 ed.prewarmBackstage() // warm recents/explorer caches so the first backstage open is instant
@@ -249,6 +256,7 @@ class EditorActivity : ComponentActivity() {
                                 onImportConsumed = { pendingImport = emptyList() },
                                 previewUri = pendingPreview,
                                 onPreviewConsumed = { pendingPreview = null },
+                                openLastNote = starting && ed.preferences.startsOn == "note",
                             )
                             SideEffect { launched = true }
                             if (ed.onboardingOpen) com.xnotes.ui.Onboarding(ed)
@@ -412,6 +420,7 @@ private fun EditorScreen(
     onImportConsumed: () -> Unit = {},
     previewUri: Uri? = null,
     onPreviewConsumed: () -> Unit = {},
+    openLastNote: Boolean = false,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -1345,7 +1354,7 @@ private fun EditorScreen(
     val contentInsets = if (fullscreen) WindowInsets(0, 0, 0, 0) else WindowInsets.systemBars
     Scaffold(
         modifier = Modifier.onFocusChanged { editor.focusHeld = it.hasFocus },
-        snackbarHost = { SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.ime.exclude(contentInsets))) },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.ime.exclude(contentInsets))) { PillSnackbar(it) } },
         contentWindowInsets = contentInsets,
     ) { inner ->
         // What Preferences on Home hand back to the activity.
@@ -1529,6 +1538,12 @@ private fun EditorScreen(
                 },
             )
             val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair, ::openPair)
+            LaunchedEffect(Unit) {
+                if (!openLastNote || editor.noteOpen || editor.onboardingOpen || previewUri != null || importUris.isNotEmpty()) return@LaunchedEffect
+                val root = editor.browseRoot ?: return@LaunchedEffect
+                val last = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { editor.recentEntries(root) }.firstOrNull() ?: return@LaunchedEffect
+                if (!editor.noteOpen) openTreeFile(last.entry.documentUri)
+            }
             // A file from "Open with" opens as a preview tab: a copy in the cache, since the read grant ends with the intent.
             LaunchedEffect(previewUri) {
                 val src = previewUri ?: return@LaunchedEffect
@@ -1752,26 +1767,17 @@ private fun EditorScreen(
         )
     }
     pendingBackup?.let { backup ->
-        val notes = if (backup.hasNotes) "\n\n" + stringResource(R.string.import_settings_notes) else ""
-        com.xnotes.ui.SheetDialog(
-            title = stringResource(R.string.import_settings_title),
-            onDismiss = { pendingBackup = null },
-            text = stringResource(R.string.import_settings_confirm) + notes,
-            foot = {
-                com.xnotes.ui.ConfirmButtons(stringResource(R.string.replace), { pendingBackup = null }) {
-                    pendingBackup = null
-                    editor.applySettingsBackup(backup)
-                    val uri = pendingBackupUri
-                    if (backup.hasNotes && uri != null) scope.launch {
-                        val folder = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            runCatching { resolver.openInputStream(uri)?.use { editor.restoreNotes(it) } }.getOrNull()
-                        }
-                        editor.relistTree()
-                        editor.message = if (folder != null) resources.getString(R.string.notes_restored, folder) else resources.getString(R.string.err_restore_notes)
-                    }
+        com.xnotes.ui.ImportBackupDialog(backup.hasNotes, onDismiss = { pendingBackup = null }) { withSettings, withNotes ->
+            if (withSettings) editor.applySettingsBackup(backup)
+            val uri = pendingBackupUri
+            if (withNotes && uri != null) scope.launch {
+                val folder = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { resolver.openInputStream(uri)?.use { editor.restoreNotes(it) } }.getOrNull()
                 }
-            },
-        )
+                editor.relistTree()
+                editor.message = if (folder != null) resources.getString(R.string.notes_restored, folder) else resources.getString(R.string.err_restore_notes)
+            }
+        }
     }
     unsupportedFile?.let { name ->
         com.xnotes.ui.SheetDialog(

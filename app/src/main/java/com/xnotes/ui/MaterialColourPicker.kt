@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -75,9 +73,9 @@ internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> U
     val tinted = coloured && prefs.materialStyle != MaterialStyle.RAINBOW
     val selected = colourPresets.firstOrNull { it.accent == prefs.materialAccent && it.surface == prefs.materialSurface }
     var picking by remember { mutableStateOf(false) }
-    Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.material_colour_presets), color = palette.text.toComposeColor(), fontSize = 13.sp)
+            Text(stringResource(R.string.material_colour_presets), color = palette.text.toComposeColor(), fontSize = 14.sp)
             Text(stringResource(selected?.name ?: R.string.material_custom), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
         }
         FlowRow(
@@ -108,14 +106,13 @@ internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> U
         }
         if (!light) {
             // Auto takes the surfaces from the accent.
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.material_surface_colour), color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+            PrefRow(stringResource(R.string.material_surface_colour)) {
                 ColorOrNone(stringResource(R.string.auto), prefs.materialSurface, Preferences.DEFAULT_MATERIAL_SURFACE, { update(prefs.copy(materialSurface = it)) }) { dismiss, pick ->
                     ColorPickerPopup(prefs.materialSurface ?: Preferences.DEFAULT_MATERIAL_SURFACE, emptyList(), dismiss, pick)
                 }
             }
             if (!tinted && prefs.materialSurface != null) {
-                Text(stringResource(R.string.material_untinted_surfaces), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                PrefHelp(stringResource(R.string.material_untinted_surfaces))
             }
         }
     }

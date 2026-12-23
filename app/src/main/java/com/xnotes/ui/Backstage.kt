@@ -383,15 +383,17 @@ private fun BackstageContent(
     val showRecent = prefs.sidebarRecent && editor.browseRoot != null
     val showHiddenNav = prefs.sidebarHidden && editor.browseRoot != null && prefs.hiddenItems.isNotEmpty()
     val showTemplatesNav = prefs.sidebarTemplates && editor.browseRoot != null
-    val nav = remember(view, shownColors, activeColor, pins, editor.pinColors, activePin, trashCount, showRecent, recentActive, showHiddenNav, hiddenActive, showTemplatesNav, templatesActive, compact, prefs) {
+    val showSync = prefs.sidebarSync && SyncManager.isConfigured(LocalContext.current)
+    val syncAtFoot = prefs.sidebarOrder.last() == "sync"
+    val nav = remember(view, showSync, shownColors, activeColor, pins, editor.pinColors, activePin, trashCount, editor.browseRoot, showRecent, recentActive, showHiddenNav, hiddenActive, showTemplatesNav, templatesActive, compact, prefs) {
         SidebarNav(
             view = view,
             homeSelected = view == BackstageView.HOME && activePin < 0 && activeColor == null && !recentActive && !hiddenActive && !templatesActive,
-            recent = if (!showRecent) null else recentActive,
+            recent = recentActive,
             onRecent = { selectView(BackstageView.HOME); explorerNav = ExplorerNav(null, recent = true) },
-            hidden = if (!showHiddenNav) null else hiddenActive,
+            hidden = hiddenActive,
             onHidden = { selectView(BackstageView.HOME); explorerNav = ExplorerNav(null, hidden = true) },
-            templates = if (!showTemplatesNav) null else templatesActive,
+            templates = templatesActive,
             onTemplates = { selectView(BackstageView.HOME); explorerNav = ExplorerNav(null, templates = true) },
             colors = shownColors,
             activeColor = activeColor,
@@ -410,8 +412,20 @@ private fun BackstageContent(
             onOpenFolder = { e -> selectView(BackstageView.HOME); explorerNav = ExplorerNav(e.documentUri) },
             onSyncSettings = { focusSync = true; selectView(BackstageView.PREFERENCES) },
             pinsOpen = pinsOpen,
-            showFiles = prefs.sidebarFiles,
-            showSync = prefs.sidebarSync,
+            sections = prefs.sidebarOrder.filter {
+                when (it) {
+                    "recent" -> showRecent
+                    "hidden" -> showHiddenNav
+                    "templates" -> showTemplatesNav
+                    "trash" -> trashCount >= 0
+                    "pinned" -> pins.isNotEmpty()
+                    "files" -> prefs.sidebarFiles && editor.browseRoot != null
+                    "colours" -> shownColors.isNotEmpty()
+                    "sync" -> showSync && !syncAtFoot
+                    else -> prefs.sidebarHome
+                }
+            },
+            syncAtFoot = showSync && syncAtFoot,
         )
     }
     renamingColor?.let { c -> ColorNameDialog(editor, c) { renamingColor = null } }
@@ -434,7 +448,7 @@ private fun BackstageContent(
     if (view == BackstageView.HOME) SyncConflictDialog(onSeeLog = { syncLogOpen = true; selectView(BackstageView.PREFERENCES) })
 
     if (compact) {
-        Box(Modifier.fillMaxSize().background(palette.desk.toComposeColor())) {
+        Box(Modifier.fillMaxSize().background(backstageFill(view))) {
             BackstageMain(
                 Modifier.fillMaxSize(), editor, view, compact, drawerOpen, { animateClose = true; drawerOpen = true }, dismissDrawer, { selectView(BackstageView.HOME) },
                 calls, createMode, { createMode = it }, onImportCodeTheme, onImportFont, onBackup, link, { selectView(BackstageView.PREFERENCES) }, { selectView(BackstageView.ABOUT) },
@@ -465,7 +479,7 @@ private fun BackstageContent(
         // Preferences brings its own sidebar, so the Home one folds away rather than standing beside it.
         val navHidden = view == BackstageView.PREFERENCES && prefsSidebar
         val width = animateDpAsState(if (navHidden) 0.dp else if (railed) RAIL_WIDTH else SIDEBAR_WIDTH, tween(SIDEBAR_ANIM_MS), label = "sidebarWidth")
-        Box(Modifier.fillMaxSize().background(palette.desk.toComposeColor())) {
+        Box(Modifier.fillMaxSize().background(backstageFill(view))) {
             // A navigation surface is always on screen here, so the panes never need their own menu button.
             BackstageMain(
                 Modifier.fillMaxSize().layout { measurable, constraints ->
@@ -519,14 +533,11 @@ private class ExplorerLink(
 private class SidebarNav(
     val view: BackstageView,
     val homeSelected: Boolean,
-    /** Whether Recent is showing; null leaves Recent out of the sidebar. */
-    val recent: Boolean?,
+    val recent: Boolean,
     val onRecent: () -> Unit,
-    /** Whether Hidden is showing; null leaves Hidden out of the sidebar. */
-    val hidden: Boolean?,
+    val hidden: Boolean,
     val onHidden: () -> Unit,
-    /** Whether the note templates are showing; null leaves Templates out of the sidebar. */
-    val templates: Boolean?,
+    val templates: Boolean,
     val onTemplates: () -> Unit,
     /** Named colours only, by name; unnamed ones never reach the sidebar. */
     val colors: List<Pair<Rgba, String>>,
@@ -549,8 +560,9 @@ private class SidebarNav(
     val onSyncSettings: () -> Unit,
     /** Whether the sidebar's Pinned group is unfolded; kept here so the phone drawer remembers it. */
     val pinsOpen: MutableState<Boolean>,
-    val showFiles: Boolean,
-    val showSync: Boolean,
+    /** The sections to show, by [Preferences.sidebarOrder] key, top to bottom. */
+    val sections: List<String>,
+    val syncAtFoot: Boolean,
 )
 
 /** The full sidebar, drawn on the surface its caller gives it: a floating sheet on wide screens, a slide-over drawer on phones. */
@@ -588,43 +600,45 @@ private fun BackstageSidebar(modifier: Modifier, editor: Editor, nav: SidebarNav
         Box(Modifier.weight(1f)) { PanelPages(prefsNav != null, { if (it) 1 else 0 }) { inPrefs ->
         val p = lastPrefs.value
         if (inPrefs && p != null) PrefsNavItems(p) else Column(Modifier.verticalScroll(rememberScrollState())) {
-            nav.recent?.let { on -> Command(XnotesIcons.clock, stringResource(R.string.recent), selected = on) { nav.onRecent() } }
-            Command(XnotesIcons.home, stringResource(R.string.home), selected = nav.homeSelected) { nav.onHome() }
-            nav.hidden?.let { on -> Command(XnotesIcons.eyeOff, stringResource(R.string.hidden), selected = on) { nav.onHidden() } }
-            nav.templates?.let { on -> Command(XnotesIcons.pages, stringResource(R.string.note_templates), selected = on) { nav.onTemplates() } }
-            if (nav.trashCount >= 0) {
-                Command(XnotesIcons.trash, stringResource(R.string.trash), selected = nav.view == BackstageView.TRASH, count = nav.trashCount.takeIf { it > 0 }?.toString()) {
-                    nav.onSelectView(BackstageView.TRASH)
-                }
-            }
-            if (nav.pins.isNotEmpty()) {
-                var pinsOpen by nav.pinsOpen
-                Command(XnotesIcons.pin, stringResource(R.string.pinned), folded = !pinsOpen) { pinsOpen = !pinsOpen }
-                if (pinsOpen) nav.pins.forEachIndexed { i, pin ->
-                    key(pin.uri) {
-                        PinnedCommand(pin.name, nav.pinColors[pin.uri], selected = i == nav.activePin, onClick = { nav.onOpenPin(pin) }, onUnpin = { nav.onUnpin(pin) })
+            nav.sections.forEachIndexed { at, section -> key(section) {
+                val above = nav.sections.getOrNull(at - 1)
+                if (above != null && (section == "files" || above == "colours" || (above == "files" && section != "colours"))) RailDivider()
+                when (section) {
+                    "recent" -> Command(XnotesIcons.clock, stringResource(R.string.recent), selected = nav.recent) { nav.onRecent() }
+                    "home" -> Command(XnotesIcons.home, stringResource(R.string.home), selected = nav.homeSelected) { nav.onHome() }
+                    "hidden" -> Command(XnotesIcons.eyeOff, stringResource(R.string.hidden), selected = nav.hidden) { nav.onHidden() }
+                    "templates" -> Command(XnotesIcons.pages, stringResource(R.string.note_templates), selected = nav.templates) { nav.onTemplates() }
+                    "trash" -> Command(XnotesIcons.trash, stringResource(R.string.trash), selected = nav.view == BackstageView.TRASH, count = nav.trashCount.takeIf { it > 0 }?.toString()) {
+                        nav.onSelectView(BackstageView.TRASH)
+                    }
+                    "pinned" -> {
+                        var pinsOpen by nav.pinsOpen
+                        Command(XnotesIcons.pin, stringResource(R.string.pinned), folded = !pinsOpen) { pinsOpen = !pinsOpen }
+                        if (pinsOpen) nav.pins.forEachIndexed { i, pin ->
+                            key(pin.uri) {
+                                PinnedCommand(pin.name, nav.pinColors[pin.uri], selected = i == nav.activePin, onClick = { nav.onOpenPin(pin) }, onUnpin = { nav.onUnpin(pin) })
+                            }
+                        }
+                    }
+                    "sync" -> SyncNowCommand(nav.onSyncSettings)
+                    "files" -> SidebarFileTree(editor, nav.onOpenFile, nav.onOpenFolder)
+                    "colours" -> {
+                        SidebarLabel(stringResource(R.string.toolbar_colours))
+                        nav.colors.forEach { (color, name) ->
+                            key(color) {
+                                ColorCommand(
+                                    color, name, selected = color == nav.activeColor,
+                                    onClick = { nav.onOpenColor(color) }, onRename = { nav.onRenameColor(color) }, onForget = { nav.onForgetColor(color) },
+                                )
+                            }
+                        }
                     }
                 }
-            }
-            if (nav.showFiles) {
-                if (editor.browseRoot != null) RailDivider()
-                SidebarFileTree(editor, nav.onOpenFile, nav.onOpenFolder)
-            }
-            if (nav.colors.isNotEmpty()) {
-                SidebarLabel(stringResource(R.string.toolbar_colours))
-                nav.colors.forEach { (color, name) ->
-                    key(color) {
-                        ColorCommand(
-                            color, name, selected = color == nav.activeColor,
-                            onClick = { nav.onOpenColor(color) }, onRename = { nav.onRenameColor(color) }, onForget = { nav.onForgetColor(color) },
-                        )
-                    }
-                }
-            }
+            } }
         }
         } }
         RailDivider()
-        if (nav.showSync) SyncNowCommand(nav.onSyncSettings)
+        if (nav.syncAtFoot) SyncNowCommand(nav.onSyncSettings)
         Command(XnotesIcons.sliders, stringResource(R.string.preferences), selected = nav.view == BackstageView.PREFERENCES) { nav.onSelectView(BackstageView.PREFERENCES) }
         SyncSidebarStatus()
     }
@@ -653,25 +667,32 @@ private fun BackstageRail(modifier: Modifier, nav: SidebarNav, onExpand: () -> U
         }
         Spacer(Modifier.height(6.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            nav.recent?.let { on -> RailItem(XnotesIcons.clock, stringResource(R.string.recent), selected = on) { nav.onRecent() } }
-            RailItem(XnotesIcons.home, stringResource(R.string.home), selected = nav.homeSelected) { nav.onHome() }
-            nav.hidden?.let { on -> RailItem(XnotesIcons.eyeOff, stringResource(R.string.hidden), selected = on) { nav.onHidden() } }
-            nav.templates?.let { on -> RailItem(XnotesIcons.pages, stringResource(R.string.note_templates), selected = on) { nav.onTemplates() } }
-            if (nav.trashCount >= 0) RailItem(XnotesIcons.trash, stringResource(R.string.trash), selected = nav.view == BackstageView.TRASH) { nav.onSelectView(BackstageView.TRASH) }
-            if (nav.pins.isNotEmpty()) Spacer(Modifier.height(8.dp))
-            nav.pins.forEachIndexed { i, pin ->
-                key(pin.uri) {
-                    var menuOpen by remember { mutableStateOf(false) }
-                    Box {
-                        RailItem(XnotesIcons.folder, pin.name, selected = i == nav.activePin, labelled = true, color = nav.pinColors[pin.uri], onLongClick = { menuOpen = true }) { nav.onOpenPin(pin) }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            MenuItem(stringResource(R.string.unpin_from_sidebar), XnotesIcons.pin, onClick = { menuOpen = false; nav.onUnpin(pin) })
+            // Files and colours have no icon of their own, so the rail leaves them out.
+            val sections = nav.sections.filter { it != "files" && it != "colours" }
+            sections.forEachIndexed { at, section -> key(section) {
+                if (at > 0 && (section == "pinned" || sections[at - 1] == "pinned")) Spacer(Modifier.height(8.dp))
+                when (section) {
+                    "recent" -> RailItem(XnotesIcons.clock, stringResource(R.string.recent), selected = nav.recent) { nav.onRecent() }
+                    "home" -> RailItem(XnotesIcons.home, stringResource(R.string.home), selected = nav.homeSelected) { nav.onHome() }
+                    "hidden" -> RailItem(XnotesIcons.eyeOff, stringResource(R.string.hidden), selected = nav.hidden) { nav.onHidden() }
+                    "templates" -> RailItem(XnotesIcons.pages, stringResource(R.string.note_templates), selected = nav.templates) { nav.onTemplates() }
+                    "trash" -> RailItem(XnotesIcons.trash, stringResource(R.string.trash), selected = nav.view == BackstageView.TRASH) { nav.onSelectView(BackstageView.TRASH) }
+                    "sync" -> SyncRailItem(nav.onSyncSettings)
+                    "pinned" -> nav.pins.forEachIndexed { i, pin ->
+                        key(pin.uri) {
+                            var menuOpen by remember { mutableStateOf(false) }
+                            Box {
+                                RailItem(XnotesIcons.folder, pin.name, selected = i == nav.activePin, labelled = true, color = nav.pinColors[pin.uri], onLongClick = { menuOpen = true }) { nav.onOpenPin(pin) }
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    MenuItem(stringResource(R.string.unpin_from_sidebar), XnotesIcons.pin, onClick = { menuOpen = false; nav.onUnpin(pin) })
+                                }
+                            }
                         }
                     }
                 }
-            }
+            } }
         }
-        if (nav.showSync) SyncRailItem(nav.onSyncSettings)
+        if (nav.syncAtFoot) SyncRailItem(nav.onSyncSettings)
         RailItem(XnotesIcons.sliders, stringResource(R.string.preferences), selected = nav.view == BackstageView.PREFERENCES) { nav.onSelectView(BackstageView.PREFERENCES) }
     }
 }
@@ -740,6 +761,13 @@ private fun BackstageMain(
             }
         }
     }
+}
+
+/** The desk, a shade darker behind light Preferences and About, so its white cards stand off it as dark ones do. */
+@Composable
+private fun backstageFill(view: BackstageView): Color {
+    val palette = LocalPalette.current
+    return (if ((view == BackstageView.PREFERENCES || view == BackstageView.ABOUT) && !palette.isDark) palette.bg else palette.desk).toComposeColor()
 }
 
 // --- left rail ---

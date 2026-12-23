@@ -35,6 +35,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -923,7 +924,8 @@ internal fun SliderRow(
 /** Whether sliders carry - and + buttons, [com.xnotes.settings.Preferences.sliderButtons]. */
 internal val LocalSliderButtons = androidx.compose.runtime.staticCompositionLocalOf { true }
 
-/** A Material slider that, with [LocalSliderButtons] on, sits between - and + buttons moving it one step. */
+/** A slim Material slider that, with [LocalSliderButtons] on, sits between - and + buttons moving it one step. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun StepSlider(
     value: Float,
@@ -941,6 +943,13 @@ internal fun StepSlider(
     fun bar(m: Modifier) = Slider(
         value = value, onValueChange = onValueChange, modifier = m, enabled = enabled, valueRange = valueRange,
         steps = steps, onValueChangeFinished = onValueChangeFinished, colors = colors, interactionSource = interactionSource,
+        thumb = { SlimThumb(if (enabled) colors.thumbColor else colors.disabledThumbColor, interactionSource) },
+        track = { state ->
+            SliderDefaults.Track(
+                state, Modifier.height(4.dp), enabled = enabled, colors = colors,
+                drawStopIndicator = null, thumbTrackGapSize = 0.dp, trackInsideCornerSize = 0.dp,
+            )
+        },
     )
     if (!LocalSliderButtons.current) return bar(modifier)
     val span = valueRange.endInclusive - valueRange.start
@@ -949,7 +958,8 @@ internal fun StepSlider(
     val tint = (if (enabled) LocalPalette.current.text else LocalPalette.current.textDim).toComposeColor()
     @Composable
     fun button(icon: androidx.compose.ui.graphics.vector.ImageVector, sign: Int) = Box(
-        Modifier.size(28.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button) {
+        // Outwards by the icon's inset, so - and + line up with the label and value above.
+        Modifier.offset(x = 6.dp * sign).size(28.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button) {
             onValueChange((value + sign * step).coerceIn(valueRange.start, valueRange.endInclusive))
             onValueChangeFinished?.invoke()
         },
@@ -959,6 +969,17 @@ internal fun StepSlider(
         button(XnotesIcons.minus, -1)
         bar(Modifier.weight(1f))
         button(XnotesIcons.plus, 1)
+    }
+}
+
+/** A round thumb that grows while held or focused; its frame keeps one size, so the track does not shift. */
+@Composable
+private fun SlimThumb(color: Color, source: MutableInteractionSource) {
+    val pressed by source.collectIsPressedAsState()
+    val dragged by source.collectIsDraggedAsState()
+    val focused by source.collectIsFocusedAsState()
+    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (pressed || dragged || focused) 22.dp else 18.dp).background(color, CircleShape))
     }
 }
 

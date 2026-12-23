@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -123,7 +124,6 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
     var offerFor by remember { mutableStateOf<MathModel?>(null) }
     // Bumped after training so the counts below are read again.
     var trainedVersion by remember { mutableStateOf(0) }
-    Text(stringResource(R.string.math_model_description), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     if (!MathOcr.supported) {
         Text(stringResource(R.string.math_model_unsupported), color = palette.text.toComposeColor(), fontSize = 12.sp)
         return
@@ -168,7 +168,7 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
         OptionDropdown(
             catalog.map { it.id to "${it.name} ${it.version}" + if (it.id == MathOcr.RECOMMENDED_MODEL) " ($recommended)" else "" } +
                 (MathOcr.CUSTOM_LLM to stringResource(R.string.math_llm_option)),
-            usedId, installedIds, MathOcr.CUSTOM_LLM, onSelect,
+            usedId, installedIds, MathOcr.CUSTOM_LLM, Modifier.weight(1f), onSelect,
         )
         when (state) {
             MathOcr.State.Installed -> {
@@ -182,7 +182,7 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
     }
     when (state) {
         is MathOcr.State.Downloading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LinearProgressIndicator(progress = { state.done.toFloat() / state.total }, modifier = Modifier.width(200.dp))
+            LinearProgressIndicator(progress = { state.done.toFloat() / state.total }, modifier = Modifier.weight(1f))
             Text(
                 stringResource(R.string.math_model_progress, state.done / 1_000_000, state.total / 1_000_000),
                 color = palette.text.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp),
@@ -190,7 +190,7 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
             OutlinedSheetButton(stringResource(R.string.cancel)) { MathOcr.cancelDownload(context) }
         }
         is MathOcr.State.Failed -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.math_model_download_failed, state.message), color = palette.danger.toComposeColor(), fontSize = 12.sp, modifier = Modifier.weight(1f, fill = false))
+            Text(stringResource(R.string.math_model_download_failed, state.message), color = palette.danger.toComposeColor(), fontSize = 12.sp, modifier = Modifier.weight(1f))
             OutlinedSheetButton(stringResource(R.string.retry), enabled = !busy) { MathOcr.startDownload(context, model) }
         }
         else -> Unit
@@ -199,7 +199,7 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
     if (usable) {
         val here = if (custom) null else remember(model.id, states) { MathOcr.installed(context, model.id) }
         if (here != null && MathModel.newer(model.version, here.version)) {
-            OutlinedSheetButton(stringResource(R.string.math_model_update, model.version, sizeMb), enabled = !busy) { MathOcr.startDownload(context, model) }
+            OutlinedSheetButton(stringResource(R.string.math_model_update, model.version, sizeMb), Modifier.fillMaxWidth(), enabled = !busy) { MathOcr.startDownload(context, model) }
         }
         val counts by produceState(0 to 0, usedId, trainedVersion) {
             value = withContext(Dispatchers.IO) { MathTraining.trainedCount(context, usedId) to MathTraining.unlearnedCount(context, usedId) }
@@ -208,15 +208,15 @@ internal fun MathAddonControls(prefs: Preferences, update: (Preferences) -> Unit
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 if (trained > 0) pluralStringResource(R.plurals.math_model_trained, trained, trained) else stringResource(R.string.math_model_untrained),
-                color = palette.textDim.toComposeColor(), fontSize = 12.sp,
+                color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.weight(1f),
             )
             onTrain?.let { OutlinedSheetButton(stringResource(R.string.math_practice_open), onClick = it) }
         }
         val progress = learning
         if (progress != null) {
-            Text(progress, color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+            PrefHelp(progress)
         } else if (unlearned > 0) {
-            OutlinedSheetButton(stringResource(R.string.math_model_learn_saved, unlearned)) { learnFromSaved(usedId) }
+            OutlinedSheetButton(stringResource(R.string.math_model_learn_saved, unlearned), Modifier.fillMaxWidth()) { learnFromSaved(usedId) }
         }
     }
     if (confirmDelete) {
@@ -256,19 +256,18 @@ private fun MathLlmControls(prefs: Preferences, update: (Preferences) -> Unit, i
     val context = LocalContext.current
     val palette = LocalPalette.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val dim = palette.textDim.toComposeColor()
     var key by remember { mutableStateOf(MathLlm.key(context)) }
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     @Composable
     fun field(label: String, value: String, placeholder: String, keyboard: KeyboardType = KeyboardType.Uri, mask: Boolean = false, lines: Int = 1, onChange: (String) -> Unit) {
-        DialogField(value, onChange, label = label, placeholder = placeholder, lines = lines, keyboard = keyboard, mask = mask, outlined = true)
+        DialogField(value, onChange, label = label, placeholder = placeholder, lines = lines, keyboard = keyboard, mask = mask)
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.math_wip), color = palette.danger.toComposeColor(), fontSize = 12.sp)
         Text(stringResource(R.string.math_llm_description), color = palette.text.toComposeColor(), fontSize = 12.sp)
         field(stringResource(R.string.math_llm_url), prefs.mathLlmUrl, "https://api.openai.com/v1") { update(prefs.copy(mathLlmUrl = it.trim())) }
-        Text(stringResource(R.string.math_llm_url_hint), color = dim, fontSize = 12.sp)
+        PrefHelp(stringResource(R.string.math_llm_url_hint))
         if (MathLlm.insecure(prefs.mathLlmUrl)) Text(stringResource(R.string.math_llm_insecure), color = palette.danger.toComposeColor(), fontSize = 12.sp)
         field(stringResource(R.string.math_llm_key), key, stringResource(R.string.math_llm_key_hint), KeyboardType.Password, mask = true) {
             key = it.trim()
@@ -279,6 +278,7 @@ private fun MathLlmControls(prefs: Preferences, update: (Preferences) -> Unit, i
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedSheetButton(
                 stringResource(R.string.math_llm_test),
+                Modifier.weight(1f),
                 enabled = !testing && prefs.mathLlmUrl.isNotBlank() && prefs.mathLlmModel.isNotBlank(),
                 onClick = {
                     testing = true
@@ -292,24 +292,23 @@ private fun MathLlmControls(prefs: Preferences, update: (Preferences) -> Unit, i
                     }
                 },
             )
-            if (prefs.mathLlmPrompt.isNotEmpty()) OutlinedSheetButton(stringResource(R.string.math_llm_prompt_reset)) { update(prefs.copy(mathLlmPrompt = "")) }
+            if (prefs.mathLlmPrompt.isNotEmpty()) OutlinedSheetButton(stringResource(R.string.math_llm_prompt_reset), Modifier.weight(1f)) { update(prefs.copy(mathLlmPrompt = "")) }
         }
-        if (testing) Text(stringResource(R.string.math_llm_testing), color = dim, fontSize = 12.sp)
+        if (testing) PrefHelp(stringResource(R.string.math_llm_testing))
         result?.let { (ok, text) ->
             Text(
                 if (ok) stringResource(R.string.math_llm_test_ok, text) else stringResource(R.string.math_llm_test_failed, text),
                 color = if (ok) palette.text.toComposeColor() else palette.danger.toComposeColor(), fontSize = 12.sp,
             )
         }
-        Text(stringResource(R.string.math_llm_privacy), color = dim, fontSize = 12.sp)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.math_llm_offline), color = palette.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.padding(end = 8.dp))
+        PrefHelp(stringResource(R.string.math_llm_privacy))
+        PrefRow(stringResource(R.string.math_llm_offline)) {
             OptionDropdown(
                 listOf("" to stringResource(R.string.math_llm_offline_none)) + installed.map { it.id to it.name },
                 prefs.mathLlmOffline,
             ) { update(prefs.copy(mathLlmOffline = it)) }
         }
-        Text(stringResource(R.string.math_llm_offline_hint), color = dim, fontSize = 12.sp)
+        PrefHelp(stringResource(R.string.math_llm_offline_hint))
     }
 }
 
@@ -403,65 +402,11 @@ internal fun HandwritingLanguageControls(selected: String, onSelect: (String) ->
     }
     val isDownloaded = selected in downloaded
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OptionDropdown(options, selected, downloaded, onSelect = onSelect)
+        OptionDropdown(options, selected, downloaded, modifier = Modifier.weight(1f), onSelect = onSelect)
         OutlinedSheetButton(stringResource(if (busy) R.string.working else R.string.download), enabled = !busy && !isDownloaded) { act { HandwritingOcr.ensureModelDownloaded(selected) } }
-        OutlinedSheetButton(stringResource(R.string.delete), ButtonKind.DISCARD, enabled = !busy && isDownloaded) { act { HandwritingOcr.deleteModel(selected) } }
+        OutlinedSheetButton(stringResource(R.string.delete), kind = ButtonKind.DISCARD, enabled = !busy && isDownloaded) { act { HandwritingOcr.deleteModel(selected) } }
     }
     error?.let { Text(stringResource(R.string.failed_reason, it), color = palette.danger.toComposeColor(), fontSize = 12.sp) }
-}
-
-/** Find and rewrite the notes that still hold shapes from earlier n-notes versions. */
-@Composable
-internal fun PortSection(editor: Editor) {
-    val palette = LocalPalette.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val resources = LocalResources.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var found by remember { mutableStateOf<List<com.xnotes.platform.NotePorter.Found>?>(null) }
-    var status by remember { mutableStateOf<String?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.pref_port_help), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedSheetButton(stringResource(R.string.port_scan), enabled = !busy) {
-                busy = true
-                status = resources.getString(R.string.port_scanning)
-                scope.launch {
-                    val scanned = runCatching { editor.scanForkShapes() }.getOrNull()
-                    found = scanned
-                    status = when {
-                        scanned == null -> resources.getString(R.string.port_no_root)
-                        scanned.isEmpty() -> resources.getString(R.string.port_none)
-                        else -> resources.getString(R.string.port_found, scanned.size, scanned.sumOf { it.shapes })
-                    }
-                    busy = false
-                }
-            }
-            val todo = found
-            if (!todo.isNullOrEmpty()) {
-                OutlinedSheetButton(stringResource(R.string.port_run), ButtonKind.CONFIRM, enabled = !busy) {
-                    busy = true
-                    scope.launch {
-                        val result = editor.portForkShapes(
-                            todo,
-                            isOpen = { uri -> editor.hasOpen(uri) || editor.secondary?.hasOpen(uri) == true },
-                            onProgress = { done, total -> scope.launch { status = resources.getString(R.string.port_progress, done, total) } },
-                        )
-                        status = listOfNotNull(
-                            resources.getString(R.string.port_done, result.ported.size, result.failed.size, result.skipped.size),
-                            result.failed.takeIf { it.isNotEmpty() }?.let { resources.getString(R.string.port_failed_list, it.joinToString(", ")) },
-                            result.skipped.takeIf { it.isNotEmpty() }?.let { resources.getString(R.string.port_skipped_list, it.joinToString(", ")) },
-                            result.backupDir?.let { resources.getString(R.string.port_backups, it.path) },
-                        ).joinToString("\n")
-                        found = null
-                        busy = false
-                        editor.relistTree()
-                    }
-                }
-            }
-        }
-        status?.let { Text(it, color = palette.textDim.toComposeColor(), fontSize = 12.sp) }
-    }
 }
 
 /** Locales the app ships strings for; keep in sync with the res/values-* folders. */
@@ -481,25 +426,34 @@ private fun nativeName(tag: String): String {
 internal fun LanguageSection() {
     val palette = LocalPalette.current
     val context = LocalContext.current
-    Text(stringResource(R.string.pref_language_disclaimer), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+    PrefHelp(stringResource(R.string.pref_language_disclaimer))
     if (Build.VERSION.SDK_INT >= 33) {
         val manager = context.getSystemService(android.app.LocaleManager::class.java)
         // The full tag, so the two Portuguese entries stay apart; "" is the system default.
         val current = remember { manager.applicationLocales.get(0)?.toLanguageTag() ?: "" }
         val options = listOf("" to stringResource(R.string.pref_language_system_default)) +
             APP_LANGUAGES.map { java.util.Locale.forLanguageTag(it).toLanguageTag() to nativeName(it) }
-        OptionDropdown(options, current, dividerBefore = options[1].first) { tag ->
-            manager.applicationLocales =
-                if (tag.isEmpty()) android.os.LocaleList.getEmptyLocaleList() else android.os.LocaleList.forLanguageTags(tag)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OptionDropdown(options, current, dividerBefore = options[1].first, modifier = Modifier.weight(1f)) { tag ->
+                manager.applicationLocales =
+                    if (tag.isEmpty()) android.os.LocaleList.getEmptyLocaleList() else android.os.LocaleList.forLanguageTags(tag)
+            }
+            RequestLanguageButton(Modifier.weight(1f))
         }
     } else {
-        Text(stringResource(R.string.pref_language_system), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+        PrefHelp(stringResource(R.string.pref_language_system))
         Text(
             stringResource(R.string.pref_language_supported, APP_LANGUAGES.joinToString(", ") { nativeName(it) }),
             color = palette.text.toComposeColor(), fontSize = 12.sp,
         )
+        RequestLanguageButton()
     }
-    OutlinedSheetButton(stringResource(R.string.pref_language_request)) {
+}
+
+@Composable
+private fun RequestLanguageButton(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    OutlinedSheetButton(stringResource(R.string.pref_language_request), modifier = modifier) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LANGUAGE_REQUEST_URL))) }
     }
 }
@@ -543,139 +497,177 @@ internal fun PermissionsSection(syncOn: Boolean) {
             if (!it) OutlinedSheetButton(stringResource(R.string.battery_allow)) { request.launch(Manifest.permission.POST_NOTIFICATIONS) }
         }
     }
-    OutlinedSheetButton(stringResource(R.string.permission_open_app_settings)) {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-        runCatching { context.startActivity(intent) }
+    // Back by the link's own padding, in line with the rows above.
+    Box(Modifier.offset(x = (-4).dp)) {
+        TextLink(stringResource(R.string.permission_open_app_settings)) {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            runCatching { context.startActivity(intent) }
+        }
+    }
+}
+
+/** The home sidebar's sections: a switch shows or hides one, its handle drags it. */
+@Composable
+private fun SidebarSectionRows(prefs: Preferences, updateHome: (Preferences) -> Unit, reorder: KeyReorder) {
+    val palette = LocalPalette.current
+    val order = prefs.sidebarOrder
+    val keys = if (prefs.trashDays != 0) order else order - "trash"
+    reorder.onMove = { shown, from, slot ->
+        val target = shown.getOrNull(slot)?.let(order::indexOf) ?: order.size
+        updateHome(prefs.copy(sidebarOrder = reorderedKeys(order, order, from, target)))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        keys.forEachIndexed { i, section -> key(section) {
+            if (reorder.slotIn(keys) == i) PageDropLine()
+            val title = stringResource(
+                when (section) {
+                    "recent" -> R.string.recent
+                    "hidden" -> R.string.hidden
+                    "templates" -> R.string.note_templates
+                    "trash" -> R.string.trash
+                    "pinned" -> R.string.pinned
+                    "files" -> R.string.sidebar_files
+                    "colours" -> R.string.toolbar_colours
+                    "sync" -> R.string.sync_now
+                    else -> R.string.home
+                },
+            )
+            Row(Modifier.reorderItem(reorder, section).reorderOutline(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    XnotesIcons.grip, stringResource(R.string.drag_to_reorder), tint = palette.textDim.toComposeColor(),
+                    modifier = Modifier.size(18.dp).reorderDrag(reorder, section, keys, stacked = true, longPress = false) { PageDragGhost(title) },
+                )
+                when (section) {
+                    "recent" -> CheckRow(title, prefs.sidebarRecent) { updateHome(prefs.copy(sidebarRecent = it)) }
+                    "hidden" -> CheckRow(title, prefs.sidebarHidden) { updateHome(prefs.copy(sidebarHidden = it)) }
+                    "templates" -> CheckRow(title, prefs.sidebarTemplates) { updateHome(prefs.copy(sidebarTemplates = it)) }
+                    "trash" -> CheckRow(title, prefs.sidebarTrash) { updateHome(prefs.copy(sidebarTrash = it)) }
+                    "pinned" -> CheckRow(title, prefs.sidebarPinned) { updateHome(prefs.copy(sidebarPinned = it)) }
+                    "files" -> CheckRow(title, prefs.sidebarFiles) { updateHome(prefs.copy(sidebarFiles = it)) }
+                    "colours" -> CheckRow(title, prefs.sidebarColours) { updateHome(prefs.copy(sidebarColours = it)) }
+                    "sync" -> CheckRow(title, prefs.sidebarSync) { updateHome(prefs.copy(sidebarSync = it)) }
+                    else -> CheckRow(title, prefs.sidebarHome) { updateHome(prefs.copy(sidebarHome = it)) }
+                }
+            }
+        } }
+        if (reorder.slotIn(keys) == keys.size) PageDropLine()
     }
 }
 
 /** Home screen and file explorer settings; shared by Preferences and onboarding. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun HomeExplorerControls(editor: Editor, prefs: Preferences, updateHome: (Preferences) -> Unit) {
-    HomeLayoutControls(editor, prefs, updateHome)
-    ExplorerVisibilityControls(editor, prefs, updateHome)
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun HomeLayoutControls(editor: Editor, prefs: Preferences, updateHome: (Preferences) -> Unit) {
+internal fun HomeExplorerControls(editor: Editor, prefs: Preferences, updateHome: (Preferences) -> Unit, reorder: KeyReorder) {
     val palette = LocalPalette.current
     var namingColor by remember { mutableStateOf<Rgba?>(null) }
     namingColor?.let { c -> ColorNameDialog(editor, c) { namingColor = null } }
-    Text(
-        stringResource(R.string.pref_home_explorer_help),
-        color = palette.textDim.toComposeColor(),
-        fontSize = 12.sp,
-    )
-    FieldLabel(stringResource(R.string.pref_default_layout))
-    ChoiceDropdown(ExplorerLayout.entries.map { it to stringResource(it.labelRes) }, editor.explorerView.layout) { editor.setDefaultLayout(it) }
-    FieldLabel(stringResource(R.string.pref_switcher_layouts))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ExplorerLayout.entries.forEach { l ->
-            val on = l in prefs.switcherLayouts
-            CheckChip(stringResource(l.labelRes), on) {
-                val next = if (on) prefs.switcherLayouts - l else prefs.switcherLayouts + l
-                if (next.isNotEmpty()) updateHome(prefs.copy(switcherLayouts = ExplorerLayout.entries.filter { it in next }))
-            }
+    PrefCard(stringResource(R.string.opt_layout)) {
+        PrefHelp(stringResource(R.string.pref_home_explorer_help))
+        PrefRow(stringResource(R.string.pref_default_layout)) {
+            ChoiceDropdown(ExplorerLayout.entries.map { it to stringResource(it.labelRes) }, editor.explorerView.layout) { editor.setDefaultLayout(it) }
         }
-    }
-    FieldLabel(stringResource(R.string.pref_sidebar_sections))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        @Composable
-        fun section(label: String, on: Boolean, flip: () -> Preferences) =
-            CheckChip(label, on) { updateHome(flip()) }
-        section(stringResource(R.string.recent), prefs.sidebarRecent) { prefs.copy(sidebarRecent = !prefs.sidebarRecent) }
-        section(stringResource(R.string.hidden), prefs.sidebarHidden) { prefs.copy(sidebarHidden = !prefs.sidebarHidden) }
-        section(stringResource(R.string.note_templates), prefs.sidebarTemplates) { prefs.copy(sidebarTemplates = !prefs.sidebarTemplates) }
-        section(stringResource(R.string.pinned), prefs.sidebarPinned) { prefs.copy(sidebarPinned = !prefs.sidebarPinned) }
-        section(stringResource(R.string.toolbar_colours), prefs.sidebarColours) { prefs.copy(sidebarColours = !prefs.sidebarColours) }
-        if (prefs.trashDays != 0) section(stringResource(R.string.trash), prefs.sidebarTrash) { prefs.copy(sidebarTrash = !prefs.sidebarTrash) }
-        section(stringResource(R.string.sidebar_files), prefs.sidebarFiles) { prefs.copy(sidebarFiles = !prefs.sidebarFiles) }
-        section(stringResource(R.string.sync_now), prefs.sidebarSync) { prefs.copy(sidebarSync = !prefs.sidebarSync) }
-    }
-    FieldLabel(stringResource(R.string.pref_home_opens_to))
-    OptionDropdown(
-        listOf("top" to stringResource(R.string.top_folder), "last" to stringResource(R.string.last_folder), "shelves" to stringResource(R.string.recent_and_pinned)),
-        prefs.homeOpensTo,
-    ) { updateHome(prefs.copy(homeOpensTo = it)) }
-    val swipeLabels = mapOf(
-        "sidebar_open" to stringResource(R.string.swipe_sidebar_open),
-        "sidebar_close" to stringResource(R.string.swipe_sidebar_close),
-        "folder_up" to stringResource(R.string.swipe_folder_up),
-        "folder_deeper" to stringResource(R.string.swipe_folder_deeper),
-        "none" to stringResource(R.string.none),
-    )
-    val swipeOptions = HOME_SWIPES.map { it to swipeLabels.getValue(it) }
-    FieldLabel(stringResource(R.string.pref_home_swipe_right))
-    OptionDropdown(swipeOptions, prefs.homeSwipeRight) { updateHome(prefs.copy(homeSwipeRight = it)) }
-    FieldLabel(stringResource(R.string.pref_home_swipe_left))
-    OptionDropdown(swipeOptions, prefs.homeSwipeLeft) { updateHome(prefs.copy(homeSwipeLeft = it)) }
-    val words = rememberExplorerWords()
-    FieldLabel(stringResource(R.string.pref_dates))
-    OptionDropdown(
-        listOf(
-            "relative" to words.daysAgo(2),
-            "day" to "${words.shortWeekday(java.time.DayOfWeek.WEDNESDAY)} ${clockText(words, java.time.LocalTime.of(17, 30), is24Hour(LocalContext.current, prefs.clock))}",
-            "date" to words.dayMonthYear(16, java.time.Month.SEPTEMBER, 2026),
-        ),
-        prefs.dateStyle,
-    ) { updateHome(prefs.copy(dateStyle = it)) }
-    FieldLabel(stringResource(R.string.pref_time))
-    OptionDropdown(
-        listOf(
-            "system" to stringResource(R.string.theme_system),
-            "24" to clockText(words, java.time.LocalTime.of(17, 30), true),
-            "12" to clockText(words, java.time.LocalTime.of(17, 30), false),
-        ),
-        prefs.clock,
-    ) { updateHome(prefs.copy(clock = it)) }
-    FieldLabel(stringResource(R.string.pref_tapping_file))
-    ChoiceDropdown(listOf(false to stringResource(R.string.tap_opens), true to stringResource(R.string.tap_previews)), prefs.tapPreviews) { updateHome(prefs.copy(tapPreviews = it)) }
-    FieldLabel(stringResource(R.string.pref_import_pdfs))
-    OptionDropdown(
-        listOf(
-            "ask" to stringResource(R.string.import_as_ask),
-            "pdf" to stringResource(R.string.import_as_pdf),
-            "note" to stringResource(R.string.import_as_note),
-        ),
-        prefs.importPdfAs,
-    ) { updateHome(prefs.copy(importPdfAs = it)) }
-    FieldLabel(stringResource(R.string.pref_keep_deleted))
-    ChoiceDropdown(
-        listOf(
-            0 to stringResource(R.string.off),
-            7 to pluralStringResource(R.plurals.days_count, 7, 7),
-            30 to pluralStringResource(R.plurals.days_count, 30, 30),
-            Preferences.TRASH_FOREVER to stringResource(R.string.until_emptied),
-        ),
-        prefs.trashDays,
-    ) { updateHome(prefs.copy(trashDays = it)) }
-    if (editor.browseRoot != null) {
-        FieldLabel(stringResource(R.string.pref_colour_names))
+        FieldLabel(stringResource(R.string.pref_switcher_layouts))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            editor.colorNames.entries.sortedBy { it.value.lowercase() }.forEach { (c, name) ->
-                Row(
-                    Modifier.clip(MaterialTheme.shapes.small).background(palette.surface.toComposeColor())
-                        .border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.small)
-                        .clickable { namingColor = c }.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(codeTint(c, palette)))
-                    Text(name, color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1)
+            ExplorerLayout.entries.forEach { l ->
+                val on = l in prefs.switcherLayouts
+                CheckChip(stringResource(l.labelRes), on) {
+                    val next = if (on) prefs.switcherLayouts - l else prefs.switcherLayouts + l
+                    if (next.isNotEmpty()) updateHome(prefs.copy(switcherLayouts = ExplorerLayout.entries.filter { it in next }))
                 }
             }
-            var picking by remember { mutableStateOf(false) }
-            Box {
-                CheckChip(stringResource(R.string.name_a_colour), false) { picking = true }
-                DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
-                    ColorCodeMenuContent { c -> picking = false; if (c != null) namingColor = c }
+        }
+        CheckRow(stringResource(R.string.pref_per_folder_views), prefs.perFolderViews) { updateHome(prefs.copy(perFolderViews = it)) }
+        PrefRow(stringResource(R.string.pref_app_opens_to)) {
+            OptionDropdown(listOf("home" to stringResource(R.string.home), "note" to stringResource(R.string.last_note)), prefs.startsOn) { updateHome(prefs.copy(startsOn = it)) }
+        }
+        PrefRow(stringResource(R.string.pref_home_opens_to)) {
+            OptionDropdown(
+                listOf("top" to stringResource(R.string.top_folder), "last" to stringResource(R.string.last_folder), "shelves" to stringResource(R.string.recent_and_pinned)),
+                prefs.homeOpensTo,
+            ) { updateHome(prefs.copy(homeOpensTo = it)) }
+        }
+    }
+    PrefCard(stringResource(R.string.pref_sidebar_sections)) { SidebarSectionRows(prefs, updateHome, reorder) }
+    PrefCard(stringResource(R.string.sidebar_files)) {
+        val words = rememberExplorerWords()
+        PrefRow(stringResource(R.string.pref_dates)) {
+            OptionDropdown(
+                listOf(
+                    "relative" to words.daysAgo(2),
+                    "day" to "${words.shortWeekday(java.time.DayOfWeek.WEDNESDAY)} ${clockText(words, java.time.LocalTime.of(17, 30), is24Hour(LocalContext.current, prefs.clock))}",
+                    "date" to words.dayMonthYear(16, java.time.Month.SEPTEMBER, 2026),
+                ),
+                prefs.dateStyle,
+            ) { updateHome(prefs.copy(dateStyle = it)) }
+        }
+        PrefRow(stringResource(R.string.pref_time)) {
+            OptionDropdown(
+                listOf(
+                    "system" to stringResource(R.string.theme_system),
+                    "24" to clockText(words, java.time.LocalTime.of(17, 30), true),
+                    "12" to clockText(words, java.time.LocalTime.of(17, 30), false),
+                ),
+                prefs.clock,
+            ) { updateHome(prefs.copy(clock = it)) }
+        }
+        PrefRow(stringResource(R.string.pref_tapping_file)) {
+            ChoiceDropdown(listOf(false to stringResource(R.string.tap_opens), true to stringResource(R.string.tap_previews)), prefs.tapPreviews) { updateHome(prefs.copy(tapPreviews = it)) }
+        }
+        PrefRow(stringResource(R.string.pref_keep_deleted)) {
+            ChoiceDropdown(
+                listOf(
+                    0 to stringResource(R.string.off),
+                    7 to pluralStringResource(R.plurals.days_count, 7, 7),
+                    30 to pluralStringResource(R.plurals.days_count, 30, 30),
+                    Preferences.TRASH_FOREVER to stringResource(R.string.until_emptied),
+                ),
+                prefs.trashDays,
+            ) { updateHome(prefs.copy(trashDays = it)) }
+        }
+    }
+    PrefCard(stringResource(R.string.pref_card_visibility)) { ExplorerVisibilityControls(editor, prefs, updateHome) }
+    PrefCard(stringResource(R.string.pref_card_gestures)) {
+        val swipeLabels = mapOf(
+            "sidebar_open" to stringResource(R.string.swipe_sidebar_open),
+            "sidebar_close" to stringResource(R.string.swipe_sidebar_close),
+            "folder_up" to stringResource(R.string.swipe_folder_up),
+            "folder_deeper" to stringResource(R.string.swipe_folder_deeper),
+            "none" to stringResource(R.string.none),
+        )
+        val swipeOptions = HOME_SWIPES.map { it to swipeLabels.getValue(it) }
+        PrefRow(stringResource(R.string.pref_home_swipe_right)) {
+            OptionDropdown(swipeOptions, prefs.homeSwipeRight) { updateHome(prefs.copy(homeSwipeRight = it)) }
+        }
+        PrefRow(stringResource(R.string.pref_home_swipe_left)) {
+            OptionDropdown(swipeOptions, prefs.homeSwipeLeft) { updateHome(prefs.copy(homeSwipeLeft = it)) }
+        }
+    }
+    if (editor.browseRoot != null) {
+        PrefCard(stringResource(R.string.pref_colour_names)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                editor.colorNames.entries.sortedBy { it.value.lowercase() }.forEach { (c, name) ->
+                    Row(
+                        Modifier.clip(MaterialTheme.shapes.small).background(palette.surface.toComposeColor())
+                            .border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.small)
+                            .clickable { namingColor = c }.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(codeTint(c, palette)))
+                        Text(name, color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1)
+                    }
+                }
+                var picking by remember { mutableStateOf(false) }
+                Box {
+                    CheckChip(stringResource(R.string.name_a_colour), false) { picking = true }
+                    DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+                        ColorCodeMenuContent { c -> picking = false; if (c != null) namingColor = c }
+                    }
                 }
             }
         }
     }
-    CheckRow(stringResource(R.string.pref_per_folder_views), prefs.perFolderViews) { updateHome(prefs.copy(perFolderViews = it)) }
+    PageReset(editor, HOME_RESETS)
 }
 
 /** Which files, folders and details the explorer shows. */
@@ -691,39 +683,45 @@ internal fun ExplorerVisibilityControls(editor: Editor, prefs: Preferences, upda
 /** Pen, finger and gesture settings; shared by Preferences and onboarding. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun InputControls(prefs: Preferences, update: (Preferences) -> Unit) {
-    TouchControls(prefs, update)
-    StylusControls(prefs, update)
-    GestureControls(prefs, update)
+internal fun InputControls(editor: Editor, prefs: Preferences, update: (Preferences) -> Unit) {
+    PrefCard(stringResource(R.string.pref_card_touch)) { TouchControls(prefs, update) }
+    PrefCard(stringResource(R.string.pref_card_stylus)) {
+        StylusControls(prefs, update)
+    }
+    PrefCard(stringResource(R.string.pref_card_drawing)) { PenGestureControls(editor, prefs, update) }
+    PrefCard(stringResource(R.string.pref_card_gestures)) { GestureControls(prefs, update) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TouchControls(prefs: Preferences, update: (Preferences) -> Unit) {
     val tools = listOf("select" to stringResource(R.string.tool_select), "lasso" to stringResource(R.string.tool_lasso), "eraser" to stringResource(R.string.tool_eraser))
-    FieldLabel(stringResource(R.string.pref_one_finger_drag))
-    OptionDropdown(
-        listOf("draw" to stringResource(R.string.finger_current_tool), "pan" to stringResource(R.string.tool_pan)) + tools,
-        if (prefs.fingerDraws) "draw" else prefs.oneFingerDrag,
-    ) { update(if (it == "draw") prefs.copy(fingerDraws = true) else prefs.copy(fingerDraws = false, oneFingerDrag = it)) }
-    FieldLabel(stringResource(R.string.pref_two_finger_drag))
-    OptionDropdown(listOf("zoom" to stringResource(R.string.finger_pan_zoom)) + tools, prefs.twoFingerDrag) { update(prefs.copy(twoFingerDrag = it)) }
-    FieldLabel(stringResource(R.string.pref_zoom_lock_pan))
-    OptionDropdown(
-        listOf("single" to stringResource(R.string.pan_single), "double" to stringResource(R.string.pan_two), "none" to stringResource(R.string.pan_none)),
-        prefs.zoomLockPan,
-    ) { update(prefs.copy(zoomLockPan = it)) }
-    CheckRow(stringResource(R.string.caption_snap_rotation), prefs.snapRotation) { update(prefs.copy(snapRotation = it)) }
-    if (prefs.snapRotation) {
-        FieldLabel(stringResource(R.string.caption_snap_step))
-        OptionDropdown(Preferences.SNAP_ROTATION_STEPS.map { "$it" to "$it°" }, "${prefs.snapRotationStep}") { update(prefs.copy(snapRotationStep = it.toInt())) }
+    PrefRow(stringResource(R.string.pref_one_finger_drag)) {
+        OptionDropdown(
+            listOf("draw" to stringResource(R.string.finger_current_tool), "pan" to stringResource(R.string.tool_pan)) + tools,
+            if (prefs.fingerDraws) "draw" else prefs.oneFingerDrag,
+        ) { update(if (it == "draw") prefs.copy(fingerDraws = true) else prefs.copy(fingerDraws = false, oneFingerDrag = it)) }
+    }
+    PrefRow(stringResource(R.string.pref_two_finger_drag)) {
+        OptionDropdown(listOf("zoom" to stringResource(R.string.finger_pan_zoom)) + tools, prefs.twoFingerDrag) { update(prefs.copy(twoFingerDrag = it)) }
+    }
+    PrefRow(stringResource(R.string.pref_zoom_lock_pan)) {
+        OptionDropdown(
+            listOf("single" to stringResource(R.string.pan_single), "double" to stringResource(R.string.pan_two), "none" to stringResource(R.string.pan_none)),
+            prefs.zoomLockPan,
+        ) { update(prefs.copy(zoomLockPan = it)) }
+    }
+    PrefRow(stringResource(R.string.caption_snap_rotation)) {
+        ChoiceDropdown(
+            listOf(0 to stringResource(R.string.off)) + Preferences.SNAP_ROTATION_STEPS.map { it to "$it°" },
+            if (prefs.snapRotation) prefs.snapRotationStep else 0,
+        ) { update(if (it == 0) prefs.copy(snapRotation = false) else prefs.copy(snapRotation = true, snapRotationStep = it)) }
     }
     CheckRow(stringResource(R.string.move_handle_always), prefs.moveHandleAlways) { update(prefs.copy(moveHandleAlways = it)) }
 }
 
 @Composable
 internal fun StylusControls(prefs: Preferences, update: (Preferences) -> Unit) {
-    CheckRow(stringResource(R.string.pref_detect_shapes), prefs.detectShapes) { update(prefs.copy(detectShapes = it)) }
     val tapOptions = tapGestureOptions.map { (id, res) -> id to stringResource(res) }
     PenButtonRows(
         stringResource(R.string.pref_pen_button_1),
@@ -740,16 +738,14 @@ internal fun StylusControls(prefs: Preferences, update: (Preferences) -> Unit) {
             update(prefs.copy(penButtonHover = it))
         }
     }
-    FieldLabel(stringResource(R.string.pref_stylus_double_tap))
-    OptionDropdown(tapOptions, prefs.stylusDoubleTap) { update(prefs.copy(stylusDoubleTap = it)) }
-    PrefHelp(stringResource(R.string.pref_stylus_tap_help))
 }
 
 /** The pen gestures that stand in for a tool, kept on the eraser's and the lasso's own settings, as the pen menu sets them. */
 @Composable
-internal fun PenGestureControls(editor: Editor) {
-    var scribble by remember { mutableStateOf(editor.toolConfig(Tool.ERASER).scribbleErase) }
-    var circle by remember { mutableStateOf(editor.toolConfig(Tool.LASSO).circleLasso) }
+internal fun PenGestureControls(editor: Editor, prefs: Preferences, update: (Preferences) -> Unit) {
+    CheckRow(stringResource(R.string.pref_detect_shapes), prefs.detectShapes) { update(prefs.copy(detectShapes = it)) }
+    var scribble by remember(editor.prefsVersion) { mutableStateOf(editor.toolConfig(Tool.ERASER).scribbleErase) }
+    var circle by remember(editor.prefsVersion) { mutableStateOf(editor.toolConfig(Tool.LASSO).circleLasso) }
     CheckRow(stringResource(R.string.caption_scribble_erase), scribble) {
         scribble = it
         editor.updateToolConfig(Tool.ERASER, editor.toolConfig(Tool.ERASER).copy(scribbleErase = it))
@@ -763,12 +759,15 @@ internal fun PenGestureControls(editor: Editor) {
 @Composable
 internal fun GestureControls(prefs: Preferences, update: (Preferences) -> Unit) {
     val tapOptions = tapGestureOptions.map { (id, res) -> id to stringResource(res) }
-    FieldLabel(stringResource(R.string.pref_two_finger_tap))
-    OptionDropdown(tapOptions, prefs.twoFingerTap) { update(prefs.copy(twoFingerTap = it)) }
-    FieldLabel(stringResource(R.string.pref_three_finger_tap))
-    OptionDropdown(tapOptions, prefs.threeFingerTap) { update(prefs.copy(threeFingerTap = it)) }
-    FieldLabel(stringResource(R.string.pref_four_finger_tap))
-    OptionDropdown(tapOptions, prefs.fourFingerTap) { update(prefs.copy(fourFingerTap = it)) }
+    PrefRow(stringResource(R.string.pref_two_finger_tap)) {
+        OptionDropdown(tapOptions, prefs.twoFingerTap) { update(prefs.copy(twoFingerTap = it)) }
+    }
+    PrefRow(stringResource(R.string.pref_three_finger_tap)) {
+        OptionDropdown(tapOptions, prefs.threeFingerTap) { update(prefs.copy(threeFingerTap = it)) }
+    }
+    PrefRow(stringResource(R.string.pref_four_finger_tap)) {
+        OptionDropdown(tapOptions, prefs.fourFingerTap) { update(prefs.copy(fourFingerTap = it)) }
+    }
     CheckRow(stringResource(R.string.pref_volume_keys_turn_pages), prefs.volumeKeysTurnPages) { update(prefs.copy(volumeKeysTurnPages = it)) }
 }
 
@@ -776,42 +775,36 @@ internal fun GestureControls(prefs: Preferences, update: (Preferences) -> Unit) 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ThemeControls(prefs: Preferences, update: (Preferences) -> Unit, updateHome: (Preferences) -> Unit) {
-    val palette = LocalPalette.current
-    FieldLabel(stringResource(R.string.pref_ui_theme))
-    OptionDropdown(
-        listOf(
-            "system" to stringResource(R.string.theme_system),
-            "dark" to stringResource(R.string.theme_dark),
-            "light" to stringResource(R.string.theme_light),
-            "oled" to stringResource(R.string.theme_oled),
-        ),
-        prefs.uiAppearance,
-    ) { update(prefs.copy(uiAppearance = it)) }
-    // OLED is always pure black, so it has no background presets.
-    if (prefs.uiAppearance != "oled") {
-        FieldLabel(stringResource(R.string.pref_background_brightness))
-        ChoiceDropdown(
-            listOf(-0.6 to R.string.background_darker, 0.0 to R.string.background_default, 0.4 to R.string.background_dim, 0.8 to R.string.background_soft).map { it.first to stringResource(it.second) },
-            prefs.backgroundBrightness,
-        ) { update(prefs.copy(backgroundBrightness = it)) }
+    PrefRow(stringResource(R.string.pref_ui_theme)) {
+        OptionDropdown(
+            listOf(
+                "system" to stringResource(R.string.theme_system),
+                "dark" to stringResource(R.string.theme_dark),
+                "light" to stringResource(R.string.theme_light),
+                "oled" to stringResource(R.string.theme_oled),
+            ),
+            prefs.uiAppearance,
+        ) { update(prefs.copy(uiAppearance = it)) }
     }
     val systemColours = prefs.materialMode == MaterialColourMode.SYSTEM
-    FieldLabel(stringResource(R.string.material_tone))
-    ChoiceDropdown(
-        listOf(MaterialColourMode.SYSTEM to stringResource(R.string.material_system_colours), MaterialColourMode.CUSTOM to stringResource(R.string.material_custom)),
-        prefs.materialMode,
-    ) { update(prefs.copy(materialMode = it)) }
+    PrefRow(stringResource(R.string.material_tone)) {
+        ChoiceDropdown(
+            listOf(MaterialColourMode.SYSTEM to stringResource(R.string.material_system_colours), MaterialColourMode.CUSTOM to stringResource(R.string.material_custom)),
+            prefs.materialMode,
+        ) { update(prefs.copy(materialMode = it)) }
+    }
     if (!systemColours) {
         MaterialColourPicker(prefs, update)
         CustomMaterialControls(prefs, update)
     } else if (Build.VERSION.SDK_INT < 31) {
-        Text(stringResource(R.string.material_system_fallback), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+        PrefHelp(stringResource(R.string.material_system_fallback))
     }
-    FieldLabel(stringResource(R.string.pref_corners))
-    ChoiceDropdown(
-        listOf(CornerStyle.SHARP to R.string.corners_sharp, CornerStyle.ROUNDED to R.string.corners_rounded, CornerStyle.SOFT to R.string.corners_soft).map { it.first to stringResource(it.second) },
-        prefs.cornerStyle,
-    ) { updateHome(prefs.copy(cornerStyle = it)) }
+    PrefRow(stringResource(R.string.pref_corners)) {
+        ChoiceDropdown(
+            listOf(CornerStyle.SHARP to R.string.corners_sharp, CornerStyle.ROUNDED to R.string.corners_rounded, CornerStyle.SOFT to R.string.corners_soft).map { it.first to stringResource(it.second) },
+            prefs.cornerStyle,
+        ) { updateHome(prefs.copy(cornerStyle = it)) }
+    }
     // Below Android 12 nothing can blur behind the chrome, so glass is not offered there.
     if (Build.VERSION.SDK_INT >= 31) {
         CheckRow(stringResource(R.string.pref_liquid_glass), prefs.liquidGlass) { updateHome(prefs.copy(liquidGlass = it)) }
@@ -819,60 +812,46 @@ internal fun ThemeControls(prefs: Preferences, update: (Preferences) -> Unit, up
     }
 }
 
-/** Toolbar look, colour count and the drag-and-drop customizer; shared by Preferences and onboarding. */
-@Composable
-internal fun ToolbarSettings(editor: Editor, prefs: Preferences, updateHome: (Preferences) -> Unit, drag: ToolbarDrag) {
-    ToolbarLookControls(editor, prefs, updateHome)
-    ToolbarLayoutControls(drag)
-    FieldLabel(stringResource(R.string.pref_hidden_shapes))
-    ShapeToolControls(prefs, updateHome, drag)
-    FieldLabel(stringResource(R.string.pref_selection_bar))
-    SelectionBarControls(editor, drag)
-    FieldLabel(stringResource(R.string.pref_tab_bar_tools))
-    TabBarToolControls(drag)
-    FieldLabel(stringResource(R.string.tabs_settings))
-    TabWidthSettings(prefs, updateHome)
-}
-
 @Composable
 internal fun ToolbarLookControls(editor: Editor, prefs: Preferences, updateHome: (Preferences) -> Unit) {
     // The look, like the swatch count below, is one setting for both bars.
     val look = prefs.toolbarLook
-    FieldLabel(stringResource(R.string.pref_toolbar_style))
-    ChoiceDropdown(listOf(false to stringResource(R.string.toolbar_docked), true to stringResource(R.string.toolbar_floating)), look.floating) {
-        updateHome(prefs.copy(toolbarLook = look.copy(floating = it)))
+    PrefRow(stringResource(R.string.pref_toolbar_style)) {
+        ChoiceDropdown(listOf(false to stringResource(R.string.toolbar_docked), true to stringResource(R.string.toolbar_floating)), look.floating) {
+            updateHome(prefs.copy(toolbarLook = look.copy(floating = it)))
+        }
     }
-    FieldLabel(stringResource(R.string.pref_toolbar_position))
-    ChoiceDropdown(
-        listOf(
-            ToolbarPosition.TOP to R.string.edge_top,
-            ToolbarPosition.BOTTOM to R.string.edge_bottom,
-            ToolbarPosition.LEFT to R.string.edge_left,
-            ToolbarPosition.RIGHT to R.string.edge_right,
-        ).map { it.first to stringResource(it.second) },
-        look.position,
-    ) { updateHome(prefs.copy(toolbarLook = look.copy(position = it))) }
-    FieldLabel(stringResource(R.string.pref_toolbar_size))
-    ChoiceDropdown(
-        listOf(
-            ToolbarSize.COMPACT to R.string.toolbar_size_compact,
-            ToolbarSize.REGULAR to R.string.toolbar_size_regular,
-            ToolbarSize.COMFORTABLE to R.string.toolbar_size_comfortable,
-        ).map { it.first to stringResource(it.second) },
-        look.size,
-    ) { updateHome(prefs.copy(toolbarLook = look.copy(size = it))) }
-    FieldLabel(stringResource(R.string.pref_toolbar_colours_n, editor.toolbarColorCount)) {
-        editor.applyToolbarColorCount(Math.round(it).coerceIn(1, InkPalette.MAX_SWATCHES))
+    PrefRow(stringResource(R.string.pref_toolbar_position)) {
+        ChoiceDropdown(
+            listOf(
+                ToolbarPosition.TOP to R.string.edge_top,
+                ToolbarPosition.BOTTOM to R.string.edge_bottom,
+                ToolbarPosition.LEFT to R.string.edge_left,
+                ToolbarPosition.RIGHT to R.string.edge_right,
+            ).map { it.first to stringResource(it.second) },
+            look.position,
+        ) { updateHome(prefs.copy(toolbarLook = look.copy(position = it))) }
+    }
+    PrefRow(stringResource(R.string.pref_toolbar_size)) {
+        ChoiceDropdown(
+            listOf(
+                ToolbarSize.COMPACT to R.string.toolbar_size_compact,
+                ToolbarSize.REGULAR to R.string.toolbar_size_regular,
+                ToolbarSize.COMFORTABLE to R.string.toolbar_size_comfortable,
+            ).map { it.first to stringResource(it.second) },
+            look.size,
+        ) { updateHome(prefs.copy(toolbarLook = look.copy(size = it))) }
     }
     // Follows the switch below straight from these prefs, so flipping it shows at once.
     CompositionLocalProvider(LocalSliderButtons provides prefs.sliderButtons) {
-        StepSlider(
-            value = editor.toolbarColorCount.toFloat(),
-            onValueChange = { editor.applyToolbarColorCount(Math.round(it)) },
-            valueRange = 1f..InkPalette.MAX_SWATCHES.toFloat(),
+        PrefSlider(
+            stringResource(R.string.toolbar_colours),
+            "${editor.toolbarColorCount}",
+            editor.toolbarColorCount.toFloat(),
+            1f..InkPalette.MAX_SWATCHES.toFloat(),
             steps = InkPalette.MAX_SWATCHES - 2,
-            modifier = Modifier.width(280.dp),
-        )
+            onType = { editor.applyToolbarColorCount(Math.round(it).coerceIn(1, InkPalette.MAX_SWATCHES)) },
+        ) { editor.applyToolbarColorCount(Math.round(it)) }
     }
     CheckRow(stringResource(R.string.pref_slider_buttons), prefs.sliderButtons) { updateHome(prefs.copy(sliderButtons = it)) }
     CheckRow(stringResource(R.string.pref_share_split_toolbar), prefs.shareSplitToolbar) { updateHome(prefs.copy(shareSplitToolbar = it)) }
@@ -881,23 +860,13 @@ internal fun ToolbarLookControls(editor: Editor, prefs: Preferences, updateHome:
 /** The drag-and-drop toolbar customizer, under xnote/xcanvas tabs unless a page shows one bar. */
 @Composable
 internal fun ToolbarLayoutControls(drag: ToolbarDrag, tabs: Boolean = true) {
-    val palette = LocalPalette.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (tabs) {
+    if (tabs) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip("xnote", selected = !drag.canvasTab) { drag.showTab(false) }
             Chip("xcanvas", selected = drag.canvasTab) { drag.showTab(true) }
         }
-        Spacer(Modifier.weight(1f))
-        ResetLayoutButton("${stringResource(R.string.pref_toolbar)} (${if (drag.canvasTab) "xcanvas" else "xnote"})", onReset = drag::reset)
     }
-    Text(
-        stringResource(R.string.pref_toolbar_help),
-        color = palette.textDim.toComposeColor(),
-        fontSize = 12.sp,
-    )
+    PrefHelp(stringResource(R.string.pref_toolbar_help))
     drag.Body()
 }
 
@@ -907,8 +876,7 @@ internal fun ToolbarLayoutControls(drag: ToolbarDrag, tabs: Boolean = true) {
 internal fun ShapeToolControls(prefs: Preferences, updateHome: (Preferences) -> Unit, drag: ToolbarDrag) {
     val palette = LocalPalette.current
     val reorder = drag.shapes
-    Text(stringResource(R.string.pref_hidden_shapes_help), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-    Row { ResetLayoutButton(stringResource(R.string.pref_hidden_shapes), enabled = prefs.shapeOrder.isNotEmpty()) { updateHome(prefs.copy(shapeOrder = emptyList())) } }
+    PrefHelp(stringResource(R.string.pref_hidden_shapes_help))
     fun toggleHidden(key: String) {
         val hidden = prefs.hiddenShapes
         updateHome(prefs.copy(hiddenShapes = if (key in hidden) hidden - key else hidden + key))
@@ -923,12 +891,12 @@ internal fun ShapeToolControls(prefs: Preferences, updateHome: (Preferences) -> 
     @Composable
     fun ShapePageRows(pageKeys: List<String>, acrossPages: Boolean, label: @Composable (Int) -> String, chips: (Int) -> List<Pair<String, @Composable () -> Unit>>) {
         val shownPages = if (acrossPages) pageKeys.indices.filter { pageKeys[it] !in prefs.hiddenShapes }.associate { pageKeys[it] to chips(it).map { c -> c.first } } else null
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             pageKeys.forEachIndexed { i, pageKey -> key(pageKey) {
                 if (reorder.slotIn(pageKeys) == i) PageDropLine()
                 val pageShown = pageKey !in prefs.hiddenShapes
                 val title = label(i)
-                Column(Modifier.reorderItem(reorder, pageKey)) {
+                Column(Modifier.reorderItem(reorder, pageKey).reorderOutline()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             XnotesIcons.grip, stringResource(R.string.drag_to_reorder), tint = palette.textDim.toComposeColor(),
@@ -939,7 +907,7 @@ internal fun ShapeToolControls(prefs: Preferences, updateHome: (Preferences) -> 
                     if (pageShown) {
                         val row = chips(i)
                         val chipKeys = row.map { it.first }
-                        FlowRow(Modifier.padding(start = 18.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        FlowRow(Modifier.padding(start = 18.dp, top = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             row.forEachIndexed { j, (chipKey, chip) -> key(chipKey) {
                                 if (reorder.slotIn(chipKeys) == j) ChipDropCaret()
                                 Box(Modifier.reorderItem(reorder, chipKey).reorderDrag(reorder, chipKey, chipKeys, stacked = false, longPress = true, pages = shownPages) { ChipDragGhost(chip) }) { chip() }
@@ -971,34 +939,15 @@ internal fun ShapeToolControls(prefs: Preferences, updateHome: (Preferences) -> 
 
 @Composable
 internal fun SelectionBarControls(editor: Editor, drag: ToolbarDrag) {
-    Text(stringResource(R.string.pref_selection_bar_help), color = LocalPalette.current.textDim.toComposeColor(), fontSize = 12.sp)
-    Row { ResetLayoutButton(stringResource(R.string.pref_selection_bar)) { editor.applySelectionBarLayout(com.xnotes.core.tools.SelectionBarLayout.DEFAULT) } }
+    PrefHelp(stringResource(R.string.pref_selection_bar_help))
     drag.SelectionBody()
 }
 
 /** The tools on the tab bar: tap to show or hide one, long-press and drag to reorder. */
 @Composable
 internal fun TabBarToolControls(drag: ToolbarDrag) {
-    Text(stringResource(R.string.pref_tab_bar_tools_help), color = LocalPalette.current.textDim.toComposeColor(), fontSize = 12.sp)
+    PrefHelp(stringResource(R.string.pref_tab_bar_tools_help))
     drag.TrayBody()
-}
-
-/** Reset, asking first, since a customized [what] layout cannot be brought back. */
-@Composable
-private fun ResetLayoutButton(what: String, enabled: Boolean = true, onReset: () -> Unit) {
-    var confirm by remember { mutableStateOf(false) }
-    OutlinedSheetButton(stringResource(R.string.reset), enabled = enabled) { confirm = true }
-    if (confirm) SheetDialog(
-        title = stringResource(R.string.reset_layout_title),
-        onDismiss = { confirm = false },
-        text = stringResource(R.string.reset_layout_text, what),
-        foot = {
-            ConfirmButtons(stringResource(R.string.reset), onCancel = { confirm = false }, kind = ButtonKind.DESTROY) {
-                confirm = false
-                onReset()
-            }
-        },
-    )
 }
 
 /** Preferences search. Section titles and setting labels register their place in the scrolled column,
@@ -1135,6 +1084,12 @@ internal class KeyReorder {
 private fun Modifier.reorderItem(r: KeyReorder, key: String) = this
     .onGloballyPositioned { r.bounds[key] = it.boundsInRoot() }
     .alpha(if (r.dragging == key) 0.35f else 1f)
+
+@Composable
+private fun Modifier.reorderOutline() = this
+    .fillMaxWidth()
+    .border(1.dp, LocalPalette.current.border.toComposeColor(), MaterialTheme.shapes.small)
+    .padding(horizontal = 8.dp, vertical = 6.dp)
 
 /** Drag here (at once, or after a long press) to move [key] among [keys], with [ghost] under the finger. */
 private fun Modifier.reorderDrag(

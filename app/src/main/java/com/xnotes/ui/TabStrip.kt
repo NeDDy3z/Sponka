@@ -866,7 +866,7 @@ private data class CounterPage(val kind: Int, val uri: String? = null) {
 
 private val LIST_WIDTH = 280.dp
 
-/** Tab width and whether the tabs list follows it; in the tabs menu and in Preferences. */
+/** Tab width and whether the tabs list follows it, in the tabs menu; [TabWidthPrefs] is the same in Preferences. */
 @Composable
 internal fun TabWidthSettings(prefs: Preferences, onPrefs: (Preferences) -> Unit) {
     MenuCard(listOf(
@@ -897,6 +897,28 @@ internal fun TabWidthSettings(prefs: Preferences, onPrefs: (Preferences) -> Unit
         { MenuSwitch(stringResource(R.string.tab_list_width), prefs.tabListWidth, enabled = prefs.tabWidth != 0) { onPrefs(prefs.copy(tabListWidth = it)) } },
         { MenuSwitch(stringResource(R.string.pref_tabs_fill_bar), prefs.tabsFillBar) { onPrefs(prefs.copy(tabsFillBar = it)) } },
     ))
+}
+
+/** [TabWidthSettings] as rows of a Preferences card. */
+@Composable
+internal fun TabWidthPrefs(prefs: Preferences, onPrefs: (Preferences) -> Unit) {
+    val fixed = prefs.tabWidth > 0
+    PrefRow(stringResource(R.string.tab_width)) {
+        ChoiceDropdown(
+            listOf(0 to stringResource(R.string.tab_width_fit), TAB_FULL_NAME to stringResource(R.string.tab_width_full), TAB_FIXED_DEFAULT to stringResource(R.string.tab_width_fixed)),
+            if (fixed) TAB_FIXED_DEFAULT else prefs.tabWidth,
+        ) { onPrefs(prefs.copy(tabWidth = it)) }
+    }
+    if (fixed) {
+        val range = TAB_FIXED_MIN.toFloat()..TAB_FIXED_MAX.toFloat()
+        val set = { v: Float -> onPrefs(prefs.copy(tabWidth = snapTo(v, range, TAB_FIXED_STEP.toFloat()).roundToInt())) }
+        PrefSlider(
+            stringResource(R.string.tab_width_fixed), stringResource(R.string.tab_width_dp, prefs.tabWidth), prefs.tabWidth.toFloat(), range,
+            steps = (TAB_FIXED_MAX - TAB_FIXED_MIN) / TAB_FIXED_STEP - 1, onType = set, onChange = set,
+        )
+    }
+    if (prefs.tabWidth != 0) CheckRow(stringResource(R.string.tab_list_width), prefs.tabListWidth) { onPrefs(prefs.copy(tabListWidth = it)) }
+    CheckRow(stringResource(R.string.pref_tabs_fill_bar), prefs.tabsFillBar) { onPrefs(prefs.copy(tabsFillBar = it)) }
 }
 
 /** One page of the tabs menus: rows on cards, as the tabs list itself. */

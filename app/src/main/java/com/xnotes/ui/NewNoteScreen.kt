@@ -986,7 +986,7 @@ internal fun NewNoteScreen(
                         }
                     }
                 }
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { PillSnackbar(it) }
             }
         }
     }

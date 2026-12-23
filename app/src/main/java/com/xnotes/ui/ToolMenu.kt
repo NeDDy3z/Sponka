@@ -22,6 +22,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -169,7 +170,17 @@ internal fun MenuSwitch(label: String, checked: Boolean, enabled: Boolean = true
 @Composable
 internal fun CompactSwitch(checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Box(Modifier.size(39.dp, 24.dp), contentAlignment = Alignment.Center) {
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled, modifier = Modifier.requiredSize(52.dp, 32.dp).scale(0.75f))
+        // Off, the track takes the raised fill and border that buttons and dropdowns share.
+        val palette = LocalPalette.current
+        Switch(
+            checked = checked, onCheckedChange = onChange, enabled = enabled,
+            modifier = Modifier.requiredSize(52.dp, 32.dp).scale(0.75f),
+            colors = SwitchDefaults.colors(
+                uncheckedTrackColor = panelColors().raised,
+                uncheckedBorderColor = palette.border.toComposeColor(),
+                uncheckedThumbColor = palette.textDim.toComposeColor(),
+            ),
+        )
     }
 }
 

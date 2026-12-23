@@ -51,10 +51,7 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            stringResource(R.string.update_intro),
-            color = palette.textDim.toComposeColor(), fontSize = 12.sp,
-        )
+        PrefHelp(stringResource(R.string.update_intro))
         CheckRow(stringResource(R.string.update_check_on_startup), checkOnStartup, onCheckOnStartup)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SheetButton(
@@ -79,7 +76,7 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
 
         when (val s = status) {
             is UpdateChecker.Status.UpToDate ->
-                Text(stringResource(R.string.update_up_to_date, s.version), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                PrefHelp(stringResource(R.string.update_up_to_date, s.version))
             is UpdateChecker.Status.Available -> {
                 Text(
                     stringResource(R.string.update_available_version, s.version, currentVersion),
@@ -104,11 +101,11 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
                     OutlinedSheetButton(stringResource(R.string.update_view_release)) { open(s.releaseUrl) }
                 }
                 downloadProgress?.let {
-                    Text(stringResource(R.string.update_downloading, (it * 100).toInt()), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                    PrefHelp(stringResource(R.string.update_downloading, (it * 100).toInt()))
                 }
             }
             null -> {}
         }
-        error?.let { Text(it, color = palette.accent.toComposeColor(), fontSize = 12.sp) }
+        error?.let { Text(it, color = palette.danger.toComposeColor(), fontSize = 12.sp) }
     }
 }
