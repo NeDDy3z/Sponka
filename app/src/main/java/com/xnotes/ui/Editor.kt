@@ -3789,6 +3789,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         sessionLoaded = true
     }
 
+    /** Leaves the canvas [restoreSession] put on screen for Home; one that saves nowhere stays, as leaving would lose it. */
+    fun leaveRestoredCanvas() {
+        if (canvasOpen && canvasAutosaveUri != null) goHome()
+    }
+
     private fun refreshView() {
         if (editingTable != null || tableMenu != null) tableChromeTick++
         followNotePeek()
@@ -6079,10 +6084,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
         val name = uniqueDocumentName(treeUri, parentDocId, rawName, com.xnotes.core.util.DocumentKind.NOTE)
         return createNoteFile(treeUri, parentDocId, name) { codec.write(doc, it) { importCancelled.get() } }
-    }
-
-    internal val porter by lazy {
-        com.xnotes.platform.NotePorter(appContext, imageCodec, textMeasurer, tempDir("port"), java.io.File(appContext.getExternalFilesDir(null) ?: appContext.filesDir, "port-backups"))
     }
 
     /** The text of the markdown file at [uri], or null when it cannot be read or is too big to be one. IO. */
