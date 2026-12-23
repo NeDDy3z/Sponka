@@ -21,7 +21,7 @@ const val TAB_FULL_NAME = -1
  */
 data class Preferences(
     val uiAppearance: String = "system", // "system" (follows OS dark/light) | "dark" | "light" | "oled"
-    val materialMode: MaterialColourMode = MaterialColourMode.CUSTOM,
+    val materialMode: MaterialColourMode = MaterialColourMode.SYSTEM,
     val materialAccent: Rgba = DEFAULT_MATERIAL_ACCENT,
     val materialStyle: MaterialStyle = MaterialStyle.TONAL_SPOT,
     /** Material contrast level, -1 (reduced) .. 0 (standard) .. 1 (high). */
@@ -169,6 +169,10 @@ data class Preferences(
     val syncOnNoteExit: Boolean = false,
     val syncOnAppOpen: Boolean = false,
     val syncOnAppClose: Boolean = false,
+    /** What this device syncs: the notes folder, the other settings, and the toolbars with their pens and colours. */
+    val syncNotes: Boolean = true,
+    val syncPreferences: Boolean = true,
+    val syncToolbars: Boolean = true,
     /** Which way notes flow: "both", "up" (local to cloud), "down" (cloud to local), "off". */
     val syncDirection: String = "both",
     /** Keep the screen from sleeping while a sync runs with the app open. */
@@ -182,6 +186,7 @@ data class Preferences(
     /** Layouts the explorer header's switcher offers, in switcher order. */
     val switcherLayouts: List<ExplorerLayout> = ExplorerLayout.entries,
     val sidebarRecent: Boolean = true,
+    val sidebarHome: Boolean = true,
     val sidebarHidden: Boolean = true,
     val sidebarTemplates: Boolean = true,
     val sidebarPinned: Boolean = true,
@@ -189,8 +194,12 @@ data class Preferences(
     val sidebarTrash: Boolean = true,
     val sidebarFiles: Boolean = true,
     val sidebarSync: Boolean = true,
+    /** Every section of the home sidebar, shown or not, top to bottom; Sync sits at the sidebar's foot while it is last. */
+    val sidebarOrder: List<String> = SIDEBAR_SECTIONS,
     /** Whether the home sidebar floats on a rounded sheet off the screen's edges instead of sitting flush. */
     val sidebarFloating: Boolean = false,
+    /** What the app starts on: "home" or "note" (the note or canvas opened last). */
+    val startsOn: String = "home",
     /** Where Home opens: "top" (the notes folder), "last" (the folder last shown) or "shelves" (the notes folder under Recent and Pinned). */
     val homeOpensTo: String = "top",
     /** What a swipe right / left on Home does: one of [HOME_SWIPES]. */
@@ -364,6 +373,9 @@ data class Preferences(
             put("sync_on_note_exit", syncOnNoteExit)
             put("sync_on_app_open", syncOnAppOpen)
             put("sync_on_app_close", syncOnAppClose)
+            put("sync_notes", syncNotes)
+            put("sync_preferences", syncPreferences)
+            put("sync_toolbars", syncToolbars)
             put("sync_direction", syncDirection)
             put("sync_keep_screen_on", syncKeepScreenOn)
             put("markdown_input", markdownInput)
@@ -372,6 +384,7 @@ data class Preferences(
         }
         .put("switcher_layouts", org.json.JSONArray().apply { switcherLayouts.forEach { put(it.id) } })
         .put("sidebar_recent", sidebarRecent)
+        .put("sidebar_home", sidebarHome)
         .put("sidebar_hidden", sidebarHidden)
         .put("sidebar_templates", sidebarTemplates)
         .put("sidebar_pinned", sidebarPinned)
@@ -380,6 +393,8 @@ data class Preferences(
         .put("sidebar_floating", sidebarFloating)
         .put("sidebar_files", sidebarFiles)
         .put("sidebar_sync", sidebarSync)
+        .put("sidebar_order", org.json.JSONArray(sidebarOrder))
+        .put("starts_on", startsOn)
         .put("home_opens_to", homeOpensTo)
         .put("home_swipe_right", homeSwipeRight)
         .put("home_swipe_left", homeSwipeLeft)
@@ -418,6 +433,8 @@ data class Preferences(
         .put("autoscroll_speed", autoScrollSpeed)
 
     companion object {
+        val SIDEBAR_SECTIONS = listOf("recent", "home", "hidden", "templates", "trash", "pinned", "files", "colours", "sync")
+
         /** The degree steps Snap rotation offers. */
         val SNAP_ROTATION_STEPS = listOf(1, 15, 30, 45, 90, 180)
 
@@ -596,6 +613,9 @@ data class Preferences(
                 syncOnNoteExit = o.optBoolean("sync_on_note_exit", o.optBoolean("filen_sync_on_note_exit", false)),
                 syncOnAppOpen = o.optBoolean("sync_on_app_open", o.optBoolean("filen_sync_on_app_open", false)),
                 syncOnAppClose = o.optBoolean("sync_on_app_close", false),
+                syncNotes = o.optBoolean("sync_notes", true),
+                syncPreferences = o.optBoolean("sync_preferences", true),
+                syncToolbars = o.optBoolean("sync_toolbars", true),
                 syncDirection = o.optString("sync_direction", o.optString("filen_sync_direction", "both"))
                     .let { if (it == "up" || it == "down" || it == "off") it else "both" },
                 syncKeepScreenOn = o.optBoolean("sync_keep_screen_on", false),
@@ -606,6 +626,7 @@ data class Preferences(
                     (0 until a.length()).mapNotNull { ExplorerLayout.fromId(a.optString(it)) }.distinct()
                 } ?: ExplorerLayout.entries,
                 sidebarRecent = o.optBoolean("sidebar_recent", true),
+                sidebarHome = o.optBoolean("sidebar_home", true),
                 sidebarHidden = o.optBoolean("sidebar_hidden", true),
                 sidebarTemplates = o.optBoolean("sidebar_templates", true),
                 sidebarPinned = o.optBoolean("sidebar_pinned", true),
@@ -614,6 +635,9 @@ data class Preferences(
                 sidebarFloating = o.optBoolean("sidebar_floating", false),
                 sidebarFiles = o.optBoolean("sidebar_files", true),
                 sidebarSync = o.optBoolean("sidebar_sync", true),
+                sidebarOrder = o.optJSONArray("sidebar_order")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+                    .filter { it in SIDEBAR_SECTIONS }.union(SIDEBAR_SECTIONS).toList(),
+                startsOn = o.optString("starts_on", "home").let { if (it == "note") it else "home" },
                 homeOpensTo = o.optString("home_opens_to", "top").let { if (it == "last" || it == "shelves") it else "top" },
                 homeSwipeRight = o.optString("home_swipe_right", "sidebar_open").takeIf { it in HOME_SWIPES } ?: "sidebar_open",
                 homeSwipeLeft = o.optString("home_swipe_left", "sidebar_close").takeIf { it in HOME_SWIPES } ?: "sidebar_close",

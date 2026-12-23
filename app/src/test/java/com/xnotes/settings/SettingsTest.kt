@@ -38,6 +38,19 @@ class SettingsTest {
         assertTrue(Settings.fromJson(Settings(onboardingDone = true).toJson()).onboardingDone)
     }
 
+    @Test fun sidebarOrderRoundTripsAndKeepsEverySection() {
+        val moved = listOf("files") + (Preferences.SIDEBAR_SECTIONS - "files")
+        assertEquals(moved, Settings.fromJson(Settings(prefs = Preferences(sidebarOrder = moved)).toJson()).prefs.sidebarOrder)
+        val stored = JSONObject().put("prefs", JSONObject().put("sidebar_order", org.json.JSONArray(listOf("files", "gone", "files"))))
+        assertEquals(moved, Settings.fromJson(stored).prefs.sidebarOrder)
+        assertEquals(Preferences.SIDEBAR_SECTIONS, Settings.fromJson(JSONObject()).prefs.sidebarOrder)
+    }
+
+    @Test fun startsOnRoundTripsAndFallsBackToHome() {
+        assertEquals("note", Settings.fromJson(Settings(prefs = Preferences(startsOn = "note")).toJson()).prefs.startsOn)
+        assertEquals("home", Settings.fromJson(JSONObject().put("prefs", JSONObject().put("starts_on", "gone"))).prefs.startsOn)
+    }
+
     @Test fun openTabsRoundTrip() {
         val tabs = listOf(OpenTab("content://a", "A.xnote", pair = "content://b", ratio = 0.25f, swapped = true), OpenTab("content://b", "B.xcanvas", Rgba(200, 40, 40, 255), reading = true, pinned = true))
         assertEquals(tabs, Settings.fromJson(Settings(openTabs = tabs).toJson()).openTabs)
@@ -599,6 +612,7 @@ class SettingsTest {
     @Test fun materialDefaultsUseSystemWithBubblegumReady() {
         val defaults = Preferences.fromJson(JSONObject())
         assertEquals(MaterialColourMode.SYSTEM, defaults.materialMode)
+        assertEquals(MaterialColourMode.SYSTEM, Preferences().materialMode)
         assertEquals(Rgba(255, 107, 154), defaults.materialAccent)
         assertEquals(Rgba(122, 92, 255), defaults.materialSurface)
         val keys = listOf("material_mode", "material_seed", "material_single_seed", "material_dual_seed", "material_surface_seed", "material_surface_auto")
@@ -648,10 +662,10 @@ class SettingsTest {
     }
 
     @Test fun olderVersionsStillReadTheColours() {
-        val single = Preferences(materialAccent = Rgba(4, 5, 6), materialSurface = null).toJson()
+        val single = Preferences(materialMode = MaterialColourMode.CUSTOM, materialAccent = Rgba(4, 5, 6), materialSurface = null).toJson()
         assertEquals("single", single.getString("material_mode"))
         assertEquals("#040506", single.getString("material_single_seed"))
-        val dual = Preferences(materialAccent = Rgba(4, 5, 6), materialSurface = Rgba(7, 8, 9)).toJson()
+        val dual = Preferences(materialMode = MaterialColourMode.CUSTOM, materialAccent = Rgba(4, 5, 6), materialSurface = Rgba(7, 8, 9)).toJson()
         assertEquals("dual", dual.getString("material_mode"))
         assertEquals("#040506", dual.getString("material_dual_seed"))
         assertEquals("#070809", dual.getString("material_surface_seed"))
@@ -705,7 +719,7 @@ class SettingsTest {
     @Test fun customColoursSurviveSystemColoursAndRestarts() {
         fun reload(p: Preferences) = Preferences.fromJson(p.toJson())
         for (surface in listOf(null, Rgba(10, 11, 12))) {
-            val custom = reload(Preferences(materialAccent = Rgba(7, 8, 9), materialSurface = surface))
+            val custom = reload(Preferences(materialMode = MaterialColourMode.CUSTOM, materialAccent = Rgba(7, 8, 9), materialSurface = surface))
             val system = reload(custom.copy(materialMode = MaterialColourMode.SYSTEM))
             assertFalse(system.toJson().has("material_seed"))
             assertFalse(system.toJson().has("material_dual_tone"))

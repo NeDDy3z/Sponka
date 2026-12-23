@@ -197,10 +197,14 @@ object SyncManager {
                     takePriority = { generateSequence { priority.poll() }.firstNotNullOfOrNull { LocalNoteStore.relativePathOf(treeUri, it) } },
                     checkpoint = ::checkpoint,
                 )
-                val summary = engine.sync(state)
-                runCatching { SettingsSync.sync(context, storage, folderId, state, engine.localUris) }
+                val summary = if (prefs.syncNotes) engine.sync(state) else {
+                    // Recents travel with the settings by path, so they still need the notes listed here.
+                    if (prefs.syncPreferences || prefs.syncToolbars) LocalNoteStore.listTree(context, treeUri).files.associateTo(engine.localUris) { it.relativePath to it.documentUri }
+                    SyncEngine.Summary()
+                }
+                if (prefs.syncPreferences || prefs.syncToolbars) runCatching { SettingsSync.sync(context, storage, folderId, state, engine.localUris) }
                     .onFailure { synchronized(log) { log.add("  Error settings: ${it.message}") } }
-                runCatching { MathTrainingSync.sync(context, storage, folderId, state) }
+                if (prefs.syncPreferences) runCatching { MathTrainingSync.sync(context, storage, folderId, state) }
                     .onFailure { synchronized(log) { log.add("  Error math training: ${it.message}") } }
                 state.save(context, service.id)
                 summary to state.filePaths().count { !LocalNoteStore.isHiddenPath(it) }

@@ -21,7 +21,20 @@ object SettingsSync {
     private val LOCAL_PREF_KEYS = listOf(
         "cloud_service", "cloud_folders", "hidden_items", "show_hidden",
         "sync_auto", "sync_wifi_only", "sync_interval_minutes", "sync_on_app_open", "sync_on_app_close",
+        "sync_notes", "sync_preferences", "sync_toolbars",
     )
+
+    /** Top-level keys that travel only with Toolbars on. */
+    private val TOOLBAR_KEYS = setOf(
+        "toolbar_layout", "canvas_toolbar_layout", "selection_bar_layout",
+        "toolbar_colors", "toolbar_colors_light", "toolbar_color_count", "pencilcase",
+    )
+
+    /** The top-level keys kept on this device this run: the device-local ones, plus each kind left out of sync. */
+    internal fun keptTopKeys(all: Set<String>, preferences: Boolean, toolbars: Boolean): Set<String> =
+        LOCAL_TOP_KEYS.toSet() +
+            (if (toolbars) emptySet() else TOOLBAR_KEYS) +
+            (if (preferences) emptySet() else all - TOOLBAR_KEYS - RECENT_DOCS)
 
     private const val RECENT_DOCS = "recent_docs"
     private const val RECENT_PATHS = "recent_paths"
@@ -32,7 +45,11 @@ object SettingsSync {
     fun sync(context: Context, storage: CloudStorage, rootId: String, state: SyncState, localUris: Map<String, String>): Boolean {
         val store = JsonStore.settings(context)
         val localPaths = localUris.entries.associate { (path, uri) -> docId(uri) to path }
-        fun portableOf(full: JSONObject) = portableOf(full, localPaths)
+        val live = LiveSettings.get(com.xnotes.settings.SettingsRepository(context))
+        val kept = keptTopKeys(live.toJson().keys().asSequence().toSet(), live.prefs.syncPreferences, live.prefs.syncToolbars)
+        // A kind left out keeps its cloud copy as it is, so the devices that still sync it don't lose it.
+        val held = kept - LOCAL_TOP_KEYS.toSet()
+        fun portableOf(full: JSONObject) = portableOf(full, localPaths, kept)
         val localFile = File(File(context.filesDir, "config"), "settings.json")
         val localMod = if (localFile.exists()) localFile.lastModified() else 0L
         val baseFile = File(File(context.filesDir, "config"), "settings_sync_base.json")
@@ -66,7 +83,7 @@ object SettingsSync {
 
         var replaced = false
         if (incoming != null) {
-            val full = merge(local, merged)
+            val full = merge(local, merged, kept)
             full.put(RECENT_DOCS, mergedRecents(localUris, local.optJSONArray(RECENT_DOCS), incoming.optJSONArray(RECENT_PATHS)))
             LiveSettings.set(Settings.fromJson(full))
             store.write(full)
@@ -74,16 +91,23 @@ object SettingsSync {
         }
         val newMod = if (localFile.exists()) localFile.lastModified() else localMod
         if (incoming == null || !sameJson(merged, withoutRecents(incoming))) {
-            val out = portableOf(store.read()).toString().toByteArray()
+            val cloud = incoming ?: if (held.isNotEmpty()) JSONObject(String(storage.download(remote))) else null
+            val out = portableOf(store.read()).also { o -> cloud?.let { restoreHeld(o, it, held) } }.toString().toByteArray()
             val sent = storage.upload(configFolder!!.id, REMOTE_FILE, out, newMod)
             runCatching { storage.trashFile(remote.id) }
             state.put(STATE_PATH, SyncState.Entry(sent.id, sent.lastModified, newMod, out.size.toLong()))
         } else {
             state.put(STATE_PATH, SyncState.Entry(remote.id, remote.lastModified, newMod, remote.size))
         }
+        // Kinds left out keep their last agreed values, so changes made here meanwhile still win when switched back on.
+        held.forEach { k -> base?.opt(k)?.let { merged.put(k, it) } }
         baseFile.writeText(merged.toString())
         return replaced
     }
+
+    /** Puts [held] keys of [out] back as [cloud] has them, so this device never changes what it does not sync. */
+    internal fun restoreHeld(out: JSONObject, cloud: JSONObject, held: Set<String>) =
+        held.forEach { k -> if (cloud.has(k)) out.put(k, cloud.get(k)) else out.remove(k) }
 
     /** Per key, also inside "prefs": local when it changed since [base], else cloud. No base (new device) means cloud wins. */
     internal fun mergeSettings(base: JSONObject?, local: JSONObject, remote: JSONObject): JSONObject {
@@ -121,9 +145,9 @@ object SettingsSync {
     }
 
     /** The settings JSON with device-local fields stripped and recents as paths under the notes folder, for upload. */
-    private fun portableOf(full: JSONObject, localPaths: Map<String, String>): JSONObject {
+    private fun portableOf(full: JSONObject, localPaths: Map<String, String>, kept: Set<String>): JSONObject {
         val out = JSONObject(full.toString())
-        for (k in LOCAL_TOP_KEYS) out.remove(k)
+        for (k in kept) out.remove(k)
         out.optJSONObject("prefs")?.let { p -> for (k in LOCAL_PREF_KEYS) p.remove(k) }
         val paths = JSONArray()
         out.optJSONArray(RECENT_DOCS)?.let { a ->
@@ -161,10 +185,10 @@ object SettingsSync {
         runCatching { android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(uri)) }.getOrDefault(uri)
 
     /** The incoming cloud settings, with this device's local-only fields kept as-is. */
-    private fun merge(local: JSONObject, incoming: JSONObject): JSONObject {
+    private fun merge(local: JSONObject, incoming: JSONObject, kept: Set<String>): JSONObject {
         val out = JSONObject(incoming.toString())
         out.remove(RECENT_PATHS)
-        for (k in LOCAL_TOP_KEYS) {
+        for (k in kept) {
             if (local.has(k)) out.put(k, local.get(k)) else out.remove(k)
         }
         val localPrefs = local.optJSONObject("prefs")

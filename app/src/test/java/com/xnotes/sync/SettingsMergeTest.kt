@@ -35,4 +35,20 @@ class SettingsMergeTest {
         val out = SettingsSync.mergeSettings(base, local, j("""{"o":{"x":9,"y":9}}"""))
         assertEquals(9, out.getJSONObject("o").getInt("x"))
     }
+
+    @Test fun kindsLeftOutStayOnThisDevice() {
+        val all = setOf("browse_root", "prefs", "theme", "toolbar_layout", "pencilcase", "recent_docs")
+        assertEquals(setOf("browse_root", "open_tabs"), SettingsSync.keptTopKeys(all, preferences = true, toolbars = true))
+        val noToolbars = SettingsSync.keptTopKeys(all, preferences = true, toolbars = false)
+        assertEquals(listOf(true, true, false, false), listOf("toolbar_layout", "pencilcase", "prefs", "theme").map { it in noToolbars })
+        assertEquals(setOf("browse_root", "open_tabs", "prefs", "theme"), SettingsSync.keptTopKeys(all, preferences = false, toolbars = true))
+    }
+
+    @Test fun keysNotSyncedHereKeepTheirCloudValues() {
+        val out = j("""{"theme":"dark","pencilcase":[1]}""")
+        SettingsSync.restoreHeld(out, j("""{"toolbar_layout":"cloud"}"""), setOf("toolbar_layout", "pencilcase"))
+        assertEquals("cloud", out.getString("toolbar_layout"))
+        assertEquals(false, out.has("pencilcase"))
+        assertEquals("dark", out.getString("theme"))
+    }
 }
