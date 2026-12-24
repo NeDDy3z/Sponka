@@ -140,6 +140,7 @@ import com.xnotes.ui.theme.XnotesTheme
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** How long the maths waits for the font bytes it measures with before going without. */
@@ -482,6 +483,7 @@ private fun EditorScreen(
     val createLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
+        if (uri == null) pendingAfterSave = null // what waited on the save is off with it
         uri?.let {
             runCatching { resolver.takePersistableUriPermission(it, rwFlags) }
             val name = displayNameOf(resolver, it)
@@ -495,6 +497,7 @@ private fun EditorScreen(
     val createPdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
+        if (uri == null) pendingAfterSave = null // what waited on the save is off with it
         uri?.let {
             runCatching { resolver.takePersistableUriPermission(it, rwFlags) }
             savePane.savePdfAs(it.toString(), displayNameOf(resolver, it)) { ok ->
@@ -857,7 +860,7 @@ private fun EditorScreen(
             // underneath it, so asking about those here would prompt over a note nobody is looking at.
             target.canvasOpen -> action()
             target.autosaveUri != null -> action() // autosaved notes are flushed on doc-swap; no prompt
-            target.dirty -> guardAction = GuardRequest(target, action)
+            target.dirty || target.recordingUnsaved -> guardAction = GuardRequest(target, action)
             else -> action()
         }
     }
@@ -947,19 +950,27 @@ private fun EditorScreen(
         }
     }
 
+    // Files on their way into a pane, from the tap to the note on screen.
+    var opensRunning by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+
     /** Read the file at [uriStr] into [target]. The extension picks the surface: the two document
      *  types share the explorer but not much else. Reads off-thread behind the "Opening note…"
      *  spinner so a big embedded PDF doesn't freeze the UI. */
     suspend fun openInto(target: Editor, uriStr: String) {
-        // Off the main thread: the provider query cost a frame on every tab switch.
-        val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uriStr)) }
-        // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
-        if (name != null && com.xnotes.core.util.ReaderKind.isReadable(name)) {
-            readerStack.add(com.xnotes.ui.ReaderFile(uriStr, name))
-        } else if (com.xnotes.core.util.DocumentKind.ofName(name ?: "") == com.xnotes.core.util.DocumentKind.CANVAS) {
-            target.openCanvasAsync(uriStr, name)
-        } else {
-            target.openAsync(uriStr, name)
+        opensRunning++
+        try {
+            // Off the main thread: the provider query cost a frame on every tab switch.
+            val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uriStr)) }
+            // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
+            if (name != null && com.xnotes.core.util.ReaderKind.isReadable(name)) {
+                readerStack.add(com.xnotes.ui.ReaderFile(uriStr, name))
+            } else if (com.xnotes.core.util.DocumentKind.ofName(name ?: "") == com.xnotes.core.util.DocumentKind.CANVAS) {
+                if (!target.openCanvasAsync(uriStr, name)) target.message = resources.getString(R.string.err_open_that_note)
+            } else {
+                target.openAsync(uriStr, name)
+            }
+        } finally {
+            opensRunning--
         }
     }
 
@@ -1368,7 +1379,61 @@ private fun EditorScreen(
             if (export) exportSettingsLauncher.launch("sponka-${if (withNotes) "backup" else "settings"}-${java.time.LocalDate.now()}.zip")
             else importSettingsLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
         }
-        Box(modifier = Modifier.fillMaxSize().padding(inner).consumeWindowInsets(contentInsets)) {
+        var preferencesOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair, ::openPair)
+        // Read-only files can cover both panes, and the recording's note with them.
+        val covered = readerStack.isNotEmpty() || readerSplit.size == 2
+        fun uncover() {
+            readerStack.clear()
+            if (readerSplit.size == 2) readerSplit.clear()
+        }
+        fun openRecordingNote(uri: String) {
+            preferencesOpen = false
+            uncover()
+            tabActions.switchTab(uri)
+        }
+        /** Wait until no pane is opening or closing a note, or asking about its unsaved changes. */
+        suspend fun panesSettled() {
+            fun settled() = opensRunning == 0 && guardAction == null && pendingAfterSave == null &&
+                listOfNotNull(editor, editor.secondary).none { it.opening || it.savingNote }
+            do {
+                kotlinx.coroutines.yield() // what was just launched gets to start
+                androidx.compose.runtime.snapshotFlow { settled() }.first { it }
+                kotlinx.coroutines.yield()
+            } while (!settled())
+        }
+        LaunchedEffect(com.xnotes.ui.AudioRecording.returnTo) {
+            if (com.xnotes.ui.AudioRecording.returnTo == null) return@LaunchedEffect
+            panesSettled()
+            editor.settleWrites() // which may yet move the note, as a fork does
+            val home = com.xnotes.ui.AudioRecording.returnTo ?: return@LaunchedEffect
+            // Clearing it ends this effect, so the rest runs on its own.
+            com.xnotes.ui.AudioRecording.returnTo = null
+            scope.launch {
+                val uri = home.uri
+                val there = if (uri == null) com.xnotes.ui.AudioRecording.isShown(home)
+                else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uri)) } != null
+                if (!there) { editor.say(resources.getString(R.string.err_recording_note_gone)); return@launch }
+                if (uri == null) return@launch uncover()
+                openRecordingNote(uri)
+                panesSettled()
+                if (!com.xnotes.ui.AudioRecording.isShown(home)) editor.say(resources.getString(R.string.recording_waits))
+            }
+        }
+        LaunchedEffect(com.xnotes.ui.AudioRecording.message) {
+            val text = com.xnotes.ui.AudioRecording.message ?: return@LaunchedEffect
+            com.xnotes.ui.AudioRecording.message = null
+            editor.say(text)
+        }
+        Column(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(contentInsets)) {
+        com.xnotes.ui.AudioRecording.session?.takeIf { it.owner == null || covered }?.let { recording ->
+            com.xnotes.ui.RecordingBar(
+                recording,
+                onOpen = { if (recording.owner != null) uncover() else recording.home.uri?.let(::openRecordingNote) ?: editor.say(resources.getString(R.string.err_recording_note_gone)) },
+                onStop = { com.xnotes.ui.AudioRecording.stop(); uncover() },
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             // BASE LAYER: backstage is the root of the stack — always present underneath.
             com.xnotes.ui.Backstage(
                 editor = editor,
@@ -1546,7 +1611,6 @@ private fun EditorScreen(
                     imagePageLauncher.launch(arrayOf("image/*"))
                 },
             )
-            val tabActions = com.xnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair, ::openPair)
             LaunchedEffect(Unit) {
                 if (!openLastNote || editor.noteOpen || editor.onboardingOpen || previewUri != null || importUris.isNotEmpty()) return@LaunchedEffect
                 val root = editor.browseRoot ?: return@LaunchedEffect
@@ -1583,7 +1647,6 @@ private fun EditorScreen(
                 editor.setPairRatio(shownPair.first, editor.splitRatio)
             }
             val tabDrop = remember { com.xnotes.ui.TabDropOut() }
-            var preferencesOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
             val tabStrip: @Composable () -> Unit = {
                 editor.prefsVersion // re-read the preferences below whenever they change
                 val tabs = editor.openTabs
@@ -1658,12 +1721,21 @@ private fun EditorScreen(
                 // Saving goes through the import name prompt on Home, as an imported file would.
                 (reader?.uri ?: pane.shownUri)?.takeIf { com.xnotes.ui.isPreviewUri(it) }?.let { shown ->
                     com.xnotes.ui.PreviewBar {
-                        val file = pendingOf(Uri.parse(shown))
-                        val markdown = file.sourceName.substringAfterLast('.', "").lowercase() in MARKDOWN_EXTENSIONS
-                        editor.requestImport(file.kind, file.defaultName, file.uri, file.sourceName, file.mime, markdown = markdown, pickFolder = true)
-                        readerStack.clear()
-                        backstageView = com.xnotes.ui.BackstageView.HOME
-                        editor.goHomeAll()
+                        val import = {
+                            val file = pendingOf(Uri.parse(shown))
+                            val markdown = file.sourceName.substringAfterLast('.', "").lowercase() in MARKDOWN_EXTENSIONS
+                            editor.requestImport(file.kind, file.defaultName, file.uri, file.sourceName, file.mime, markdown = markdown, pickFolder = true)
+                            readerStack.clear()
+                            backstageView = com.xnotes.ui.BackstageView.HOME
+                            editor.goHomeAll()
+                        }
+                        // The import reads the preview's file, so a recording going on here is put into it first.
+                        if (reader == null && pane.recordingUnsaved) {
+                            com.xnotes.ui.AudioRecording.stop()
+                            pane.saveToThen(shown) { ok -> if (ok) import() }
+                        } else {
+                            import()
+                        }
                     }
                 }
             }
@@ -1715,6 +1787,7 @@ private fun EditorScreen(
                     onClose = { preferencesOpen = false },
                 )
             }
+        }
         }
     }
     // A PDF another app has written to since xnotes last did: which version it opens as is asked first.
@@ -1811,6 +1884,8 @@ private fun EditorScreen(
                         guardAction = null
                         val uri = guarded.currentUri
                         if (uri != null) {
+                            // A preview's recording cannot outlive it, so it goes into what is saved.
+                            if (guarded.recordingUnsaved) com.xnotes.ui.AudioRecording.stop()
                             // Off-thread: what the prompt was guarding runs once the bytes have landed.
                             guarded.saveToThen(uri) { action() }
                         } else {

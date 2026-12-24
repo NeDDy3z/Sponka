@@ -490,6 +490,10 @@
     <string name="mic_settings">Paramètres</string>
     <string name="err_record_failed">Impossible de démarrer l\'enregistrement.</string>
     <string name="err_storage_low">Le stockage est presque plein : l\'enregistrement a été arrêté et placé.</string>
+    <string name="err_storage_low_waits">Le stockage est presque plein : l\'enregistrement a été arrêté. Il sera placé à l\'ouverture de sa note.</string>
+    <string name="recording_waits">L\'enregistrement sera placé à l\'ouverture de sa note.</string>
+    <string name="err_recording_note_gone">L\'enregistrement n\'a pas pu être placé, car sa note n\'existe plus.</string>
+    <string name="recording_go_to_note">Aller à la note de l\'enregistrement</string>
     <string name="audio_off_while_recording">La lecture est désactivée pendant l\'enregistrement.</string>
     <string name="fit_all">Tout ajuster</string>
     <string name="gl_unavailable">GL indisponible</string>

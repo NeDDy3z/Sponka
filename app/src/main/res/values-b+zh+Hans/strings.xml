@@ -1642,6 +1642,10 @@
     <string name="mic_settings">设置</string>
     <string name="err_record_failed">无法开始录音。</string>
     <string name="err_storage_low">存储空间即将用尽，录音已停止并放置。</string>
+    <string name="err_storage_low_waits">存储空间即将用尽，录音已停止。打开所属笔记时将放置该录音。</string>
+    <string name="recording_waits">打开所属笔记时将放置该录音。</string>
+    <string name="err_recording_note_gone">无法放置录音，因为所属笔记已不存在。</string>
+    <string name="recording_go_to_note">前往录音所属的笔记</string>
     <string name="audio_off_while_recording">录音时无法播放。</string>
     <string name="show_link_label">显示标签</string>
     <string name="sidebar_files">文件</string>

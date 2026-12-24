@@ -506,6 +506,10 @@
     <string name="mic_settings">Impostazioni</string>
     <string name="err_record_failed">Impossibile avviare la registrazione.</string>
     <string name="err_storage_low">Lo spazio è quasi esaurito, quindi la registrazione è stata interrotta e inserita.</string>
+    <string name="err_storage_low_waits">Lo spazio è quasi esaurito, quindi la registrazione è stata interrotta. Verrà inserita quando aprirai la sua nota.</string>
+    <string name="recording_waits">La registrazione verrà inserita quando aprirai la sua nota.</string>
+    <string name="err_recording_note_gone">Impossibile inserire la registrazione: la sua nota non esiste più.</string>
+    <string name="recording_go_to_note">Vai alla nota della registrazione</string>
     <string name="audio_off_while_recording">La riproduzione è disattivata durante la registrazione.</string>
     <string name="fit_all">Adatta tutto</string>
     <string name="gl_unavailable">GL non disponibile</string>

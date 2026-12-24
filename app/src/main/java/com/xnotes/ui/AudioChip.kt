@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -138,16 +139,6 @@ internal fun RecordingChip(session: AudioRecording.Session) {
     val label = stringResource(R.string.recording_chip, time)
     val fg = (if (session.paused) m.error else m.onErrorContainer).toComposeColor()
     val shape = RoundedCornerShape(bar.circle / 2)
-    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "rec")
-    val dotAlpha by pulse.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.3f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween<Float>(600),
-            androidx.compose.animation.core.RepeatMode.Reverse,
-        ),
-        label = "dot",
-    )
     Box(Modifier.chipAir(bar.vertical)) {
         val base = Modifier
             .clip(shape)
@@ -157,20 +148,13 @@ internal fun RecordingChip(session: AudioRecording.Session) {
             )
             .clickable { open = !open }
             .semantics { contentDescription = label }
-        val marker: @Composable () -> Unit = {
-            if (session.paused) {
-                PlayGlyph(true, fg, 11.dp)
-            } else {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(REC_RED.copy(alpha = dotAlpha)))
-            }
-        }
         if (bar.vertical) {
             Column(
                 base.width(bar.circle).padding(vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                marker()
+                RecordingMark(session, fg)
                 for (part in time.split(':')) Text(part, color = fg, fontSize = bar.label, fontWeight = FontWeight.Medium)
             }
         } else {
@@ -179,7 +163,7 @@ internal fun RecordingChip(session: AudioRecording.Session) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                marker()
+                RecordingMark(session, fg)
                 Text(time, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
@@ -209,6 +193,59 @@ internal fun RecordingChip(session: AudioRecording.Session) {
                     AudioRecording.discard()
                 }
             }
+        }
+    }
+}
+
+/** The beating dot of a running recording, or a pause glyph in [color]. */
+@Composable
+private fun RecordingMark(session: AudioRecording.Session, color: Color) {
+    if (session.paused) {
+        PlayGlyph(true, color, 11.dp)
+        return
+    }
+    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "rec")
+    val dotAlpha by pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.3f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween<Float>(600),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "dot",
+    )
+    Box(Modifier.size(10.dp).clip(CircleShape).background(REC_RED.copy(alpha = dotAlpha)))
+}
+
+/** Over everything while the recording's note is not on screen: its time and note, Pause or Resume, and Stop. A tap goes back to the note. */
+@Composable
+internal fun RecordingBar(session: AudioRecording.Session, onOpen: () -> Unit, onStop: () -> Unit) {
+    val palette = LocalPalette.current
+    val m = palette.materialColors
+    val fg = (if (session.paused) m.error else m.onErrorContainer).toComposeColor()
+    val time = AudioTime.format(session.seconds * 1000)
+    val label = stringResource(R.string.recording_chip, time)
+    Row(
+        Modifier.fillMaxWidth().height(48.dp)
+            .background((if (session.paused) palette.panel else m.errorContainer).toComposeColor())
+            .clickable(onClickLabel = stringResource(R.string.recording_go_to_note), onClick = onOpen)
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RecordingMark(session, fg)
+        Text(time, Modifier.semantics { contentDescription = label }, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(session.home.title, Modifier.weight(1f), color = fg, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        IconButton(onClick = AudioRecording::toggle) {
+            Icon(
+                if (session.paused) XnotesIcons.mic else XnotesIcons.pause,
+                stringResource(if (session.paused) R.string.recording_resume else R.string.recording_pause),
+                Modifier.size(20.dp),
+                tint = fg,
+            )
+        }
+        IconButton(onClick = onStop) {
+            Icon(XnotesIcons.stop, stringResource(R.string.recording_stop), Modifier.size(20.dp), tint = fg)
         }
     }
 }

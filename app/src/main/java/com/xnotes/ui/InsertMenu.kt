@@ -78,7 +78,7 @@ internal fun InsertButton(
                             enabled = recording == null,
                             supporting = when {
                                 recording == null -> null
-                                recording.owner === owner -> stringResource(R.string.recording_in_progress)
+                                recording.owner === owner || recording.owner == null -> stringResource(R.string.recording_in_progress)
                                 else -> stringResource(R.string.recording_other_pane)
                             },
                         ) { expanded = false; onRecord() }

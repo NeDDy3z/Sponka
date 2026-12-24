@@ -505,6 +505,10 @@
     <string name="mic_settings">සැකසීම්</string>
     <string name="err_record_failed">පටිගත කිරීම ආරම්භ කළ නොහැකි විය.</string>
     <string name="err_storage_low">ගබඩාව පාහේ පිරී ඇති බැවින්, පටිගත කිරීම නවත්වා තබන ලදී.</string>
+    <string name="err_storage_low_waits">ගබඩාව පාහේ පිරී ඇති බැවින්, පටිගත කිරීම නවත්වන ලදී. එහි සටහන විවෘත කළ විට එය තබනු ලැබේ.</string>
+    <string name="recording_waits">එහි සටහන විවෘත කළ විට පටිගත කිරීම තබනු ලැබේ.</string>
+    <string name="err_recording_note_gone">එහි සටහන තවදුරටත් නොමැති නිසා පටිගත කිරීම තැබිය නොහැකි විය.</string>
+    <string name="recording_go_to_note">පටිගත කිරීමේ සටහනට යන්න</string>
     <string name="audio_off_while_recording">පටිගත කරන අතරතුර වාදනය අක්‍රියයි.</string>
     <string name="fit_all">සියල්ල ගළපන්න</string>
     <string name="gl_unavailable">GL නොමැත</string>

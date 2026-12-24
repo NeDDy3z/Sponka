@@ -509,6 +509,10 @@
     <string name="mic_settings">الإعدادات</string>
     <string name="err_record_failed">تعذّر بدء التسجيل.</string>
     <string name="err_storage_low">مساحة التخزين شبه ممتلئة، لذلك تم إيقاف التسجيل ووضعه في الصفحة.</string>
+    <string name="err_storage_low_waits">مساحة التخزين شبه ممتلئة، لذلك تم إيقاف التسجيل. سيتم وضعه عند فتح ملاحظته.</string>
+    <string name="recording_waits">سيتم وضع التسجيل عند فتح ملاحظته.</string>
+    <string name="err_recording_note_gone">تعذّر وضع التسجيل لأن ملاحظته لم تعد موجودة.</string>
+    <string name="recording_go_to_note">الانتقال إلى ملاحظة التسجيل</string>
     <string name="audio_off_while_recording">التشغيل متوقف أثناء التسجيل.</string>
     <string name="fit_all">ملاءمة الكل</string>
     <string name="gl_unavailable">GL غير متاح</string>

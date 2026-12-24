@@ -506,6 +506,10 @@
     <string name="mic_settings">הגדרות</string>
     <string name="err_record_failed">לא ניתן להתחיל את ההקלטה.</string>
     <string name="err_storage_low">האחסון כמעט מלא, ולכן ההקלטה נעצרה והוצבה.</string>
+    <string name="err_storage_low_waits">האחסון כמעט מלא, ולכן ההקלטה נעצרה. היא תוצב כשתיפתח הפתק שלה.</string>
+    <string name="recording_waits">ההקלטה תוצב כשתיפתח הפתק שלה.</string>
+    <string name="err_recording_note_gone">לא ניתן להציב את ההקלטה כי הפתק שלה כבר לא קיים.</string>
+    <string name="recording_go_to_note">מעבר לפתק של ההקלטה</string>
     <string name="audio_off_while_recording">ההפעלה מושבתת בזמן הקלטה.</string>
     <string name="fit_all">התאמת הכול</string>
     <string name="gl_unavailable">GL לא זמין</string>

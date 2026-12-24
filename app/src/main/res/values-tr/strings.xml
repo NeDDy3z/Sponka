@@ -505,6 +505,10 @@
     <string name="mic_settings">Ayarlar</string>
     <string name="err_record_failed">Kayıt başlatılamadı.</string>
     <string name="err_storage_low">Depolama alanı neredeyse dolu olduğundan kayıt durduruldu ve yerleştirildi.</string>
+    <string name="err_storage_low_waits">Depolama alanı neredeyse dolu olduğundan kayıt durduruldu. Notunu açtığınızda yerleştirilecek.</string>
+    <string name="recording_waits">Kayıt, notunu açtığınızda yerleştirilecek.</string>
+    <string name="err_recording_note_gone">Notu artık olmadığı için kayıt yerleştirilemedi.</string>
+    <string name="recording_go_to_note">Kaydın notuna git</string>
     <string name="audio_off_while_recording">Kayıt sırasında oynatma kapalıdır.</string>
     <string name="fit_all">Tümünü sığdır</string>
     <string name="gl_unavailable">GL kullanılamıyor</string>
