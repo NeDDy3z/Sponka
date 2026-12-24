@@ -570,13 +570,19 @@ private fun PagesTab(
             DragStack(d, finger, boxSize, thumbW)
         }
         ResetSizeMenu(editor, resetAt) { resetAt = null }
-        VerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd))
+        val thumbHeights = remember(editor.contentVersion, editor.viewSettings.rotation, thumbW, density) {
+            with(density) { IntArray(pages.size) { (thumbW * editor.pageAspectRatio(pages[it])).roundToPx() } }
+        }
+        VerticalScrollbar(listState, thumbHeights, Modifier.align(Alignment.CenterEnd))
     }
 }
 
 /** The list's inset in the panel, and the room between its rows. */
 private val LIST_PAD = 8.dp
 private val ROW_GAP = 10.dp
+
+/** The height of the add-page button that ends the list. */
+private val ADD_ROW_H = 44.dp
 
 /** A thumbnail's width in a panel of the default width. */
 private val THUMB_W = 150.dp
@@ -902,7 +908,7 @@ private fun AddPageButton(editor: Editor, last: Int, onInsertPages: (PageInsert,
         Box(
             Modifier
                 .width(thumbWidth(editor))
-                .height(44.dp)
+                .height(ADD_ROW_H)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .border(1.dp, palette.border.toComposeColor(), MaterialTheme.shapes.extraSmall)
                 .clickable { open = true },
@@ -1079,37 +1085,39 @@ private class ScrollbarMetrics(
     val viewport: Float,
     val contentHeight: Float,
     val fraction: Float,
-    val avgItem: Float,
-    val totalItems: Int,
+    val rows: RowExtents,
 )
 
 /**
  * A draggable scrollbar for [listState], shown only while the list overflows. Square thumb
- * (no rounded corners) that turns the accent colour while pressed/dragged. Item extents are
- * approximated from the visible items (the thumbnails are near-uniform height), which is
- * accurate enough to position the thumb and map a drag back onto a scroll.
+ * (no rounded corners) that turns the accent colour while pressed/dragged. Row heights come from
+ * [thumbHeights], not an average of the visible rows: that average shifts as rows of another
+ * height scroll in, which made a drag jump back and forth.
  */
 @Composable
-private fun VerticalScrollbar(listState: LazyListState, modifier: Modifier = Modifier) {
+private fun VerticalScrollbar(listState: LazyListState, thumbHeights: IntArray, modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
-    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val spacingPx = with(density) { 10.dp.toPx() } // matches the list's Arrangement.spacedBy
+    val gapPx = with(density) { ROW_GAP.roundToPx() }
+    val addRowPx = with(density) { ADD_ROW_H.roundToPx() }
+    val heights by rememberUpdatedState(thumbHeights)
     val minThumbPx = with(density) { 28.dp.toPx() }
     var dragging by remember { mutableStateOf(false) }
 
-    val metrics = remember(listState) {
+    val metrics = remember(listState, density) {
         derivedStateOf {
             val info = listState.layoutInfo
             val visible = info.visibleItemsInfo
             val total = info.totalItemsCount
             val viewport = info.viewportSize.height.toFloat()
             if (total == 0 || visible.isEmpty() || viewport <= 0f) return@derivedStateOf null
-            val avgItem = visible.sumOf { it.size }.toFloat() / visible.size + spacingPx
-            val contentHeight = avgItem * total
+            val pageRow = visible.firstOrNull { it.index < heights.size } ?: return@derivedStateOf null
+            val caption = pageRow.size - heights[pageRow.index]
+            val rows = RowExtents(IntArray(total) { if (it < heights.size) heights[it] + caption else addRowPx }, gapPx)
+            val contentHeight = (rows.total + info.afterContentPadding).toFloat()
             if (contentHeight <= viewport) return@derivedStateOf null // everything fits: no scrollbar
-            val scrolled = avgItem * listState.firstVisibleItemIndex + listState.firstVisibleItemScrollOffset
-            ScrollbarMetrics(viewport, contentHeight, (scrolled / (contentHeight - viewport)).coerceIn(0f, 1f), avgItem, total)
+            val scrolled = rows.top(listState.firstVisibleItemIndex) + listState.firstVisibleItemScrollOffset
+            ScrollbarMetrics(viewport, contentHeight, (scrolled / (contentHeight - viewport)).coerceIn(0f, 1f), rows)
         }
     }
 
@@ -1139,17 +1147,16 @@ private fun VerticalScrollbar(listState: LazyListState, modifier: Modifier = Mod
                             val track = size.height.toFloat()
                             val thumb = (m.viewport / m.contentHeight * track).coerceAtLeast(minThumbPx)
                             val travel = track - thumb
-                            if (travel > 0f && m.avgItem > 0f) {
+                            if (travel > 0f) {
                                 // Map the thumb's new track position to an absolute page index + offset
                                 // and jump straight there. scrollBy(dy * factor) instead made
                                 // LazyColumn measure/compose *every* page it scrolled past on the UI
-                                // thread — pegging it for a 497-page PDF. scrollToItem jumps directly
-                                // to the destination and only composes the landing window.
+                                // thread — pegging it for a 497-page PDF. requestScrollToItem jumps directly
+                                // to the destination and only composes the landing window, once a
+                                // frame however many moves came in.
                                 frac = (frac + dy / travel).coerceIn(0f, 1f)
-                                val targetPx = frac * (m.contentHeight - m.viewport)
-                                val index = (targetPx / m.avgItem).toInt().coerceIn(0, m.totalItems - 1)
-                                val offset = (targetPx - index * m.avgItem).toInt().coerceAtLeast(0)
-                                scope.launch { listState.scrollToItem(index, offset) }
+                                val (index, offset) = m.rows.at((frac * (m.contentHeight - m.viewport)).roundToInt())
+                                listState.requestScrollToItem(index, offset)
                             }
                             change.consume()
                         }
