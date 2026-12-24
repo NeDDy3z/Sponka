@@ -35,6 +35,7 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
 
 /**
  * The page templates the app knows: the three built-in rulings, the bundled examples, and the
@@ -69,6 +70,12 @@ object TemplateLibrary {
     private const val EXT = ".xtemplate"
     private const val LEGACY = "legacy:"
     private const val MAX_PICTURE_SIDE = 8192
+    /** The longer side a PDF page is rendered at: about 250 dpi on A4, and under 40 MB as a bitmap. */
+    private const val PDF_PAGE_SIDE = 3000
+    /** A page picture past this is a scan or photo, kept as a JPEG instead: every note using it carries a copy. */
+    private const val MAX_PDF_PAGE_PNG = 2L shl 20
+    /** Templates made from one PDF at most. */
+    const val MAX_PDF_PAGES = 20
 
     @Volatile
     private var legacyDir: File? = null
@@ -250,9 +257,10 @@ object TemplateLibrary {
     /**
      * Write a one-picture package of [kind] from [image], the picture filling the page (`fit:
      * "cover"`). PNG, JPEG and WebP are kept as they are; anything else, a picture turned by its
-     * EXIF data, or one longer than the spec's 8192 px is decoded and saved again upright. IO.
+     * EXIF data, or one longer than the spec's 8192 px is decoded and saved again upright. With
+     * [whole] the picture is never cropped: it sits on white, scaled to fit the page. IO.
      */
-    fun packageFromImage(image: File, kind: TemplateKind, name: String): File {
+    fun packageFromImage(image: File, kind: TemplateKind, name: String, whole: Boolean = false): File {
         val dir = cacheDir ?: throw TemplateFormatException("template storage is unavailable")
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(image.path, bounds)
@@ -291,13 +299,18 @@ object TemplateLibrary {
             upright.recycle()
         }
         val src = "images/picture.$pictureExt"
+        val items = if (whole) {
+            """{ "type": "rect", "fill": "#ffffff", "stroke": "none" }, { "type": "image", "src": "$src", "fit": "contain" }"""
+        } else {
+            """{ "type": "image", "src": "$src", "fit": "cover" }"""
+        }
         val json = """
             |{
             |  "xtemplate": 1,
             |  "name": ${org.json.JSONObject.quote(name.ifBlank { "Picture" })},
             |  "kind": "${if (kind == TemplateKind.COVER) "cover" else "page"}",
             |  "items": [
-            |    { "type": "image", "src": "$src", "fit": "cover" }
+            |    $items
             |  ]
             |}
             |""".trimMargin()
@@ -306,6 +319,66 @@ object TemplateLibrary {
             TemplatePackage.write(out, json, listOf(src to picture))
         } finally {
             if (picture !== image) picture.delete()
+        }
+        return out
+    }
+
+    /** Whether [file] is a picture [packageFromImage] can read. */
+    fun isPicture(file: File): Boolean {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        return bounds.outWidth > 0 && bounds.outHeight > 0
+    }
+
+    /**
+     * Adopt the first [count] pages of [pdf] as one template of [kind] each, named after [name];
+     * returns the first page's. All or none: when a page fails, the ones this call added are taken out. IO.
+     */
+    fun importPdf(pdf: PdfSource, kind: TemplateKind, name: String, count: Int): Entry {
+        val known = imported.keys
+        val added = ArrayList<Entry>()
+        try {
+            for (page in 0 until count) {
+                val title = TemplatePackage.pageName(name, page + 1, count)
+                val picture = pdfPagePicture(pdf, page)
+                try {
+                    val pkg = packageFromImage(picture, kind, title, whole = true)
+                    try {
+                        added += import(pkg, title)
+                    } finally {
+                        pkg.delete()
+                    }
+                } finally {
+                    picture.delete()
+                }
+            }
+        } catch (e: Throwable) {
+            for (a in added) if (a.key !in known) remove(a.key)
+            throw e
+        }
+        return added.first()
+    }
+
+    /** Page [index] of [pdf] as a picture on white: a PNG, or a JPEG when that is over [MAX_PDF_PAGE_PNG]. */
+    private fun pdfPagePicture(pdf: PdfSource, index: Int): File {
+        val dir = cacheDir ?: throw TemplateFormatException("template storage is unavailable")
+        val (w, h) = pdf.pageSizePoints(index)?.takeIf { it.first > 0f && it.second > 0f }
+            ?: throw TemplateFormatException("page ${index + 1} is not readable")
+        val scale = PDF_PAGE_SIDE / maxOf(w, h)
+        val page = PdfSource.withPriority(PdfPriority.THUMBNAIL) {
+            pdf.renderPage(index, (w * scale).roundToInt(), (h * scale).roundToInt())
+        } ?: throw TemplateFormatException("page ${index + 1} is not readable")
+        val out = File.createTempFile("pdf", null, dir)
+        try {
+            FileOutputStream(out).use { page.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            if (out.length() > MAX_PDF_PAGE_PNG) {
+                FileOutputStream(out).use { page.bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            }
+        } catch (e: Throwable) {
+            out.delete()
+            throw e
+        } finally {
+            page.recycle()
         }
         return out
     }
