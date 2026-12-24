@@ -124,6 +124,7 @@ import com.xnotes.core.text.TableDefaults
 import com.xnotes.core.text.TableEditor
 import com.xnotes.core.text.TableSnapshot
 import com.xnotes.core.text.TableStyle
+import com.xnotes.core.text.joinLatexLines
 import com.xnotes.core.text.withTableSeparators
 import com.xnotes.core.text.wordBoundary
 import com.xnotes.core.text.MathCaret
@@ -11831,11 +11832,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             // LaTeX copied from an editor spans lines; it becomes one formula with its lines joined.
             val lines = (sel.start.para..sel.end.para).map { p ->
                 val text = flow.paragraphs[p].plainText()
-                text.substring(if (p == sel.start.para) sel.start.offset else 0, if (p == sel.end.para) sel.end.offset else text.length).trim()
-            }.filter { it.isNotEmpty() }
-            if (lines.isNotEmpty()) {
+                text.substring(if (p == sel.start.para) sel.start.offset else 0, if (p == sel.end.para) sel.end.offset else text.length)
+            }
+            val joined = joinLatexLines(lines)
+            if (joined.isNotEmpty()) {
                 val ed = FlowEditor(flow)
-                val (cmd, after) = ed.replaceRange(sel, PlainMath.toLatex(lines.joinToString(" ")), ed.styleAtRangeStart(sel).copy(math = true))
+                val (cmd, after) = ed.replaceRange(sel, PlainMath.toLatex(joined), ed.styleAtRangeStart(sel).copy(math = true))
                 if (cmd != null) {
                     flowText.mirrorStale = true
                     flowText.commitEdit(cmd, after)

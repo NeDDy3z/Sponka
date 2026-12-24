@@ -1,0 +1,48 @@
+\AA \Aboxed \Approxcolon \ArrowBetweenLines \Arrowvert \Bbb \Bbbk \Big \Bigg \Box \Bra \Braket \Bumpeq \Cap \Colonapprox \Colondash \Coloneq
+\Coloneqq \Colonsim \Cup \Dashcolon \DeclareMathOperator \DeclarePairedDelimiter \DeclarePairedDelimiterX \DeclarePairedDelimiterXPP
+\DeclarePairedDelimiters \DeclarePairedDelimitersX \DeclarePairedDelimitersXPP \Delta \Diamond \Doteq \Downarrow \Eqcolon \Eqqcolon \Finv \Game
+\Gamma \HUGE \Huge \Im \Join \Ket \Ketbra \LARGE \Lambda \Large \Leftarrow \Leftrightarrow \Lleftarrow \Lsh \MTFlushSpaceAbove \MTFlushSpaceBelow
+\MTThinColon \MakeAboxedCommand \MoveEqLeft \Omega \Phi \Pi \Pr \Psi \Re \Rightarrow \Rrightarrow \Rsh \Rule \S \SMALL \Set \Sigma \Simcolon \Small
+\Space \Subset \Supset \Theta \Tiny \Uparrow \Updownarrow \Upsilon \Vdash \Vert \Vvdash \Xi \acute \adjustlimits \aleph \alpha \amalg \angle \approx
+\approxcolon \approxeq \arccos \arcsin \arctan \arrowvert \ast \asymp \backepsilon \backprime \backsim \backsimeq \backslash \bar \barwedge \bcancel
+\because \beta \beth \between \bf \big \bigcap \bigcirc \bigcup \bigg \bigodot \bigoplus \bigotimes \bigsqcup \bigstar \bigtimes \bigtriangledown
+\bigtriangleup \biguplus \bigvee \bigwedge \binom \blacklozenge \blacksquare \blacktriangle \blacktriangledown \blacktriangleleft \blacktriangleright
+\bot \boxdot \boxed \boxminus \boxplus \boxtimes \bra \braceld \bracelu \bracerd \braceru \bracevert \braket \breve \bullet \bumpeq \cal \cancel
+\cancelto \cap \cdot \cdotp \centerdot \cfrac \check \checkmark \chi \circ \circeq \circlearrowleft \circlearrowright \circledR \circledS \circledast
+\circledcirc \circleddash \clap \clubsuit \colon \colonapprox \colondash \coloneq \coloneqq \colonsim \complement \coprod \cos \cosh \cot \coth
+\cramped \crampedclap \crampedllap \crampedrlap \crampedsubstack \csc \cup \curlyeqprec \curlyeqsucc \curlyvee \curlywedge \curvearrowleft
+\curvearrowright \dagger \daleth \dashcolon \dashleftarrow \dashrightarrow \dashv \dbinom \dblcolon \ddagger \ddddot \dddot \ddot \delta \det \dfrac
+\diagdown \diagup \diamond \diamondsuit \digamma \div \divideontimes \dot \doteqdot \dotplus \doublebarwedge \doublecap \doublecup \downarrow
+\downbracefill \downdownarrows \downharpoonleft \downharpoonright \ell \emptyset \enspace \epsilon \eqcirc \eqcolon \eqqcolon \eqref \eqsim
+\eqslantgtr \eqslantless \equiv \eta \eth \exists \exp \fallingdotseq \flat \footnotesize \forall \frac \frak \frown \gamma \ge \genfrac \geq \geqq
+\geqslant \gets \gg \ggg \gggtr \gimel \gnapprox \gneq \gneqq \gnsim \grave \gtrapprox \gtrdot \gtreqless \gtreqqless \gtrless \gtrsim \gvertneqq
+\hat \hbar \heartsuit \hookleftarrow \hookrightarrow \hphantom \hskip \hslash \hspace \huge \idotsint \iiiint \imath \impliedby \implies \in \infty
+\injlim \int \intercal \intop \iota \it \jmath \kappa \kern \ket \ketbra \lVert \lambda \land \langle \large \lbrace \lceil \ldotp \ldots \le
+\leadsto \leftarrow \leftarrowfill \leftarrowtail \leftharpoondown \leftharpoonup \leftleftarrows \leftrightarrow \leftrightarrows \leftrightharpoons
+\leftrightsquigarrow \leftthreetimes \leq \leqq \leqslant \lessapprox \lessdot \lesseqgtr \lesseqqgtr \lessgtr \lesssim \lfloor \lgroup \lhd \lhook
+\ll \llap \llcorner \lll \llless \lmoustache \ln \lnapprox \lneq \lneqq \lnot \lnsim \log \longleftarrow \longrightarrow \looparrowleft
+\looparrowright \lor \lozenge \lparen \lrcorner \ltimes \lvert \lvertneqq \maltese \mapsto \mapstochar \mathbb \mathclap \mathdollar \mathellipsis
+\mathllap \mathmakebox \mathmbox \mathparagraph \mathring \mathrlap \mathsection \mathsterling \mathtoolsset \mathunderscore \measuredangle \mho \mid
+\mit \mkern \mmlToken \mp \mskip \mspace \mu \multimap \nLeftarrow \nLeftrightarrow \nRightarrow \nVDash \nVdash \nabla \natural \ncong \ndownarrow
+\ne \nearrow \neg \negmedspace \negthickspace \negthinspace \neq \newtagform \nexists \ngeq \ngeqq \ngeqslant \ngtr \ni \nleftarrow \nleftrightarrow
+\nleq \nleqq \nleqslant \nless \nmid \nobreakspace \normalsize \not \notag \nparallel \nprec \npreceq \nrightarrow \nshortmid \nshortparallel \nsim
+\nsubseteq \nsubseteqq \nsucc \nsucceq \nsupseteq \nsupseteqq \ntriangleleft \ntrianglelefteq \ntriangleright \ntrianglerighteq \nu \nuparrow \nvDash
+\nvdash \nwarrow \odot \oint \ointop \oldstyle \omega \ominus \operatorname \oplus \ordinarycolon \oslash \otimes \overbrace \overbracket
+\overleftarrow \overrightarrow \owns \parallel \partial \perp \phantom \phi \pi \pitchfork \pm \prec \precapprox \preccurlyeq \preceq \precnapprox
+\precneqq \precnsim \precsim \prescript \prime \prod \projlim \propto \psi \qquad \quad \rVert \rangle \rbrace \rceil \ref \refeq \renewtagform
+\restriction \rfloor \rgroup \rhd \rho \rhook \rightarrow \rightarrowfill \rightarrowtail \rightharpoondown \rightharpoonup \rightleftarrows
+\rightleftharpoons \rightrightarrows \rightsquigarrow \rightthreetimes \risingdotseq \rlap \rm \rmoustache \rparen \rtimes \rule \rvert \scriptsize
+\searrow \sec \set \setminus \sf \sharp \shortmid \shortparallel \shortvdotswithin \shoveleft \shoveright \sideset \sigma \sim \simcolon \simeq \sin
+\sinh \skew \small \smallfrown \smallint \smallsetminus \smallsmile \smash \smile \spadesuit \sphericalangle \splitdfrac \splitfrac \sqcap \sqcup
+\sqsubset \sqsubseteq \sqsupset \sqsupseteq \square \star \subset \subseteq \subseteqq \subsetneq \subsetneqq \substack \succ \succapprox
+\succcurlyeq \succeq \succnapprox \succneqq \succnsim \succsim \sum \supset \supseteq \supseteqq \supsetneq \supsetneqq \surd \swarrow \tag \tan
+\tanh \tau \tbinom \textbf \textclap \textit \textllap \textnormal \textrlap \textrm \textsf \texttt \textup \tfrac \therefore \theta \thickapprox
+\thicksim \thinspace \tilde \times \tiny \to \top \triangle \triangledown \triangleleft \trianglelefteq \triangleq \triangleright \trianglerighteq
+\tt \twoheadleftarrow \twoheadrightarrow \ulcorner \underbrace \underbracket \underline \unlhd \unrhd \uparrow \upbracefill \updownarrow
+\upharpoonleft \upharpoonright \uplus \upsilon \upuparrows \urcorner \usetagform \vDash \varDelta \varGamma \varLambda \varOmega \varPhi \varPi
+\varPsi \varSigma \varTheta \varUpsilon \varXi \varbigtriangledown \varbigtriangleup \varepsilon \varinjlim \varkappa \varliminf \varlimsup
+\varnothing \varphi \varpi \varprojlim \varpropto \varrho \varsigma \varsubsetneq \varsubsetneqq \varsupsetneq \varsupsetneqq \vartheta \vartriangle
+\vartriangleleft \vartriangleright \vcentercolon \vdash \vdots \vdotswithin \vec \vee \veebar \vert \vphantom \wedge \widehat \widetilde \wp \wr
+\xLeftarrow \xLeftrightarrow \xLongleftarrow \xLongrightarrow \xRightarrow \xcancel \xhookleftarrow \xhookrightarrow \xi \xleftarrow
+\xleftharpoondown \xleftharpoonup \xleftrightarrow \xleftrightharpoons \xlongleftarrow \xlongrightarrow \xmapsto \xmathstrut \xrightarrow
+\xrightharpoondown \xrightharpoonup \xrightleftharpoons \yen \zeta

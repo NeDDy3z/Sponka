@@ -63,6 +63,7 @@ import com.xnotes.canvas.StylusButtonLatch
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.Stroke
 import com.xnotes.core.stroke.Sample
+import com.xnotes.core.text.normalizeLatex
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.ToolConfig
 import com.xnotes.platform.MathTraining
@@ -233,7 +234,7 @@ private fun WritingPad(
     onFinish: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val target = EXERCISES[index]
+    val target = normalizeLatex(EXERCISES[index])
     val ink = palette.text.toComposeColor()
     val outline = LatexConfig(fontSize = 64.sp, theme = LatexTheme.light(ink.copy(alpha = 0.15f), Color.Transparent))
     Row(verticalAlignment = Alignment.CenterVertically) {
