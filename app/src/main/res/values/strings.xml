@@ -346,6 +346,12 @@
     <string name="shape_circuit_transformer">Transformer</string>
     <string name="shape_circuit_transistor">Transistor</string>
     <string name="shape_circuit_regulator">Regulator</string>
+    <string name="shape_circuit_ground">Ground</string>
+    <string name="shape_circuit_impedance">Impedance</string>
+    <string name="shape_circuit_voltage_source">Voltage source</string>
+    <string name="shape_circuit_current_source">Current source</string>
+    <string name="shape_circuit_controlled_voltage_source">Controlled voltage source</string>
+    <string name="shape_circuit_controlled_current_source">Controlled current source</string>
     <string name="shape_logic_and">AND gate</string>
     <string name="shape_logic_nand">NAND gate</string>
     <string name="shape_logic_or">OR gate</string>

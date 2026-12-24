@@ -187,6 +187,12 @@ object ShapePresets {
             ShapePreset("circuit_transformer", CircuitKinds.TRANSFORMER),
             ShapePreset("circuit_transistor", CircuitKinds.TRANSISTOR),
             ShapePreset("circuit_regulator", CircuitKinds.REGULATOR),
+            ShapePreset("circuit_ground", CircuitKinds.GROUND),
+            ShapePreset("circuit_impedance", CircuitKinds.IMPEDANCE),
+            ShapePreset("circuit_voltage_source", CircuitKinds.VOLTAGE_SOURCE),
+            ShapePreset("circuit_current_source", CircuitKinds.CURRENT_SOURCE),
+            ShapePreset("circuit_controlled_voltage_source", CircuitKinds.CONTROLLED_VOLTAGE_SOURCE),
+            ShapePreset("circuit_controlled_current_source", CircuitKinds.CONTROLLED_CURRENT_SOURCE),
         ),
     )
 

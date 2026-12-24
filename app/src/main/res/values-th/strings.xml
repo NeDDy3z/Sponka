@@ -344,6 +344,12 @@
     <string name="shape_circuit_transformer">หม้อแปลง</string>
     <string name="shape_circuit_transistor">ทรานซิสเตอร์</string>
     <string name="shape_circuit_regulator">เรกูเลเตอร์</string>
+    <string name="shape_circuit_ground">กราวด์</string>
+    <string name="shape_circuit_impedance">อิมพีแดนซ์</string>
+    <string name="shape_circuit_voltage_source">แหล่งจ่ายแรงดัน</string>
+    <string name="shape_circuit_current_source">แหล่งจ่ายกระแส</string>
+    <string name="shape_circuit_controlled_voltage_source">แหล่งจ่ายแรงดันแบบควบคุม</string>
+    <string name="shape_circuit_controlled_current_source">แหล่งจ่ายกระแสแบบควบคุม</string>
     <string name="shape_logic_and">เกต AND</string>
     <string name="shape_logic_nand">เกต NAND</string>
     <string name="shape_logic_or">เกต OR</string>

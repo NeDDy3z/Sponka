@@ -1,5 +1,6 @@
 package com.xnotes.core.shapes
 
+import com.xnotes.core.geometry.Pt
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.vector.PathFlattener
 import org.junit.Assert.assertEquals
@@ -34,6 +35,25 @@ class CircuitKindsTest {
             assertEquals("$k", 3, k.build(box, ShapeParams()).connections.size)
         }
         assertEquals(2, CircuitKinds.NOT.build(box, ShapeParams()).connections.size)
+    }
+
+    @Test fun groundHangsFromOneWireAndSourcesSitInLine() {
+        val ground = CircuitKinds.GROUND.build(box, ShapeParams()).connections.single()
+        assertEquals(Pt(box.centerX, box.top), ground.at)
+        assertEquals(listOf(Pt(0.0, -1.0)), ground.normals)
+        val sources = listOf(CircuitKinds.VOLTAGE_SOURCE, CircuitKinds.CURRENT_SOURCE, CircuitKinds.CONTROLLED_VOLTAGE_SOURCE, CircuitKinds.CONTROLLED_CURRENT_SOURCE)
+        for (k in sources + CircuitKinds.IMPEDANCE) {
+            assertEquals("$k", listOf(Pt(box.left, box.centerY), Pt(box.right, box.centerY)), k.build(box, ShapeParams()).connections.map { it.at })
+        }
+    }
+
+    @Test fun sourcesKeepTheirLeadsInASquare() {
+        val square = Rect(0.0, 0.0, 100.0, 100.0)
+        for (k in listOf(CircuitKinds.VOLTAGE_SOURCE, CircuitKinds.CONTROLLED_VOLTAGE_SOURCE)) {
+            val body = k.build(square, ShapeParams()).paths.first().contours.flatMap { PathFlattener.flatten(it, 0.05) }
+            assertEquals("$k", 10.0, body.minOf { it.x }, 0.1)
+            assertEquals("$k", 90.0, body.maxOf { it.x }, 0.1)
+        }
     }
 
     @Test fun theCircuitsAndLogicPagesHoldEverySymbol() {

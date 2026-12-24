@@ -345,6 +345,12 @@
     <string name="shape_circuit_transformer">Transformatör</string>
     <string name="shape_circuit_transistor">Transistör</string>
     <string name="shape_circuit_regulator">Regülatör</string>
+    <string name="shape_circuit_ground">Toprak</string>
+    <string name="shape_circuit_impedance">Empedans</string>
+    <string name="shape_circuit_voltage_source">Gerilim kaynağı</string>
+    <string name="shape_circuit_current_source">Akım kaynağı</string>
+    <string name="shape_circuit_controlled_voltage_source">Bağımlı gerilim kaynağı</string>
+    <string name="shape_circuit_controlled_current_source">Bağımlı akım kaynağı</string>
     <string name="shape_logic_and">VE (AND) kapısı</string>
     <string name="shape_logic_nand">VE DEĞİL (NAND) kapısı</string>
     <string name="shape_logic_or">VEYA (OR) kapısı</string>

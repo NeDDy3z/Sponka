@@ -191,6 +191,61 @@ internal object CircuitKinds {
         )
     }
 
+    /** Ground: a lead down from the top onto three shrinking bars. */
+    val GROUND: ShapeKind = CircuitKind(
+        "circuit_ground", 1.0, Flip.NONE,
+        terminals = { b -> listOf(b.at(0.5, 0.0) to UP) },
+        text = { b -> Rect(b.left, b.bottom, b.w, 0.3 * b.h) },
+    ) { b ->
+        listOf(
+            strokes(
+                seg(b.at(0.5, 0.0), b.at(0.5, 0.4)),
+                seg(b.at(0.0, 0.4), b.at(1.0, 0.4)), seg(b.at(0.18, 0.7), b.at(0.82, 0.7)), seg(b.at(0.36, 1.0), b.at(0.64, 1.0)),
+            ),
+        )
+    }
+
+    val IMPEDANCE: ShapeKind = CircuitKind(
+        "circuit_impedance", 3.0, Flip.NONE, twoEnds,
+        text = { b -> ShapeKind.inset(Rect(b.left + 0.15 * b.w, b.top + 0.1 * b.h, 0.7 * b.w, 0.8 * b.h)) },
+    ) { b ->
+        listOf(ShapePath.rect(Rect(b.left + 0.15 * b.w, b.top + 0.1 * b.h, 0.7 * b.w, 0.8 * b.h)), ShapePath(leads(b, 0.15, 0.85), PathRole.STROKE_ONLY))
+    }
+
+    /** A source: a circle, or a diamond when [controlled], around its [mark], which is drawn for a centre and radius. */
+    private fun source(id: String, controlled: Boolean, mark: (Pt, Double) -> List<VectorContour>) =
+        CircuitKind(id, 1.25, Flip.X, twoEnds) { b ->
+            val r = min(0.4 * b.w, 0.5 * b.h)
+            val c = b.center
+            val left = c + LEFT * r
+            val right = c + RIGHT * r
+            listOf(
+                if (controlled) ShapePath.polygon(listOf(left, c + UP * r, right, c + DOWN * r)) else ShapePath.ellipse(c.x, c.y, r, r),
+                ShapePath(listOf(seg(b.at(0.0, 0.5), left), seg(right, b.at(1.0, 0.5))) + mark(c, r), PathRole.STROKE_ONLY),
+            )
+        }
+
+    /** Plus on the left, minus on the right, the way round DC_SOURCE has them. */
+    private fun plusMinus(c: Pt, r: Double): List<VectorContour> {
+        val plus = c + LEFT * (0.38 * r)
+        val minus = c + RIGHT * (0.38 * r)
+        val arm = 0.2 * r
+        return listOf(
+            seg(plus + LEFT * arm, plus + RIGHT * arm), seg(plus + UP * arm, plus + DOWN * arm),
+            seg(minus + LEFT * arm, minus + RIGHT * arm),
+        )
+    }
+
+    private fun currentArrow(c: Pt, r: Double): List<VectorContour> {
+        val tip = c + RIGHT * (0.55 * r)
+        return listOf(seg(c + LEFT * (0.55 * r), tip), chevron(tip, RIGHT, 0.4 * r))
+    }
+
+    val VOLTAGE_SOURCE: ShapeKind = source("circuit_voltage_source", false, ::plusMinus)
+    val CURRENT_SOURCE: ShapeKind = source("circuit_current_source", false, ::currentArrow)
+    val CONTROLLED_VOLTAGE_SOURCE: ShapeKind = source("circuit_controlled_voltage_source", true, ::plusMinus)
+    val CONTROLLED_CURRENT_SOURCE: ShapeKind = source("circuit_controlled_current_source", true, ::currentArrow)
+
     // --- logic gates: inputs on the left at 0.3 and 0.7 of the height, output on the right ---
 
     private val gateEnds: (Rect) -> List<Pair<Pt, Pt>> =
@@ -260,6 +315,7 @@ internal object CircuitKinds {
 
     val all: List<ShapeKind> = listOf(
         RESISTOR, CAPACITOR, INDUCTOR, DIODE, LED, DC_SOURCE, AC_SOURCE, FUSE, COIL, TRANSFORMER, TRANSISTOR, REGULATOR,
+        GROUND, IMPEDANCE, VOLTAGE_SOURCE, CURRENT_SOURCE, CONTROLLED_VOLTAGE_SOURCE, CONTROLLED_CURRENT_SOURCE,
         AND, NAND, OR, NOR, XOR, NOT,
     )
 }

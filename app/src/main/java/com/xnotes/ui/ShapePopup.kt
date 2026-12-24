@@ -465,6 +465,12 @@ internal fun presetLabel(key: String): Int = when (key) {
     "circuit_transformer" -> R.string.shape_circuit_transformer
     "circuit_transistor" -> R.string.shape_circuit_transistor
     "circuit_regulator" -> R.string.shape_circuit_regulator
+    "circuit_ground" -> R.string.shape_circuit_ground
+    "circuit_impedance" -> R.string.shape_circuit_impedance
+    "circuit_voltage_source" -> R.string.shape_circuit_voltage_source
+    "circuit_current_source" -> R.string.shape_circuit_current_source
+    "circuit_controlled_voltage_source" -> R.string.shape_circuit_controlled_voltage_source
+    "circuit_controlled_current_source" -> R.string.shape_circuit_controlled_current_source
     "logic_and" -> R.string.shape_logic_and
     "logic_nand" -> R.string.shape_logic_nand
     "logic_or" -> R.string.shape_logic_or

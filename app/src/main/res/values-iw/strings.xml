@@ -346,6 +346,12 @@
     <string name="shape_circuit_transformer">שנאי</string>
     <string name="shape_circuit_transistor">טרנזיסטור</string>
     <string name="shape_circuit_regulator">מייצב מתח</string>
+    <string name="shape_circuit_ground">הארקה</string>
+    <string name="shape_circuit_impedance">עכבה</string>
+    <string name="shape_circuit_voltage_source">מקור מתח</string>
+    <string name="shape_circuit_current_source">מקור זרם</string>
+    <string name="shape_circuit_controlled_voltage_source">מקור מתח מבוקר</string>
+    <string name="shape_circuit_controlled_current_source">מקור זרם מבוקר</string>
     <string name="shape_logic_and">שער AND</string>
     <string name="shape_logic_nand">שער NAND</string>
     <string name="shape_logic_or">שער OR</string>
