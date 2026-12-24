@@ -93,6 +93,31 @@ class MarkdownParserTest {
     }
 
     @Test
+    fun linksTypedWithoutASchemeGetOne() {
+        val cases = mapOf(
+            "www.google.com" to "https://www.google.com",
+            " google.com " to "https://google.com",
+            "Google.com/search?q=a:b#c" to "https://Google.com/search?q=a:b#c",
+            "example.org:8080/path" to "https://example.org:8080/path",
+            "example.org/@me" to "https://example.org/@me",
+            "h\u00e1\u010dky.cz" to "https://h\u00e1\u010dky.cz",
+            "a.b@c.org" to "mailto:a.b@c.org",
+        )
+        for ((typed, opens) in cases) assertEquals(opens, MarkdownParser.normalizeLink(typed))
+    }
+
+    @Test
+    fun linksThatNameTheirSchemeOrNoHostStayAsTyped() {
+        val same = listOf(
+            "https://a.org", "HTTP://a.org", "mailto:x@y.org", "tel:+420123456789",
+            "xnotes-doc:School/www.a.org.xnote", "xnotes-doc:me@a.org", "nnotes-wiki:a.b.md",
+            "javascript:alert(a.b)", "file:///sdcard/a.txt", "intent://a.org#Intent;end", "content://a.org/1",
+            "localhost:8080/path", "../docs/a.md", "#setup", "hello", "3.14", "www.", "",
+        )
+        for (link in same) assertEquals(link, MarkdownParser.normalizeLink(link))
+    }
+
+    @Test
     fun writtenOutAddressesBecomeLinks() {
         val p = parse("go to <https://a.org> or www.b.org. Not `https://c.org`")[0]
         assertEquals("https://a.org", p.runs.first { it.text == "https://a.org" }.style.link)

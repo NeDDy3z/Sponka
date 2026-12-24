@@ -113,6 +113,7 @@ import com.xnotes.core.text.FlowPos
 import com.xnotes.core.text.FlowRange
 import com.xnotes.core.text.InputRules
 import com.xnotes.core.text.ListKind
+import com.xnotes.core.text.MarkdownParser
 import com.xnotes.core.text.PageBox
 import com.xnotes.core.text.ParaAlign
 import com.xnotes.core.text.Paragraph
@@ -981,7 +982,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     override val selectionCanLink: Boolean get() = controller.singleSelectedItem() != null
     override val selectionLink: String? get() = controller.singleSelectedItem()?.link
-    override fun setSelectionLink(url: String?) = controller.setSelectedLink(url?.trim()?.ifEmpty { null })
+    override fun setSelectionLink(url: String?) = controller.setSelectedLink(url?.let(MarkdownParser::normalizeLink)?.ifEmpty { null })
 
     override val selectionCanCaption: Boolean get() = controller.canCaptionSelection()
     override val selectionHasCaption: Boolean get() = controller.selectionHasCaption()
@@ -2940,20 +2941,21 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         return pf.frame.linkAt(idx, pageLocal, slop)
     }
 
-    /** Open an external web/mail URL in the system handler. Restricted to safe schemes; never throws. */
+    /** Open an external web/mail/phone URL in the system handler. Restricted to safe schemes; never throws. */
     private fun openUrl(url: String) {
-        val u = url.trim()
+        val u = MarkdownParser.normalizeLink(url)
         if (u.startsWith(DOCUMENT_LINK)) return openDocumentLink(u.removePrefix(DOCUMENT_LINK))
         // A [[link]] in a Markdown file, as its printed pages carry it.
         val wiki = "${com.xnotes.platform.ReaderHtml.WIKI_SCHEME}:"
         if (u.startsWith(wiki, ignoreCase = true)) return openDocumentLink(android.net.Uri.decode(u.substring(wiki.length)))
         val ok = u.startsWith("http://", ignoreCase = true) ||
             u.startsWith("https://", ignoreCase = true) ||
-            u.startsWith("mailto:", ignoreCase = true)
+            u.startsWith("mailto:", ignoreCase = true) ||
+            u.startsWith("tel:", ignoreCase = true)
         if (!ok) return
         runCatching {
             appContext.startActivity(
-                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u).normalizeScheme())
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
@@ -10640,19 +10642,20 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Sets, edits or removes ([url] == null) the link on flow text. With a selection it links that span; from a caret it edits the link there, or inserts [url] as new text. */
     fun flowSetCharLink(url: String?) {
         if (!flowText.active) return
-        val link = url?.trim()?.ifEmpty { null }
+        val typed = url?.trim()?.ifEmpty { null }
+        val link = typed?.let(MarkdownParser::normalizeLink)
         val sel = flowText.selection.normalized()
         if (!sel.collapsed) {
             flowSetChar { it.copy(link = link) }
             return
         }
-        val existing = FlowEditor(state.document.flow).linkRangeAt(sel.start)
+        val existing = FlowEditor(liveFlow).linkRangeAt(sel.start)
         if (existing != null) {
             flowText.flushBurst()
-            flowText.commitEdit(FlowEditor(state.document.flow).setCharStyle(existing) { it.copy(link = link) }, null)
+            flowText.commitEdit(FlowEditor(liveFlow).setCharStyle(existing) { it.copy(link = link) }, null)
             flowSelTick++
-        } else if (link != null) {
-            flowText.replaceExternal(FlowRange.caret(sel.start), link, CharStyle(link = link))
+        } else if (typed != null) {
+            flowText.replaceExternal(FlowRange.caret(sel.start), typed, CharStyle(link = link))
             flowSelTick++
         }
     }

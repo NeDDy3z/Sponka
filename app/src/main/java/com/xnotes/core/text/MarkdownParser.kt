@@ -106,6 +106,23 @@ object MarkdownParser {
         }
     }
 
+    private const val HOST = "[\\p{L}\\p{M}\\p{N}_-]+(?:\\.[\\p{L}\\p{M}\\p{N}_-]+)*\\.\\p{L}[\\p{L}\\p{M}\\p{N}-]+"
+    private val BARE_WEB = Regex("$HOST(?::\\d+)?(?:[/?#].*)?")
+    private val BARE_MAIL = Regex("[^\\s@:/?#]+@$HOST(?:\\?.*)?")
+
+    /**
+     * The address a link typed by hand as [raw] means: "google.com" is a web address and "a@b.org" a
+     * mail one. Unlike [linkTarget] this takes "notes.md" for a host, so it is not for Markdown links.
+     */
+    fun normalizeLink(raw: String): String {
+        val link = raw.trim()
+        return when {
+            BARE_WEB.matches(link) -> "https://$link"
+            BARE_MAIL.matches(link) -> "mailto:$link"
+            else -> link
+        }
+    }
+
     private val FENCE_LANG = Regex("^[A-Za-z0-9+#-]*")
 
     /** LaTeX's page breaks, which is how markdown headed for print writes one. */

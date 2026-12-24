@@ -568,7 +568,7 @@ internal class PdfBoxRenderer(
         if (rect.w <= 0.0 || rect.h <= 0.0) return null
         val link = PDAnnotationLink()
         link.rectangle = userRect(rect)
-        link.action = PDActionURI().apply { this.uri = uri }
+        link.action = PDActionURI().apply { this.uri = com.xnotes.core.text.MarkdownParser.normalizeLink(uri) }
         link.border = COSArray().apply { repeat(3) { add(COSInteger.ZERO) } }
         link.contents = uri
         val annots = page.annotations
