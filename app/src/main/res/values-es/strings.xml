@@ -1058,6 +1058,8 @@
     <string name="indent">Aumentar sangría</string>
     <string name="outdent">Reducir sangría</string>
     <string name="code_block">Bloque de código</string>
+    <string name="inline_code">Código en línea</string>
+    <string name="remove_formatting">Quitar formato</string>
     <string name="heading">Encabezado</string>
     <string name="body_text">Texto normal</string>
     <string name="heading_n">Encabezado %1$d</string>

@@ -1101,6 +1101,8 @@
     <string name="indent">들여쓰기</string>
     <string name="outdent">내어쓰기</string>
     <string name="code_block">코드 블록</string>
+    <string name="inline_code">인라인 코드</string>
+    <string name="remove_formatting">서식 지우기</string>
     <string name="heading">제목</string>
     <string name="body_text">본문</string>
     <string name="heading_n">제목 %1$d</string>

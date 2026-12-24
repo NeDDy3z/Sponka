@@ -25,12 +25,14 @@ import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
 import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatAlignJustify
 import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
 import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatClear
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.Functions
@@ -90,9 +92,9 @@ import kotlin.math.roundToInt
  * docked strip, or a pill floating over the page, and over the toolbar when that is at the bottom too. The adjustResize window lifts
  * it over the soft keyboard. Controls, in
  * order, like Google Docs: heading level, font face, size, bold/italic/underline/
- * strikethrough, font colour, highlight, insert menu (the "/" entries without a
- * button of their own), link, code block (tap toggles, long-press picks the language),
- * equation, table, alignment (cycles), ordered, unordered and checkbox lists,
+ * strikethrough, font colour, highlight, remove formatting, insert menu (the "/" entries
+ * without a button of their own), link, code block (tap toggles, long-press picks the
+ * language), inline code, equation, table, alignment (cycles), ordered, unordered and checkbox lists,
  * indent, outdent. Inside a table cell the heading, list, code, table and indent controls
  * disable. Centred when it fits, scrollable when it does not.
  */
@@ -133,10 +135,14 @@ fun TextFormatBar(editor: Editor) {
             BarIcon(Icons.Filled.FormatStrikethrough, stringResource(R.string.strikethrough), active = style.strike, shortcut = Keys.STRIKE) { editor.flowToggleStrike() }
             FontColorButton(editor, style.color)
             HighlightButton(editor, style.highlight)
+            BarIcon(Icons.Filled.FormatClear, stringResource(R.string.remove_formatting)) { editor.flowClearFormatting() }
             BarDivider()
             if (!box) InsertButton(editor, enabled = editor.flowEditingActive && !inCell)
             LinkButton(editor, style.link)
             if (!box) CodeBlockButton(editor, para?.codeLang, enabled = !inCell)
+            BarIcon(Icons.Filled.DataObject, stringResource(R.string.inline_code), active = style.code, enabled = !style.math && para?.codeLang == null) {
+                editor.flowToggleInlineCode()
+            }
             BarIcon(Icons.Filled.Functions, stringResource(R.string.equation), active = style.math, enabled = editor.flowEditingActive) {
                 editor.flowToggleMath()
             }

@@ -1844,10 +1844,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Pastes the last copied table with its look when [text] is still its text; false otherwise. */
     private fun pasteCopiedTable(text: CharSequence?): Boolean {
         val (copied, paras) = copiedTable ?: return false
-        if (flowText.box != null || text == null || text.toString().replace("\r", "").trimEnd() != copied) return false
+        if (pastesVerbatim() || text == null || text.toString().replace("\r", "").trimEnd() != copied) return false
         insertFlowParagraphs(copiesOf(paras))
         return true
     }
+
+    private fun pastesVerbatim(): Boolean = com.xnotes.core.text.RichPaste.isVerbatimAt(
+        liveFlow.paragraphs.getOrNull(flowText.selection.normalized().start.para), inBox = flowText.box != null,
+    )
 
     /** Paste the clipboard's text verbatim at the flow caret. */
     fun pastePlainAtCaret() {
@@ -1859,6 +1863,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Pastes keeping the clipboard's formatting: raw markdown, rich text as formatted, or plain text with maths or bullets. Anything else verbatim. */
     fun pasteAtCaret() {
         if (!flowText.active) return
+        if (pastesVerbatim()) return pastePlainAtCaret()
         val text = clipboardText()
         if (pasteCopiedTable(text)) return
         val chunks = text?.takeIf(com.xnotes.core.text.RichPaste::looksLikeMarkdown)?.let(::listOf)
@@ -1881,6 +1886,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     private fun pasteParagraphsAtCaret(paras: List<Paragraph>) {
+        com.xnotes.core.text.RichPaste.inlineRuns(paras)?.let { return pasteRunsAtCaret(it) }
         val caretSize = flowCaretStyle().sizePt
         if (caretSize != null) {
             for (p in paras) {
@@ -1900,6 +1906,19 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             }
         }
         insertFlowParagraphs(paras)
+    }
+
+    /** Paste [runs] into the line at the caret as one undo step; typing goes on in the style from before them. */
+    private fun pasteRunsAtCaret(runs: List<com.xnotes.core.text.Run>) {
+        val sel = flowText.selection.normalized()
+        val ed = FlowEditor(state.document.flow)
+        // Code does not spread from a chip before the caret.
+        val base = (flowText.pendingStyle ?: ed.charStyleAt(sel.start)).copy(code = false)
+        flowText.flushBurst()
+        val (cmd, caret) = ed.replaceWithRuns(sel, runs, base)
+        flowText.commitEdit(cmd, caret)
+        flowText.pendingStyle = base
+        flowSelTick++
     }
 
     /** Paste the clipboard's text as a code block, at the caret's font size. */
@@ -10733,23 +10752,25 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         ?: defaultTextColor(state.document, state.currentPageIndex())
 
     /** Rewrite character styles over the selection, or arm them for the next typed run. */
-    fun flowSetChar(apply: (CharStyle) -> CharStyle) {
+    fun flowSetChar(apply: (CharStyle) -> CharStyle) = flowEditChar(apply) { ed, range -> ed.setCharStyle(range, apply) }
+
+    private fun flowEditChar(pending: (CharStyle) -> CharStyle, edit: (FlowEditor, FlowRange) -> Command?) {
         styledBox()?.let { box ->
             val was = box.paintBounds()
-            commitBarEdit(FlowEditor(box.flow).setCharStyle(barRange()) { apply(it) }, was)
+            commitBarEdit(edit(FlowEditor(box.flow), barRange()), was)
             flowSelTick++
             return
         }
         if (!flowText.active) return
         val sel = flowText.selection.normalized()
         if (sel.collapsed) {
-            flowText.pendingStyle = apply(flowCaretStyle())
+            flowText.pendingStyle = pending(flowCaretStyle())
             flowSelTick++
             onRender() // the caret previews the pending style (e.g. its new size)
             return
         }
         flowText.flushBurst()
-        flowText.commitEdit(FlowEditor(liveFlow).setCharStyle(sel) { apply(it) }, null)
+        flowText.commitEdit(edit(FlowEditor(liveFlow), sel), null)
         flowSelTick++
     }
 
@@ -10763,6 +10784,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun flowToggleItalic() = flowToggleStyle({ it.italic }) { s, v -> s.copy(italic = v) }
     fun flowToggleUnderline() = flowToggleStyle({ it.underline }) { s, v -> s.copy(underline = v) }
     fun flowToggleStrike() = flowToggleStyle({ it.strike }) { s, v -> s.copy(strike = v) }
+    fun flowToggleInlineCode() = flowToggleStyle({ it.code }) { s, v -> if (s.math) s else s.copy(code = v) }
+
+    /** Take bold, colour, inline code and the like off the selection, or off what is typed next. */
+    fun flowClearFormatting() {
+        val heading = (flowCaretParagraph()?.headingLevel ?: 0) > 0
+        flowEditChar({ it.cleared(heading) }) { ed, range -> ed.clearCharStyle(range) }
+    }
+
     /** On a selected box these three change its base style, so headings and later typing follow. */
     fun flowSetCharColor(c: Rgba?) {
         styledBox()?.let { box -> return rebaseBox(box) { it.copy(color = c) } }

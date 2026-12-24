@@ -1181,6 +1181,8 @@
     <string name="indent">زيادة المسافة البادئة</string>
     <string name="outdent">تقليل المسافة البادئة</string>
     <string name="code_block">كتلة تعليمات برمجية</string>
+    <string name="inline_code">تعليمات برمجية مضمنة</string>
+    <string name="remove_formatting">إزالة التنسيق</string>
     <string name="heading">عنوان</string>
     <string name="body_text">نص أساسي</string>
     <string name="heading_n">عنوان %1$d</string>

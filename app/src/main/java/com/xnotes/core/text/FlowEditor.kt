@@ -101,6 +101,20 @@ class FlowEditor(private val flow: TextFlow) {
         return cmd to FlowPos(start.para + lines.lastIndex, caretOff)
     }
 
+    /** Replace [range] with [runs] inside its line, each laid over [base], the style of the text around. */
+    fun replaceWithRuns(range: FlowRange, runs: List<Run>, base: CharStyle): Pair<Command?, FlowPos> {
+        val (insert, end) = replaceRange(range, runs.joinToString("") { it.text }, base)
+        val cmds = mutableListOf<Command>()
+        insert?.let(cmds::add)
+        var from = end.offset - runs.sumOf { it.text.length }
+        for (run in runs) {
+            val to = from + run.text.length
+            setCharStyle(FlowRange(FlowPos(end.para, from), FlowPos(end.para, to))) { run.style.over(base) }?.let(cmds::add)
+            from = to
+        }
+        return combined(cmds) to end
+    }
+
     /** Rewrite character styles over [range] via [mutate]; null when nothing changed. */
     fun setCharStyle(range: FlowRange, mutate: (CharStyle) -> CharStyle): Command? {
         val r = range.normalized()
@@ -117,6 +131,19 @@ class FlowEditor(private val flow: TextFlow) {
             }
         }
         return combined(cmds)
+    }
+
+    /** Take the character formatting off [range], one paragraph at a time as a heading keeps its look. */
+    fun clearCharStyle(range: FlowRange): Command? {
+        val r = range.normalized()
+        if (r.collapsed || flow.paragraphs.isEmpty()) return null
+        val spans = CellIndex(flow.paragraphs).spans(flow.paragraphs, FlowRange(clamp(r.start), clamp(r.end)))
+        return combined(
+            spans.mapNotNull { (pi, from, to) ->
+                val heading = flow.paragraphs[pi].headingLevel > 0
+                setCharStyle(FlowRange(FlowPos(pi, from), FlowPos(pi, to))) { it.cleared(heading) }
+            },
+        )
     }
 
     /** Rewrite paragraph properties over [range] via [mutate]; null when nothing changed. */

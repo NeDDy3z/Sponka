@@ -1073,6 +1073,8 @@
     <string name="indent">Zvětšit odsazení</string>
     <string name="outdent">Zmenšit odsazení</string>
     <string name="code_block">Blok kódu</string>
+    <string name="inline_code">Kód v textu</string>
+    <string name="remove_formatting">Odstranit formátování</string>
     <string name="heading">Nadpis</string>
     <string name="body_text">Běžný text</string>
     <string name="heading_n">Nadpis %1$d</string>

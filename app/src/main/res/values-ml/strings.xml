@@ -1117,6 +1117,8 @@
     <string name="indent">ഇൻഡന്റ്</string>
     <string name="outdent">ഔട്ട്ഡന്റ്</string>
     <string name="code_block">കോഡ് ബ്ലോക്ക്</string>
+    <string name="inline_code">ഇൻലൈൻ കോഡ്</string>
+    <string name="remove_formatting">ഫോർമാറ്റിംഗ് നീക്കം ചെയ്യുക</string>
     <string name="heading">തലക്കെട്ട്</string>
     <string name="body_text">ബോഡി ടെക്സ്റ്റ്</string>
     <string name="heading_n">തലക്കെട്ട് %1$d</string>
