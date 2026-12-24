@@ -1162,6 +1162,10 @@
     <string name="delete_table">වගුව මකන්න</string>
     <string name="table_rows">පේළි</string>
     <string name="table_columns">තීරු</string>
+    <string name="merge_cells">කොටු ඒකාබද්ධ කරන්න</string>
+    <string name="split_cells">කොටු වෙන් කරන්න</string>
+    <string name="distribute_rows">පේළි සමානව බෙදන්න</string>
+    <string name="distribute_columns">තීරු සමානව බෙදන්න</string>
     <string name="table_padding">පිරවුම් ඉඩ</string>
     <string name="table_lines">රේඛා පළල</string>
     <string name="table_line_colour">රේඛා වර්ණය</string>

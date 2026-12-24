@@ -1103,6 +1103,10 @@
     <string name="delete_table">Eliminar tabla</string>
     <string name="table_rows">Filas</string>
     <string name="table_columns">Columnas</string>
+    <string name="merge_cells">Combinar celdas</string>
+    <string name="split_cells">Dividir celdas</string>
+    <string name="distribute_rows">Distribuir filas uniformemente</string>
+    <string name="distribute_columns">Distribuir columnas uniformemente</string>
     <string name="table_padding">Margen interno</string>
     <string name="table_lines">Líneas</string>
     <string name="table_line_colour">Color de línea</string>

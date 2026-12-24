@@ -38,6 +38,19 @@ data class CellStyle(val fill: Rgba? = null, val border: Rgba? = null, val borde
     val isEmpty: Boolean get() = fill == null && border == null
 }
 
+/** The block of cells where [rows] and [cols] cross. */
+data class CellRange(val rows: IntRange, val cols: IntRange) {
+    val isSingle: Boolean get() = rows.first == rows.last && cols.first == cols.last
+    val anchor: Pair<Int, Int> get() = rows.first to cols.first
+
+    fun contains(row: Int, col: Int) = row in rows && col in cols
+    fun overlaps(o: CellRange) = rows.first <= o.rows.last && o.rows.first <= rows.last && cols.first <= o.cols.last && o.cols.first <= cols.last
+    fun union(o: CellRange) = CellRange(
+        minOf(rows.first, o.rows.first)..maxOf(rows.last, o.rows.last),
+        minOf(cols.first, o.cols.first)..maxOf(cols.last, o.cols.last),
+    )
+}
+
 /** Grid table in [rect]. Column and row sizes are fractions that sum to 1, so it scales. Only lines are drawn. */
 class TableItem(
     var rect: Rect,
@@ -61,13 +74,48 @@ class TableItem(
     /** Cells styled on their own, keyed by (row, column). */
     val cells: MutableMap<Pair<Int, Int>, CellStyle> = mutableMapOf()
 
+    /** Blocks drawn as one cell, never overlapping. Only a block's top-left cell has a style. */
+    val merges: MutableSet<CellRange> = mutableSetOf()
+
     val colFractions: MutableList<Double> = colFractions.toMutableList()
     val rowFractions: MutableList<Double> = rowFractions.toMutableList()
 
     val cols: Int get() = colFractions.size
     val rows: Int get() = rowFractions.size
 
-    fun cellRect(row: Int, col: Int) = Rect(colX(col), rowY(row), colX(col + 1) - colX(col), rowY(row + 1) - rowY(row))
+    /** The cell at ([row], [col]), or the whole merged block it belongs to. */
+    fun blockAt(row: Int, col: Int): CellRange = merges.firstOrNull { it.contains(row, col) } ?: CellRange(row..row, col..col)
+
+    fun cellRect(row: Int, col: Int): Rect {
+        val b = blockAt(row, col)
+        val left = colX(b.cols.first)
+        val top = rowY(b.rows.first)
+        return Rect(left, top, colX(b.cols.last + 1) - left, rowY(b.rows.last + 1) - top)
+    }
+
+    /** [range] grown until no merged block is cut by its edge. */
+    fun grown(range: CellRange): CellRange {
+        val next = merges.filter { it.overlaps(range) }.fold(range) { a, b -> a.union(b) }
+        return if (next == range) range else grown(next)
+    }
+
+    fun canMerge(range: CellRange): Boolean = grown(range).let { !it.isSingle && it !in merges }
+
+    /** Joins [range], grown over any block it cuts, into one cell styled as its top-left one. */
+    fun merge(range: CellRange) {
+        if (!canMerge(range)) return
+        val block = grown(range)
+        split(block)
+        merges += block
+        cells.keys.removeAll { it != block.anchor && block.contains(it.first, it.second) }
+    }
+
+    fun canSplit(range: CellRange): Boolean = merges.any { it.overlaps(range) }
+
+    /** Takes apart every merged block touching [range]. */
+    fun split(range: CellRange) {
+        merges.removeAll { it.overlaps(range) }
+    }
 
     fun setCell(row: Int, col: Int, style: CellStyle) {
         if (style.isEmpty) cells.remove(row to col) else cells[row to col] = style
@@ -87,6 +135,16 @@ class TableItem(
         return rect.top + f * rect.h
     }
 
+    /** The lines between cells, broken where a merged block covers them. */
+    fun innerLines(): List<Pair<Pt, Pt>> =
+        (1 until cols).flatMap { i ->
+            openRuns(rows, merges.filter { i > it.cols.first && i <= it.cols.last }.map { it.rows })
+                .map { Pt(colX(i), rowY(it.first)) to Pt(colX(i), if (it.last == rows - 1) rect.bottom else rowY(it.last + 1)) }
+        } + (1 until rows).flatMap { j ->
+            openRuns(cols, merges.filter { j > it.rows.first && j <= it.rows.last }.map { it.cols })
+                .map { Pt(colX(it.first), rowY(j)) to Pt(if (it.last == cols - 1) rect.right else colX(it.last + 1), rowY(j)) }
+        }
+
     override fun paint(r: Renderer) {
         val pen = Pen(color = strokeRgba, width = strokeWidth, cosmetic = false, dashed = lines.dashed, dashOn = lines.dashLength, dashGap = lines.dashGap)
         val frame = box.border?.takeIf { box.outlined }?.let { pen.copy(color = it, width = box.borderWidth) } ?: pen
@@ -95,8 +153,7 @@ class TableItem(
             .min().coerceAtLeast(0.0)
         val ring = if (corner > 0.0) TextItem.roundedRect(rect, corner) else null
         box.fill?.let { if (ring != null) r.fillPolygon(ring, it) else r.fillRect(rect, it) }
-        val inner = (1 until cols).map { i -> ShapePath.lines(listOf(Pt(colX(i), rect.top), Pt(colX(i), rect.bottom)), closed = false) } +
-            (1 until rows).map { j -> ShapePath.lines(listOf(Pt(rect.left, rowY(j)), Pt(rect.right, rowY(j))), closed = false) }
+        val inner = innerLines().map { (a, b) -> ShapePath.lines(listOf(a, b), closed = false) }
         val edge = ShapePath.lines(ring ?: listOf(Pt(rect.left, rect.top), Pt(rect.right, rect.top), Pt(rect.right, rect.bottom), Pt(rect.left, rect.bottom)), closed = true)
         val shown = cells.filterKeys { (row, col) -> row < rows && col < cols }
         shown.forEach { (at, c) -> c.fill?.let { r.fillRect(cellRect(at.first, at.second), it) } }
@@ -133,9 +190,9 @@ class TableItem(
         if (bounds().distanceTo(p) > radius) return false
         val tol = radius + strokeWidth / 2.0
         // Any of the four borders or interior lines within tolerance counts as a hit.
-        for (i in 0..cols) if (Geometry.distancePointToSegment(p, Pt(colX(i), rect.top), Pt(colX(i), rect.bottom)) <= tol) return true
-        for (j in 0..rows) if (Geometry.distancePointToSegment(p, Pt(rect.left, rowY(j)), Pt(rect.right, rowY(j))) <= tol) return true
-        return false
+        val corners = listOf(Pt(rect.left, rect.top), Pt(rect.right, rect.top), Pt(rect.right, rect.bottom), Pt(rect.left, rect.bottom))
+        return Outline.nearPolyline(corners, p, tol, closed = true) ||
+            innerLines().any { (a, b) -> Geometry.distancePointToSegment(p, a, b) <= tol }
     }
 
     override fun geometry(): GeoHandle = RectHandle(rect)
@@ -145,7 +202,7 @@ class TableItem(
     }
 
     override fun snapshotGeometry(): GeometrySnapshot =
-        TableSnapshot(rect, colFractions.toList(), rowFractions.toList(), strokeWidth, cells.toMap())
+        TableSnapshot(rect, colFractions.toList(), rowFractions.toList(), strokeWidth, cells.toMap(), merges.toSet())
 
     override fun restoreGeometry(snap: GeometrySnapshot) {
         if (snap !is TableSnapshot) return
@@ -154,6 +211,7 @@ class TableItem(
         rowFractions.clear(); rowFractions.addAll(snap.rows)
         strokeWidth = snap.strokeWidth
         cells.clear(); cells.putAll(snap.cells)
+        merges.clear(); merges.addAll(snap.merges)
     }
 
     /** Scale (and, for a rotation, re-fit upright) the box; fractions are relative, so they follow. */
@@ -173,6 +231,7 @@ class TableItem(
         if (cols >= MAX_LINES) return
         insertLine(colFractions, at)
         moveCells { (r, c) -> r to if (c >= at) c + 1 else c }
+        moveMerges { it.copy(cols = widened(it.cols, at)) }
     }
 
     /** Insert a row of average height before row [at] (0..rows), keeping the others' proportions. */
@@ -180,20 +239,38 @@ class TableItem(
         if (rows >= MAX_LINES) return
         insertLine(rowFractions, at)
         moveCells { (r, c) -> (if (r >= at) r + 1 else r) to c }
+        moveMerges { it.copy(rows = widened(it.rows, at)) }
     }
 
     /** Remove columns [range] (at least one column always stays), renormalizing the rest. */
     fun removeColumns(range: IntRange) {
         val n = cols
         removeLines(colFractions, range)
-        if (cols != n) moveCells { (r, c) -> if (c in range) null else r to c - range.count { it < c } }
+        if (cols == n) return
+        moveCells { (r, c) -> blockAt(r, c).cols.firstOrNull { it !in range }?.let { kept -> r to kept - range.count { it < kept } } }
+        moveMerges { it.copy(cols = narrowed(it.cols, range)) }
     }
 
     /** Remove rows [range] (at least one row always stays), renormalizing the rest. */
     fun removeRows(range: IntRange) {
         val n = rows
         removeLines(rowFractions, range)
-        if (rows != n) moveCells { (r, c) -> if (r in range) null else r - range.count { it < r } to c }
+        if (rows == n) return
+        moveCells { (r, c) -> blockAt(r, c).rows.firstOrNull { it !in range }?.let { kept -> kept - range.count { it < kept } to c } }
+        moveMerges { it.copy(rows = narrowed(it.rows, range)) }
+    }
+
+    /** Gives columns [range] the same width, together as wide as before. */
+    fun evenColumns(range: IntRange) = evenOut(colFractions, range)
+
+    /** Gives rows [range] the same height, together as tall as before. */
+    fun evenRows(range: IntRange) = evenOut(rowFractions, range)
+
+    /** Re-place every merged block by [to]; one left empty or with a single cell goes. */
+    private fun moveMerges(to: (CellRange) -> CellRange) {
+        val moved = merges.map(to).filter { !it.rows.isEmpty() && !it.cols.isEmpty() && !it.isSingle }
+        merges.clear()
+        merges.addAll(moved)
     }
 
     /** Re-key every styled cell by [to]; a null key drops it. */
@@ -268,6 +345,33 @@ class TableItem(
         const val MIN_CELL = 12.0
         const val MAX_LINES = 64
 
+        /** The stretches of 0 until [n] that none of [covered] holds. */
+        private fun openRuns(n: Int, covered: List<IntRange>): List<IntRange> {
+            val runs = ArrayList<IntRange>()
+            var from = 0
+            for (c in covered.sortedBy { it.first }) {
+                if (c.first > from) runs += from until c.first
+                from = c.last + 1
+            }
+            if (from < n) runs += from until n
+            return runs
+        }
+
+        private fun widened(span: IntRange, at: Int) = (if (span.first >= at) span.first + 1 else span.first)..(if (span.last >= at) span.last + 1 else span.last)
+
+        private fun narrowed(span: IntRange, gone: IntRange): IntRange {
+            val first = span.first - gone.count { it < span.first }
+            return first until first + span.count { it !in gone }
+        }
+
+        /** Whether lines [range] differ in size by more than rounding. */
+        fun uneven(fr: List<Double>, range: IntRange): Boolean = fr.slice(range).let { it.max() - it.min() > 1e-6 }
+
+        private fun evenOut(fr: MutableList<Double>, range: IntRange) {
+            val each = fr.slice(range).average()
+            for (i in range) fr[i] = each
+        }
+
         private fun insertLine(fr: MutableList<Double>, at: Int) {
             if (fr.size >= MAX_LINES) return
             val k = fr.size.toDouble() / (fr.size + 1)
@@ -325,4 +429,5 @@ private data class TableSnapshot(
     val rows: List<Double>,
     val strokeWidth: Double,
     val cells: Map<Pair<Int, Int>, CellStyle>,
+    val merges: Set<CellRange>,
 ) : GeometrySnapshot

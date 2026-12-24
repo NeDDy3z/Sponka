@@ -1162,6 +1162,10 @@
     <string name="delete_table">Tabelle löschen</string>
     <string name="table_rows">Zeilen</string>
     <string name="table_columns">Spalten</string>
+    <string name="merge_cells">Zellen verbinden</string>
+    <string name="split_cells">Zellen teilen</string>
+    <string name="distribute_rows">Zeilen gleichmäßig verteilen</string>
+    <string name="distribute_columns">Spalten gleichmäßig verteilen</string>
     <string name="table_padding">Innenabstand</string>
     <string name="table_lines">Linienbreite</string>
     <string name="table_line_colour">Linienfarbe</string>

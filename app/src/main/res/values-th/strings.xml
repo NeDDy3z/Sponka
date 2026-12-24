@@ -1146,6 +1146,10 @@
     <string name="delete_table">ลบตาราง</string>
     <string name="table_rows">แถว</string>
     <string name="table_columns">คอลัมน์</string>
+    <string name="merge_cells">ผสานเซลล์</string>
+    <string name="split_cells">แยกเซลล์</string>
+    <string name="distribute_rows">กระจายแถวให้เท่ากัน</string>
+    <string name="distribute_columns">กระจายคอลัมน์ให้เท่ากัน</string>
     <string name="table_padding">ระยะห่างภายใน</string>
     <string name="table_lines">ความกว้างเส้น</string>
     <string name="table_line_colour">สีเส้น</string>

@@ -1162,6 +1162,10 @@
     <string name="delete_table">Ta bort tabell</string>
     <string name="table_rows">Rader</string>
     <string name="table_columns">Kolumner</string>
+    <string name="merge_cells">Sammanfoga celler</string>
+    <string name="split_cells">Dela celler</string>
+    <string name="distribute_rows">Fördela rader jämnt</string>
+    <string name="distribute_columns">Fördela kolumner jämnt</string>
     <string name="table_padding">Utfyllnad</string>
     <string name="table_lines">Linjebredd</string>
     <string name="table_line_colour">Linjefärg</string>

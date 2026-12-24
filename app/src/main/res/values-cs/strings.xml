@@ -1118,6 +1118,10 @@
     <string name="delete_table">Smazat tabulku</string>
     <string name="table_rows">Řádky</string>
     <string name="table_columns">Sloupce</string>
+    <string name="merge_cells">Sloučit buňky</string>
+    <string name="split_cells">Rozdělit buňky</string>
+    <string name="distribute_rows">Rozložit řádky rovnoměrně</string>
+    <string name="distribute_columns">Rozložit sloupce rovnoměrně</string>
     <string name="table_padding">Odsazení</string>
     <string name="table_lines">Čáry</string>
     <string name="table_line_colour">Barva čar</string>

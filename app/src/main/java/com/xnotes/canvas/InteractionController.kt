@@ -2325,6 +2325,7 @@ class InteractionController(
         // selected, not to select what happens to sit inside it.
         if (selectionChromeBox()?.contains(content) == true) {
             beginMove(content)
+            tableState.tableTapPicks = singleSelectedTable() != null
             return
         }
         val pageIndex = state.pageIndexAtContent(content)
@@ -2421,6 +2422,7 @@ class InteractionController(
         if (trySlideLabel(content)) return
         if (selectionChromeBox()?.contains(content) == true) {
             beginMove(content)
+            tableState.tableTapPicks = singleSelectedTable() != null
             return
         }
         clearSelection()
@@ -2585,6 +2587,7 @@ class InteractionController(
 
     private fun beginMove(content: Pt) {
         textTapEdits = false
+        tableState.tableTapPicks = false
         mode = PointerMode.MOVE
         moveOrigin = content
         moveOffset = Pt.ZERO
@@ -2596,6 +2599,8 @@ class InteractionController(
     }
 
     private fun extendMove(content: Pt) {
+        if (tableState.tableTapPicks && content.distanceTo(moveOrigin) * state.zoom <= TAP_SLOP) return
+        tableState.tableTapPicks = false
         moveOffset = snapMove(content - moveOrigin)
         if (follows.isNotEmpty()) {
             val local = state.vectorToPageSpace(moveOffset)
@@ -2606,7 +2611,9 @@ class InteractionController(
     }
 
     private fun endMove(content: Pt) {
-        moveOffset = snapMove(content - moveOrigin)
+        val picksCell = tableState.tableTapPicks
+        tableState.tableTapPicks = false
+        moveOffset = if (picksCell) Pt.ZERO else snapMove(content - moveOrigin)
         snapGuides = emptyList()
         val moved = abs(moveOffset.x) > MOVE_EPS || abs(moveOffset.y) > MOVE_EPS
         if (moved) {
@@ -2650,6 +2657,7 @@ class InteractionController(
             startEditing(lone.item, lone.pageIndex, isNew = false, at = textTapAt)
             return
         }
+        if (picksCell) pickTappedCell(content)
         refreshSelectionMenu()
         requestRender()
         if (moved) maybeSwitchBackAfterSelect()
@@ -4554,18 +4562,19 @@ class InteractionController(
 
     private var cellsBefore: GeometrySnapshot? = null
 
-    /** The first picked cell's own style when the lone selected table has columns or rows picked on its bars, else null. */
+    /** The first picked cell's own style when the lone selected table has cells picked, else null. */
     fun selectionTableCells(): com.xnotes.core.model.CellStyle? {
         val t = singleSelectedTable() ?: return null
         if (tableState.tableColPick == null && tableState.tableRowPick == null) return null
-        return t.cells[rowPick(t).first to colPick(t).first] ?: com.xnotes.core.model.CellStyle()
+        return t.cells[t.blockAt(rowPick(t).first, colPick(t).first).anchor] ?: com.xnotes.core.model.CellStyle()
     }
 
     /** Apply [change] to each picked cell; a [preview] skips history and the next settled call records one step. */
     fun restyleSelectionCells(preview: Boolean, change: (com.xnotes.core.model.CellStyle) -> com.xnotes.core.model.CellStyle) {
         val t = singleSelectedTable() ?: return
         val before = cellsBefore ?: t.snapshotGeometry()
-        for (r in rowPick(t)) for (c in colPick(t)) t.setCell(r, c, change(t.cells[r to c] ?: com.xnotes.core.model.CellStyle()))
+        val picked = rowPick(t).flatMap { r -> colPick(t).map { c -> t.blockAt(r, c).anchor } }.distinct()
+        for ((r, c) in picked) t.setCell(r, c, change(t.cells[r to c] ?: com.xnotes.core.model.CellStyle()))
         cellsBefore = if (preview) before else null
         val after = t.snapshotGeometry()
         settleLook(if (preview || after == before) null else TransformItems(listOf(t), listOf(before), listOf(after)))
@@ -5290,6 +5299,7 @@ class InteractionController(
         if (mode == PointerMode.SHOT_RESIZE || mode == PointerMode.SHOT_MOVE) abandonScreenshotAdjust()
         clearOverscroll() // a second finger ends any bottom-pull; the elastic snaps away
         clearFlipPull() // ...and any paginated edge-pull folds back into the scroll
+        if (mode == PointerMode.TABLE_PICK) abandonCellPick()
         mode = PointerMode.PINCH
         val a = Pt(e.getX(0).toDouble(), e.getY(0).toDouble())
         val b = Pt(e.getX(1).toDouble(), e.getY(1).toDouble())
@@ -5404,6 +5414,7 @@ class InteractionController(
         clearFlipPull()
         clearOverscroll()
         if (mode == PointerMode.ERASE) endErase() // what a cancelled erase took stays one undo step
+        if (mode == PointerMode.TABLE_PICK) abandonCellPick()
         if (mode == PointerMode.VERTEX) abandonVertex()
         if (mode == PointerMode.JOINT) jointEdit?.restore()
         jointEdit = null

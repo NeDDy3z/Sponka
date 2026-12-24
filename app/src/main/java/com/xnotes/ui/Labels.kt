@@ -110,6 +110,10 @@ val com.xnotes.core.tools.SelectionAction.labelRes: Int
         com.xnotes.core.tools.SelectionAction.AUDIO_SHARE -> R.string.audio_share
         com.xnotes.core.tools.SelectionAction.AUDIO_UNLINK -> R.string.audio_unlink
         com.xnotes.core.tools.SelectionAction.CHANGE_STYLE -> R.string.change_style
+        com.xnotes.core.tools.SelectionAction.MERGE_CELLS -> R.string.merge_cells
+        com.xnotes.core.tools.SelectionAction.SPLIT_CELLS -> R.string.split_cells
+        com.xnotes.core.tools.SelectionAction.EVEN_ROWS -> R.string.distribute_rows
+        com.xnotes.core.tools.SelectionAction.EVEN_COLUMNS -> R.string.distribute_columns
         com.xnotes.core.tools.SelectionAction.EDIT_FUNCTION -> R.string.canvas_menu_edit_function
         com.xnotes.core.tools.SelectionAction.EDIT_TEXT -> R.string.canvas_menu_edit
         com.xnotes.core.tools.SelectionAction.CONVERT_TEXT -> R.string.canvas_menu_convert_to_text

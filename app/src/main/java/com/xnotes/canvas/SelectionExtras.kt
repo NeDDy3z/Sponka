@@ -178,6 +178,7 @@ fun InteractionController.editSelectedTable(mutate: (TableItem) -> Unit) {
     mutate(t)
     val after = t.snapshotGeometry()
     if (after == before) return
+    tableState.tableEdits++
     history.push(TransformItems(listOf(t), listOf(before), listOf(after)))
     state.document.dirty = true
     selObb = selectionBox()

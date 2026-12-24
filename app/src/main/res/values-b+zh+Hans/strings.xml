@@ -990,6 +990,10 @@
     <string name="delete_table">删除表格</string>
     <string name="table_rows">行数</string>
     <string name="table_columns">列数</string>
+    <string name="merge_cells">合并单元格</string>
+    <string name="split_cells">拆分单元格</string>
+    <string name="distribute_rows">平均分布各行</string>
+    <string name="distribute_columns">平均分布各列</string>
     <string name="table_padding">内边距</string>
     <string name="table_lines">线宽</string>
     <string name="table_line_colour">线条颜色</string>

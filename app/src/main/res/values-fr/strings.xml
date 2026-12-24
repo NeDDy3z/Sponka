@@ -1088,6 +1088,10 @@
     <string name="delete_table">Supprimer le tableau</string>
     <string name="table_rows">Lignes</string>
     <string name="table_columns">Colonnes</string>
+    <string name="merge_cells">Fusionner les cellules</string>
+    <string name="split_cells">Fractionner les cellules</string>
+    <string name="distribute_rows">Uniformiser les lignes</string>
+    <string name="distribute_columns">Uniformiser les colonnes</string>
     <string name="table_padding">Marge intérieure</string>
     <string name="table_lines">Traits</string>
     <string name="table_line_colour">Couleur des traits</string>

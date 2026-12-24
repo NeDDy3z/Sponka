@@ -1226,6 +1226,10 @@
     <string name="delete_table">حذف الجدول</string>
     <string name="table_rows">الصفوف</string>
     <string name="table_columns">الأعمدة</string>
+    <string name="merge_cells">دمج الخلايا</string>
+    <string name="split_cells">تقسيم الخلايا</string>
+    <string name="distribute_rows">توزيع الصفوف بالتساوي</string>
+    <string name="distribute_columns">توزيع الأعمدة بالتساوي</string>
     <string name="table_padding">الحشو</string>
     <string name="table_lines">سُمك الخط</string>
     <string name="table_line_colour">لون الخط</string>

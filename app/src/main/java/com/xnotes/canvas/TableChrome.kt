@@ -1,14 +1,19 @@
 package com.xnotes.canvas
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.xnotes.canvas.InteractionController.Companion.HANDLE_HIT
 import com.xnotes.canvas.InteractionController.Companion.HANDLE_SIZE
 import com.xnotes.core.geometry.Pt
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.history.TransformItems
+import com.xnotes.core.model.CellRange
 import com.xnotes.core.model.GeometrySnapshot
 import com.xnotes.core.model.TableItem
 import com.xnotes.core.pal.Pen
 import com.xnotes.core.pal.Renderer
+import com.xnotes.core.tools.SelectionAction
 
 internal class TableChromeState {
     // TABLE_LINE (dragging an interior row/column boundary of the selected table)
@@ -25,6 +30,14 @@ internal class TableChromeState {
     var tableGripAtEnd = true
     var tablePickAnchor = -1
     var tablePickPrior: IntRange? = null
+    // A press on the selected table: lifted where it went down, it picks the cell under it.
+    var tableTapPicks = false
+    // TABLE_PICK dragging over the cells themselves: the cell it began on, null when on a bar.
+    var tableCellAnchor: CellRange? = null
+    var tableCellPrior: CellRange? = null
+
+    // Counts table edits. The selection bar reads it, so its cell actions follow every edit, the -/+ buttons' included.
+    var tableEdits by mutableIntStateOf(0)
 }
 
 // --- TABLE_LINE (drag one interior row/column line by its tick on the handle bar) ---
@@ -66,6 +79,10 @@ class TableChrome(
 
 internal fun InteractionController.colPick(t: TableItem): IntRange = tableState.tableColPick?.takeIf { it.first >= 0 && it.last < t.cols } ?: 0 until t.cols
 internal fun InteractionController.rowPick(t: TableItem): IntRange = tableState.tableRowPick?.takeIf { it.first >= 0 && it.last < t.rows } ?: 0 until t.rows
+
+/** The block of cells picked on the bars or by dragging over cells, or null when nothing is picked. */
+internal fun InteractionController.pickedCells(t: TableItem): CellRange? =
+    if (tableState.tableColPick == null && tableState.tableRowPick == null) null else CellRange(rowPick(t), colPick(t))
 
 internal fun InteractionController.tableChrome(t: TableItem): TableChrome {
     val gap = HANDLE_SIZE * 0.9 / state.zoom
@@ -117,7 +134,7 @@ internal fun InteractionController.beginTableChrome(content: Pt): Boolean {
             return true
         }
         c.colMinus.contains(local) -> {
-            val drop = tableState.tableColPick?.let { colPick(t) } ?: (t.cols - 1..t.cols - 1)
+            val drop = colPick(t).takeIf { it != 0 until t.cols } ?: (t.cols - 1..t.cols - 1)
             editSelectedTable { it.removeColumns(drop) }
             tableState.tableColPick = null
             return true
@@ -129,7 +146,7 @@ internal fun InteractionController.beginTableChrome(content: Pt): Boolean {
             return true
         }
         c.rowMinus.contains(local) -> {
-            val drop = tableState.tableRowPick?.let { rowPick(t) } ?: (t.rows - 1..t.rows - 1)
+            val drop = rowPick(t).takeIf { it != 0 until t.rows } ?: (t.rows - 1..t.rows - 1)
             editSelectedTable { it.removeRows(drop) }
             tableState.tableRowPick = null
             return true
@@ -159,13 +176,54 @@ internal fun InteractionController.beginTableChrome(content: Pt): Boolean {
         beginTableDrag(t, PointerMode.TABLE_PICK)
         return true
     }
+    // With cells picked, a drag over the table picks cells instead of moving it.
+    if (pickedCells(t) != null && t.rect.contains(local)) {
+        beginCellPick(t, local)
+        return true
+    }
     return false
+}
+
+private fun InteractionController.beginCellPick(t: TableItem, local: Pt) {
+    val cell = t.blockAt(rowAt(t, local.y), columnAt(t, local.x))
+    tableState.tableCellPrior = pickedCells(t)
+    pickCells(t, cell)
+    beginTableDrag(t, PointerMode.TABLE_PICK)
+    tableState.tableCellAnchor = cell
+}
+
+/** Picks [range]. A side it covers whole is left unpicked, as on the bars, unless it covers both. */
+private fun InteractionController.pickCells(t: TableItem, range: CellRange) {
+    val allRows = range.rows == 0 until t.rows
+    val allCols = range.cols == 0 until t.cols
+    tableState.tableRowPick = range.rows.takeIf { !allRows || allCols }
+    tableState.tableColPick = range.cols.takeIf { !allCols || allRows }
+}
+
+/** A second finger or a cancelled touch ends a drag over cells: the cells picked before it come back. */
+internal fun InteractionController.abandonCellPick() {
+    val t = tableState.tableLineItem ?: return
+    if (tableState.tableCellAnchor == null) return
+    tableState.tableCellPrior?.let { pickCells(t, it) }
+    tableState.tableCellAnchor = null
+    tableState.tableLineItem = null
+    tableState.tableLineBefore = null
+    requestRender()
+}
+
+/** A tap at [content] on the selected table picks the cell there, so a drag can then pick more. */
+internal fun InteractionController.pickTappedCell(content: Pt) {
+    val (t, local) = tableAt(content) ?: return
+    if (!t.rect.contains(local)) return
+    beginCellPick(t, local)
+    endTablePick()
 }
 
 internal fun InteractionController.beginTableDrag(t: TableItem, dragMode: PointerMode) {
     tableState.tableLineItem = t
     tableState.tableLinePageIndex = selection.single().pageIndex
     tableState.tableLineBefore = t.snapshotGeometry()
+    tableState.tableCellAnchor = null
     mode = dragMode
     onSelectionMenu(null)
     requestRender()
@@ -199,24 +257,59 @@ internal fun InteractionController.extendTablePick(content: Pt) {
     val t = tableState.tableLineItem ?: return
     if (state.pageRects.getOrNull(tableState.tableLinePageIndex) == null) return
     val local = state.toPageSpace(tableState.tableLinePageIndex, content)
+    tableState.tableCellAnchor?.let {
+        pickCells(t, t.grown(it.union(t.blockAt(rowAt(t, local.y), columnAt(t, local.x)))))
+        requestRender()
+        return
+    }
     val at = if (tableState.tableLineIsColumn) columnAt(t, local.x) else rowAt(t, local.y)
     setTablePick(minOf(at, tableState.tablePickAnchor)..maxOf(at, tableState.tablePickAnchor))
     requestRender()
 }
 
-/** A pick covering the whole side means all of it; tapping the lone picked segment again clears it. */
+/** A pick covering the whole side means all of it; tapping the lone picked segment or cell again clears it. */
 internal fun InteractionController.endTablePick() {
     val t = tableState.tableLineItem
-    if (t != null) {
+    val cell = tableState.tableCellAnchor
+    if (t != null && cell != null) {
+        if (pickedCells(t) == cell && cell == tableState.tableCellPrior) {
+            tableState.tableRowPick = null
+            tableState.tableColPick = null
+        }
+    } else if (t != null) {
         val picked = if (tableState.tableLineIsColumn) tableState.tableColPick else tableState.tableRowPick
         val all = if (tableState.tableLineIsColumn) 0 until t.cols else 0 until t.rows
         if (picked == all || (picked == tableState.tablePickPrior && picked?.first == picked?.last)) setTablePick(null)
     }
+    tableState.tableCellAnchor = null
     tableState.tableLineItem = null
     tableState.tableLineBefore = null
     mode = PointerMode.IDLE
     refreshSelectionMenu()
     requestRender()
+}
+
+/** The edit [action] makes to the lone selected table, or null when it would change nothing. */
+internal fun InteractionController.tableEdit(action: SelectionAction): ((TableItem) -> Unit)? {
+    val t = singleSelectedTable()?.takeIf { tableState.tableEdits >= 0 } ?: return null
+    val picked = pickedCells(t)
+    return when (action) {
+        SelectionAction.MERGE_CELLS -> picked?.takeIf(t::canMerge)?.let { range -> { it.merge(range) } }
+        SelectionAction.SPLIT_CELLS -> picked?.takeIf(t::canSplit)?.let { range -> { it.split(range) } }
+        SelectionAction.EVEN_ROWS -> rowPick(t).takeIf { TableItem.uneven(t.rowFractions, it) }?.let { range -> { it.evenRows(range) } }
+        SelectionAction.EVEN_COLUMNS -> colPick(t).takeIf { TableItem.uneven(t.colFractions, it) }?.let { range -> { it.evenColumns(range) } }
+        else -> null
+    }
+}
+
+fun InteractionController.runTableEdit(action: SelectionAction) {
+    val t = singleSelectedTable() ?: return
+    val picked = pickedCells(t)
+    editSelectedTable(tableEdit(action) ?: return)
+    if (action == SelectionAction.MERGE_CELLS && picked != null) {
+        pickCells(t, t.grown(picked))
+        requestRender()
+    }
 }
 
 /** Draw the selected table's handle bars (content space): each bar with a tick at every line,
@@ -229,6 +322,13 @@ internal fun InteractionController.drawTableChrome(r: Renderer) {
     val sel = state.selectionAccent(pi)
     val onSel = state.onSelectionAccent(pi)
     fun at(p: Pt): Pt = state.fromPageSpace(pi, p).let { Pt(it.x + moveOffset.x, it.y + moveOffset.y) }
+    pickedCells(t)?.let { p ->
+        val left = t.colX(p.cols.first)
+        val right = t.colX(p.cols.last + 1)
+        val top = t.rowY(p.rows.first)
+        val bottom = t.rowY(p.rows.last + 1)
+        r.fillPolygon(listOf(at(Pt(left, top)), at(Pt(right, top)), at(Pt(right, bottom)), at(Pt(left, bottom))), sel.withAlpha(50))
+    }
     val tick = HANDLE_SIZE * 0.3 / state.zoom
     val grip = HANDLE_SIZE * 0.42 / state.zoom
     r.strokePolyline(listOf(at(Pt(t.rect.left, c.barY)), at(Pt(t.rect.right, c.barY))), Pen(sel.withAlpha(110), 4.0, cosmetic = true))
