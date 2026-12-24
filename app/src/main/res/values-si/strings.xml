@@ -1315,6 +1315,10 @@
     <string name="smallest_first">කුඩාම පළමුව</string>
     <string name="newest_first">නවතම පළමුව</string>
     <string name="oldest_first">පැරණිතම පළමුව</string>
+    <string name="sort_last_used">අවසන් වරට භාවිත කළ</string>
+    <string name="sort_longest_unused">දිගුම කලක් භාවිත නොකළ</string>
+    <string name="sort_most_used">වැඩිපුරම භාවිත කළ</string>
+    <string name="sort_least_used">අඩුවෙන්ම භාවිත කළ</string>
     <string name="n_selected">%1$d ක් තෝරා ඇත</string>
     <string name="modified">වෙනස් කළ</string>
     <string name="created">සෑදූ</string>

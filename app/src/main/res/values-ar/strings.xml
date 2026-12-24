@@ -1395,6 +1395,10 @@
     <string name="smallest_first">الأصغر أولًا</string>
     <string name="newest_first">الأحدث أولًا</string>
     <string name="oldest_first">الأقدم أولًا</string>
+    <string name="sort_last_used">الأحدث استخدامًا</string>
+    <string name="sort_longest_unused">الأقدم استخدامًا</string>
+    <string name="sort_most_used">الأكثر استخدامًا</string>
+    <string name="sort_least_used">الأقل استخدامًا</string>
     <string name="n_selected">تم تحديد %1$d</string>
     <string name="modified">التعديل</string>
     <string name="created">الإنشاء</string>

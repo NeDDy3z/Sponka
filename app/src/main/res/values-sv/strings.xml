@@ -1315,6 +1315,10 @@
     <string name="smallest_first">Minsta först</string>
     <string name="newest_first">Nyaste först</string>
     <string name="oldest_first">Äldsta först</string>
+    <string name="sort_last_used">Senast använda</string>
+    <string name="sort_longest_unused">Oanvända längst</string>
+    <string name="sort_most_used">Mest använda</string>
+    <string name="sort_least_used">Minst använda</string>
     <string name="n_selected">%1$d markerade</string>
     <string name="modified">Ändrad</string>
     <string name="created">Skapad</string>

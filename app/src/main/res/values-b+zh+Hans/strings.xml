@@ -1143,6 +1143,10 @@
     <string name="smallest_first">从小到大</string>
     <string name="newest_first">最新优先</string>
     <string name="oldest_first">最旧优先</string>
+    <string name="sort_last_used">最近使用</string>
+    <string name="sort_longest_unused">最久未使用</string>
+    <string name="sort_most_used">最常使用</string>
+    <string name="sort_least_used">最少使用</string>
     <string name="n_selected">已选择 %1$d 项</string>
     <string name="modified">修改时间</string>
     <string name="created">创建时间</string>

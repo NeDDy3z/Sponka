@@ -2315,6 +2315,8 @@ private fun ExplorerSection(
                     val uri = withContext(Dispatchers.IO) { editor.createNoteFile(root, createDocId, n, setup) }
                     busy = false
                     if (uri != null) {
+                        editor.rememberTemplateUse(setup.style.template)
+                        editor.rememberTemplateUse(setup.cover?.template)
                         fieldError = null
                         onCreateMode(CreateMode.NONE)
                         refreshKey++

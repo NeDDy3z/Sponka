@@ -1303,6 +1303,10 @@
     <string name="smallest_first">Спочатку найменші</string>
     <string name="newest_first">Спочатку найновіші</string>
     <string name="oldest_first">Спочатку найстаріші</string>
+    <string name="sort_last_used">Нещодавно використані</string>
+    <string name="sort_longest_unused">Найдовше не використані</string>
+    <string name="sort_most_used">Найчастіше використовувані</string>
+    <string name="sort_least_used">Найрідше використовувані</string>
     <string name="n_selected">Вибрано: %1$d</string>
     <string name="modified">Змінено</string>
     <string name="created">Створено</string>

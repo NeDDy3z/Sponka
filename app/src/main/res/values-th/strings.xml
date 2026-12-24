@@ -1295,6 +1295,10 @@
     <string name="smallest_first">เล็กสุดก่อน</string>
     <string name="newest_first">ใหม่สุดก่อน</string>
     <string name="oldest_first">เก่าสุดก่อน</string>
+    <string name="sort_last_used">ใช้ล่าสุด</string>
+    <string name="sort_longest_unused">ไม่ได้ใช้นานที่สุด</string>
+    <string name="sort_most_used">ใช้บ่อยที่สุด</string>
+    <string name="sort_least_used">ใช้น้อยที่สุด</string>
     <string name="n_selected">เลือก %1$d รายการ</string>
     <string name="modified">แก้ไขเมื่อ</string>
     <string name="created">สร้างเมื่อ</string>

@@ -1316,6 +1316,10 @@
     <string name="smallest_first">Önce en küçük</string>
     <string name="newest_first">Önce en yeni</string>
     <string name="oldest_first">Önce en eski</string>
+    <string name="sort_last_used">Son kullanılan</string>
+    <string name="sort_longest_unused">En uzun süredir kullanılmayan</string>
+    <string name="sort_most_used">En çok kullanılan</string>
+    <string name="sort_least_used">En az kullanılan</string>
     <string name="n_selected">%1$d seçili</string>
     <string name="modified">Değiştirildi</string>
     <string name="created">Oluşturuldu</string>

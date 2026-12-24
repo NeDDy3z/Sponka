@@ -38,10 +38,10 @@ class SettingsMergeTest {
 
     @Test fun kindsLeftOutStayOnThisDevice() {
         val all = setOf("browse_root", "prefs", "theme", "toolbar_layout", "pencilcase", "recent_docs")
-        assertEquals(setOf("browse_root", "open_tabs"), SettingsSync.keptTopKeys(all, preferences = true, toolbars = true))
+        assertEquals(setOf("browse_root", "open_tabs", "template_usage"), SettingsSync.keptTopKeys(all, preferences = true, toolbars = true))
         val noToolbars = SettingsSync.keptTopKeys(all, preferences = true, toolbars = false)
         assertEquals(listOf(true, true, false, false), listOf("toolbar_layout", "pencilcase", "prefs", "theme").map { it in noToolbars })
-        assertEquals(setOf("browse_root", "open_tabs", "prefs", "theme"), SettingsSync.keptTopKeys(all, preferences = false, toolbars = true))
+        assertEquals(setOf("browse_root", "open_tabs", "template_usage", "prefs", "theme"), SettingsSync.keptTopKeys(all, preferences = false, toolbars = true))
     }
 
     @Test fun keysNotSyncedHereKeepTheirCloudValues() {

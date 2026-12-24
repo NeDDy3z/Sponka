@@ -31,6 +31,16 @@ class SettingsTest {
         assertEquals(com.xnotes.canvas.ViewSettings(invert = 95, keepImages = true), s.viewDefaultsDark)
     }
 
+    @Test fun templateSortAndUsesRoundTrip() {
+        val s = Settings(templateSort = TemplateSort.MOST_USED).withTemplateUse("a", 10L).withTemplateUse("b", 20L).withTemplateUse("a", 30L)
+        assertEquals(mapOf("a" to TemplateUse(2, 30L), "b" to TemplateUse(1, 20L)), s.templateUsage)
+        val back = Settings.fromJson(JSONObject(s.toJson().toString()))
+        assertEquals(s.templateSort, back.templateSort)
+        assertEquals(s.templateUsage, back.templateUsage)
+        assertEquals(TemplateSort.DEFAULT, Settings.fromJson(JSONObject()).templateSort)
+        assertEquals(TemplateSort.DEFAULT, Settings.fromJson(JSONObject().put("template_sort", "from_a_newer_version")).templateSort)
+    }
+
     @Test fun onboardingDoneDefaultsFromExistingRoot() {
         assertFalse(Settings.fromJson(JSONObject()).onboardingDone)
         assertTrue(Settings.fromJson(JSONObject().put("browse_root", "content://x")).onboardingDone)

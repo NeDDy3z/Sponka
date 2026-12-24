@@ -161,6 +161,7 @@ fun SidePanel(
             onCreate = { _, _ -> },
             onClose = { pickingCover = false },
             coverEdit = CoverEdit(editor.firstPageMm, editor.coverStyle) { style ->
+                if (style.template != editor.coverStyle?.template) editor.rememberTemplateUse(style.template)
                 editor.setCover(style)
                 pickingCover = false
             },

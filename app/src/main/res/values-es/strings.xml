@@ -1260,6 +1260,10 @@
     <string name="smallest_first">Más pequeños primero</string>
     <string name="newest_first">Más recientes primero</string>
     <string name="oldest_first">Más antiguos primero</string>
+    <string name="sort_last_used">Usados recientemente</string>
+    <string name="sort_longest_unused">Sin usar desde hace más tiempo</string>
+    <string name="sort_most_used">Más usados</string>
+    <string name="sort_least_used">Menos usados</string>
     <string name="n_selected">%1$d seleccionados</string>
     <string name="modified">Modificado</string>
     <string name="created">Creado</string>

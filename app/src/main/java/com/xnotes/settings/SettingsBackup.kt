@@ -23,9 +23,9 @@ object SettingsBackup {
         return "$folder/" + segments.joinToString("/")
     }
 
-    /** Settings about this device or its folders: the notes folder, pins, recents, per-folder views, window state. */
+    /** Settings about this device or its folders: the notes folder, pins, recents, template uses, per-folder views, window state. */
     private val DEVICE_SETTINGS = setOf(
-        "browse_root", "sidebar_visible", "backstage_rail", "pinned_folders", "folder_views", "recent_docs", "open_tabs",
+        "browse_root", "sidebar_visible", "backstage_rail", "pinned_folders", "folder_views", "recent_docs", "open_tabs", "template_usage",
         "last_folder", "render_scale", "finger_draw_auto_checked",
     )
 

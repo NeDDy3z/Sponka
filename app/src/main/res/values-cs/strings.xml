@@ -1279,6 +1279,10 @@
     <string name="smallest_first">Od nejmenšího</string>
     <string name="newest_first">Od nejnovějšího</string>
     <string name="oldest_first">Od nejstaršího</string>
+    <string name="sort_last_used">Naposledy použité</string>
+    <string name="sort_longest_unused">Nejdéle nepoužité</string>
+    <string name="sort_most_used">Nejpoužívanější</string>
+    <string name="sort_least_used">Nejméně používané</string>
     <string name="n_selected">Vybráno: %1$d</string>
     <string name="modified">Upraveno</string>
     <string name="created">Vytvořeno</string>
