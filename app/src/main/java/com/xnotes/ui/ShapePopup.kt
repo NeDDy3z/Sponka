@@ -64,7 +64,7 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
     }
     val chip = config.chip
     val connecting = config.connector != null
-    val ink = editor.hostToolbarColors.getOrNull(editor.hostActiveColorIndex) ?: Rgba(0, 0, 0)
+    val ink = editor.hostInk
 
     ToolMenu(stringResource(R.string.title_shape), onDismiss, width = MENU_WIDTH.dp) {
         PanelCard(padding = PaddingValues(INSET.dp)) {
