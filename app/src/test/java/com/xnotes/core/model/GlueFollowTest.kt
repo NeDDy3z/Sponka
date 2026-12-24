@@ -66,6 +66,30 @@ class GlueFollowTest {
         assertSame(b, c.end.target)
     }
 
+    @Test fun aMixedResizeScalesTheWidthOfConnectorsMovedWithItOnce() {
+        val a = rect(0.0, 0.0, 100.0, 60.0)
+        val b = rect(300.0, 100.0, 400.0, 160.0)
+        val double = Affine.scaleAbout(Pt(0.0, 0.0), 2.0, 2.0)
+        // Riding between two moving shapes, bending as a moving one, and only following.
+        val cases = listOf<Pair<(ConnectorItem) -> List<CanvasItem>, Double>>(
+            { _: ConnectorItem -> listOf(a, b) } to 4.0,
+            { c: ConnectorItem -> listOf(a, c) } to 4.0,
+            { _: ConnectorItem -> listOf(a) } to 2.0,
+        )
+        for ((moving, want) in cases) {
+            val c = joining(a, b, 200.0)
+            val all = listOf(a, b, c)
+            val follow = GlueFollow.of(moving(c), all, { it in all })
+            repeat(3) { follow.follow(double, mixed = true) }
+            assertEquals(want, c.strokeWidth, 1e-9)
+            follow.follow(double)
+            assertEquals(2.0, c.strokeWidth, 1e-9)
+            follow.follow(double, mixed = true)
+            follow.restore()
+            assertEquals(2.0, c.strokeWidth, 1e-9)
+        }
+    }
+
     @Test fun unpinnedAMovingConnectorMovesWhole() {
         val a = rect(0.0, 0.0, 100.0, 60.0)
         val b = rect(300.0, 100.0, 400.0, 160.0)

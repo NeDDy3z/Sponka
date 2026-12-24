@@ -337,7 +337,7 @@ class ConnectorItem(
         end = end.loose()
     }
 
-    override fun snapshotGeometry(): GeometrySnapshot = ConnectorSnapshot(start, end, waypoints, elbow, labelAt)
+    override fun snapshotGeometry(): GeometrySnapshot = ConnectorSnapshot(start, end, waypoints, elbow, labelAt, strokeWidth)
 
     override fun restoreGeometry(snap: GeometrySnapshot) {
         if (snap !is ConnectorSnapshot) return
@@ -346,6 +346,7 @@ class ConnectorItem(
         waypoints = snap.waypoints
         elbow = snap.elbow
         labelAt = snap.labelAt
+        strokeWidth = snap.strokeWidth
     }
 
     /**
@@ -403,17 +404,19 @@ class ConnectorItem(
     }
 }
 
-/** Snapshot of a connector's geometry: its ends with their glue, its route and where its label sits. */
+/** Snapshot of a connector's geometry: its ends with their glue, its route, where its label sits and its line width. */
 private class ConnectorSnapshot(
     val start: ConnectorEnd,
     val end: ConnectorEnd,
     val waypoints: List<Pt>,
     val elbow: Elbow,
     val labelAt: Double,
+    val strokeWidth: Double,
 ) : GeometrySnapshot {
     // Value equality, so a drag that changed nothing records nothing.
     override fun equals(other: Any?): Boolean = other is ConnectorSnapshot && start == other.start && end == other.end &&
-        waypoints == other.waypoints && elbow == other.elbow && labelAt == other.labelAt
+        waypoints == other.waypoints && elbow == other.elbow && labelAt == other.labelAt &&
+        strokeWidth == other.strokeWidth
 
     override fun hashCode(): Int = start.hashCode() * 31 + end.hashCode()
 }

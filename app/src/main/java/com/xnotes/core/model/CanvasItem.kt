@@ -107,15 +107,17 @@ interface Resizable {
 
 /** [this] as an export draws it: without the items that never print (see [CanvasItem.exported]). */
 /**
- * [CanvasItem.applyTransform] for a selection resize. A shape keeps its line width when resized on
- * its own, but scales it like the strokes around it when [mixed] with other kinds of item.
+ * [CanvasItem.applyTransform] for a selection resize. Shapes and connectors keep their line width
+ * among themselves, but scale it like the strokes around them when [mixed] with other kinds of item.
  */
 fun CanvasItem.applySelectionTransform(t: Affine, mixed: Boolean) {
     applyTransform(t)
-    if (mixed && this is ShapeItem) strokeWidth *= t.linearScale
+    if (!mixed) return
+    if (this is ShapeItem) strokeWidth *= t.linearScale
+    if (this is ConnectorItem) strokeWidth *= t.linearScale
 }
 
-/** True when a resize of [items] should scale shape line widths too: some of them are not shapes. */
-fun isMixedSelection(items: Iterable<CanvasItem>): Boolean = items.any { it !is ShapeItem }
+/** True when a resize of [items] should scale shape and connector line widths too: some of them are neither. */
+fun isMixedSelection(items: Iterable<CanvasItem>): Boolean = items.any { it !is ShapeItem && it !is ConnectorItem }
 
 fun List<CanvasItem>.forExport(): List<CanvasItem> = if (all { it.exported }) this else filter { it.exported }

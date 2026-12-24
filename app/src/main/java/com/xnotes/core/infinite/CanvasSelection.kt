@@ -204,7 +204,7 @@ class CanvasSelection(private val doc: InfiniteDocument) {
         for (i in items.indices) items[i].restoreGeometry(startSnapshots[i])
         val mixed = com.xnotes.core.model.isMixedSelection(items)
         for (item in items) item.applySelectionTransform(transform, mixed)
-        follow.follow(transform)
+        follow.follow(transform, mixed)
         doc.itemsChanged(items)
         doc.itemsChanged(follow.items)
     }
@@ -221,7 +221,7 @@ class CanvasSelection(private val doc: InfiniteDocument) {
             changed.add(item)
         }
         // The rest the renderer is scaling, so connectors glued to them follow where they are drawn.
-        follow.follow(transform) { if (it in only) null else transform }
+        follow.follow(transform, mixed) { if (it in only) null else transform }
         doc.itemsChanged(changed)
         doc.itemsChanged(follow.items)
     }
