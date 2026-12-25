@@ -133,11 +133,12 @@ class LatexNormalizerTest {
     }
 
     @Test
-    fun joinedLinesLoseOnlyWholeCommentLines() {
-        assertEquals("a & 5\\% \\\\ % first b", joinLatexLines(listOf(" a & 5\\% \\\\ % first", " % all of it", "", "b")))
+    fun joinedLinesLoseOnlyWholeCommentLinesAndThoseAfterARow() {
+        assertEquals("a & 5\\% \\\\ b", joinLatexLines(listOf(" a & 5\\% \\\\ % first", " % all of it", "", "b")))
         assertEquals("Sale is 50% off today \\alpha = 3", joinLatexLines(listOf("Sale is 50% off today", "\\alpha = 3")))
         assertEquals("100% \\alpha b", joinLatexLines(listOf("100% \\alpha", "b")))
         assertEquals("\\url{a%20b} x", joinLatexLines(listOf("\\url{a%20b} x")))
+        assertEquals("a \\\\[2pt] b \\\\ \\% c", joinLatexLines(listOf("a \\\\[2pt]% gap", "b \\\\ \\% c")))
         assertEquals("% of x", joinLatexLines(listOf("% of", "x")))
     }
 

@@ -37,10 +37,12 @@ fun normalizeLatex(latex: String, display: Boolean = false): String {
 
 private const val LINE_BREAK = "\uE000"
 
-/** [lines] as one, without those that are comments from end to end. Any other % may be a percent sign, so it stays. */
+private val ROW_COMMENT = Regex("""(\\\\(?:\[[^\]]*\])?)\s*%.*""")
+
+/** [lines] as one, without comments that fill a line or follow its \\. Any other % may be a percent sign, so it stays. */
 fun joinLatexLines(lines: List<String>): String {
     val latex = lines.any { '\\' in it }
-    return lines.map { it.trim() }.filterNot { it.isEmpty() || latex && it.startsWith("%") }.joinToString(" ")
+    return lines.map { it.replace(ROW_COMMENT, "$1").trim() }.filterNot { it.isEmpty() || latex && it.startsWith("%") }.joinToString(" ")
 }
 
 /** An unescaped % with the rest of its line, or an address or verbatim text, where it is a plain character. */
