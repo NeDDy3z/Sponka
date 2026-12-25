@@ -468,6 +468,7 @@ private fun EditorScreen(
     // export can abort the previous one (set its flag, then join it) without un-cancelling itself.
     var exportJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var exportCancel by remember { mutableStateOf<java.util.concurrent.atomic.AtomicBoolean?>(null) }
+    val sharing = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     // The pane whose page indices await a SAF "Save as" destination (side-panel page export).
     var pendingExportPages by remember { mutableStateOf<PendingPages?>(null) }
     val scope = rememberCoroutineScope()
@@ -615,8 +616,10 @@ private fun EditorScreen(
     ) { uri ->
         val src = pendingSaveCopyUri; pendingSaveCopyUri = null
         if (uri != null && src != null) {
-            runCatching { resolver.openOutputStream(uri)?.use { o -> editor.copyFileTo(src, o) } }
-                .onFailure { editor.message = context.getString(R.string.err_save_copy) }
+            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { resolver.openOutputStream(uri)?.use { o -> editor.shareFileTo(src, o) } }
+                    .onFailure { editor.message = context.getString(R.string.err_save_copy) }
+            }
         }
         if (uri == null) saveCopyQueue = emptyList()
         nextSaveCopy()
@@ -1171,8 +1174,10 @@ private fun EditorScreen(
      * Bring the pages of the PDFs among [uris] level with their notes, behind the export dialog
      * when any is behind, then run [then] off the main thread: what leaves xnotes as a PDF shows
      * what the note holds. Cancelling the dialog, or an export that fails, stops short of [then].
+     * Does nothing while an earlier one runs, whose file in cache/share this one would delete.
      */
     fun freshenThen(uris: List<String>, then: suspend () -> Unit) {
+        if (!sharing.compareAndSet(false, true)) return
         val cancel = java.util.concurrent.atomic.AtomicBoolean(false)
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val behind = uris.filter { runCatching { editor.pdfNeedsExport(it) }.getOrDefault(false) }
@@ -1196,43 +1201,34 @@ private fun EditorScreen(
                 !level -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { editor.message = context.getString(R.string.err_share_note) }
                 else -> then()
             }
-        }
+        }.invokeOnCompletion { sharing.set(false) }
     }
 
     fun shareFile(uriStr: String, asPdf: Boolean) {
         val stem = stemOf(uriStr)
+        val kind = kindOf(uriStr)
+        val pdf = kind == com.xnotes.core.util.DocumentKind.PDF
         // A PDF goes out as the file it is, its pages drawn again first when they are behind its note.
-        if (kindOf(uriStr) == com.xnotes.core.util.DocumentKind.PDF) {
+        // So does the bundle itself, which keeps the source's own extension, so a canvas is shared as a canvas.
+        if (pdf || !asPdf) {
             freshenThen(listOf(uriStr)) {
                 val file = runCatching {
                     val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
-                    dir.listFiles()?.forEach { it.delete() }
-                    java.io.File(dir, "$stem.pdf").also { f -> java.io.FileOutputStream(f).use { o -> editor.copyFileTo(uriStr, o) } }
+                    dir.listFiles()?.forEach { it.delete() } // keep only the file we're about to share
+                    java.io.File(dir, "$stem${kind.suffix}").also { f -> java.io.FileOutputStream(f).use { o -> editor.shareFileTo(uriStr, o) } }
                 }.getOrNull()
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    if (file == null || runCatching { launchShare(file, stem, "application/pdf") }.isFailure) {
+                    if (file == null || runCatching { launchShare(file, stem, if (pdf) "application/pdf" else "application/octet-stream") }.isFailure) {
                         editor.message = context.getString(R.string.err_share_note)
                     }
                 }
             }
             return
         }
-        if (asPdf) {
-            // Render with progress, then share the finished PDF (writes into cache/share for FileProvider).
-            runPdfExport(stem, shareDir = true, counting = countingOf(uriStr),
-                render = { o, prog, cancel -> editor.exportFileToPdf(uriStr, o, prog, cancel) },
-                onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = context.getString(R.string.err_share_note) } })
-        } else {
-            // Sharing the bundle itself is just a fast byte copy — no render, no dialog needed. It
-            // keeps the source's own extension, so a canvas is shared as a canvas.
-            runCatching {
-                val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
-                dir.listFiles()?.forEach { it.delete() } // keep only the file we're about to share
-                val file = java.io.File(dir, "$stem${kindOf(uriStr).suffix}")
-                java.io.FileOutputStream(file).use { o -> editor.copyFileTo(uriStr, o) }
-                launchShare(file, stem, "application/octet-stream")
-            }.onFailure { editor.message = context.getString(R.string.err_share_note) }
-        }
+        // Render with progress, then share the finished PDF (writes into cache/share for FileProvider).
+        runPdfExport(stem, shareDir = true, counting = countingOf(uriStr),
+            render = { o, prog, cancel -> editor.exportFileToPdf(uriStr, o, prog, cancel) },
+            onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = context.getString(R.string.err_share_note) } })
     }
 
     // Share several stored files at once, each as the bundle it is (no PDF render for a batch).
@@ -1256,7 +1252,7 @@ private fun EditorScreen(
                     var n = 2
                     while (!taken.add(name.lowercase())) name = "$stem (${n++})$suffix"
                     val file = java.io.File(dir, name)
-                    java.io.FileOutputStream(file).use { o -> editor.copyFileTo(u, o) }
+                    java.io.FileOutputStream(file).use { o -> editor.shareFileTo(u, o) }
                     out.add(androidx.core.content.FileProvider.getUriForFile(context, auth, file))
                 }
                 Intent(Intent.ACTION_SEND_MULTIPLE).apply {

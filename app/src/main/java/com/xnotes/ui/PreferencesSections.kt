@@ -613,16 +613,17 @@ internal fun HomeExplorerControls(editor: Editor, prefs: Preferences, updateHome
         PrefRow(stringResource(R.string.pref_tapping_file)) {
             ChoiceDropdown(listOf(false to stringResource(R.string.tap_opens), true to stringResource(R.string.tap_previews)), prefs.tapPreviews) { updateHome(prefs.copy(tapPreviews = it)) }
         }
+        val keepFor = listOf(
+            0 to stringResource(R.string.off),
+            7 to pluralStringResource(R.plurals.days_count, 7, 7),
+            30 to pluralStringResource(R.plurals.days_count, 30, 30),
+            Preferences.TRASH_FOREVER to stringResource(R.string.until_emptied),
+        )
         PrefRow(stringResource(R.string.pref_keep_deleted)) {
-            ChoiceDropdown(
-                listOf(
-                    0 to stringResource(R.string.off),
-                    7 to pluralStringResource(R.plurals.days_count, 7, 7),
-                    30 to pluralStringResource(R.plurals.days_count, 30, 30),
-                    Preferences.TRASH_FOREVER to stringResource(R.string.until_emptied),
-                ),
-                prefs.trashDays,
-            ) { updateHome(prefs.copy(trashDays = it)) }
+            ChoiceDropdown(keepFor, prefs.trashDays) { updateHome(prefs.copy(trashDays = it)) }
+        }
+        PrefRow(stringResource(R.string.pref_keep_deleted_pages)) {
+            ChoiceDropdown(keepFor, prefs.pageTrashDays) { updateHome(prefs.copy(pageTrashDays = it)) }
         }
     }
     PrefCard(stringResource(R.string.pref_card_visibility)) { ExplorerVisibilityControls(editor, prefs, updateHome) }

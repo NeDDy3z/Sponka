@@ -7,6 +7,12 @@ import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.cos.COSString
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.xnotes.core.FakeImageCodec
+import com.xnotes.core.FakeTextMeasurer
+import com.xnotes.core.model.DeletedPage
+import com.xnotes.core.model.Document
+import com.xnotes.core.model.Page
+import com.xnotes.format.DocumentCodec
 import com.xnotes.format.FileWindow
 import com.xnotes.format.MiniPdf
 import com.xnotes.format.XnotesPdf
@@ -274,5 +280,39 @@ class PdfNoteTest {
             } catch (_: IOException) {
             }
         }
+    }
+
+    /** A PDF holding [note], then saved whole by another app that kept the attachment. */
+    private fun rewritten(note: ByteArray): File {
+        val ours = PDDocument().use { doc ->
+            doc.addPage(PDPage())
+            saved(doc, PdfNote(temp(".xnote", note), "note.xnote"))
+        }
+        val out = temp(".pdf")
+        PDDocument.load(ours).use { doc ->
+            doc.document.trailer.removeItem(COSName.getPDFName(XnotesPdf.KEY))
+            FileOutputStream(out).use { doc.save(it) }
+        }
+        RandomAccessFile(out, "r").use { assertEquals(XnotesPdf.Inspection.Plain, XnotesPdf.inspect(it.channel)) }
+        return out
+    }
+
+    @Test fun deletedPagesAreFoundInAPdfAnotherAppRewrote() {
+        val codec = DocumentCodec(FakeImageCodec(), FakeTextMeasurer())
+        fun bytesOf(doc: Document) = java.io.ByteArrayOutputStream().also { codec.write(doc, it) }.toByteArray()
+        val clean = Document.blank(count = 1)
+        val trashed = Document.blank(count = 1).also { it.deletedPages.add(DeletedPage(Page(10.0, 10.0), 1L, 0)) }
+
+        assertFalse(PdfNote.mayHoldDeletedPages(rewritten(bytesOf(clean)), codec))
+        assertTrue(PdfNote.mayHoldDeletedPages(rewritten(bytes("not a note")), codec))
+        val pdf = rewritten(bytesOf(trashed))
+        assertTrue(PdfNote.mayHoldDeletedPages(pdf, codec))
+
+        val shared = temp(".pdf")
+        PdfNote.strip(pdf, shared)
+        assertFalse(PdfNote.mayHoldDeletedPages(shared, codec))
+        assertFalse(PdfNote.extract(shared, temp(".xnote")))
+        PDDocument.load(shared).use { assertEquals(1, it.numberOfPages) }
+        assertFalse(String(shared.readBytes(), latin).contains("EmbeddedFile"))
     }
 }

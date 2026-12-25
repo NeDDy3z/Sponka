@@ -1449,6 +1449,7 @@
     <string name="tap_opens">Abre-o</string>
     <string name="tap_previews">Mostra informações</string>
     <string name="pref_keep_deleted">Manter itens eliminados</string>
+    <string name="pref_keep_deleted_pages">Manter páginas eliminadas</string>
     <string name="until_emptied">Até esvaziar</string>
     <string name="pref_colour_names">Nomes das cores</string>
     <string name="name_a_colour">Dar nome a uma cor</string>

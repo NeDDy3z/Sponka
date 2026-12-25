@@ -1420,6 +1420,7 @@
     <string name="tap_opens">Відкриває його</string>
     <string name="tap_previews">Показує відомості</string>
     <string name="pref_keep_deleted">Зберігати видалені елементи</string>
+    <string name="pref_keep_deleted_pages">Зберігати видалені сторінки</string>
     <string name="until_emptied">До очищення</string>
     <string name="pref_colour_names">Назви кольорів</string>
     <string name="name_a_colour">Назвіть колір</string>

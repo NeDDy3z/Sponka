@@ -156,6 +156,49 @@ class XnoteBundleTest {
         assertEquals(2, doc.pages[1].items.size)
     }
 
+    /** Deletes page [index] the way the editor does with the note's trash on. */
+    private fun Document.trash(index: Int) {
+        val page = pages[index]
+        com.xnotes.core.history.DeletePage(this, page, index, com.xnotes.core.model.DeletedPage(page, 1000L + index, index)).redo()
+    }
+
+    private fun xOf(page: Page) = (page.items[0] as Stroke).samples[0].x
+
+    @Test fun aPageInTheTrashMergesWithEditsToOtherPages() {
+        val base = encode(note(3).apply { pages[1].items.add(image(1, 1)) })
+        val baseF = fingerprints(base)
+        val local = decode(base).apply { trash(1) }
+        val remote = decode(base).apply { pages[2].items.add(image(2)); pages.add(page(600.0)) }
+        val merged = merge(baseF.pages, baseF.doc, encode(local), encode(remote))!!
+        assertEquals(emptyList<Int>(), merged.clashedPages)
+        val doc = decode(merged.bytes)
+        assertEquals(listOf(0.0, 20.0, 600.0), doc.pages.map(::xOf))
+        assertArrayEquals(byteArrayOf(2), doc.pages[1].items.filterIsInstance<ImageItem>().single().image.file.readBytes())
+        val gone = doc.deletedPages.single()
+        assertEquals(1, gone.index)
+        assertArrayEquals(byteArrayOf(1, 1), gone.page.items.filterIsInstance<ImageItem>().single().image.file.readBytes())
+    }
+
+    @Test fun anEditToAPageTheOtherSideTrashedIsKept() {
+        val base = encode(note(3))
+        val baseF = fingerprints(base)
+        val local = decode(base).apply { trash(1) }
+        val remote = decode(base).apply { pages[1].items.add(stroke(80.0)) }
+        val doc = decode(merge(baseF.pages, baseF.doc, encode(local), encode(remote))!!.bytes)
+        assertEquals(listOf(1, 2, 1), doc.pages.map { it.items.size })
+        assertEquals(10.0, xOf(doc.deletedPages.single().page), 0.01)
+    }
+
+    @Test fun differentPagesTrashedOnBothSidesBothWaitInTheTrash() {
+        val base = encode(note(2))
+        val baseF = fingerprints(base)
+        val local = decode(base).apply { trash(0) }
+        val remote = decode(base).apply { trash(1) }
+        val doc = decode(merge(baseF.pages, baseF.doc, encode(local), encode(remote))!!.bytes)
+        assertEquals(1, doc.pages.size) // a blank one: neither side kept a page the other did
+        assertEquals(setOf(0.0, 10.0), doc.deletedPages.map { xOf(it.page) }.toSet())
+    }
+
     @Test fun bookmarksMakeItFallBack() {
         val base = encode(note(2))
         val baseF = fingerprints(base)

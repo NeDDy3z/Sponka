@@ -136,7 +136,7 @@ internal val HOME_RESETS = listOf(
             sidebarTrash = D.sidebarTrash, sidebarFiles = D.sidebarFiles, sidebarSync = D.sidebarSync,
         )
     },
-    ResetSection(R.string.sidebar_files) { it.copy(dateStyle = D.dateStyle, clock = D.clock, tapPreviews = D.tapPreviews, trashDays = D.trashDays) },
+    ResetSection(R.string.sidebar_files) { it.copy(dateStyle = D.dateStyle, clock = D.clock, tapPreviews = D.tapPreviews, trashDays = D.trashDays, pageTrashDays = D.pageTrashDays) },
     // These three list the folders again, so they go through the editor.
     ResetSection(R.string.pref_card_visibility, act = { editor, _ ->
         editor.setHideDotItems(D.hideDotItems)

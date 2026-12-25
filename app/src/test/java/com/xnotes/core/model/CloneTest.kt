@@ -109,6 +109,20 @@ class CloneTest {
         assertEquals("hi", snap.flow.paragraphs[0].runs[0].text)
     }
 
+    @Test fun aSnapshotKeepsTheTrashAndEachPagesTextMargins() {
+        val doc = denseDoc()
+        val margins = com.xnotes.core.text.FlowMargins(1.0, 2.0, 3.0, 4.0)
+        doc.pages[0].textMargins = margins
+        val gone = doc.pages[1]
+        com.xnotes.core.history.DeletePage(doc, gone, 1, DeletedPage(gone, 7L, 1)).redo()
+        val snap = doc.snapshot()
+        doc.deletedPages.clear()
+
+        assertEquals(margins, snap.pages[0].textMargins)
+        assertNotSame(gone, snap.deletedPages.single().page)
+        assertSame(gone.items[0], snap.deletedPages.single().page.items[0])
+    }
+
     @Test fun documentCopiesKeepTheCoverButACopiedPageIsNeverOne() {
         val doc = denseDoc()
         doc.pages[0].cover = true

@@ -11,6 +11,7 @@ import com.xnotes.core.model.CanvasItem
 import com.xnotes.core.model.ConnectorEnd
 import com.xnotes.core.model.ConnectorItem
 import com.xnotes.core.model.CutEdge
+import com.xnotes.core.model.DeletedPage
 import com.xnotes.core.model.Document
 import com.xnotes.core.model.FunctionSpec
 import com.xnotes.core.model.ImageCrop
@@ -222,8 +223,9 @@ class DocumentCodec(
             zos.putDeflated("$TEMPLATE_DIR$key$TEMPLATE_EXT", text.toByteArray(Charsets.UTF_8))
         }
         // Text markups, in their own XFDF entry written only when there are any, like the flow.
-        if (doc.pages.any { it.markups.isNotEmpty() }) {
-            zos.putDeflated(MarkupsXfdf.ENTRY_NAME, MarkupsXfdf.write(doc.pages) { geometryOf(doc, doc.pages[it]) })
+        val pages = doc.storedPages
+        if (pages.any { it.markups.isNotEmpty() }) {
+            zos.putDeflated(MarkupsXfdf.ENTRY_NAME, MarkupsXfdf.write(pages) { geometryOf(doc, pages[it]) })
         }
         // The manifest streams straight into the deflater: a dense note's JSON is never
         // materialized as an org.json DOM, a String, or a byte[] (three copies per save).
@@ -248,7 +250,7 @@ class DocumentCodec(
     private fun usedTemplateKeys(doc: Document): Set<String> {
         val keys = sortedSetOf<String>()
         doc.style.template?.let { keys.add(it) }
-        for (page in doc.pages) page.style.template?.let { keys.add(it) }
+        for (page in doc.storedPages) page.style.template?.let { keys.add(it) }
         return keys
     }
 
@@ -276,7 +278,7 @@ class DocumentCodec(
      */
     internal fun imageAssets(doc: Document): List<Pair<String, File>> {
         val out = ArrayList<Pair<String, File>>()
-        for (page in doc.pages) {
+        for (page in doc.storedPages) {
             for (item in page.items) {
                 if (item !is ImageItem) continue
                 // Readers match assets by manifest name (any extension); .svg keeps the bundle
@@ -294,7 +296,7 @@ class DocumentCodec(
      */
     internal fun audioAssets(doc: Document): List<Pair<String, File>> {
         val out = ArrayList<Pair<String, File>>()
-        for (page in doc.pages) {
+        for (page in doc.storedPages) {
             for (item in page.items) {
                 if (item !is AudioItem) continue
                 out.add("$AUDIO_ASSET%03d.%s".format(out.size, audioExt(item.audio.ext)) to item.audio.file)
@@ -325,6 +327,8 @@ class DocumentCodec(
         val nextAsset = intArrayOf(0)
         val nextAudio = intArrayOf(0)
         for (page in doc.pages) writePage(j, page, assets, nextAsset, audio, nextAudio)
+        // After the live pages, so bookmarks still count right and an older reader shows these last.
+        for (d in doc.deletedPages) writePage(j, d.page, assets, nextAsset, audio, nextAudio, d)
         j.endArray()
         writeStyle(j, doc.style)
         writeMargins(j, doc.margins)
@@ -340,8 +344,18 @@ class DocumentCodec(
         nextAsset: IntArray,
         audio: List<Pair<String, File>>,
         nextAudio: IntArray,
+        deleted: DeletedPage? = null,
     ) {
         j.beginObject()
+        deleted?.let {
+            j.name("deleted").value(it.at)
+            j.name("deleted_from").value(it.index)
+            if (it.bookmarks.isNotEmpty()) {
+                j.name("deleted_bookmarks").beginArray()
+                for (label in it.bookmarks) j.value(label)
+                j.endArray()
+            }
+        }
         j.name("width").value(page.width)
         j.name("height").value(page.height)
         j.name("pdf_page")
@@ -1002,13 +1016,13 @@ class DocumentCodec(
         doc.bookmarks.addAll(m.bookmarks)
         flowBytes?.let { FlowXml.readInto(doc.flow, it) }
 
-        if (m.pages.isEmpty()) {
-            doc.pages.add(Page.blank(PageSize.A4, Orientation.PORTRAIT, m.dpi))
-            return doc
-        }
+        // Merging deletions made on two devices can leave a note with nothing but deleted pages.
+        if (m.pages.isEmpty()) doc.pages.add(Page.blank(PageSize.A4, Orientation.PORTRAIT, m.dpi))
+        if (m.storedPages.isEmpty()) return doc
         doc.pages.addAll(m.pages)
+        doc.deletedPages.addAll(m.deletedPages)
         if (m.writer < OWN_TEMPLATE_SETTINGS_SINCE) doc.keepBorrowedTemplateSettings()
-        markupBytes?.let { MarkupsXfdf.readInto(doc.pages, it) }
+        markupBytes?.let { MarkupsXfdf.readInto(m.storedPages, it) }
 
         // Image entries stream out of the zip after the manifest, so image items materialize only
         // now that their files exist; the recorded index restores each one's z-order slot.
@@ -1077,6 +1091,10 @@ class DocumentCodec(
         var newPageCopiesStyle = false
         val bookmarks = ArrayList<Bookmark>()
         val pages = ArrayList<Page>()
+        val deletedPages = ArrayList<DeletedPage>()
+
+        /** Both of these in the file's own order, which a sync merge can mix and the markups count by. */
+        val storedPages = ArrayList<Page>()
         val pageImages = ArrayList<Triple<Page, List<Pending>, GlueRead>>()
         val pageGlue = ArrayList<GlueRead>()
     }
@@ -1141,6 +1159,7 @@ class DocumentCodec(
         var hasPdf = false
         var created: Long? = null
         var pages = 0
+        var deletedPages = 0
         p.beginObject()
         while (p.hasNext()) {
             when (p.nextName()) {
@@ -1150,7 +1169,7 @@ class DocumentCodec(
                 "pages" -> {
                     if (p.peek() != JsonPull.Token.BEGIN_ARRAY) { p.skipValue(); continue }
                     p.beginArray()
-                    while (p.hasNext()) { p.skipValue(); pages++ }
+                    while (p.hasNext()) { if (skipPage(p)) deletedPages++ else pages++ }
                     p.endArray()
                     // The writer puts every field the peek wants ahead of the pages, so the rest can go unread.
                     if (isNote) break
@@ -1158,7 +1177,20 @@ class DocumentCodec(
                 else -> p.skipValue()
             }
         }
-        return if (isNote) NotePeek(pages, hasPdf, created) else null
+        return if (isNote) NotePeek(pages, hasPdf, created, deletedPages) else null
+    }
+
+    /** Reads past a page; true when it is in the note's trash. */
+    private fun skipPage(p: JsonPull): Boolean {
+        if (p.peek() != JsonPull.Token.BEGIN_OBJECT) {
+            p.skipValue()
+            return false
+        }
+        var deleted = false
+        p.beginObject()
+        while (p.hasNext()) if (p.nextName() == "deleted") deleted = doubleOrNull(p) != null else p.skipValue()
+        p.endObject()
+        return deleted
     }
 
     private fun parseManifest(p: JsonPull): ParsedManifest {
@@ -1211,6 +1243,15 @@ class DocumentCodec(
         p.endArray()
     }
 
+    private fun parseLabels(p: JsonPull): List<String> {
+        val out = ArrayList<String>()
+        if (p.peek() != JsonPull.Token.BEGIN_ARRAY) return out.also { p.skipValue() }
+        p.beginArray()
+        while (p.hasNext()) out.add(stringOr(p, ""))
+        p.endArray()
+        return out
+    }
+
     private fun parsePages(p: JsonPull, m: ParsedManifest) {
         if (p.peek() != JsonPull.Token.BEGIN_ARRAY) return p.skipValue()
         val (fallbackW, fallbackH) = PageSize.A4.pixels(Orientation.PORTRAIT, m.dpi)
@@ -1225,6 +1266,9 @@ class DocumentCodec(
             var pdfPage: Int? = null
             var pdfTurn = 0
             var cover = false
+            var deletedAt: Double? = null
+            var deletedFrom = 0
+            var deletedBookmarks = emptyList<String>()
             var style = PageStyle()
             var margins = PageMargins()
             var textMargins: FlowMargins? = null
@@ -1240,6 +1284,9 @@ class DocumentCodec(
                     "pdf_page" -> pdfPage = intOrNull(p)
                     "pdf_turn" -> pdfTurn = intOrNull(p) ?: 0
                     "cover" -> cover = boolOr(p, false)
+                    "deleted" -> deletedAt = doubleOrNull(p)
+                    "deleted_from" -> deletedFrom = intOr(p, 0)
+                    "deleted_bookmarks" -> deletedBookmarks = parseLabels(p)
                     "style" -> style = parseStyle(p)
                     "margins" -> margins = parseMargins(p)
                     "text_margins" -> textMargins = parseTextMargins(p)
@@ -1261,9 +1308,10 @@ class DocumentCodec(
                 pdfTurn = if (pdfPage == null) 0 else PageTurn.normalize(pdfTurn),
                 rooms = roomsWithin(rooms, width, height), textMargins = textMargins,
             )
-            // Only the first page can be the cover; a flag anywhere else is dropped.
-            page.cover = cover && m.pages.isEmpty()
-            m.pages.add(page)
+            // Only the first page can be the cover, or have been it; a flag anywhere else is dropped.
+            page.cover = cover && (deletedAt != null || m.pages.isEmpty())
+            deletedAt?.let { m.deletedPages.add(DeletedPage(page, it.toLong(), deletedFrom, deletedBookmarks)) } ?: m.pages.add(page)
+            m.storedPages.add(page)
             m.pageGlue.add(glue)
             if (pending.isNotEmpty()) m.pageImages.add(Triple(page, pending, glue))
         }
@@ -2343,7 +2391,7 @@ class DocumentCodec(
 }
 
 /** What the explorer shows about a note without loading it. */
-class NotePeek(val pages: Int, val hasPdf: Boolean, val created: Long?)
+class NotePeek(val pages: Int, val hasPdf: Boolean, val created: Long?, val deletedPages: Int)
 
 /** Up to [limit] bytes of [input], or null when it holds more (the rest is left unread). */
 private fun readAtMost(input: InputStream, limit: Int): ByteArray? {

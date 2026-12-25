@@ -6,6 +6,14 @@ import com.xnotes.core.util.Paths
 /** A user bookmark into a document (spec 02 §3). */
 data class Bookmark(var page: Int, var label: String)
 
+/** A page in its note's own trash: when it was deleted (epoch ms), the index it was deleted from and the labels of its bookmarks. */
+class DeletedPage(val page: Page, val at: Long, val index: Int, var bookmarks: List<String> = emptyList()) {
+    companion object {
+        /** Undoes the deletions in turn, so several pages restored in this order land where they were; ones deleted together go lowest first. */
+        val NEWEST_FIRST: Comparator<DeletedPage> = compareByDescending<DeletedPage> { it.at }.thenBy { it.index }
+    }
+}
+
 /** What was aimed at a page when it was taken out: its bookmarks, with their list slots, and the page breaks to it. */
 class PageMarks(val bookmarks: List<Pair<Int, Bookmark>>, val breaks: List<com.xnotes.core.text.Paragraph>) {
     companion object {
@@ -54,6 +62,8 @@ class Document(
     var newPageSize: PageSizeChoice? = null,
     /** Pages added from now on take the style of the page before them instead of the note's. */
     var newPageCopiesStyle: Boolean = false,
+    /** Pages in this note's trash, in the order they went there. Only the note's own file keeps them, never a copy handed out. */
+    val deletedPages: MutableList<DeletedPage> = mutableListOf(),
 ) {
     /** Transient: set by the codec when legacy ink was compacted at load (debug overlay readout). */
     var compactedOnLoad = false
@@ -65,6 +75,16 @@ class Document(
             ?: "Untitled"
 
     val hasPdf: Boolean get() = pdfFile != null
+
+    /** [pages], then those in the trash: what the note's file holds. */
+    val storedPages: List<Page> get() = pages + deletedPages.map { it.page }
+
+    /** Drops for good the pages that have waited in the trash longer than [days]; none when it is off or kept until emptied. */
+    fun purgeDeletedPages(days: Int, now: Long) {
+        if (days <= 0) return
+        val cutoff = now - days * 86_400_000L
+        deletedPages.removeAll { it.at in 1 until cutoff }
+    }
 
     /**
      * Appends a blank page sized [width] × [height] and marks the document

@@ -1396,6 +1396,7 @@
     <string name="tap_opens">Otevře ho</string>
     <string name="tap_previews">Zobrazí informace</string>
     <string name="pref_keep_deleted">Uchovávat smazané položky</string>
+    <string name="pref_keep_deleted_pages">Uchovávat smazané stránky</string>
     <string name="until_emptied">Do vysypání</string>
     <string name="pref_colour_names">Názvy barev</string>
     <string name="name_a_colour">Pojmenovat barvu</string>
