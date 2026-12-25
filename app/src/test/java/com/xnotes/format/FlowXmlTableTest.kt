@@ -2,6 +2,7 @@ package com.xnotes.format
 
 import com.xnotes.core.model.Rgba
 import com.xnotes.core.text.CellIndex
+import com.xnotes.core.text.CellSpan
 import com.xnotes.core.text.CharStyle
 import com.xnotes.core.text.FlowTable
 import com.xnotes.core.text.ParaAlign
@@ -117,5 +118,54 @@ class FlowXmlTableTest {
         assertEquals(2, b.rows)
         assertTrue(b.table.style.headerRow)
         assertEquals(listOf("", "A", "B", "B", "C", "", "", ""), flow.paragraphs.map { it.plainText() })
+    }
+
+    private fun mergedFlow(): TextFlow {
+        val table = FlowTable(FlowTable.even(3), List(2) { 0.0 }, merges = listOf(CellSpan(0..1, 1..2)))
+        return TextFlow().apply {
+            paragraphs.add(para("intro"))
+            for (text in listOf("a", "joined", "", "d", "", "")) paragraphs.add(para(text).apply { this.table = table; cellStart = true })
+            paragraphs.add(para("outro"))
+        }
+    }
+
+    @Test
+    fun mergedCellsRoundTripAsOdfSpans() {
+        val xml = String(FlowXml.write(mergedFlow()))
+        assertTrue(xml.contains("table:number-columns-spanned=\"2\" table:number-rows-spanned=\"2\""))
+        assertEquals(3, Regex("<table:covered-table-cell>").findAll(xml).count())
+        val back = roundTrip(mergedFlow())
+        assertEquals(listOf(CellSpan(0..1, 1..2)), CellIndex(back.paragraphs).tables.single().table.merges)
+        assertEquals(mergedFlow().paragraphs.map { it.plainText() }, back.paragraphs.map { it.plainText() })
+    }
+
+    @Test
+    fun aReaderThatIgnoresSpansStillShowsAllText() {
+        val xml = String(FlowXml.write(mergedFlow())).replace(Regex(" table:number-(columns|rows)-spanned=\"\\d+\""), "")
+        val back = TextFlow().also { FlowXml.readInto(it, xml.toByteArray()) }
+        assertEquals(mergedFlow().paragraphs.map { it.plainText() }, back.paragraphs.map { it.plainText() })
+        assertTrue(CellIndex(back.paragraphs).tables.single().table.merges.isEmpty())
+    }
+
+    @Test
+    fun aTableWithoutMergesWritesNoSpans() {
+        val flow = mergedFlow().also { it.paragraphs[1].table!!.merges = emptyList() }
+        assertFalse(String(FlowXml.write(flow)).let { it.contains("spanned") || it.contains("covered") })
+    }
+
+    @Test
+    fun malformedSpansNeverHideText() {
+        val good = "table:number-columns-spanned=\"2\" table:number-rows-spanned=\"2\""
+        val spans = listOf("2147483647" to "2147483647", "-3" to "0", "x" to "", "1" to "9")
+        for ((wide, tall) in spans) {
+            val xml = String(FlowXml.write(mergedFlow()))
+                .replace(good, "table:number-columns-spanned=\"$wide\" table:number-rows-spanned=\"$tall\"")
+            val back = TextFlow().also { FlowXml.readInto(it, xml.toByteArray()) }
+            assertTrue(CellIndex(back.paragraphs).tables.single().table.merges.isEmpty())
+            assertEquals(mergedFlow().paragraphs.map { it.plainText() }, back.paragraphs.map { it.plainText() })
+        }
+        // A covered cell holding text of its own takes the merge apart.
+        val hiding = mergedFlow().also { it.paragraphs[5].runs.add(Run("hidden")) }
+        assertTrue(CellIndex(roundTrip(hiding).paragraphs).tables.single().table.merges.isEmpty())
     }
 }

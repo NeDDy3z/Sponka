@@ -157,6 +157,7 @@ class TableFrag(
     val borders: TableBorders,
     val headerFill: Rgba?,
     val bandFill: Rgba?,
+    val merges: List<CellSpan> = emptyList(),
 ) {
     val left: Double get() = colXs.first()
     val right: Double get() = colXs.last()
@@ -169,6 +170,14 @@ class TableFrag(
         for (c in 0 until colXs.size - 1) if (x < colXs[c + 1]) return c
         return colXs.size - 2
     }
+
+    /** Whether a merged cell of [row] runs across the inner column edge [edge]. */
+    fun joinedAcross(row: Int, edge: Int): Boolean =
+        merges.any { row in it.rows && edge > it.cols.first && edge <= it.cols.last }
+
+    /** Whether a merged cell runs on from row slice [slice] into the one under it in column [col]. */
+    fun joinedBelow(slice: Int, col: Int): Boolean =
+        slice < rows.lastIndex && merges.any { col in it.cols && rows[slice].row in it.rows && rows[slice + 1].row in it.rows }
 }
 
 /**
@@ -328,6 +337,7 @@ class FlowFrame(
                 mix(row.bottom.toRawBits())
             }
             for (x in t.colXs) mix(x.toRawBits())
+            mix(t.merges.hashCode().toLong())
         }
         return h
     }
@@ -404,8 +414,10 @@ class FlowFrame(
         if (next != null && cells.sameContainer(next.paraIndex, cur.paraIndex)) {
             return FlowPos(next.paraIndex, next.offsetAt(x))
         }
-        val row = cells.rowOf(cur.paraIndex) + dir
-        val col = cells.colOf(cur.paraIndex)
+        val span = b.spanAt(cells.rowOf(cur.paraIndex), cells.colOf(cur.paraIndex))
+        val row = if (dir > 0) span.rows.last + 1 else span.rows.first - 1
+        val under = tableFrags.getOrNull(b.ordinal)?.firstOrNull()?.second?.colAt(x) ?: span.cols.first
+        val col = under.coerceIn(span.cols)
         if (b.hasCell(row, col)) return cellEdge(b, row, col, top = dir > 0, x)
         val out = if (dir > 0) b.last + 1 else b.first - 1
         val paraLines = byPara[out] ?: return null
@@ -416,7 +428,8 @@ class FlowFrame(
     /** The caret on the first ([top]) or last line of cell ([row], [col]) nearest [x]. */
     private fun cellEdge(b: TableBlock, row: Int, col: Int, top: Boolean, x: Double): FlowPos? {
         if (!b.hasCell(row, col)) return null
-        val para = if (top) b.cellFirstPara(row, col) else b.cellLastPara(row, col)
+        val span = b.spanAt(row, col)
+        val para = if (top) b.cellFirstPara(span.rows.first, span.cols.first) else b.cellLastPara(span.rows.first, span.cols.first)
         val paraLines = byPara[para] ?: return FlowPos(para, 0)
         val line = if (top) paraLines.first().second else paraLines.last().second
         return FlowPos(para, line.offsetAt(x))
@@ -480,12 +493,11 @@ class FlowFrame(
         val b = cells.tables[frag.ordinal]
         val col = frag.colAt(local.x)
         if (!b.hasCell(rowFrag.row, col)) return FlowPos(b.first, 0)
-        val first = b.cellFirstPara(rowFrag.row, col)
-        val last = b.cellLastPara(rowFrag.row, col)
-        val inCell = page.lines.filter {
-            it.paraIndex in first..last && it.top >= rowFrag.top - EDGE_EPS && it.bottom <= rowFrag.bottom + EDGE_EPS
-        }
-        // The cell's text is on another page (a split row): its start is the nearest caret.
+        val span = b.spanAt(rowFrag.row, col)
+        val first = b.cellFirstPara(span.rows.first, span.cols.first)
+        val last = b.cellLastPara(span.rows.first, span.cols.first)
+        val inCell = page.lines.filter { it.paraIndex in first..last }
+        // The cell's text is on another page (a split row or a merged cell): its start is the nearest caret.
         if (inCell.isEmpty()) return FlowPos(first, 0)
         val line = inCell.firstOrNull { local.y < it.bottom } ?: inCell.last()
         return FlowPos(line.paraIndex, line.offsetAt(local.x))
@@ -503,8 +515,11 @@ class FlowFrame(
             local.x >= it.left - ruleSlop && local.x <= it.right + ruleSlop &&
                 local.y >= it.top - ruleSlop && local.y <= it.bottom + ruleSlop
         } ?: return null
-        val nearRule = frag.colXs.any { kotlin.math.abs(local.x - it) <= ruleSlop } ||
-            frag.rows.any { kotlin.math.abs(local.y - it.top) <= ruleSlop || kotlin.math.abs(local.y - it.bottom) <= ruleSlop }
+        val row = (frag.rows.firstOrNull { local.y < it.bottom } ?: frag.rows.last()).row
+        val col = frag.colAt(local.x)
+        val nearRule = frag.colXs.indices.any { kotlin.math.abs(local.x - frag.colXs[it]) <= ruleSlop && !frag.joinedAcross(row, it) } ||
+            kotlin.math.abs(local.y - frag.top) <= ruleSlop ||
+            frag.rows.indices.any { kotlin.math.abs(local.y - frag.rows[it].bottom) <= ruleSlop && !frag.joinedBelow(it, col) }
         if (nearRule) return frag.table to false
         val b = cells.tables[frag.ordinal]
         val onText = page.lines.any {
@@ -613,7 +628,6 @@ class FlowFrame(
         const val CARET_WIDTH = 2.0
         const val NEWLINE_TAIL = 8.0
         const val CHECKBOX_HIT_PAD = 6.0
-        private const val EDGE_EPS = 0.5
     }
 }
 

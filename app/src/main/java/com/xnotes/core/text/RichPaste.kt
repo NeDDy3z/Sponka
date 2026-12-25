@@ -27,6 +27,7 @@ object RichPaste {
         "header", "footer", "dt", "dd", "figure", "figcaption", "h1", "h2", "h3", "h4", "h5", "h6",
     )
     private const val MATH_MARK = '\u0000'
+    private const val MAX_SPAN = 64
 
     /** Whether a paste at [para] goes in as typed: a text box and a code block hold no pasted structure. */
     fun isVerbatimAt(para: Paragraph?, inBox: Boolean): Boolean = inBox || para?.codeLang != null
@@ -111,6 +112,10 @@ object RichPaste {
 
         private var rows: MutableList<MutableList<String>>? = null
         private var cell: StringBuilder? = null
+        private var cellSpan = CellSpan(0..0, 0..0)
+
+        /** Places (row, column) merged cells take; markdown has none, so what they cover reads as empty cells. */
+        private val spanned = HashSet<Pair<Int, Int>>()
 
         fun read(html: String) {
             for (m in TOKEN.findAll(html)) {
@@ -163,9 +168,16 @@ object RichPaste {
                 }
                 "blockquote" -> quoteDepth++
                 "pre" -> pre = StringBuilder()
-                "table" -> if (rows == null) rows = mutableListOf()
+                "table" -> if (rows == null) {
+                    rows = mutableListOf()
+                    spanned.clear()
+                }
                 "tr" -> rows?.add(mutableListOf())
-                "td", "th" -> if (rows != null) cell = StringBuilder()
+                "td", "th" -> if (rows != null) {
+                    fun span(name: String) = 0 until (attr(attrs, name)?.toIntOrNull() ?: 1).coerceIn(1, MAX_SPAN)
+                    cell = StringBuilder()
+                    cellSpan = CellSpan(span("rowspan"), span("colspan"))
+                }
                 "b", "strong" -> close = if (Regex("font-weight:(normal|[1-4]00)").containsMatchIn(style)) "" else "**"
                 "i", "em" -> close = "*"
                 "s", "del", "strike" -> close = "~~"
@@ -220,7 +232,12 @@ object RichPaste {
                     if (container.isEmpty()) chunks += code else container += code
                 }
                 "td", "th" -> cell?.let { c ->
-                    rows?.lastOrNull()?.add(c.toString().trim())
+                    val at = rows.orEmpty().lastIndex
+                    rows?.lastOrNull()?.let { row ->
+                        while ((at to row.size) in spanned) row += ""
+                        for (r in cellSpan.rows) for (k in cellSpan.cols) spanned += (at + r) to (row.size + k)
+                        row += c.toString().trim()
+                    }
                     cell = null
                 }
                 "table" -> rows?.let { r ->

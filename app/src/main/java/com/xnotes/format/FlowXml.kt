@@ -4,6 +4,7 @@ import com.xnotes.core.model.Rgba
 import com.xnotes.core.pal.FontFace
 import com.xnotes.core.text.CalloutKind
 import com.xnotes.core.text.CellIndex
+import com.xnotes.core.text.CellSpan
 import com.xnotes.core.text.CharStyle
 import com.xnotes.core.text.FlowMargins
 import com.xnotes.core.text.FlowQuote
@@ -215,7 +216,15 @@ object FlowXml {
             if (b.table.minHeightPt(r) > 0.0) append(" table:style-name=\"$name.R${r + 1}\"")
             append(">\n")
             for (c in 0 until b.cols) {
-                append("     <table:table-cell office:value-type=\"string\">\n")
+                val covered = b.covered(r * b.cols + c)
+                append(if (covered) "     <table:covered-table-cell>\n" else "     <table:table-cell office:value-type=\"string\"")
+                if (!covered) {
+                    val span = b.spanAt(r, c)
+                    if (!span.isSingle) {
+                        append(" table:number-columns-spanned=\"${span.cols.count()}\" table:number-rows-spanned=\"${span.rows.count()}\"")
+                    }
+                    append(">\n")
+                }
                 if (b.hasCell(r, c)) {
                     for (p in b.cellFirstPara(r, c)..b.cellLastPara(r, c)) {
                         appendParagraph(flow, paras[p], paraStyles, charStyles, "      ", quotes)
@@ -223,7 +232,7 @@ object FlowXml {
                 } else {
                     append("      <text:p></text:p>\n")
                 }
-                append("     </table:table-cell>\n")
+                append(if (covered) "     </table:covered-table-cell>\n" else "     </table:table-cell>\n")
             }
             append("    </table:table-row>\n")
             if (header) append("    </table:table-header-rows>\n")
@@ -417,6 +426,7 @@ object FlowXml {
         val widths = mutableListOf<Double>()
         val rows = mutableListOf<List<List<Paragraph>>>()
         val heights = mutableListOf<Double>()
+        val merges = mutableListOf<CellSpan>()
         fun repeats(e: Element, name: String, cap: Int) = (attr(e, name)?.toIntOrNull() ?: 1).coerceIn(1, cap)
         fun collect(parent: Element) {
             var node = parent.firstChild
@@ -430,12 +440,16 @@ object FlowXml {
                         }
                         "table-row" -> {
                             val cells = mutableListOf<List<Paragraph>>()
+                            val row = rows.size
                             var cellNode = child.firstChild
                             while (cellNode != null) {
                                 val cell = cellNode
                                 val kind = if (cell is Element) cell.localName ?: cell.nodeName else null
                                 if (cell is Element && (kind == "table-cell" || kind == "covered-table-cell")) {
                                     val paras = cellParagraphs(cell, styles)
+                                    val wide = repeats(cell, "number-columns-spanned", MAX_SPAN)
+                                    val tall = repeats(cell, "number-rows-spanned", MAX_SPAN)
+                                    if (wide > 1 || tall > 1) merges += CellSpan(row until row + tall, cells.size until cells.size + wide)
                                     repeat(repeats(cell, "number-columns-repeated", MAX_REPEAT)) { cells.add(paras) }
                                 }
                                 cellNode = cell.nextSibling
@@ -470,6 +484,7 @@ object FlowXml {
                 tint = parseHex(attr(el, "tint")),
             ).clamped(),
             width = FlowTable.clampWidth(styles.tableWidths[attr(el, "style-name")] ?: FlowTable.FULL_WIDTH),
+            merges = merges,
         )
         for (row in rows) {
             for (c in 0 until cols) {
@@ -665,4 +680,5 @@ object FlowXml {
 
     /** Repeated rows/columns in a foreign file are expanded at most this many times. */
     private const val MAX_REPEAT = 64
+    private const val MAX_SPAN = 10_000
 }

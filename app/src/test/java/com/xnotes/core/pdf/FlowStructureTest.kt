@@ -123,4 +123,15 @@ class FlowStructureTest {
         assertEquals("BlockQuote(P)", shape(t.blocks[2]))
         assertSame(t.textOf(3), t.titleOf(3))
     }
+
+    @Test
+    fun aMergedCellSpansTheOnesItCovers() {
+        val table = FlowTable(FlowTable.even(2), merges = listOf(com.xnotes.core.text.CellSpan(0..1, 0..0)))
+        fun cell(text: String) = Paragraph(mutableListOf(Run(text)), table = table, cellStart = true)
+        val t = tree(cell("a"), cell("b"), cell(""), cell("d"))
+        val tab = t.blocks[0]
+        assertEquals("Table(TR(TD(P) TD(P)) TR(TD(P)))", shape(tab))
+        assertEquals(listOf(2, 1), tab.kids[0].kids.map { it.rowSpan })
+        assertEquals(1, tab.kids[0].kids[0].colSpan)
+    }
 }

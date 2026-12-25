@@ -595,6 +595,10 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** The table whose action bar is up (a long press landed in it), or null. */
     var tableMenu by mutableStateOf<FlowTable?>(null)
         private set
+
+    /** The cell the press that opened [tableMenu] landed in. */
+    var tableMenuCell = FlowRange.caret(FlowPos.START)
+        private set
     private var publishedFlowStamp = -1L
     private var publishedPageList: List<Page> = emptyList()
     /** Each pane keeps its working session in its own slot, so two open notes never overwrite
@@ -1406,8 +1410,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         ctrl.styleAt = { pos -> mathStyleAt(pos) }
         ctrl.onContextMenu = { viewport -> flowContextMenu = flowMenuAnchor(viewport) }
         ctrl.gated = { tableEditLive() }
-        ctrl.onTableHold = { table ->
+        ctrl.onTableHold = { table, at ->
             tableMenu = table
+            tableMenuCell = FlowRange.caret(at)
             tableChromeTick++
         }
         ctrl.onGatedTap = { endTableEdit() }
@@ -9370,7 +9375,10 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         // enough to time out input on a dense note.
         if (regions == null) state.refreshAllInk() else state.repairInkRegions(regions)
         controller.dropTypingIfGone() // undo took the box being typed in off its page
-        if (flowText.active) flowInput.reconcile() // undone/redone text must reach the IME mirror
+        if (flowText.active) {
+            flowText.leaveCovered()
+            flowInput.reconcile() // undone/redone text must reach the IME mirror
+        }
         state.document.dirty = true
         state.clampScroll()
         refreshContent()
@@ -11446,6 +11454,22 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun tableMoveRow(table: FlowTable, from: Int, to: Int) = tableEdit { ed -> ed.moveRow(table, from, to)?.let { it to null } }
     fun tableMoveCol(table: FlowTable, from: Int, to: Int) = tableEdit { ed -> ed.moveCol(table, from, to)?.let { it to null } }
 
+    /** Whether the selected text cells can become one. */
+    val flowCanMergeCells: Boolean get() = TableEditor(liveFlow).canMerge(flowText.selection)
+
+    /** Whether [range] touches a merged text cell. */
+    fun flowCanSplitCells(range: FlowRange = flowText.selection): Boolean = TableEditor(liveFlow).canSplit(range)
+
+    fun flowMergeCells() {
+        dismissTableMenus()
+        tableEdit { it.mergeCells(flowText.selection) }
+    }
+
+    fun flowSplitCells(range: FlowRange = flowText.selection) {
+        dismissTableMenus()
+        tableEdit { ed -> ed.splitCells(range)?.let { it to null } }
+    }
+
     fun tableDelete(table: FlowTable) {
         dismissTableMenus()
         tableEdit { it.deleteTable(table) }
@@ -12319,7 +12343,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val cells = CellIndex(flow.paragraphs)
         val p = flowText.selection.end.para
         val block = cells.blockAt(p) ?: return false
-        val target = cells.cellAt(p) + if (back) -1 else 1
+        val step = if (back) -1 else 1
+        var target = cells.cellAt(p) + step
+        while (block.covered(target)) target += step
         if (target < 0) return true
         flowText.flushBurst()
         if (target >= block.cellCount) {

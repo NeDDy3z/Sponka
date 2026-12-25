@@ -368,7 +368,10 @@ class FlowLayout(private val measurer: TextMeasurer, private val math: MathTypes
      */
     fun fitColumns(flow: TextFlow, table: FlowTable, tableWidth: Double): List<Double> {
         val block = CellIndex(flow.paragraphs).blockOf(table) ?: return table.widths
-        return fitColumns(flow, block.grid(flow.paragraphs), table.style, tableWidth)
+        val grid = block.grid(flow.paragraphs)
+        // shortcut: a cell merged across columns has no say in their widths, revisit if fitted tables wrap such cells badly
+        for (m in block.merges) if (m.cols.first != m.cols.last) grid[m.rows.first][m.cols.first].clear()
+        return fitColumns(flow, grid, table.style, tableWidth)
     }
 
     /**
@@ -664,7 +667,10 @@ class FlowLayout(private val measurer: TextMeasurer, private val math: MathTypes
     /**
      * Lay [block] out as a grid from the cursor: rows stack down the page and move
      * whole to the next page when they don't fit; only a row taller than a whole
-     * page splits, each cell continuing line by line. The table takes its own
+     * page splits, each cell continuing line by line. Rows a merged cell ties together
+     * share a page too, the last one growing to hold its text; when no page holds them
+     * all they break like any others, the merged cell's text all in its first row, so
+     * nothing is ever cut off. The table takes its own
      * fraction of each page's content width from the left edge, and the columns
      * their fractions of that.
      */
@@ -700,6 +706,7 @@ class FlowLayout(private val measurer: TextMeasurer, private val math: MathTypes
                     borders = style.borders,
                     headerFill = if (style.headerRow) tint.withAlpha(HEADER_ALPHA) else null,
                     bandFill = if (style.banded) tint.withAlpha(BAND_ALPHA) else null,
+                    merges = block.merges,
                 ),
             )
             rowsHere.clear()
@@ -713,7 +720,10 @@ class FlowLayout(private val measurer: TextMeasurer, private val math: MathTypes
             colXs = colEdges(rect, widths, frac)
         }
 
-        fun innerW(c: Int) = (colXs[c + 1] - colXs[c] - 2 * pad).coerceAtLeast(MIN_LINE_WIDTH)
+        fun innerW(row: Int, c: Int): Double {
+            val end = if (block.covered(row * cols + c)) c else block.spanAt(row, c).cols.last
+            return (colXs[end + 1] - colXs[c] - 2 * pad).coerceAtLeast(MIN_LINE_WIDTH)
+        }
 
         fun cellLines(row: Int, col: Int, bold: Boolean, fromPara: Int, fromChar: Int): List<CellLine> {
             if (!block.hasCell(row, col)) return emptyList()
@@ -721,7 +731,7 @@ class FlowLayout(private val measurer: TextMeasurer, private val math: MathTypes
             for (p in maxOf(fromPara, block.cellFirstPara(row, col))..block.cellLastPara(row, col)) {
                 val para = flow.paragraphs[p]
                 val from = if (p == fromPara) fromChar else 0
-                val broken = breakLines(flow, para, innerW(col), from, bold)
+                val broken = breakLines(flow, para, innerW(row, col), from, bold)
                 for ((k, bl) in broken.withIndex()) {
                     out.add(CellLine(p, bl, k == 0 && bl.startChar == 0, k == broken.lastIndex))
                 }
@@ -729,9 +739,11 @@ class FlowLayout(private val measurer: TextMeasurer, private val math: MathTypes
             return out
         }
 
-        fun place(line: CellLine, col: Int, y: Double, bold: Boolean) {
+        fun place(line: CellLine, row: Int, col: Int, y: Double, bold: Boolean) {
+            // A covered cell's empty line keeps its row's height but is not there for the caret.
+            if (block.covered(row * cols + col)) return
             val para = flow.paragraphs[line.para]
-            val box = Rect(colXs[col] + pad, y, innerW(col), line.bl.height)
+            val box = Rect(colXs[col] + pad, y, innerW(row, col), line.bl.height)
             pageLines.getOrNull(cur.page)?.add(
                 placeLine(
                     flow, para, line.para, shapeOf(flow, para, bold), line.bl, box, 0.0, box.w, y,
@@ -740,21 +752,56 @@ class FlowLayout(private val measurer: TextMeasurer, private val math: MathTypes
             )
         }
 
+        fun contents(row: Int) = List(cols) { c -> cellLines(row, c, style.headerRow && row == 0, -1, 0) }
+        fun textHeight(cell: List<CellLine>) = cell.sumOf { it.bl.height } + 2 * pad
+        fun minHeight(row: Int) = table.minHeightPt(row) * TableStyle.PX_PER_PT
+
+        fun tiedHeights(tied: IntRange): DoubleArray {
+            val tall = block.merges.filter { it.rows.first in tied && it.rows.first != it.rows.last }.sortedBy { it.rows.last }
+            val contents = tied.map(::contents)
+            val heights = DoubleArray(tied.count()) { i ->
+                val row = tied.first + i
+                contents[i].withIndex().maxOf { (c, cell) ->
+                    if (tall.any { it.rows.first == row && it.cols.first == c }) 0.0 else textHeight(cell)
+                }.coerceAtLeast(minHeight(row))
+            }
+            for (m in tall) {
+                val need = textHeight(contents[m.rows.first - tied.first][m.cols.first])
+                val has = m.rows.sumOf { heights[it - tied.first] }
+                heights[m.rows.last - tied.first] += (need - has).coerceAtLeast(0.0)
+            }
+            return heights
+        }
+
         // Half the rule above and below keeps the border off the neighbouring lines.
         cur.y += lineW / 2.0
+        var tied = IntRange.EMPTY
+        var tiedH: DoubleArray? = null
         for (row in 0 until block.rows) {
+            if (row !in tied) {
+                tied = block.grown(CellSpan(row..row, 0 until cols)).rows
+                tiedH = null
+                if (tied.first != tied.last) {
+                    var heights = tiedHeights(tied)
+                    if (cur.y + heights.sum() > rect.bottom + EPS && cur.y > rect.top + lineW + EPS &&
+                        heights.sum() <= rectAt(cur.page + 1).h + EPS
+                    ) {
+                        newPage()
+                        heights = tiedHeights(tied)
+                    }
+                    if (cur.y + heights.sum() <= rect.bottom + EPS) tiedH = heights
+                }
+            }
             val bold = style.headerRow && row == 0
-            val minH = table.minHeightPt(row) * TableStyle.PX_PER_PT
-            fun contents() = List(cols) { c -> cellLines(row, c, bold, -1, 0) }
-            fun heightOf(content: List<List<CellLine>>) =
-                maxOf(minH, content.maxOf { cell -> cell.sumOf { it.bl.height } } + 2 * pad)
-            var content = contents()
+            val minH = minHeight(row)
+            fun heightOf(content: List<List<CellLine>>) = tiedH?.get(row - tied.first) ?: maxOf(minH, content.maxOf(::textHeight))
+            var content = contents(row)
             var rowH = heightOf(content)
             if (cur.y + rowH > rect.bottom + EPS && cur.y > rect.top + lineW + EPS) {
                 val oldW = rect.w
                 newPage()
                 if (rect.w != oldW) {
-                    content = contents()
+                    content = contents(row)
                     rowH = heightOf(content)
                 }
             }
@@ -762,7 +809,7 @@ class FlowLayout(private val measurer: TextMeasurer, private val math: MathTypes
                 for (c in 0 until cols) {
                     var y = cur.y + pad
                     for (line in content[c]) {
-                        place(line, c, y, bold)
+                        place(line, row, c, y, bold)
                         y += line.bl.height
                     }
                 }
@@ -780,7 +827,7 @@ class FlowLayout(private val measurer: TextMeasurer, private val math: MathTypes
                     while (next[c] < lines.size) {
                         val h = lines[next[c]].bl.height
                         if (y + h > rect.bottom - pad + EPS && y > cur.y + pad + EPS) break
-                        place(lines[next[c]], c, y, bold)
+                        place(lines[next[c]], row, c, y, bold)
                         y += h
                         next[c]++
                     }

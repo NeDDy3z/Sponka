@@ -141,7 +141,10 @@ class TableEditor(private val flow: TextFlow) {
             if (kept.isNotEmpty()) {
                 for (row in kept) for (q in b.rowFirstPara(row)..b.rowLastPara(row)) out.add(paras[q])
                 val before = b.table.snapshot()
-                tableEdits += FlowTableEdit(flow, b.table, before, before.copy(minHeights = kept.map { b.table.minHeightPt(it) }))
+                tableEdits += FlowTableEdit(flow, b.table, before, before.copy(
+                    minHeights = kept.map { b.table.minHeightPt(it) },
+                    merges = covered.reversed().fold(b.merges) { left, row -> left.onRows { narrowed(it, row) } },
+                ))
             }
             p = b.last + 1
         }
@@ -166,7 +169,7 @@ class TableEditor(private val flow: TextFlow) {
         val like = grid.getOrNull(if (row < grid.size) row else row - 1)
         grid.add(row, MutableList(b.cols) { c -> mutableListOf(emptyCell(table, like?.getOrNull(c)?.firstOrNull())) })
         val heights = table.minHeights.toMutableList().apply { add(row.coerceAtMost(size), 0.0) }
-        val cmd = rebuild(b, grid, table.snapshot().copy(minHeights = heights))
+        val cmd = rebuild(b, grid, table.snapshot().copy(minHeights = heights, merges = b.merges.onRows { widened(it, row) }))
         return cmd to cellPos(table, row, 0)
     }
 
@@ -181,54 +184,94 @@ class TableEditor(private val flow: TextFlow) {
         }
         val n = b.cols + 1
         val widths = table.widths.map { it * (n - 1) / n }.toMutableList().apply { add(col, 1.0 / n) }
-        val cmd = rebuild(b, grid, table.snapshot().copy(widths = FlowTable.normalized(widths)))
+        val cmd = rebuild(b, grid, table.snapshot().copy(widths = FlowTable.normalized(widths), merges = b.merges.onCols { widened(it, col) }))
         return cmd to cellPos(table, 0, col)
     }
 
-    /** Delete row [row]; deleting the last one deletes the table. */
+    /** Delete row [row]; deleting the last one deletes the table. A merged cell reaching past it shrinks and keeps its text. */
     fun deleteRow(table: FlowTable, row: Int): Pair<Command, FlowPos>? {
         val b = CellIndex(paras).blockOf(table) ?: return null
         if (b.rows <= 1) return deleteTable(table)
         val grid = b.grid(paras)
         if (row !in grid.indices) return null
+        for (m in b.merges) if (m.rows.first == row && m.rows.last > row) grid[row + 1][m.cols.first] = grid[row][m.cols.first]
         grid.removeAt(row)
         val heights = table.minHeights.toMutableList().apply { if (row < size) removeAt(row) }
-        val cmd = rebuild(b, grid, table.snapshot().copy(minHeights = heights))
+        val cmd = rebuild(b, grid, table.snapshot().copy(minHeights = heights, merges = b.merges.onRows { narrowed(it, row) }))
         return cmd to cellPos(table, (row - 1).coerceAtLeast(0), 0)
     }
 
-    /** Delete column [col]; deleting the last one deletes the table. */
+    /** Delete column [col]; deleting the last one deletes the table. A merged cell reaching past it shrinks and keeps its text. */
     fun deleteCol(table: FlowTable, col: Int): Pair<Command, FlowPos>? {
         val b = CellIndex(paras).blockOf(table) ?: return null
         if (b.cols <= 1) return deleteTable(table)
         if (col !in 0 until b.cols) return null
         val grid = b.grid(paras)
+        for (m in b.merges) if (m.cols.first == col && m.cols.last > col) grid[m.rows.first][col + 1] = grid[m.rows.first][col]
         for (row in grid) row.removeAt(col)
         val widths = table.widths.toMutableList().apply { removeAt(col) }
-        val cmd = rebuild(b, grid, table.snapshot().copy(widths = FlowTable.normalized(widths)))
+        val cmd = rebuild(b, grid, table.snapshot().copy(widths = FlowTable.normalized(widths), merges = b.merges.onCols { narrowed(it, col) }))
         return cmd to cellPos(table, 0, (col - 1).coerceAtLeast(0))
     }
 
-    /** Move row [from] so it ends up at index [to]. */
+    /** Move row [from] so it ends up at index [to]; null when that would tear a merged cell apart. */
     fun moveRow(table: FlowTable, from: Int, to: Int): Command? {
         val b = CellIndex(paras).blockOf(table) ?: return null
         if (from !in 0 until b.rows || to !in 0 until b.rows || from == to) return null
+        val merges = b.merges.map { it.copy(rows = moved(it.rows, from, to) ?: return null) }
         val grid = b.grid(paras)
         grid.add(to, grid.removeAt(from))
         val heights = List(b.rows) { table.minHeightPt(it) }.toMutableList()
         heights.add(to, heights.removeAt(from))
-        return rebuild(b, grid, table.snapshot().copy(minHeights = heights))
+        return rebuild(b, grid, table.snapshot().copy(minHeights = heights, merges = merges))
     }
 
-    /** Move column [from] so it ends up at index [to]; its width travels with it. */
+    /** Move column [from] so it ends up at index [to], its width with it; null when that would tear a merged cell apart. */
     fun moveCol(table: FlowTable, from: Int, to: Int): Command? {
         val b = CellIndex(paras).blockOf(table) ?: return null
         if (from !in 0 until b.cols || to !in 0 until b.cols || from == to) return null
+        val merges = b.merges.map { it.copy(cols = moved(it.cols, from, to) ?: return null) }
         val grid = b.grid(paras)
         for (row in grid) row.add(to, row.removeAt(from))
         val widths = table.widths.toMutableList()
         widths.add(to, widths.removeAt(from))
-        return rebuild(b, grid, table.snapshot().copy(widths = widths))
+        return rebuild(b, grid, table.snapshot().copy(widths = widths, merges = merges))
+    }
+
+    /** Whether [range] covers cells that are not one merged cell already. */
+    fun canMerge(range: FlowRange): Boolean {
+        val (b, span) = CellIndex(paras).cellsIn(range) ?: return false
+        return !span.isSingle && span !in b.merges
+    }
+
+    /**
+     * Merge the cells [range] covers into the top-left one, which keeps its alignment and takes
+     * the text of the others in reading order.
+     */
+    fun mergeCells(range: FlowRange): Pair<Command, FlowPos>? {
+        if (!canMerge(range)) return null
+        val (b, span) = CellIndex(paras).cellsIn(range) ?: return null
+        val grid = b.grid(paras)
+        val row = span.rows.first
+        val col = span.cols.first
+        val top = grid[row][col]
+        val align = top.first().align
+        val filled = span.rows.flatMap { r -> span.cols.map { c -> grid[r][c] } }.filter { cell -> cell.any { it.length > 0 } }
+        for (r in span.rows) for (c in span.cols) grid[r][c] = mutableListOf(emptyCell(b.table, grid[r][c].first()))
+        // Copies: undo puts the original paragraphs back as they were.
+        grid[row][col] = filled.ifEmpty { listOf(top) }.flatten()
+            .mapIndexedTo(mutableListOf()) { i, p -> p.deepCopy().also { it.cellStart = i == 0; it.align = align } }
+        val merges = b.merges.filterNot(span::overlaps) + span
+        return rebuild(b, grid, b.table.snapshot().copy(merges = merges)) to cellPos(b.table, row, col)
+    }
+
+    /** Whether [range] touches a merged cell. */
+    fun canSplit(range: FlowRange): Boolean = CellIndex(paras).cellsIn(range)?.let { (b, span) -> b.merges.any(span::overlaps) } ?: false
+
+    /** Take apart every merged cell [range] touches: the text stays in its first cell, the others come back empty. */
+    fun splitCells(range: FlowRange): Command? {
+        val (b, span) = CellIndex(paras).cellsIn(range) ?: return null
+        return setSnapshot(b.table, b.table.snapshot().copy(merges = b.merges.filterNot(span::overlaps)))
     }
 
     /** Remove the whole table; the caret lands on the paragraph that followed it. */
@@ -251,7 +294,35 @@ class TableEditor(private val flow: TextFlow) {
         val b = CellIndex(paras).blockOf(table) ?: return FlowPos.START
         val r = row.coerceIn(0, b.rows - 1)
         val c = col.coerceIn(0, b.cols - 1)
-        return FlowPos(if (b.hasCell(r, c)) b.cellFirstPara(r, c) else b.first, 0)
+        val span = b.spanAt(r, c)
+        return FlowPos(if (b.hasCell(r, c)) b.cellFirstPara(span.rows.first, span.cols.first) else b.first, 0)
+    }
+
+    private fun List<CellSpan>.onRows(to: (IntRange) -> IntRange): List<CellSpan> =
+        map { it.copy(rows = to(it.rows)) }.filter { !it.rows.isEmpty() && !it.isSingle }
+
+    private fun List<CellSpan>.onCols(to: (IntRange) -> IntRange): List<CellSpan> =
+        map { it.copy(cols = to(it.cols)) }.filter { !it.cols.isEmpty() && !it.isSingle }
+
+    /** [span] once a line is inserted before line [at]. */
+    private fun widened(span: IntRange, at: Int): IntRange =
+        (if (span.first >= at) span.first + 1 else span.first)..(if (span.last >= at) span.last + 1 else span.last)
+
+    /** [span] once line [gone] is deleted. */
+    private fun narrowed(span: IntRange, gone: Int): IntRange =
+        (if (span.first > gone) span.first - 1 else span.first)..(if (span.last >= gone) span.last - 1 else span.last)
+
+    /** [span] once line [from] is moved to [to], or null when its lines no longer lie together with the first one first. */
+    private fun moved(span: IntRange, from: Int, to: Int): IntRange? {
+        val at = span.map { i ->
+            when {
+                i == from -> to
+                from < to && i in from..to -> i - 1
+                to < from && i in to..from -> i + 1
+                else -> i
+            }
+        }
+        return (at.min()..at.max()).takeIf { it.count() == at.size && it.first == at.first() }
     }
 
     private fun emptyCell(table: FlowTable, like: Paragraph?): Paragraph =

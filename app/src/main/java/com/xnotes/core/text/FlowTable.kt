@@ -62,6 +62,19 @@ data class TableDefaults(
     }
 }
 
+/** The block of cells where [rows] and [cols] cross. */
+data class CellSpan(val rows: IntRange, val cols: IntRange) {
+    val isSingle: Boolean get() = rows.first == rows.last && cols.first == cols.last
+
+    fun overlaps(o: CellSpan): Boolean =
+        rows.first <= o.rows.last && o.rows.first <= rows.last && cols.first <= o.cols.last && o.cols.first <= cols.last
+
+    fun union(o: CellSpan): CellSpan = CellSpan(
+        minOf(rows.first, o.rows.first)..maxOf(rows.last, o.rows.last),
+        minOf(cols.first, o.cols.first)..maxOf(cols.last, o.cols.last),
+    )
+}
+
 /**
  * A table in the flow. Its cell text is ordinary [Paragraph]s in the flow's flat
  * list tagged with this table: each cell opens on a [Paragraph.cellStart]
@@ -78,14 +91,16 @@ class FlowTable(
     var style: TableStyle = TableStyle(),
     /** The table's own width, as a fraction of the text column it sits in. */
     var width: Double = FULL_WIDTH,
+    /** Cells merged into one, never overlapping. The top-left cell holds the text; the others stay as empty paragraphs. */
+    var merges: List<CellSpan> = emptyList(),
 ) {
     val cols: Int get() = widths.size
 
     fun minHeightPt(row: Int): Double = minHeights.getOrElse(row) { 0.0 }
 
-    fun snapshot(): TableSnapshot = TableSnapshot(widths, minHeights, style, width)
+    fun snapshot(): TableSnapshot = TableSnapshot(widths, minHeights, style, width, merges)
 
-    fun copy(): FlowTable = FlowTable(widths, minHeights, style, width)
+    fun copy(): FlowTable = FlowTable(widths, minHeights, style, width, merges)
 
     companion object {
         /** A column never narrows below this fraction of the table. */
@@ -144,12 +159,14 @@ data class TableSnapshot(
     val minHeights: List<Double>,
     val style: TableStyle,
     val width: Double = FlowTable.FULL_WIDTH,
+    val merges: List<CellSpan> = emptyList(),
 ) {
     fun applyTo(table: FlowTable) {
         table.widths = widths
         table.minHeights = minHeights
         table.style = style
         table.width = width
+        table.merges = merges
     }
 }
 
@@ -165,6 +182,22 @@ class TableBlock(
     val cols: Int = table.cols.coerceAtLeast(1)
     val cellCount: Int get() = cellFirst.size
     val rows: Int get() = (cellCount + cols - 1) / cols
+    val merges: List<CellSpan> = table.merges
+    private val merged = HashMap<Int, CellSpan>().apply {
+        for (m in merges) for (r in m.rows) for (c in m.cols) put(r * cols + c, m)
+    }
+
+    /** The merged cell over ([row], [col]), or that cell alone. */
+    fun spanAt(row: Int, col: Int): CellSpan = merged[row * cols + col] ?: CellSpan(row..row, col..col)
+
+    /** True for a cell hidden under a merged one. */
+    fun covered(cell: Int): Boolean = merged[cell]?.let { it.rows.first * cols + it.cols.first != cell } ?: false
+
+    /** [span] grown until its edge cuts no merged cell. */
+    fun grown(span: CellSpan): CellSpan {
+        val next = merges.filter { it.overlaps(span) }.fold(span, CellSpan::union)
+        return if (next == span) span else grown(next)
+    }
 
     operator fun contains(para: Int): Boolean = para in first..last
 
@@ -284,11 +317,9 @@ class CellIndex(paragraphs: List<Paragraph>) {
         val te = tableOf[e]
         if (ts >= 0 && ts == te) {
             if (cellOf[s] == cellOf[e]) return SelShape.Text
-            val rs = rowOf(s)
-            val re = rowOf(e)
-            val cs = colOf(s)
-            val ce = colOf(e)
-            return SelShape.Cells(tables[ts], minOf(rs, re)..maxOf(rs, re), minOf(cs, ce)..maxOf(cs, ce))
+            val b = tables[ts]
+            val span = b.grown(b.spanAt(rowOf(s), colOf(s)).union(b.spanAt(rowOf(e), colOf(e))))
+            return SelShape.Cells(b, span.rows, span.cols)
         }
         if (ts < 0 && te < 0 && tables.none { it.first in s..e }) return SelShape.Text
         return SelShape.Mixed
@@ -299,7 +330,25 @@ class CellIndex(paragraphs: List<Paragraph>) {
         val r = range.normalized()
         val from = if (r.start.para in block) rowOf(r.start.para) else 0
         val to = if (r.end.para in block) rowOf(r.end.para) else block.rows - 1
-        return from..to
+        return block.grown(CellSpan(from..to, 0 until block.cols)).rows
+    }
+
+    /** The table and cells [range] covers when it stays inside one table; a caret or text in a cell counts as that cell. */
+    fun cellsIn(range: FlowRange): Pair<TableBlock, CellSpan>? {
+        val shape = shapeOf(range)
+        if (shape is SelShape.Cells) return shape.block to CellSpan(shape.rows, shape.cols)
+        val b = blockAt(range.start.para) ?: return null
+        return if (shape == SelShape.Text) b to b.spanAt(rowOf(range.start.para), colOf(range.start.para)) else null
+    }
+
+    /** True for the paragraph of a cell hidden under a merged one, where no caret can stand. */
+    fun covered(para: Int): Boolean = blockAt(para)?.covered(cellOf[para]) ?: false
+
+    /** [pos], or the nearest place past the hidden cells it is in, going [forward] or back. */
+    fun outOfCovered(paragraphs: List<Paragraph>, pos: FlowPos, forward: Boolean): FlowPos {
+        var p = pos.para
+        while (covered(p)) p += if (forward) 1 else -1
+        return if (p == pos.para) pos else FlowPos(p, if (forward) 0 else paragraphs[p].length)
     }
 
     /** Every paragraph stretch [range] covers under its [shapeOf] reading, in flow order. */
@@ -392,7 +441,12 @@ class CellIndex(paragraphs: List<Paragraph>) {
                 val mine = spans.map { it.para }.filter { it in b }
                 val cols = mine.map(::colOf).distinct().sorted()
                 val rows = mine.map(::rowOf).distinct().sorted()
-                FlowTable(FlowTable.normalized(cols.map { b.table.widths[it] }), rows.map { b.table.minHeightPt(it) }, b.table.style, b.table.width)
+                FlowTable(
+                    FlowTable.normalized(cols.map { b.table.widths[it] }), rows.map { b.table.minHeightPt(it) }, b.table.style, b.table.width,
+                    b.merges.filter { it.rows.first in rows && it.cols.first in cols }.map {
+                        CellSpan(it.rows.first - rows[0]..it.rows.last - rows[0], it.cols.first - cols[0]..it.cols.last - cols[0])
+                    },
+                )
             }
             src.deepCopy().also { it.table = table }
         }
@@ -405,9 +459,15 @@ class CellIndex(paragraphs: List<Paragraph>) {
         var table = -1
         var row = -1
         var cell = -1
+        fun closeCell() {
+            if (cell >= 0) sb.append("</td>")
+            cell = -1
+        }
         fun closeTable() {
-            if (table >= 0) sb.append("</td></tr></table>")
+            closeCell()
+            if (table >= 0) sb.append("</tr></table>")
             table = -1
+            row = -1
         }
         for (span in spans(paragraphs, range)) {
             val text = paragraphs[span.para].plainText().substring(span.from, span.to)
@@ -420,19 +480,30 @@ class CellIndex(paragraphs: List<Paragraph>) {
             }
             val r = rowOf(span.para)
             val c = cellAt(span.para)
-            when {
-                b.ordinal != table -> {
-                    closeTable()
-                    sb.append("<table><tr><td>")
-                    table = b.ordinal
-                }
-                r != row -> sb.append("</td></tr><tr><td>")
-                c != cell -> sb.append("</td><td>")
-                else -> sb.append(' ')
+            if (b.ordinal != table) {
+                closeTable()
+                sb.append("<table>")
+                table = b.ordinal
+            }
+            if (r != row) {
+                closeCell()
+                if (row >= 0) sb.append("</tr>")
+                sb.append("<tr>")
+                row = r
+            }
+            if (b.covered(c)) continue
+            if (c == cell) {
+                sb.append(' ')
+            } else {
+                closeCell()
+                val merge = b.spanAt(r, colOf(span.para))
+                sb.append("<td")
+                if (merge.cols.count() > 1) sb.append(" colspan=\"${merge.cols.count()}\"")
+                if (merge.rows.count() > 1) sb.append(" rowspan=\"${merge.rows.count()}\"")
+                sb.append(">")
+                cell = c
             }
             sb.append(text)
-            row = r
-            cell = c
         }
         closeTable()
         return sb.toString()
@@ -463,7 +534,8 @@ fun withTableSeparators(paras: List<Paragraph>, before: Paragraph?, after: Parag
  * Repair table invariants in place (after loading or pasting; not undoable):
  * a block opens on a cell start and fills whole rows, has one width per column
  * and one min height per row, and sits between body paragraphs; cell paragraphs
- * carry no list, code or indent. A table reused by a later separate block gets
+ * carry no list, code or indent. A merge that leaves the grid, overlaps another
+ * or would hide text is undone. A table reused by a later separate block gets
  * its own copy. Returns true when anything changed.
  */
 fun normalizeTables(flow: TextFlow): Boolean {
@@ -504,6 +576,7 @@ fun normalizeTables(flow: TextFlow): Boolean {
             changed = true
         }
         var cells = 0
+        val withText = HashSet<Int>()
         for (k in i until j) {
             val c = src[k]
             if (c.table !== table) {
@@ -515,6 +588,7 @@ fun normalizeTables(flow: TextFlow): Boolean {
                 changed = true
             }
             if (c.cellStart) cells++
+            if (c.length > 0) withText += cells - 1
             if (c.list != ListKind.NONE || c.codeLang != null || c.indent != 0 || c.checked) {
                 c.list = ListKind.NONE
                 c.codeLang = null
@@ -533,6 +607,18 @@ fun normalizeTables(flow: TextFlow): Boolean {
         val rows = cells / table.cols
         if (table.minHeights.size != rows) {
             table.minHeights = List(rows) { table.minHeights.getOrElse(it) { 0.0 } }
+            changed = true
+        }
+        val merges = mutableListOf<CellSpan>()
+        for (m in table.merges) {
+            val fits = !m.isSingle && m.rows.first in 0..m.rows.last && m.rows.last < rows &&
+                m.cols.first in 0..m.cols.last && m.cols.last < table.cols
+            if (!fits || merges.any(m::overlaps)) continue
+            val hidden = m.rows.flatMap { r -> m.cols.map { c -> r * table.cols + c } }.drop(1)
+            if (hidden.none(withText::contains)) merges += m
+        }
+        if (merges != table.merges) {
+            table.merges = merges
             changed = true
         }
         if (j >= src.size || src[j].table != null) {

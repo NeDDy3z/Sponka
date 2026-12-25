@@ -215,7 +215,18 @@ internal class PdfTags(private val doc: PDDocument, private val setup: Setup) {
         d.setItem(COSName.P, parent)
         node.alt?.let { d.setString(COSName.ALT, it) }
         node.numbering?.let { d.setItem(COSName.A, attributes("List", "ListNumbering", it)) }
-        node.scope?.let { d.setItem(COSName.A, attributes("Table", "Scope", it)) }
+        if (node.scope != null || node.colSpan > 1 || node.rowSpan > 1) {
+            d.setItem(
+                COSName.A,
+                COSDictionary().apply {
+                    setName(COSName.O, "Table")
+                    node.scope?.let { setName("Scope", it) }
+                    if (node.colSpan > 1) setInt("ColSpan", node.colSpan)
+                    if (node.rowSpan > 1) setInt("RowSpan", node.rowSpan)
+                    isDirect = true
+                },
+            )
+        }
         val items = content[node].orEmpty()
         val pg = items.firstNotNullOfOrNull { (it as? Mcid)?.page ?: (it as? Annot)?.page }
         if (pg != null) d.setItem(COSName.PG, pg.pd.cosObject)

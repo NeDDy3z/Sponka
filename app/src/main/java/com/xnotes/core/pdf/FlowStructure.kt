@@ -23,6 +23,10 @@ class StructNode(val type: String) {
     /** A header cell's Scope attribute. */
     var scope: String? = null
 
+    /** How many columns and rows a merged cell takes. */
+    var colSpan = 1
+    var rowSpan = 1
+
     /** Stays while its parent does even with nothing in it, so a table keeps a full grid. */
     var keep = false
 
@@ -167,17 +171,21 @@ object FlowStructure {
         else -> "None"
     }
 
-    /** A table as rows of cells, every row full width; with a header row its cells head their columns. */
+    /** A table as rows of cells, every row full width bar what a merged cell covers; with a header row its cells head their columns. */
     private fun table(block: TableBlock, text: Array<StructNode?>): StructNode {
         val table = StructNode("Table")
         val header = block.table.style.headerRow
         for (r in 0 until block.rows) {
             val tr = table.add("TR").apply { keep = true }
             for (c in 0 until block.cols) {
+                if (block.covered(r * block.cols + c)) continue
                 val head = header && r == 0
+                val span = block.spanAt(r, c)
                 val cell = tr.add(if (head) "TH" else "TD").apply {
                     keep = true
                     if (head) scope = "Column"
+                    colSpan = span.cols.count()
+                    rowSpan = span.rows.count()
                 }
                 if (!block.hasCell(r, c)) continue
                 for (k in block.cellFirstPara(r, c)..block.cellLastPara(r, c)) text[k] = cell.add("P")
