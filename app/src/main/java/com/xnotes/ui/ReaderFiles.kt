@@ -14,6 +14,7 @@ import com.xnotes.platform.ReaderSheets
 import com.xnotes.platform.ReaderSlides
 import com.xnotes.platform.asZipRead
 import com.xnotes.platform.decodeText
+import com.xnotes.platform.realKind
 import com.xnotes.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -96,7 +97,10 @@ internal fun cachedReaderHtmlBody(context: Context, editor: Editor, file: Reader
 internal fun readerHtmlBody(context: Context, editor: Editor, file: ReaderFile, labels: ReaderHtml.Labels, serveImages: Boolean = false): ReaderContent.Html? {
     val uri = Uri.parse(file.uri)
     if (serveImages && ReaderKind.ofName(file.name) == ReaderKind.EPUB) return openEpub(context, uri, labels)
-    return when (ReaderKind.ofName(file.name)) {
+    val kind = ReaderKind.ofName(file.name)?.let { named ->
+        realKind(named) { context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("cannot read file") }
+    }
+    return when (kind) {
         ReaderKind.MARKDOWN -> {
             val vault = lazy { editor.browseRoot?.let { root -> LinkedFiles(editor.browseRootDocId(root), { editor.browseChildren(root, it) }, { editor.browseDocId(it.documentUri) }) } }
             ReaderContent.Html(
@@ -116,6 +120,8 @@ internal fun readerHtmlBody(context: Context, editor: Editor, file: ReaderFile, 
         ReaderKind.ODT -> ReaderContent.Html(withZip(context, uri) { com.xnotes.platform.OfficeHtml.odt(it, ReaderHtml::newParser, labels) }, wide = false)
         ReaderKind.ODP -> ReaderContent.Html(withZip(context, uri) { ReaderSlides.odp(it, ReaderHtml::newParser, labels) }, wide = false)
         ReaderKind.PPT -> ReaderContent.Html(com.xnotes.platform.OfficeHtml.ppt(readBytes(context, uri), labels), wide = false)
+        ReaderKind.DOC -> ReaderContent.Html(com.xnotes.platform.LegacyWord.html(readBytes(context, uri), labels), wide = false)
+        ReaderKind.XLS -> ReaderContent.Html(com.xnotes.platform.LegacyExcel.html(readBytes(context, uri), labels), wide = true)
         ReaderKind.EPUB -> ReaderContent.Html(withZip(context, uri) { com.xnotes.platform.BookHtml.epub(it, labels) }, wide = false)
         ReaderKind.FB2 -> ReaderContent.Html(com.xnotes.platform.BookHtml.fb2(readBytes(context, uri), ReaderHtml::newParser, labels), wide = false)
         ReaderKind.MOBI -> ReaderContent.Html(com.xnotes.platform.BookHtml.mobi(readBytes(context, uri), labels), wide = false)

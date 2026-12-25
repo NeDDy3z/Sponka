@@ -15,6 +15,8 @@ enum class ReaderKind(val label: String, vararg val extensions: String) {
     ODT("ODT", "odt"),
     ODP("ODP", "odp"),
     PPT("PPT", "ppt"),
+    DOC("DOC", "doc"),
+    XLS("XLS", "xls"),
     TEX("TEX", "tex"),
     EPUB("EPUB", "epub"),
     FB2("FB2", "fb2"),

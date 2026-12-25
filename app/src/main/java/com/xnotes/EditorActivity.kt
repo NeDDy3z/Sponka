@@ -540,6 +540,7 @@ private fun EditorScreen(
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint",
+        "application/msword", "application/vnd.ms-excel",
         "application/vnd.oasis.opendocument.text",
     )
     // A PDF "Save as" destination. The note is already rendered into [pendingExportTemp]

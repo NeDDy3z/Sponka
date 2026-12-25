@@ -4,7 +4,7 @@ import com.xnotes.platform.ReaderHtml.attr
 import com.xnotes.platform.ReaderHtml.local
 import org.xmlpull.v1.XmlPullParser
 
-/** Plain text, XML, RTF, ODT and old binary PPT as HTML bodies. PPT slide text is read from its record stream. */
+/** Plain text, XML, RTF, ODT and old binary PPT as HTML bodies. PPT slide text is read from its record stream; old DOC and XLS are [LegacyWord] and [LegacyExcel]. */
 object OfficeHtml {
 
     private fun empty(labels: ReaderHtml.Labels) = "<p class=\"missing\">${ReaderHtml.esc(labels.empty)}</p>"
@@ -506,6 +506,8 @@ object OfficeHtml {
         return out.toString()
     }
 
+    private const val MINI_SECTOR = 64
+
     /** An OLE compound file (the container of the old Office formats), enough to read one stream by name. */
     internal class Cfb(private val b: ByteArray) {
         private val sectorSize: Int
@@ -515,11 +517,13 @@ object OfficeHtml {
             val magic = byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte(), 0xA1.toByte(), 0xB1.toByte(), 0x1A, 0xE1.toByte())
             if (b.size < 512 || !b.copyOfRange(0, 8).contentEquals(magic)) throw IllegalArgumentException("not a compound file")
             sectorSize = 1 shl u16le(b, 0x1E).coerceIn(7, 16)
+            // No table can name more sectors than the file has, which also ends a table chained in a loop.
+            val sectors = b.size / sectorSize + 1
             val fatSectors = ArrayList<Int>()
             for (k in 0 until 109) u32le(b, 0x4C + k * 4).takeIf { it >= 0 }?.let(fatSectors::add)
             var difat = u32le(b, 0x44)
             var guard = 0
-            while (difat >= 0 && guard++ < 10_000) {
+            while (difat >= 0 && fatSectors.size < sectors && guard++ < 10_000) {
                 val at = offsetOf(difat)
                 if (at + sectorSize > b.size) break
                 for (k in 0 until sectorSize / 4 - 1) u32le(b, at + k * 4).takeIf { it >= 0 }?.let(fatSectors::add)
@@ -527,6 +531,7 @@ object OfficeHtml {
             }
             val entries = ArrayList<Int>()
             for (s in fatSectors) {
+                if (entries.size >= sectors) break
                 val at = offsetOf(s)
                 if (at + sectorSize > b.size) continue
                 for (k in 0 until sectorSize / 4) entries.add(u32le(b, at + k * 4))
@@ -534,41 +539,63 @@ object OfficeHtml {
             fat = entries.toIntArray()
         }
 
-        private fun offsetOf(sector: Int) = (sector + 1) * sectorSize
+        /** Where [sector] starts, or the file's end for one past it. */
+        private fun offsetOf(sector: Int) = ((sector + 1L) * sectorSize).coerceAtMost(b.size.toLong()).toInt()
 
-        private fun chain(start: Int, limit: Long): ByteArray {
+        private fun chain(start: Int, limit: Long): ByteArray = chain(start, limit, b, fat, sectorSize, ::offsetOf)
+
+        /** The [limit] bytes of [data] from the unit [start] on, each unit of [unit] bytes followed by the one [next] names. */
+        private fun chain(start: Int, limit: Long, data: ByteArray, next: IntArray, unit: Int, offset: (Int) -> Int): ByteArray {
             val out = java.io.ByteArrayOutputStream()
             var s = start
             var guard = 0
-            while (s >= 0 && s < fat.size && out.size() < limit && guard++ < fat.size) {
-                val at = offsetOf(s)
-                if (at >= b.size) break
-                out.write(b, at, minOf(sectorSize, b.size - at))
-                s = fat[s]
+            while (s >= 0 && s < next.size && out.size() < limit && guard++ < next.size) {
+                val at = offset(s)
+                if (at >= data.size) break
+                out.write(data, at, minOf(unit, data.size - at))
+                s = next[s]
             }
-            return out.toByteArray()
+            return out.toByteArray().let { if (it.size > limit) it.copyOf(limit.toInt()) else it }
         }
 
-        /** The stream called [name], when it is big enough to sit in the main sectors (a slide deck always is). */
-        fun stream(name: String): ByteArray? {
-            val dir = chain(u32le(b, 0x30), Long.MAX_VALUE)
-            val cutoff = u32le(b, 0x38)
-            var at = 0
-            while (at + 128 <= dir.size) {
-                val nameLen = u16le(dir, at + 64)
-                val entryName = if (nameLen in 2..64) String(dir, at, nameLen - 2, Charsets.UTF_16LE) else ""
-                if (entryName == name && dir[at + 66].toInt() == 2) {
-                    val size = u32le(dir, at + 120).toLong() and 0xFFFFFFFFL
-                    if (size < cutoff) return null
-                    return chain(u32le(dir, at + 116), size).let { it.copyOf(minOf(size, it.size.toLong()).toInt()) }
-                }
-                at += 128
+        private val dir = chain(u32le(b, 0x30), Long.MAX_VALUE)
+
+        private fun startOf(entry: Int) = u32le(dir, entry * 128 + 116)
+
+        private fun sizeOf(entry: Int) = u32le(dir, entry * 128 + 120).toLong() and 0xFFFFFFFFL
+
+        /** The entries of the root folder: a document embedded in this one has streams of the same names in a folder of its own. */
+        private fun rootEntries(): Set<Int> {
+            val seen = LinkedHashSet<Int>()
+            val open = ArrayDeque(listOf(u32le(dir, 76)))
+            while (open.isNotEmpty()) {
+                val e = open.removeLast()
+                if (e < 0 || e >= dir.size / 128 || !seen.add(e)) continue
+                open.add(u32le(dir, e * 128 + 68))
+                open.add(u32le(dir, e * 128 + 72))
             }
-            return null
+            return seen
+        }
+
+        /** The stream called [name], looked for in the whole file when a damaged root folder does not list it. */
+        fun stream(name: String): ByteArray? {
+            val entry = (rootEntries().asSequence() + (0 until dir.size / 128)).firstOrNull { e ->
+                val nameLen = u16le(dir, e * 128 + 64)
+                dir[e * 128 + 66].toInt() == 2 && nameLen in 2..64 && String(dir, e * 128, nameLen - 2, Charsets.UTF_16LE).equals(name, ignoreCase = true)
+            } ?: return null
+            val size = sizeOf(entry)
+            return if (size < u32le(b, 0x38)) smallStream(startOf(entry), size) else chain(startOf(entry), size)
+        }
+
+        /** A stream too small for sectors of its own: it sits in 64-byte pieces of the root entry's stream, with a table of their order. */
+        private fun smallStream(start: Int, size: Long): ByteArray {
+            val table = chain(u32le(b, 0x3C), Long.MAX_VALUE)
+            val next = IntArray(table.size / 4) { u32le(table, it * 4) }
+            return chain(start, size, chain(startOf(0), sizeOf(0)), next, MINI_SECTOR) { (it.toLong() * MINI_SECTOR).coerceAtMost(Int.MAX_VALUE.toLong()).toInt() }
         }
     }
 
-    private fun u16le(b: ByteArray, at: Int): Int = if (at + 2 > b.size) 0 else (b[at].toInt() and 0xff) or ((b[at + 1].toInt() and 0xff) shl 8)
+    internal fun u16le(b: ByteArray, at: Int): Int = if (at < 0 || at > b.size - 2) 0 else (b[at].toInt() and 0xff) or ((b[at + 1].toInt() and 0xff) shl 8)
 
-    private fun u32le(b: ByteArray, at: Int): Int = if (at + 4 > b.size) -1 else u16le(b, at) or (u16le(b, at + 2) shl 16)
+    internal fun u32le(b: ByteArray, at: Int): Int = if (at < 0 || at > b.size - 4) -1 else u16le(b, at) or (u16le(b, at + 2) shl 16)
 }
