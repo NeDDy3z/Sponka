@@ -50,6 +50,26 @@ class HeadTest {
         assertTrue("and still on it", onCurve.any { it.distanceTo(seg.end) < 0.5 })
     }
 
+    /** The way [curve]'s end head points, from the middle of its barbs to its tip. */
+    private fun headWay(curve: VectorContour, width: Double): Pt {
+        val head = Head.attach(listOf(ShapePath(listOf(curve), PathRole.STROKE_ONLY)), Head.NONE, Head.OPEN, width).last()
+        val (barb, tip, other) = pts(head.contours.single())
+        return (tip - (barb + other) * 0.5).normalized()
+    }
+
+    @Test fun aShortLastBendDoesNotTurnTheHeadOffTheLine() {
+        val nearlyLevel = headWay(ConnectorPaths.curved(listOf(Pt(0.0, 0.0), Pt(150.0, 0.0), Pt(150.0, 6.0))), 3.0)
+        assertTrue("$nearlyLevel", nearlyLevel.x > 0.9)
+        // The lock shape: up, over and down, the handle let go a hair beside the end.
+        val lock = headWay(ConnectorPaths.curved(listOf(Pt(100.0, 0.0), Pt(100.0, -80.0), Pt(1.0, -80.0), Pt(1.0, 0.0), Pt(0.0, 0.0))), 3.0)
+        assertTrue("$lock", lock.y > 0.95)
+    }
+
+    @Test fun aLongLastBendStillSetsTheHeadSquare() {
+        val way = headWay(ConnectorPaths.curved(listOf(Pt(0.0, 0.0), Pt(150.0, 0.0), Pt(150.0, 100.0))), 3.0)
+        assertTrue("$way", way.distanceTo(Pt(0.0, 1.0)) < 1e-9)
+    }
+
     @Test fun anArrowEndsInAChevronByDefault() {
         val arrow = ShapeItem(ShapeKind.ARROW, Pt(0.0, 0.0), Pt(100.0, 0.0), ink, 4.0)
         assertEquals(Head.OPEN, arrow.headEnd)
