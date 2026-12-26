@@ -8929,7 +8929,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun maxTabMemoryMb(): Int = com.xnotes.core.tabs.TabBudget.maxMb(Runtime.getRuntime().maxMemory())
 
     /** The memory the tabs off screen may hold, in bytes: the user's figure or the automatic one. */
-    fun tabBudget(): Long = settings.prefs.tabMemoryMb.let { if (it > 0) it.toLong() shl 20 else automaticTabBudget() }
+    fun tabBudget(): Long = settings.prefs.tabMemoryMb.let { if (it > 0) it.coerceAtMost(maxTabMemoryMb()).toLong() shl 20 else automaticTabBudget() }
 
     /** Memory runs low: every parked tab is let go, to open again from its file. */
     fun trimTabs() = parkedTabs.clear()
