@@ -56,6 +56,24 @@ enum class ExplorerSortKey(val id: String) {
     }
 }
 
+/** How the template pickers order their templates; [DEFAULT] is the library's own order. */
+enum class TemplateSort(val id: String) {
+    DEFAULT("default"),
+    A_TO_Z("a_to_z"),
+    Z_TO_A("z_to_a"),
+    LAST_USED("last_used"),
+    LONGEST_UNUSED("longest_unused"),
+    MOST_USED("most_used"),
+    LEAST_USED("least_used");
+
+    companion object {
+        fun fromId(id: String): TemplateSort = entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}
+
+/** How many times a template was applied on this device, and when it last was. */
+data class TemplateUse(val count: Int, val last: Long)
+
 /** A folder pinned to the home sidebar: its tree document uri and the name to show. */
 data class PinnedFolder(val uri: String, val name: String)
 
@@ -106,6 +124,9 @@ data class Settings(
     val explorerView: ExplorerView = ExplorerView(),
     /** Views set in one folder only, keyed by the folder's document key; used when views are per folder. */
     val folderViews: Map<String, ExplorerView> = emptyMap(),
+    val templateSort: TemplateSort = TemplateSort.DEFAULT,
+    /** Uses of each template on this device, by template key. */
+    val templateUsage: Map<String, TemplateUse> = emptyMap(),
     /** Notes and canvases opened on this device, newest first. */
     val recentDocs: List<RecentDoc> = emptyList(),
     /** Notes and canvases kept open as tabs on this device. */
@@ -151,6 +172,9 @@ data class Settings(
     /** Push a colour to the front of recent colours, de-duped, capped at 24. */
     fun rememberColor(c: Rgba): Settings =
         copy(recentColors = (listOf(c) + recentColors.filter { it != c }).take(24))
+
+    fun withTemplateUse(key: String, at: Long): Settings =
+        copy(templateUsage = templateUsage + (key to TemplateUse((templateUsage[key]?.count ?: 0) + 1, at)))
 
     fun swatchesFor(role: SwatchRole): List<Rgba> = swatches[role] ?: role.defaults
 
@@ -205,6 +229,8 @@ data class Settings(
             .put("pinned_folders", JSONArray().apply { pinnedFolders.forEach { put(JSONObject().put("uri", it.uri).put("name", it.name)) } })
             .put("explorer_view", explorerView.toJson())
             .put("folder_views", JSONObject().apply { folderViews.forEach { (k, v) -> put(k, v.toJson()) } })
+            .put("template_sort", templateSort.id)
+            .put("template_usage", JSONObject().apply { templateUsage.forEach { (k, u) -> put(k, JSONObject().put("count", u.count).put("last", u.last)) } })
             .put("recent_docs", JSONArray().apply { recentDocs.forEach { put(JSONObject().put("uri", it.uri).put("name", it.name).put("opened", it.opened)) } })
             .put("open_tabs", JSONArray().apply { openTabs.forEach { t -> put(JSONObject().put("uri", t.uri).put("name", t.name).apply { t.color?.let { put("color", rgbaArr(it)) }; if (t.reading) put("reading", true); t.pair?.let { put("pair", it).put("ratio", t.ratio.toDouble()).put("swapped", t.swapped) }; if (t.pinned) put("pinned", true) }) } })
             .apply { lastFolder?.let { put("last_folder", it) } }
@@ -289,6 +315,8 @@ data class Settings(
                     descending = o.optBoolean("explorer_sort_descending", true),
                 ),
                 folderViews = o.optJSONObject("folder_views")?.let { v -> v.keys().asSequence().associateWith { ExplorerView.fromJson(v.optJSONObject(it)) } }.orEmpty(),
+                templateSort = TemplateSort.fromId(o.optString("template_sort")),
+                templateUsage = templateUsage(o.optJSONObject("template_usage")),
                 recentDocs = recentDocs(o.optJSONArray("recent_docs")),
                 openTabs = openTabs(o.optJSONArray("open_tabs")),
                 lastFolder = o.optString("last_folder", "").ifEmpty { null },
@@ -378,6 +406,11 @@ data class Settings(
                     name = o.optString("name").takeIf { it.isNotBlank() },
                 )
             }
+        }
+
+        private fun templateUsage(o: JSONObject?): Map<String, TemplateUse> {
+            if (o == null) return emptyMap()
+            return o.keys().asSequence().mapNotNull { k -> o.optJSONObject(k)?.let { k to TemplateUse(it.optInt("count"), it.optLong("last")) } }.toMap()
         }
 
         private fun recentDocs(a: JSONArray?): List<RecentDoc> {

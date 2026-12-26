@@ -1295,6 +1295,10 @@
     <string name="smallest_first">작은 항목순</string>
     <string name="newest_first">최신순</string>
     <string name="oldest_first">오래된순</string>
+    <string name="sort_last_used">최근 사용순</string>
+    <string name="sort_longest_unused">오래 사용하지 않은 순</string>
+    <string name="sort_most_used">많이 사용한 순</string>
+    <string name="sort_least_used">적게 사용한 순</string>
     <string name="n_selected">%1$d개 선택됨</string>
     <string name="modified">수정한 날짜</string>
     <string name="created">만든 날짜</string>

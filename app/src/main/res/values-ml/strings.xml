@@ -1315,6 +1315,10 @@
     <string name="smallest_first">ചെറുത് ആദ്യം</string>
     <string name="newest_first">പുതിയത് ആദ്യം</string>
     <string name="oldest_first">പഴയത് ആദ്യം</string>
+    <string name="sort_last_used">അവസാനം ഉപയോഗിച്ചത്</string>
+    <string name="sort_longest_unused">ഏറെക്കാലമായി ഉപയോഗിക്കാത്തത്</string>
+    <string name="sort_most_used">കൂടുതൽ ഉപയോഗിച്ചത്</string>
+    <string name="sort_least_used">കുറച്ച് ഉപയോഗിച്ചത്</string>
     <string name="n_selected">%1$d തിരഞ്ഞെടുത്തു</string>
     <string name="modified">മാറ്റം വരുത്തിയത്</string>
     <string name="created">സൃഷ്ടിച്ചത്</string>

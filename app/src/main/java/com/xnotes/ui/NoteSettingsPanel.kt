@@ -83,6 +83,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /*
  * The note bar's gear and the panel it opens. The front page holds the page, the zoom and the
@@ -902,6 +903,11 @@ private class StylesState(editor: Editor) {
     // "Default for new notes" shows once All Pages differs from the saved default and stays for the visit.
     var showNewNoteRow by mutableStateOf(editor.documentStyle != editor.newNoteStyle)
     val memory = TemplateMemory()
+    var templateSort by mutableStateOf(editor.templateSort)
+        private set
+    /** Read as the panel opens or an order is picked, so tiles hold still while templates are tried. */
+    var templateUsage by mutableStateOf(editor.templateUsage)
+        private set
     val style: PageStyle get() = if (tab == 0) docStyle else pageStyle
 
     // Both levels are read back: a template picked for All Pages also changes the pages following it.
@@ -916,7 +922,14 @@ private class StylesState(editor: Editor) {
         synced(editor)
     }
 
+    fun sortTemplates(editor: Editor, sort: com.xnotes.settings.TemplateSort) {
+        templateUsage = editor.templateUsage
+        templateSort = sort
+        editor.saveTemplateSort(sort)
+    }
+
     fun pick(editor: Editor, key: String?) {
+        if (key != style.template) editor.rememberTemplateUse(key)
         if (tab == 0) editor.setDocumentTemplate(key ?: PageTemplates.NONE, memory) else editor.setCurrentPageTemplate(key, memory)
         synced(editor)
     }
@@ -955,12 +968,31 @@ private fun StylesPage(editor: Editor, s: StylesState, onImportTemplate: () -> U
     ))
 
     Spacer(Modifier.height(16.dp))
-    PanelCaption(stringResource(R.string.caption_template))
+    val gridScroll = androidx.compose.foundation.rememberScrollState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    PanelCaption(stringResource(R.string.caption_template)) {
+        TemplateSortMenu(s.templateSort, { sort ->
+            s.sortTemplates(editor, sort)
+            scope.launch { gridScroll.scrollTo(0) }
+        }) { open ->
+            val accent = palette.accent.toComposeColor()
+            val sortBy = stringResource(R.string.sort_by)
+            Row(
+                Modifier.clip(MaterialTheme.shapes.extraSmall).clickable(onClickLabel = sortBy, role = Role.DropdownList, onClick = open).padding(start = 8.dp, end = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(XnotesIcons.sort, sortBy, tint = accent, modifier = Modifier.size(14.dp))
+                Text(templateSortLabel(s.templateSort), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+        }
+    }
     val libraryVersion = TemplateLibraryUi.version
     // On the cover, its own tab lists cover designs instead of page templates.
     val coverPage = s.tab == 1 && editor.currentPageIsCover
-    val choices = remember(libraryVersion, s.tab, coverPage) {
+    val choices = remember(libraryVersion, s.tab, coverPage, s.templateSort, s.templateUsage) {
         editor.templateChoices(if (coverPage) com.xnotes.core.template.TemplateKind.COVER else com.xnotes.core.template.TemplateKind.PAGE)
+            .sortedWith(templateComparator(s.templateSort, s.templateUsage))
     }
     TemplateGrid(
         entries = choices,
@@ -974,6 +1006,7 @@ private fun StylesPage(editor: Editor, s: StylesState, onImportTemplate: () -> U
         onImport = onImportTemplate,
         onRemove = { editor.removeTemplate(it) },
         onKeep = { editor.keepNoteTemplate(it) },
+        scroll = gridScroll,
     )
     val shown = v.shown
     if (shown != null) {

@@ -129,6 +129,7 @@ import com.xnotes.core.model.withTemplate
 import com.xnotes.core.template.Template
 import com.xnotes.core.template.TemplateKind
 import com.xnotes.platform.TemplateLibrary
+import com.xnotes.settings.TemplateSort
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.ColorMath
 import com.xnotes.ui.theme.LocalPalette
@@ -236,6 +237,15 @@ internal fun NewNoteScreen(
         val all = remember(version) { TemplateLibrary.all() }
         val pages = remember(all) { all.filter { it.template.kind == TemplateKind.PAGE } }
         val covers = remember(all) { all.filter { it.template.kind == TemplateKind.COVER } }
+        var sort by remember { mutableStateOf(editor.templateSort) }
+        val order = remember(sort) { templateComparator(sort, editor.templateUsage) }
+        // The gallery's tiles, and those under its Imported heading; any order but the default mixes the two.
+        fun sections(list: List<TemplateLibrary.Entry>) =
+            if (sort == TemplateSort.DEFAULT) list.partition { it.source != TemplateLibrary.Source.IMPORTED } else list.sortedWith(order) to emptyList()
+        val pageSections = remember(pages, sort) { sections(pages) }
+        val coverSections = remember(covers, sort) { sections(covers) }
+        val pagesGrid = rememberLazyGridState()
+        val coverGrid = rememberLazyGridState()
         val coverOnly = coverEdit != null
         var coverOn by remember { mutableStateOf(coverOnly) }
         var coverStyle by remember { mutableStateOf(coverEdit?.current ?: PageStyle(template = covers.firstOrNull()?.key)) }
@@ -575,7 +585,7 @@ internal fun NewNoteScreen(
         fun tagLabel(t: String) = t.replaceFirstChar { it.uppercase() }
 
         @Composable
-        fun Toolbar(segmentW: Dp, allLabel: String) {
+        fun Toolbar(segmentW: Dp, buttonSize: Dp, allLabel: String) {
             Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 // The cover picker of an open note styles its cover alone, so it has no Pages to switch to.
                 if (!coverOnly) {
@@ -589,31 +599,40 @@ internal fun NewNoteScreen(
                         )
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                if (face == Face.PAGES && tags.isNotEmpty()) {
-                    Box {
-                        var open by remember { mutableStateOf(false) }
-                        Row(
-                            Modifier
-                                .height(40.dp)
-                                .clip(MaterialTheme.shapes.medium)
-                                .clickable(role = Role.DropdownList) { open = true }
-                                .padding(start = 12.dp, end = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(tag?.let(::tagLabel) ?: allLabel, color = dim, fontSize = 13.sp, maxLines = 1)
-                            Icon(XnotesIcons.chevronDown, null, tint = dim, modifier = Modifier.size(16.dp))
-                        }
-                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                            ChoiceMenuItem(tag == null, onClick = { tag = null; open = false }) { fg -> Text(stringResource(R.string.all_templates), color = fg) }
-                            for (t in tags) ChoiceMenuItem(tag == t, onClick = { tag = t; open = false }) { fg -> Text(tagLabel(t), color = fg) }
+                // What is left of the row, so a long tag is cut short before it pushes the buttons out.
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    if (face == Face.PAGES && tags.isNotEmpty()) {
+                        Box {
+                            var open by remember { mutableStateOf(false) }
+                            Row(
+                                Modifier
+                                    .height(40.dp)
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .clickable(role = Role.DropdownList) { open = true }
+                                    .padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(tag?.let(::tagLabel) ?: allLabel, color = dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                Icon(XnotesIcons.chevronDown, null, tint = dim, modifier = Modifier.size(16.dp))
+                            }
+                            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                                ChoiceMenuItem(tag == null, onClick = { tag = null; open = false }) { fg -> Text(stringResource(R.string.all_templates), color = fg) }
+                                for (t in tags) ChoiceMenuItem(tag == t, onClick = { tag = t; open = false }) { fg -> Text(tagLabel(t), color = fg) }
+                            }
                         }
                     }
                 }
+                TemplateSortMenu(sort, {
+                    sort = it
+                    editor.saveTemplateSort(it)
+                    // Else a grid would follow the tile it had on top to wherever that moved.
+                    pagesGrid.requestScrollToItem(0)
+                    coverGrid.requestScrollToItem(0)
+                }) { open -> RoundButton(XnotesIcons.sort, stringResource(R.string.sort_by), buttonSize, onClick = open) }
                 Box {
                     var open by remember { mutableStateOf(false) }
-                    RoundButton(XnotesIcons.plus, stringResource(R.string.add_template), 40.dp) { open = true }
+                    RoundButton(XnotesIcons.plus, stringResource(R.string.add_template), buttonSize) { open = true }
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                         val kind = if (face == Face.COVER) TemplateKind.COVER else TemplateKind.PAGE
                         MenuItem(stringResource(R.string.import_template_file), XnotesIcons.importDoc) { open = false; onImportTemplate() }
@@ -683,43 +702,40 @@ internal fun NewNoteScreen(
 
         fun LazyGridScope.gallery() {
             if (face == Face.PAGES) {
-                fun shown(e: TemplateLibrary.Entry) = tag == null || tag in e.template.tags
-                val listed = pages.filter { (it.source == TemplateLibrary.Source.BUILT_IN || it.source == TemplateLibrary.Source.BUNDLED) && shown(it) }
-                val imported = pages.filter { it.source == TemplateLibrary.Source.IMPORTED && shown(it) }
+                val (listed, imported) = pageSections.toList().map { list -> list.filter { tag == null || tag in it.template.tags } }
+                fun tiles(list: List<TemplateLibrary.Entry>) = items(list, key = { it.key }) { e ->
+                    val remove = {
+                        editor.removeTemplate(e.key)
+                        if (pageKey == e.key) pickPage(PageTemplates.NONE)
+                    }
+                    Tile(e.template.name, pageKey == e.key, { pickPage(e.key) }, remove.takeIf { e.source == TemplateLibrary.Source.IMPORTED }) { w, h -> PageThumb(e, w, h) }
+                }
                 if (tag == null) item(key = "none") {
                     Tile(sNone, pageKey == PageTemplates.NONE, { pickPage(PageTemplates.NONE) }, null) { w, h -> Thumb(null, PageTemplates.NONE, TemplateSettings(), look.paper, w, h, keep = true) }
                 }
-                items(listed, key = { it.key }) { e ->
-                    Tile(e.template.name, pageKey == e.key, { pickPage(e.key) }, null) { w, h -> PageThumb(e, w, h) }
-                }
+                tiles(listed)
                 if (imported.isNotEmpty()) {
                     heading(sImported)
-                    items(imported, key = { it.key }) { e ->
-                        Tile(e.template.name, pageKey == e.key, { pickPage(e.key) }, {
-                            editor.removeTemplate(e.key)
-                            if (pageKey == e.key) pickPage(PageTemplates.NONE)
-                        }) { w, h -> PageThumb(e, w, h) }
-                    }
+                    tiles(imported)
                 }
             } else {
-                val bundled = covers.filter { it.source != TemplateLibrary.Source.IMPORTED }
-                val imported = covers.filter { it.source == TemplateLibrary.Source.IMPORTED }
+                val (listed, imported) = coverSections
+                fun tiles(list: List<TemplateLibrary.Entry>) = items(list, key = { it.key }) { e ->
+                    val remove = {
+                        editor.removeTemplate(e.key)
+                        if (coverKey == e.key) coverOn = false
+                    }
+                    Tile(e.template.name, hasCover && coverKey == e.key, { pickCover(e.key) }, remove.takeIf { e.source == TemplateLibrary.Source.IMPORTED }) { w, h -> CoverThumb(e, w, h) }
+                }
                 // None is the note without a cover, drawn as the empty frame the note shows; picking a design turns one
                 // on. A cover being changed has no None here: the pages panel's Remove cover does that.
                 if (!coverOnly) item(key = "none") {
                     Tile(sNone, !hasCover, { coverOn = false; face = Face.COVER }, null, framed = false) { w, h -> Dashed(w, h) {} }
                 }
-                items(bundled, key = { it.key }) { e ->
-                    Tile(e.template.name, hasCover && coverKey == e.key, { pickCover(e.key) }, null) { w, h -> CoverThumb(e, w, h) }
-                }
+                tiles(listed)
                 if (imported.isNotEmpty()) {
                     heading(sImported)
-                    items(imported, key = { it.key }) { e ->
-                        Tile(e.template.name, hasCover && coverKey == e.key, { pickCover(e.key) }, {
-                            editor.removeTemplate(e.key)
-                            if (coverKey == e.key) coverOn = false
-                        }) { w, h -> CoverThumb(e, w, h) }
-                    }
+                    tiles(imported)
                 }
             }
         }
@@ -729,16 +745,14 @@ internal fun NewNoteScreen(
             fun at(base: Int, list: List<TemplateLibrary.Entry>, key: String?) = list.indexOfFirst { it.key == key }.takeIf { it >= 0 }?.let { base + it }
             if (f == Face.PAGES) {
                 if (pageKey == PageTemplates.NONE) return 0
-                val listed = pages.filter { it.source == TemplateLibrary.Source.BUILT_IN || it.source == TemplateLibrary.Source.BUNDLED }
-                val imported = pages.filter { it.source == TemplateLibrary.Source.IMPORTED }
+                val (listed, imported) = pageSections
                 // None, the listed ones, then Imported's heading.
                 return at(1, listed, pageKey) ?: at(2 + listed.size, imported, pageKey)
             }
-            val bundled = covers.filter { it.source != TemplateLibrary.Source.IMPORTED }
-            val imported = covers.filter { it.source == TemplateLibrary.Source.IMPORTED }
+            val (listed, imported) = coverSections
             val first = if (coverOnly) 0 else 1
             if (!hasCover) return if (coverOnly) null else 0
-            return at(first, bundled, coverKey) ?: at(first + bundled.size + 1, imported, coverKey)
+            return at(first, listed, coverKey) ?: at(first + listed.size + 1, imported, coverKey)
         }
 
         // Customize: the picked face's name with Reset once it differs from how the screen began, then its cards.
@@ -764,8 +778,6 @@ internal fun NewNoteScreen(
             }
         }
 
-        val pagesGrid = rememberLazyGridState()
-        val coverGrid = rememberLazyGridState()
         val aiScroll = rememberScrollState()
         val revealed = remember { HashSet<Face>() }
 
@@ -888,7 +900,7 @@ internal fun NewNoteScreen(
                                         modifier = Modifier.fillMaxSize().verticalScroll(aiScroll).padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 40.dp),
                                     )
                                 } else {
-                                    Toolbar(220.dp, stringResource(R.string.all_templates))
+                                    Toolbar(220.dp, 40.dp, stringResource(R.string.all_templates))
                                     // Each face keeps its own scroll, and the first time one shows, its picked tile comes into view.
                                     val grid = if (face == Face.PAGES) pagesGrid else coverGrid
                                     LaunchedEffect(face) {
@@ -933,7 +945,7 @@ internal fun NewNoteScreen(
                                     FaceRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp))
                                 }
                             }
-                            item(span = { GridItemSpan(maxLineSpan) }) { if (aiOpen) AiHeader() else Toolbar(168.dp, stringResource(R.string.tag_all)) }
+                            item(span = { GridItemSpan(maxLineSpan) }) { if (aiOpen) AiHeader() else Toolbar(168.dp, 36.dp, stringResource(R.string.tag_all)) }
                             if (aiOpen) {
                                 item(span = { GridItemSpan(maxLineSpan) }) {
                                     AiTemplateTab(coverOnly, wide = false, onImport = onImportTemplate, modifier = Modifier.padding(top = 12.dp))

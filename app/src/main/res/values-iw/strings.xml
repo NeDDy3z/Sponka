@@ -1335,6 +1335,10 @@
     <string name="smallest_first">מהקטן לגדול</string>
     <string name="newest_first">מהחדש לישן</string>
     <string name="oldest_first">מהישן לחדש</string>
+    <string name="sort_last_used">בשימוש לאחרונה</string>
+    <string name="sort_longest_unused">הכי הרבה זמן ללא שימוש</string>
+    <string name="sort_most_used">הנפוצים ביותר בשימוש</string>
+    <string name="sort_least_used">הפחות בשימוש</string>
     <string name="n_selected">נבחרו %1$d</string>
     <string name="modified">שונה</string>
     <string name="created">נוצר</string>

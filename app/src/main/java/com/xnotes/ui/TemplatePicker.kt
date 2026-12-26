@@ -4,10 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.horizontalScroll
@@ -102,6 +102,7 @@ internal fun TemplateGrid(
     onImport: () -> Unit,
     onRemove: (String) -> Unit,
     onKeep: (String) -> Unit,
+    scroll: ScrollState,
 ) {
     val palette = LocalPalette.current
     val aspect = (pageMm.second / pageMm.first).coerceIn(0.5, 2.0)
@@ -120,7 +121,6 @@ internal fun TemplateGrid(
         GridTile.Import -> false
     }
     val gap = 8.dp
-    val scroll = rememberScrollState()
     val colPx = with(LocalDensity.current) { (GRID_TILE_W + gap).toPx() }
     LaunchedEffect(Unit) {
         val i = tiles.indexOfFirst(::isSelected)

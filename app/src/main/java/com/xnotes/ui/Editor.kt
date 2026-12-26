@@ -11631,8 +11631,27 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
     }
 
+    /** The order template pickers open with. */
+    val templateSort: com.xnotes.settings.TemplateSort get() = settings.templateSort
+
+    val templateUsage: Map<String, com.xnotes.settings.TemplateUse> get() = settings.templateUsage
+
+    fun saveTemplateSort(sort: com.xnotes.settings.TemplateSort) {
+        settings = settings.copy(templateSort = sort)
+        saveSettingsSoon()
+    }
+
+    /** Count [key] as applied now; no template at all is not counted. Main thread. */
+    fun rememberTemplateUse(key: String?) {
+        if (key == null || key == PageTemplates.NONE) return
+        settings = settings.withTemplateUse(key, System.currentTimeMillis())
+        saveSettingsSoon()
+    }
+
     /** Forget an imported template. Notes that use it keep drawing it from their own copy. */
     fun removeTemplate(key: String) {
+        settings = settings.copy(templateUsage = settings.templateUsage - key)
+        saveSettingsSoon()
         autosaveScope.launch {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { TemplateLibrary.remove(key) }
             TemplateLibraryUi.version++

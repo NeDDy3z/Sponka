@@ -14,6 +14,7 @@ class SettingsBackupTest {
         browseRoot = "content://tree/mine",
         toolbarColorCount = 3,
         recentDocs = listOf(RecentDoc("content://a", "a", 1L)),
+        templateUsage = mapOf("lines" to TemplateUse(1, 1L)),
         prefs = Preferences(fingerDraws = true, cacheMemoryMb = 512, codeThemePath = "/data/mine.toml"),
     )
 
@@ -21,6 +22,7 @@ class SettingsBackupTest {
         val out = SettingsBackup.portable(mine.toJson())
         assertFalse(out.has("browse_root"))
         assertFalse(out.has("recent_docs"))
+        assertFalse(out.has("template_usage"))
         assertEquals(3, out.getInt("toolbar_color_count"))
         val prefs = out.getJSONObject("prefs")
         assertTrue(prefs.getBoolean("finger_draws"))
