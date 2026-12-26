@@ -4,6 +4,7 @@ import com.xnotes.core.history.Command
 import com.xnotes.core.history.CompositeCommand
 import com.xnotes.core.history.FlowSplice
 import com.xnotes.core.history.FlowTableEdit
+import kotlin.math.abs
 
 /**
  * Structural table edits on a [TextFlow], push-after-apply like [FlowEditor]:
@@ -265,8 +266,84 @@ class TableEditor(private val flow: TextFlow) {
         return rebuild(b, grid, b.table.snapshot().copy(merges = merges)) to cellPos(b.table, row, col)
     }
 
-    /** Whether [range] touches a merged cell. */
-    fun canSplit(range: FlowRange): Boolean = CellIndex(paras).cellsIn(range)?.let { (b, span) -> b.merges.any(span::overlaps) } ?: false
+    /** Whether [range] is in one cell, or touches a merged one. */
+    fun canSplit(range: FlowRange): Boolean =
+        CellIndex(paras).cellsIn(range)?.let { (b, span) -> span.isSingle || b.merges.any(span::overlaps) } ?: false
+
+    /** The one cell, merged or not, that [range] is in; null when it covers several. */
+    fun cellToSplit(range: FlowRange): CellSpan? =
+        CellIndex(paras).cellsIn(range)?.let { (b, span) -> span.takeIf { it.isSingle || it in b.merges } }
+
+    /**
+     * Cut the one cell [range] is in into [rows] x [cols], as Word does: the text stays in the first
+     * part and the rest of the table keeps its look, its cells reaching over the lines added here.
+     */
+    fun splitCell(range: FlowRange, rows: Int, cols: Int): Pair<Command, FlowPos>? {
+        val target = cellToSplit(range) ?: return null
+        if (rows < 1 || cols < 1 || rows * cols == 1) return null
+        val b = CellIndex(paras).cellsIn(range)?.first ?: return null
+        val table = b.table
+        val oldCols = table.widths.runningFold(0.0, Double::plus)
+        val oldRows = List(b.rows + 1) { it.toDouble() }
+        val colCuts = cuts(oldCols, target.cols, cols, FlowTable.MIN_FRACTION)
+        val rowCuts = cuts(oldRows, target.rows, rows, 1e-6)
+        val newCols = (oldCols + colCuts).distinct().sorted()
+        val newRows = (oldRows + rowCuts).distinct().sorted()
+        fun between(edges: List<Double>, from: Double, to: Double) = edges.indexOf(from) until edges.indexOf(to)
+
+        val old = b.grid(paras)
+        val grid = List(newRows.size - 1) { arrayOfNulls<List<Paragraph>>(newCols.size - 1) }
+        val merges = mutableListOf<CellSpan>()
+        fun put(span: CellSpan, text: List<Paragraph>) {
+            for (r in span.rows) for (c in span.cols) grid[r][c] = listOf(emptyCell(table, text.first()))
+            grid[span.rows.first][span.cols.first] = text
+            if (!span.isSingle) merges += span
+        }
+        for (r in 0 until b.rows) for (c in 0 until b.cols) {
+            val span = b.spanAt(r, c)
+            if (span == target || span.rows.first != r || span.cols.first != c) continue
+            put(
+                CellSpan(
+                    between(newRows, oldRows[r], oldRows[span.rows.last + 1]),
+                    between(newCols, oldCols[c], oldCols[span.cols.last + 1]),
+                ),
+                old[r][c],
+            )
+        }
+        val text = old[target.rows.first][target.cols.first]
+        for (i in 0 until rows) for (j in 0 until cols) {
+            put(
+                CellSpan(between(newRows, rowCuts[i], rowCuts[i + 1]), between(newCols, colCuts[j], colCuts[j + 1])),
+                if (i == 0 && j == 0) text else listOf(emptyCell(table, text.first())),
+            )
+        }
+        val after = table.snapshot().copy(
+            widths = FlowTable.normalized(newCols.zipWithNext { from, to -> to - from }),
+            minHeights = newRows.zipWithNext { from, to -> table.minHeightPt(from.toInt()) * (to - from) },
+            merges = merges,
+        )
+        val cmd = rebuild(b, grid.map { row -> row.map { it.orEmpty() } }, after)
+        return cmd to cellPos(table, newRows.indexOf(rowCuts[0]), newCols.indexOf(colCuts[0]))
+    }
+
+    /**
+     * Where [span] of the lines at [edges] is cut into [parts]: along the lines it already has when
+     * there are just as many, else evenly, moved to a line of its own when one is within [snap].
+     */
+    private fun cuts(edges: List<Double>, span: IntRange, parts: Int, snap: Double): List<Double> {
+        val own = edges.subList(span.first, span.last + 2)
+        if (parts == own.size - 1) return own
+        val step = (own.last() - own.first()) / parts
+        val inner = own.subList(1, own.size - 1)
+        return List(parts + 1) { i ->
+            val at = own.first() + step * i
+            when (i) {
+                0 -> own.first()
+                parts -> own.last()
+                else -> inner.minByOrNull { abs(it - at) }?.takeIf { abs(it - at) < minOf(snap, step / 2) } ?: at
+            }
+        }
+    }
 
     /** Take apart every merged cell [range] touches: the text stays in its first cell, the others come back empty. */
     fun splitCells(range: FlowRange): Command? {

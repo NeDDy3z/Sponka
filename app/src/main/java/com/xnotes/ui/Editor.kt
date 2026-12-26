@@ -11457,7 +11457,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Whether the selected text cells can become one. */
     val flowCanMergeCells: Boolean get() = TableEditor(liveFlow).canMerge(flowText.selection)
 
-    /** Whether [range] touches a merged text cell. */
+    /** Whether [range] is in one text cell, or touches a merged one. */
     fun flowCanSplitCells(range: FlowRange = flowText.selection): Boolean = TableEditor(liveFlow).canSplit(range)
 
     fun flowMergeCells() {
@@ -11465,10 +11465,18 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         tableEdit { it.mergeCells(flowText.selection) }
     }
 
+    /** The text cell the Split dialog is open for, and where it is. */
+    var splittingCell by mutableStateOf<Pair<FlowRange, com.xnotes.core.text.CellSpan>?>(null)
+
+    /** Ask what to split the one cell of [range] into; over several cells, take the merged ones apart. */
     fun flowSplitCells(range: FlowRange = flowText.selection) {
         dismissTableMenus()
-        tableEdit { ed -> ed.splitCells(range)?.let { it to null } }
+        val cell = TableEditor(liveFlow).cellToSplit(range)
+        if (cell != null) splittingCell = range to cell
+        else tableEdit { ed -> ed.splitCells(range)?.let { it to null } }
     }
+
+    fun flowSplitCell(range: FlowRange, rows: Int, cols: Int) = tableEdit { it.splitCell(range, rows, cols) }
 
     fun tableDelete(table: FlowTable) {
         dismissTableMenus()

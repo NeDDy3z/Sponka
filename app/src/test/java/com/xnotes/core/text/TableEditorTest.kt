@@ -315,6 +315,87 @@ class TableEditorTest {
     }
 
     @Test
+    fun splittingACellLeavesTheRestOfTheTableAsItWas() {
+        val (flow, table) = flowWithTable(rows = 2, cols = 2)
+        table.minHeights = listOf(40.0, 0.0)
+        val ed = TableEditor(flow)
+        val before = cellTexts(flow, table)
+        val (cmd, caret) = ed.splitCell(cells(flow, 0, 1, 0, 1), rows = 2, cols = 2)!!
+        val split = listOf(listOf("0,0", "0,1", ""), listOf("", "", ""), listOf("1,0", "1,1", ""))
+        assertEquals(split, cellTexts(flow, table))
+        assertEquals(listOf(0.5, 0.25, 0.25), table.widths)
+        assertEquals(listOf(20.0, 20.0, 0.0), table.minHeights)
+        assertEquals(listOf(span(0, 0, 1, 0), span(2, 1, 2, 2)), table.merges)
+        assertEquals(ed.cellPos(table, 0, 1), caret)
+        cmd.undo()
+        assertEquals(before, cellTexts(flow, table))
+        assertEquals(listOf(0.5, 0.5), table.widths)
+        assertTrue(table.merges.isEmpty())
+        cmd.redo()
+        assertEquals(split, cellTexts(flow, table))
+    }
+
+    @Test
+    fun aMergedCellSplitsIntoAnyNumberOfParts() {
+        val (flow, table) = flowWithTable(rows = 2, cols = 3)
+        val ed = TableEditor(flow)
+        ed.mergeCells(cells(flow, 0, 0, 1, 1))
+        val merged = cells(flow, 0, 0, 0, 0)
+        assertEquals(span(0, 0, 1, 1), ed.cellToSplit(merged))
+        assertNull(ed.splitCell(merged, rows = 1, cols = 1))
+
+        val apart = ed.splitCell(merged, rows = 2, cols = 2)!!.first
+        assertTrue(table.merges.isEmpty())
+        assertEquals(2 to 3, cellTexts(flow, table).let { it.size to it[0].size })
+        apart.undo()
+
+        val thirds = ed.splitCell(merged, rows = 1, cols = 3)!!.first
+        // Cut at 2/9 and 4/9 beside the old line at 3/9, which the row below no longer needs but the middle part keeps.
+        assertEquals(listOf(span(0, 0, 1, 0), span(0, 1, 1, 2), span(0, 3, 1, 3)), table.merges)
+        assertEquals(listOf(2 / 9.0, 1 / 9.0, 1 / 9.0, 2 / 9.0, 3 / 9.0).map { "%.6f".format(it) }, table.widths.map { "%.6f".format(it) })
+        thirds.undo()
+        assertEquals(listOf(span(0, 0, 1, 1)), table.merges)
+    }
+
+    @Test
+    fun randomSplitsKeepTheTextAndAWholeGrid() {
+        val rnd = java.util.Random(7)
+        repeat(300) { round ->
+            val (flow, table) = flowWithTable(rows = 1 + rnd.nextInt(3), cols = 1 + rnd.nextInt(3))
+            val ed = TableEditor(flow)
+            val undo = mutableListOf<com.xnotes.core.history.Command>()
+            fun text() = flow.paragraphs.map { it.plainText() }.filter { it.isNotEmpty() }.sorted()
+            fun state() = Triple(cellTexts(flow, table), table.snapshot(), flow.paragraphs.toList())
+            val words = text()
+            val states = mutableListOf(state())
+            repeat(5) {
+                val b = CellIndex(flow.paragraphs).tables.single()
+                fun cell() = ed.cellPos(table, rnd.nextInt(b.rows), rnd.nextInt(b.cols))
+                val cmd = if (rnd.nextInt(3) == 0) ed.mergeCells(FlowRange(cell(), cell()))?.first
+                else ed.splitCell(FlowRange.caret(cell()), 1 + rnd.nextInt(3), 1 + rnd.nextInt(3))?.first
+                if (cmd != null) { undo += cmd; states += state() }
+                val now = CellIndex(flow.paragraphs).blockOf(table)!!
+                assertEquals("round $round", words, text())
+                assertEquals(now.rows * now.cols, now.cellCount)
+                assertEquals(now.rows, table.minHeights.size)
+                assertEquals(1.0, table.widths.sum(), 1e-6)
+                for (m in table.merges) {
+                    assertTrue(m.rows.last < now.rows && m.cols.last < now.cols && !m.isSingle)
+                    assertTrue(table.merges.none { it !== m && it.overlaps(m) })
+                }
+                for (i in 0 until now.cellCount) if (now.covered(i)) {
+                    assertTrue((now.cellFirstPara(i)..now.cellLastPara(i)).all { flow.paragraphs[it].length == 0 })
+                }
+            }
+            while (undo.isNotEmpty()) {
+                undo.removeAt(undo.size - 1).undo()
+                states.removeAt(states.size - 1)
+                assertEquals("undo in round $round", states.last(), state())
+            }
+        }
+    }
+
+    @Test
     fun rowsAndColumnsInsertedThroughAMergeWidenIt() {
         val (flow, table) = flowWithTable(rows = 3, cols = 3)
         val ed = TableEditor(flow)
