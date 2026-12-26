@@ -17,7 +17,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <!-- Drawing a PDF's pages again once its note is closed goes on after xnotes leaves the screen. -->
+    <!-- Drawing a PDF's pages again once its note is closed goes on after nnotes leaves the screen. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -39,12 +39,12 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="false"
-        android:theme="@style/Theme.Xnotes">
+        android:theme="@style/Theme.Nnotes">
         <activity
             android:name=".EditorActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Xnotes.Splash"
+            android:theme="@style/Theme.Nnotes.Splash"
             android:hardwareAccelerated="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
             android:windowSoftInputMode="adjustResize">
@@ -83,7 +83,7 @@
                 <data android:mimeType="application/vnd.oasis.opendocument.text" />
                 <data android:mimeType="application/vnd.oasis.opendocument.presentation" />
             </intent-filter>
-            <!-- "Share" a PDF to xnotes: same import. -->
+            <!-- "Share" a PDF to nnotes: same import. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -112,7 +112,7 @@
 
         <!-- The launcher entry under the old name, so shortcuts keep working. -->
         <activity-alias
-            android:name=".MainActivity"
+            android:name="com.xnotes.MainActivity"
             android:exported="true"
             android:targetActivity=".EditorActivity">
             <intent-filter>

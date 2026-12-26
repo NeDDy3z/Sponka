@@ -18,7 +18,7 @@ val keystoreProperties = Properties().apply {
 android {
     // Upstream code keeps its old lint errors here, so CI fails only on new ones.
     lint { baseline = file("lint-baseline.xml") }
-    namespace = "com.xnotes"
+    namespace = "com.neddy.nnotes"
     compileSdk = 36
     // Pinned toolchain for the vendored native builds (F-Droid reproducibility).
     ndkVersion = "27.0.12077973"

@@ -34,7 +34,7 @@ DROP_PREFIXES = ("--target=", "--sysroot=", "-fcrash-diagnostics-dir=",
 DROP_PAIRS = {"-mllvm", "-Xclang"}
 DROP_DEFINE_PREFIXES = ("ANDROID_NDK_VERSION_ROLL=",)
 COMPILED = (".c", ".cc", ".cpp", ".S")
-# Public API left out of the probe's roots: xnotes writes PDFs with PdfBox, and
+# Public API left out of the probe's roots: nnotes writes PDFs with PdfBox, and
 # PDFium's writer alone pulls in HarfBuzz (font subsetting).
 EXCLUDED_API = {"fpdf_save.h"}
 LICENSE_RE = re.compile(r"^(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE|README\.(chromium|pdfium))"

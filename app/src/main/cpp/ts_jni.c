@@ -192,7 +192,7 @@ static TSQuery *make_query(const TSLanguage *lang, JNIEnv *env, jbyteArray jscm,
 // -> flat [startByte, endByte, captureIndex] triples, or null on unknown
 //    language / malformed query.
 JNIEXPORT jintArray JNICALL
-Java_com_xnotes_platform_TreeSitterNative_nativeHighlight(
+Java_com_neddy_nnotes_platform_TreeSitterNative_nativeHighlight(
     JNIEnv *env, jclass cls, jstring jlang, jbyteArray jtext, jbyteArray jscm) {
     const TSLanguage *lang = lang_for(env, jlang);
     if (!lang) return NULL;
@@ -252,7 +252,7 @@ Java_com_xnotes_platform_TreeSitterNative_nativeHighlight(
 
 // -> the query's capture names, indexed by the captureIndex nativeHighlight emits.
 JNIEXPORT jobjectArray JNICALL
-Java_com_xnotes_platform_TreeSitterNative_nativeCaptureNames(
+Java_com_neddy_nnotes_platform_TreeSitterNative_nativeCaptureNames(
     JNIEnv *env, jclass cls, jstring jlang, jbyteArray jscm) {
     const TSLanguage *lang = lang_for(env, jlang);
     if (!lang) return NULL;

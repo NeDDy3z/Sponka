@@ -343,19 +343,19 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeRevision(JNIEnv* env, jclass) {
-    return env->NewStringUTF(XNOTES_PDFIUM_REVISION);
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeRevision(JNIEnv* env, jclass) {
+    return env->NewStringUTF(NNOTES_PDFIUM_REVISION);
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeInit(JNIEnv*, jclass) {
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeInit(JNIEnv*, jclass) {
     FPDF_LIBRARY_CONFIG config = {};
     config.version = 2;
     FPDF_InitLibraryWithConfig(&config);
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeOpen(JNIEnv* env, jclass, jstring jpath,
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeOpen(JNIEnv* env, jclass, jstring jpath,
                                                  jintArray jout) {
     jint out[2] = {FPDF_ERR_FILE, 0};
     auto* doc = new Doc;
@@ -375,7 +375,7 @@ Java_com_xnotes_platform_PdfiumNative_nativeOpen(JNIEnv* env, jclass, jstring jp
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeClose(JNIEnv*, jclass, jlong handle) {
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeClose(JNIEnv*, jclass, jlong handle) {
     Doc* doc = FromHandle(handle);
     for (const auto& cached : doc->pages) ClosePage(doc, cached.second);
     if (doc->form) FPDFDOC_ExitFormFillEnvironment(doc->form);
@@ -388,7 +388,7 @@ Java_com_xnotes_platform_PdfiumNative_nativeClose(JNIEnv*, jclass, jlong handle)
 // glyphs they cached at every size drawn, which grow with each zoom level. Everything loads again
 // when next used. Skipped while an outline walk holds bookmarks of the old document.
 extern "C" JNIEXPORT void JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeTrim(JNIEnv*, jclass, jlong handle) {
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeTrim(JNIEnv*, jclass, jlong handle) {
     Doc* doc = FromHandle(handle);
     for (const auto& cached : doc->pages) ClosePage(doc, cached.second);
     doc->pages.clear();
@@ -404,12 +404,12 @@ Java_com_xnotes_platform_PdfiumNative_nativeTrim(JNIEnv*, jclass, jlong handle) 
 
 // Pages loaded across all documents; it reads no PDFium state, so any thread may ask.
 extern "C" JNIEXPORT jint JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeLoadedPages(JNIEnv*, jclass) {
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeLoadedPages(JNIEnv*, jclass) {
     return g_loaded_pages.load();
 }
 
 extern "C" JNIEXPORT jfloatArray JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativePageSizes(JNIEnv* env, jclass, jlong handle, jint from,
+Java_com_neddy_nnotes_platform_PdfiumNative_nativePageSizes(JNIEnv* env, jclass, jlong handle, jint from,
                                                       jint count) {
     FPDF_DOCUMENT pdf = FromHandle(handle)->pdf;
     const int pages = FPDF_GetPageCount(pdf);
@@ -433,7 +433,7 @@ Java_com_xnotes_platform_PdfiumNative_nativePageSizes(JNIEnv* env, jclass, jlong
 // (left, top) in a full_w x full_h raster of the whole page into bitmap, on white. False when
 // cancelled or failed.
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeRender(JNIEnv* env, jclass, jlong handle, jint index,
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeRender(JNIEnv* env, jclass, jlong handle, jint index,
                                                    jint turn, jobject jbitmap, jint full_w,
                                                    jint full_h, jint left, jint top,
                                                    jobject lifetime, jobject token) {
@@ -473,7 +473,7 @@ Java_com_xnotes_platform_PdfiumNative_nativeRender(JNIEnv* env, jclass, jlong ha
 // The display boxes, in points, of the images on page index turned turn quarter turns, those
 // inside form XObjects included.
 extern "C" JNIEXPORT jfloatArray JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeImageRects(JNIEnv* env, jclass, jlong handle,
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeImageRects(JNIEnv* env, jclass, jlong handle,
                                                        jint index, jint turn) {
     turn &= 3;
     FPDF_PAGE page = GetPage(FromHandle(handle), index);
@@ -496,7 +496,7 @@ Java_com_xnotes_platform_PdfiumNative_nativeImageRects(JNIEnv* env, jclass, jlon
 // or per link without quads, with the page it goes to (-1 for none) and its URI bytes (null for
 // none), as {float[], int[], byte[][]}.
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeLinks(JNIEnv* env, jclass, jlong handle, jint index,
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeLinks(JNIEnv* env, jclass, jlong handle, jint index,
                                                   jint turn) {
     Doc* doc = FromHandle(handle);
     FPDF_PAGE page = GetPage(doc, index);
@@ -576,7 +576,7 @@ Java_com_xnotes_platform_PdfiumNative_nativeLinks(JNIEnv* env, jclass, jlong han
 // read for about budget_ms; empty once the walk has read it all, or max entries. A restart begins
 // a new walk. A bookmark met twice ends its chain, as malformed outlines can loop.
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeOutline(JNIEnv* env, jclass, jlong handle, jint max,
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeOutline(JNIEnv* env, jclass, jlong handle, jint max,
                                                     jint budget_ms, jboolean restart) {
     Doc* doc = FromHandle(handle);
     OutlineWalk& walk = doc->outline;
@@ -637,7 +637,7 @@ Java_com_xnotes_platform_PdfiumNative_nativeOutline(JNIEnv* env, jclass, jlong h
 // turn quarter turns, its kText* bits and its DisplayAngle; angles is null when no character is
 // turned.
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativePageText(JNIEnv* env, jclass, jlong handle, jint index,
+Java_com_neddy_nnotes_platform_PdfiumNative_nativePageText(JNIEnv* env, jclass, jlong handle, jint index,
                                                      jint turn) {
     FPDF_PAGE page = GetPage(FromHandle(handle), index);
     if (!page) return nullptr;
@@ -692,7 +692,7 @@ Java_com_xnotes_platform_PdfiumNative_nativePageText(JNIEnv* env, jclass, jlong 
 // turns, as {a, b, c, d, e, f}, leaving the page cache as it was; null when the page does not load
 // or has no area.
 extern "C" JNIEXPORT jdoubleArray JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativePageGeometry(JNIEnv* env, jclass, jlong handle, jint index,
+Java_com_neddy_nnotes_platform_PdfiumNative_nativePageGeometry(JNIEnv* env, jclass, jlong handle, jint index,
                                                          jint turn) {
     Doc* doc = FromHandle(handle);
     FPDF_PAGE page = CachedPage(doc, index);
@@ -712,7 +712,7 @@ Java_com_xnotes_platform_PdfiumNative_nativePageGeometry(JNIEnv* env, jclass, jl
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativePageChars(JNIEnv* env, jclass, jlong handle, jint index) {
+Java_com_neddy_nnotes_platform_PdfiumNative_nativePageChars(JNIEnv* env, jclass, jlong handle, jint index) {
     Doc* doc = FromHandle(handle);
     FPDF_PAGE page = CachedPage(doc, index);
     const bool own = page == nullptr;
@@ -744,7 +744,7 @@ Java_com_xnotes_platform_PdfiumNative_nativePageChars(JNIEnv* env, jclass, jlong
 
 // The names of the files attached to the document, as their file specifications give them.
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_xnotes_platform_PdfiumNative_nativeAttachmentNames(JNIEnv* env, jclass, jlong handle) {
+Java_com_neddy_nnotes_platform_PdfiumNative_nativeAttachmentNames(JNIEnv* env, jclass, jlong handle) {
     Doc* doc = FromHandle(handle);
     const jsize count = std::clamp(FPDFDoc_GetAttachmentCount(doc->pdf), 0, 256);
     jobjectArray out = env->NewObjectArray(count, env->FindClass("java/lang/String"), nullptr);

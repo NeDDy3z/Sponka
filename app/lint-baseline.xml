@@ -7,7 +7,7 @@
         errorLine1="            when (android.media.ExifInterface(path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 0)) {"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ImageDecoder.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ImageDecoder.kt"
             line="42"
             column="19"/>
     </issue>
@@ -18,7 +18,7 @@
         errorLine1="            when (android.media.ExifInterface(path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 0)) {"
         errorLine2="                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ImageDecoder.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ImageDecoder.kt"
             line="42"
             column="69"/>
     </issue>
@@ -29,7 +29,7 @@
         errorLine1="                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ImageDecoder.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ImageDecoder.kt"
             line="43"
             column="17"/>
     </issue>
@@ -40,7 +40,7 @@
         errorLine1="                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ImageDecoder.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ImageDecoder.kt"
             line="44"
             column="17"/>
     </issue>
@@ -51,7 +51,7 @@
         errorLine1="                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ImageDecoder.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ImageDecoder.kt"
             line="45"
             column="17"/>
     </issue>
@@ -62,7 +62,7 @@
         errorLine1="            when (android.media.ExifInterface(image.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 0)) {"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/TemplateLibrary.kt"
+            file="src/main/java/com/neddy/nnotes/platform/TemplateLibrary.kt"
             line="261"
             column="19"/>
     </issue>
@@ -73,7 +73,7 @@
         errorLine1="            when (android.media.ExifInterface(image.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 0)) {"
         errorLine2="                                                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/TemplateLibrary.kt"
+            file="src/main/java/com/neddy/nnotes/platform/TemplateLibrary.kt"
             line="261"
             column="75"/>
     </issue>
@@ -84,7 +84,7 @@
         errorLine1="                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/TemplateLibrary.kt"
+            file="src/main/java/com/neddy/nnotes/platform/TemplateLibrary.kt"
             line="262"
             column="17"/>
     </issue>
@@ -95,7 +95,7 @@
         errorLine1="                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/TemplateLibrary.kt"
+            file="src/main/java/com/neddy/nnotes/platform/TemplateLibrary.kt"
             line="263"
             column="17"/>
     </issue>
@@ -106,7 +106,7 @@
         errorLine1="                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/TemplateLibrary.kt"
+            file="src/main/java/com/neddy/nnotes/platform/TemplateLibrary.kt"
             line="264"
             column="17"/>
     </issue>
@@ -117,7 +117,7 @@
         errorLine1="        android.view.KeyEvent.KEYCODE_F21,"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="11781"
             column="9"/>
     </issue>
@@ -128,7 +128,7 @@
         errorLine1="        const val VENDOR_HELD_BUTTON_KEYCODE = KeyEvent.KEYCODE_F21"
         errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/InteractionController.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/InteractionController.kt"
             line="5770"
             column="48"/>
     </issue>
@@ -139,7 +139,7 @@
         errorLine1="            sdk >= Build.VERSION_CODES.TIRAMISU &amp;&amp; (flags and MotionEvent.FLAG_CANCELED) != 0"
         errorLine2="                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/InteractionController.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/InteractionController.kt"
             line="5784"
             column="63"/>
     </issue>
@@ -150,7 +150,7 @@
         errorLine1="            if (!it) TextButton(onClick = { request.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(stringResource(R.string.battery_allow), fontSize = 13.sp) }"
         errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/PreferencesSections.kt"
+            file="src/main/java/com/neddy/nnotes/ui/PreferencesSections.kt"
             line="574"
             column="60"/>
     </issue>
@@ -161,7 +161,7 @@
         errorLine1="            keyCode == KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY ||"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/StylusButtons.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/StylusButtons.kt"
             line="88"
             column="24"/>
     </issue>
@@ -172,7 +172,7 @@
         errorLine1="                keyCode == KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY ||"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/StylusButtons.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/StylusButtons.kt"
             line="89"
             column="28"/>
     </issue>
@@ -183,7 +183,7 @@
         errorLine1="                keyCode == KeyEvent.KEYCODE_STYLUS_BUTTON_TERTIARY ||"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/StylusButtons.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/StylusButtons.kt"
             line="90"
             column="28"/>
     </issue>
@@ -194,7 +194,7 @@
         errorLine1="                keyCode == KeyEvent.KEYCODE_STYLUS_BUTTON_TAIL ||"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/StylusButtons.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/StylusButtons.kt"
             line="91"
             column="28"/>
     </issue>
@@ -205,7 +205,7 @@
         errorLine1="        layerPaint.blendMode = native"
         errorLine2="                   ~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/AndroidRenderer.kt"
+            file="src/main/java/com/neddy/nnotes/platform/AndroidRenderer.kt"
             line="96"
             column="20"/>
     </issue>
@@ -216,7 +216,7 @@
         errorLine1="        layerPaint.blendMode = native"
         errorLine2="                             ~">
         <location
-            file="src/main/java/com/xnotes/platform/AndroidRenderer.kt"
+            file="src/main/java/com/neddy/nnotes/platform/AndroidRenderer.kt"
             line="96"
             column="30"/>
     </issue>
@@ -227,7 +227,7 @@
         errorLine1="        nativeBlend(blend)?.let { rasterBlendPaint.blendMode = it }"
         errorLine2="                                                   ~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/AndroidRenderer.kt"
+            file="src/main/java/com/neddy/nnotes/platform/AndroidRenderer.kt"
             line="314"
             column="52"/>
     </issue>
@@ -238,7 +238,7 @@
         errorLine1="        nativeBlend(blend)?.let { rasterBlendPaint.blendMode = it }"
         errorLine2="                                                             ~">
         <location
-            file="src/main/java/com/xnotes/platform/AndroidRenderer.kt"
+            file="src/main/java/com/neddy/nnotes/platform/AndroidRenderer.kt"
             line="314"
             column="62"/>
     </issue>
@@ -249,7 +249,7 @@
         errorLine1="        val fresh = parent != null &amp;&amp; parent.isValid &amp;&amp; layer != null"
         errorLine2="                                             ~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/gl/GlWetPad.kt"
+            file="src/main/java/com/neddy/nnotes/gl/GlWetPad.kt"
             line="629"
             column="46"/>
     </issue>
@@ -271,7 +271,7 @@
         errorLine1="            if (on) android.view.InputDevice.SOURCE_STYLUS else android.view.InputDevice.SOURCE_CLASS_NONE,"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/CanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/CanvasView.kt"
             line="1007"
             column="21"/>
     </issue>
@@ -282,7 +282,7 @@
         errorLine1="            .setFormat(android.graphics.PixelFormat.TRANSLUCENT)"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/gl/GlWetPad.kt"
+            file="src/main/java/com/neddy/nnotes/gl/GlWetPad.kt"
             line="223"
             column="24"/>
     </issue>
@@ -293,7 +293,7 @@
         errorLine1="            if (on) android.view.InputDevice.SOURCE_STYLUS else android.view.InputDevice.SOURCE_CLASS_NONE,"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/gl/InfiniteCanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/gl/InfiniteCanvasView.kt"
             line="256"
             column="21"/>
     </issue>
@@ -304,7 +304,7 @@
         errorLine1="            context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse(&quot;package:${context.packageName}&quot;)))"
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/BatteryRestriction.kt"
+            file="src/main/java/com/neddy/nnotes/ui/BatteryRestriction.kt"
             line="24"
             column="51"/>
     </issue>
@@ -608,33 +608,33 @@
 
     <issue
         id="RestrictedApi"
-        message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`xnotes`)"
+        message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`com.neddy.nnotes`)"
         errorLine1="    override fun dispatchKeyEvent(event: KeyEvent): Boolean {"
         errorLine2="                 ~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="249"
             column="18"/>
     </issue>
 
     <issue
         id="RestrictedApi"
-        message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`xnotes`)"
+        message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`com.neddy.nnotes`)"
         errorLine1="        return super.dispatchKeyEvent(event)"
         errorLine2="                     ~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="253"
             column="22"/>
     </issue>
 
     <issue
         id="RestrictedApi"
-        message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`xnotes`)"
+        message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`com.neddy.nnotes`)"
         errorLine1="        return super.dispatchKeyEvent(event)"
         errorLine2="                                      ~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="253"
             column="39"/>
     </issue>
@@ -645,7 +645,7 @@
         errorLine1="    val compact = LocalConfiguration.current.screenWidthDp &lt; COMPACT_WIDTH_DP"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="233"
             column="19"/>
     </issue>
@@ -656,7 +656,7 @@
         errorLine1="    val screenWidthDp = LocalConfiguration.current.screenWidthDp"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1162"
             column="25"/>
     </issue>
@@ -667,7 +667,7 @@
         errorLine1="    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= COMPACT_WIDTH_DP"
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/CanvasMenus.kt"
+            file="src/main/java/com/neddy/nnotes/ui/CanvasMenus.kt"
             line="687"
             column="16"/>
     </issue>
@@ -678,7 +678,7 @@
         errorLine1="    val wide = LocalConfiguration.current.screenWidthDp >= COMPACT_WIDTH_DP"
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/MathKeyboard.kt"
+            file="src/main/java/com/neddy/nnotes/ui/MathKeyboard.kt"
             line="203"
             column="16"/>
     </issue>
@@ -686,10 +686,10 @@
     <issue
         id="LocalContextGetResourceValueCall"
         message="Querying resource values using LocalContext.current"
-        errorLine1="                    context.getString(R.string.merged_into, com.xnotes.core.util.DocumentKind.stripSuffix(made.name)),"
+        errorLine1="                    context.getString(R.string.merged_into, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(made.name)),"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1185"
             column="21"/>
     </issue>
@@ -700,7 +700,7 @@
         errorLine1="                    context.getString(R.string.open) to { calls.openFile(made.uri) },"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1186"
             column="21"/>
     </issue>
@@ -711,7 +711,7 @@
         errorLine1="                opError = context.getString(R.string.err_open_folder)"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1233"
             column="27"/>
     </issue>
@@ -722,7 +722,7 @@
         errorLine1="            if (chain == null) opError = context.getString(R.string.err_open_folder) else {"
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1479"
             column="42"/>
     </issue>
@@ -733,7 +733,7 @@
         errorLine1="                val what = if (trashed.size == 1) context.getString(R.string.moved_one_to_trash, entryLabel(trashed.first().entry)) else context.resources.getQuantityString(R.plurals.moved_items_to_trash, trashed.size, trashed.size)"
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1508"
             column="51"/>
     </issue>
@@ -744,7 +744,7 @@
         errorLine1="                editor.say(what, context.getString(R.string.undo) to { editor.undoTrash(root, trashed) })"
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1509"
             column="34"/>
     </issue>
@@ -755,7 +755,7 @@
         errorLine1="                        if (!ok) opError = context.getString(R.string.err_pin_note)"
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1582"
             column="44"/>
     </issue>
@@ -766,7 +766,7 @@
         errorLine1="        deleteLabel = if (prefs.trashDays == 0) context.getString(R.string.delete) else context.getString(R.string.move_to_trash),"
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1624"
             column="49"/>
     </issue>
@@ -777,7 +777,7 @@
         errorLine1="        deleteLabel = if (prefs.trashDays == 0) context.getString(R.string.delete) else context.getString(R.string.move_to_trash),"
         errorLine2="                                                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1624"
             column="89"/>
     </issue>
@@ -788,7 +788,7 @@
         errorLine1="            if (allOk) clipboard = null else opError = context.getString(R.string.err_paste_some)"
         errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1658"
             column="56"/>
     </issue>
@@ -799,7 +799,7 @@
         errorLine1="                                if (!ok) opError = context.getString(R.string.err_move_some)"
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1893"
             column="52"/>
     </issue>
@@ -810,7 +810,7 @@
         errorLine1="                val name = picked.singleOrNull()?.takeIf { it.isDir }?.name ?: stack.lastOrNull()?.second ?: rootName ?: context.getString(R.string.folder)"
         errorLine2="                                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="2179"
             column="122"/>
     </issue>
@@ -821,7 +821,7 @@
         errorLine1="                        fieldError = context.getString(R.string.err_create_note)"
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="2242"
             column="38"/>
     </issue>
@@ -832,7 +832,7 @@
         errorLine1="                        editor.pendingImport != null -> fieldError = context.getString("
         errorLine2="                                                                     ^">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="2279"
             column="70"/>
     </issue>
@@ -843,7 +843,7 @@
         errorLine1="                            editor.pendingImport != null -> fieldError = context.getString( // genuine failure; keep the prompt"
         errorLine2="                                                                         ^">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="2296"
             column="74"/>
     </issue>
@@ -854,7 +854,7 @@
         errorLine1="                        if (ok) { onCreateMode(CreateMode.NONE); refreshKey++ } else fieldError = context.getString(R.string.err_create_folder)"
         errorLine2="                                                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="2304"
             column="99"/>
     </issue>
@@ -865,7 +865,7 @@
         errorLine1="                    opError = if (moved &lt; items.size) context.getString(R.string.err_move_some) else null"
         errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="2398"
             column="55"/>
     </issue>
@@ -876,7 +876,7 @@
         errorLine1="                        if (!allOk) opError = context.getString(R.string.err_delete_some)"
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="2434"
             column="47"/>
     </issue>
@@ -887,7 +887,7 @@
         errorLine1="                .onFailure { editor.message = context.getString(R.string.err_save_note); pendingAfterSave = null }"
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="433"
             column="47"/>
     </issue>
@@ -898,7 +898,7 @@
         errorLine1="                editor.message = if (ok) context.getString(R.string.exported_pdf) else context.getString(R.string.err_export_pdf)"
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="498"
             column="42"/>
     </issue>
@@ -909,7 +909,7 @@
         errorLine1="                editor.message = if (ok) context.getString(R.string.exported_pdf) else context.getString(R.string.err_export_pdf)"
         errorLine2="                                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="498"
             column="88"/>
     </issue>
@@ -920,7 +920,7 @@
         errorLine1="                r.found == 0 -> context.getString(R.string.no_notes_to_export)"
         errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="515"
             column="33"/>
     </issue>
@@ -931,7 +931,7 @@
         errorLine1="                !r.kept -> context.getString(R.string.err_export_pdf)"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="516"
             column="28"/>
     </issue>
@@ -939,10 +939,10 @@
     <issue
         id="LocalContextGetResourceValueCall"
         message="Querying resource values using LocalContext.current"
-        errorLine1="                com.xnotes.ui.lonePdf(pending.picked) != null -> context.getString(R.string.exported_pdf)"
+        errorLine1="                com.neddy.nnotes.ui.lonePdf(pending.picked) != null -> context.getString(R.string.exported_pdf)"
         errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="517"
             column="66"/>
     </issue>
@@ -953,7 +953,7 @@
         errorLine1="                r.written &lt; r.found -> context.getString(R.string.exported_some_pdfs, r.written, r.found)"
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="518"
             column="40"/>
     </issue>
@@ -964,7 +964,7 @@
         errorLine1="                .onFailure { editor.message = context.getString(R.string.err_save_copy) }"
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="533"
             column="47"/>
     </issue>
@@ -975,7 +975,7 @@
         errorLine1="                if (!ok) editor.message = context.getString(R.string.err_save_image)"
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="549"
             column="43"/>
     </issue>
@@ -986,7 +986,7 @@
         errorLine1="                editor.message = if (saved > 0) context.resources.getQuantityString(R.plurals.saved_images, saved, saved) else context.getString(R.string.err_save_images)"
         errorLine2="                                                                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="576"
             column="128"/>
     </issue>
@@ -997,7 +997,7 @@
         errorLine1="            }.onFailure { editor.message = context.getString(R.string.err_read_image) }"
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="586"
             column="44"/>
     </issue>
@@ -1008,7 +1008,7 @@
         errorLine1="            val settings = context.getString(R.string.mic_settings) to {"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="616"
             column="28"/>
     </issue>
@@ -1019,7 +1019,7 @@
         errorLine1="            pane.say(context.getString(R.string.err_mic_needed), if (asks) null else settings)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="625"
             column="22"/>
     </issue>
@@ -1030,7 +1030,7 @@
         errorLine1="            pane.say(context.getString(if (ok) R.string.audio_saved else R.string.err_save_audio))"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="641"
             column="22"/>
     </issue>
@@ -1041,7 +1041,7 @@
         errorLine1="                editor.message = context.getString("
         errorLine2="                                 ^">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="661"
             column="34"/>
     </issue>
@@ -1052,7 +1052,7 @@
         errorLine1="            editor.message = context.getString("
         errorLine2="                             ^">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="675"
             column="30"/>
     </issue>
@@ -1063,7 +1063,7 @@
         errorLine1="                .onFailure { editor.message = context.getString(R.string.err_read_image) }"
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="723"
             column="47"/>
     </issue>
@@ -1074,7 +1074,7 @@
         errorLine1="                ?: run { editor.message = context.getString(R.string.err_read_file) }"
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="733"
             column="43"/>
     </issue>
@@ -1085,7 +1085,7 @@
         errorLine1="                ?: run { editor.message = context.getString(R.string.err_read_file) }"
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="754"
             column="43"/>
     </issue>
@@ -1096,7 +1096,7 @@
         errorLine1="            editor.message = context.getString(if (ok) R.string.settings_exported else R.string.err_export_settings)"
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="816"
             column="30"/>
     </issue>
@@ -1107,7 +1107,7 @@
         errorLine1="            if (backup == null) editor.message = context.getString(R.string.err_import_settings) else pendingBackup = backup"
         errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="828"
             column="50"/>
     </issue>
@@ -1118,7 +1118,7 @@
         errorLine1="            pane.message = context.getString(R.string.err_no_camera)"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="857"
             column="28"/>
     </issue>
@@ -1129,7 +1129,7 @@
         errorLine1="                editor.message = context.getString(R.string.err_open_second)"
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="935"
             column="34"/>
     </issue>
@@ -1140,7 +1140,7 @@
         errorLine1="                    else -> { temp.delete(); if (exportCancel === cancel) editor.message = context.getString(R.string.err_export_pdf) }"
         errorLine2="                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1023"
             column="92"/>
     </issue>
@@ -1151,7 +1151,7 @@
         errorLine1="        context.startActivity(Intent.createChooser(send, context.getString(R.string.share_named, stem)))"
         errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1036"
             column="58"/>
     </issue>
@@ -1162,7 +1162,7 @@
         errorLine1="                !level -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { editor.message = context.getString(R.string.err_share_note) }"
         errorLine2="                                                                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1065"
             column="114"/>
     </issue>
@@ -1173,7 +1173,7 @@
         errorLine1="                        editor.message = context.getString(R.string.err_share_note)"
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1083"
             column="42"/>
     </issue>
@@ -1184,7 +1184,7 @@
         errorLine1="                onReady = { temp -> runCatching { launchShare(temp, stem, &quot;application/pdf&quot;) }.onFailure { editor.message = context.getString(R.string.err_share_note) } })"
         errorLine2="                                                                                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1093"
             column="125"/>
     </issue>
@@ -1195,7 +1195,7 @@
         errorLine1="            }.onFailure { editor.message = context.getString(R.string.err_share_note) }"
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1103"
             column="44"/>
     </issue>
@@ -1206,7 +1206,7 @@
         errorLine1="                if (intent != null) context.startActivity(Intent.createChooser(intent, context.resources.getQuantityString(R.plurals.share_n_notes, uris.size, uris.size))) else editor.message = context.getString(R.string.err_share_notes)"
         errorLine2="                                                                                                                                                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1138"
             column="195"/>
     </issue>
@@ -1217,7 +1217,7 @@
         errorLine1="                onReady = { temp -> runCatching { launchShare(temp, stem, &quot;application/pdf&quot;) }.onFailure { editor.message = context.getString(R.string.err_share_pages) } })"
         errorLine2="                                                                                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1150"
             column="125"/>
     </issue>
@@ -1228,7 +1228,7 @@
         errorLine1="                if (intent != null) context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_named, stem))) else editor.message = context.getString(R.string.err_share_pages)"
         errorLine2="                                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1172"
             column="88"/>
     </issue>
@@ -1239,7 +1239,7 @@
         errorLine1="                if (intent != null) context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_named, stem))) else editor.message = context.getString(R.string.err_share_pages)"
         errorLine2="                                                                                                                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1172"
             column="158"/>
     </issue>
@@ -1250,7 +1250,7 @@
         errorLine1="                        .onFailure { editor.message = context.getString(R.string.err_share_image) }"
         errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1359"
             column="55"/>
     </issue>
@@ -1261,7 +1261,7 @@
         errorLine1="                        if (shared == null) pane.say(context.getString(R.string.err_share_audio))"
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1382"
             column="54"/>
     </issue>
@@ -1272,7 +1272,7 @@
         errorLine1="                        else runCatching { launchShare(shared, item.name, audioMime(item.audio.ext)) }.onFailure { pane.say(context.getString(R.string.err_share_audio)) }"
         errorLine2="                                                                                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1383"
             column="125"/>
     </issue>
@@ -1283,7 +1283,7 @@
         errorLine1="                                        editor.say(if (ok) context.getString(R.string.restored_item, label(item)) else context.getString(R.string.err_restore_item, label(item)))"
         errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/TrashPane.kt"
+            file="src/main/java/com/neddy/nnotes/ui/TrashPane.kt"
             line="178"
             column="60"/>
     </issue>
@@ -1294,7 +1294,7 @@
         errorLine1="                                        editor.say(if (ok) context.getString(R.string.restored_item, label(item)) else context.getString(R.string.err_restore_item, label(item)))"
         errorLine2="                                                                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/TrashPane.kt"
+            file="src/main/java/com/neddy/nnotes/ui/TrashPane.kt"
             line="178"
             column="120"/>
     </issue>
@@ -1305,7 +1305,7 @@
         errorLine1="                val what = if (trashed.size == 1) context.getString(R.string.moved_one_to_trash, entryLabel(trashed.first().entry)) else context.resources.getQuantityString(R.plurals.moved_items_to_trash, trashed.size, trashed.size)"
         errorLine2="                                                                                                                                         ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1508"
             column="138"/>
     </issue>
@@ -1316,7 +1316,7 @@
         errorLine1="                opError = context.resources.getQuantityString(R.plurals.err_move_items_to_trash, failed.size, failed.size)"
         errorLine2="                          ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1512"
             column="27"/>
     </issue>
@@ -1327,7 +1327,7 @@
         errorLine1="            if (n > 0) editor.message = context.resources.getQuantityString(R.plurals.imported_pdfs, n, n)"
         errorLine2="                                        ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="2194"
             column="41"/>
     </issue>
@@ -1338,7 +1338,7 @@
         errorLine1="                else -> context.resources.getQuantityString(R.plurals.exported_pdfs, r.written, r.written)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="519"
             column="25"/>
     </issue>
@@ -1349,7 +1349,7 @@
         errorLine1="                editor.message = if (saved > 0) context.resources.getQuantityString(R.plurals.saved_images, saved, saved) else context.getString(R.string.err_save_images)"
         errorLine2="                                                ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="576"
             column="49"/>
     </issue>
@@ -1360,7 +1360,7 @@
         errorLine1="                if (intent != null) context.startActivity(Intent.createChooser(intent, context.resources.getQuantityString(R.plurals.share_n_notes, uris.size, uris.size))) else editor.message = context.getString(R.string.err_share_notes)"
         errorLine2="                                                                                       ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1138"
             column="88"/>
     </issue>
@@ -1371,7 +1371,7 @@
         errorLine1="    return remember(configuration) { ResourceWords(context.resources) }"
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Labels.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Labels.kt"
             line="293"
             column="52"/>
     </issue>
@@ -1382,7 +1382,7 @@
         errorLine1="        val pxPerMm = context.resources.displayMetrics.ydpi / 25.4f"
         errorLine2="                      ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ReaderScreen.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ReaderScreen.kt"
             line="223"
             column="23"/>
     </issue>
@@ -1393,7 +1393,7 @@
         errorLine1="internal fun GroupHeader(label: String, count: Int, color: Rgba? = null, modifier: Modifier = Modifier) {"
         errorLine2="                                                                         ~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ExplorerChrome.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ExplorerChrome.kt"
             line="242"
             column="74"/>
     </issue>
@@ -1404,7 +1404,7 @@
         errorLine1="    modifier: Modifier = Modifier.fillMaxWidth(),"
         errorLine2="    ~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/FindBar.kt"
+            file="src/main/java/com/neddy/nnotes/ui/FindBar.kt"
             line="46"
             column="5"/>
     </issue>
@@ -1415,7 +1415,7 @@
         errorLine1="    rowModifier: Modifier,"
         errorLine2="    ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/SidePanel.kt"
+            file="src/main/java/com/neddy/nnotes/ui/SidePanel.kt"
             line="517"
             column="5"/>
     </issue>
@@ -1503,7 +1503,7 @@
         errorLine1="private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.trackHover(tip: TipState) = awaitPointerEventScope {"
         errorLine2="                                                                                                    ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Tooltip.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Tooltip.kt"
             line="96"
             column="101"/>
     </issue>
@@ -2022,7 +2022,7 @@
         errorLine1="            System.load(File(runtimeDir(context), RUNTIME_LIB).path)"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/MathOcr.kt"
+            file="src/main/java/com/neddy/nnotes/platform/MathOcr.kt"
             line="457"
             column="13"/>
     </issue>
@@ -2033,7 +2033,7 @@
         errorLine1="        val r = AndroidRenderer(canvas).apply { mathPace = MathRendering.Pace.LIVE }"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/CanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/CanvasView.kt"
             line="429"
             column="17"/>
     </issue>
@@ -2044,7 +2044,7 @@
         errorLine1="                    Pt(-neighbourOriginX / nz, -neighbourOriginY / nz),"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/CanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/CanvasView.kt"
             line="467"
             column="21"/>
     </issue>
@@ -2055,7 +2055,7 @@
         errorLine1="                    Pt((st.viewportW - neighbourOriginX) / nz, (st.viewportH - neighbourOriginY) / nz),"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/CanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/CanvasView.kt"
             line="468"
             column="21"/>
     </issue>
@@ -2066,7 +2066,7 @@
         errorLine1="                r.drawRaster(blit.base, Rect(blit.dx, blit.dy, dw, dh))"
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/CanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/CanvasView.kt"
             line="490"
             column="41"/>
     </issue>
@@ -2077,7 +2077,7 @@
         errorLine1="                        r.clipRect(Rect(blit.dx, blit.dy, dw, dh))"
         errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/CanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/CanvasView.kt"
             line="499"
             column="36"/>
     </issue>
@@ -2088,7 +2088,7 @@
         errorLine1="                r.drawRaster(blit.ink, Rect(blit.dx, blit.dy, dw, dh))"
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/CanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/CanvasView.kt"
             line="514"
             column="40"/>
     </issue>
@@ -2106,7 +2106,7 @@
         errorLine1="/**"
         errorLine2="^">
         <location
-            file="src/main/java/com/xnotes/ui/AudioPlayback.kt"
+            file="src/main/java/com/neddy/nnotes/ui/AudioPlayback.kt"
             line="46"
             column="1"/>
     </issue>
@@ -2117,7 +2117,7 @@
         errorLine1="    private var app: Context? = null"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/AudioPlayback.kt"
+            file="src/main/java/com/neddy/nnotes/ui/AudioPlayback.kt"
             line="75"
             column="5"/>
     </issue>
@@ -2128,7 +2128,7 @@
         errorLine1="/**"
         errorLine2="^">
         <location
-            file="src/main/java/com/xnotes/ui/AudioRecording.kt"
+            file="src/main/java/com/neddy/nnotes/ui/AudioRecording.kt"
             line="51"
             column="1"/>
     </issue>
@@ -2139,7 +2139,7 @@
         errorLine1="    private var app: Context? = null"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/AudioRecording.kt"
+            file="src/main/java/com/neddy/nnotes/ui/AudioRecording.kt"
             line="98"
             column="5"/>
     </issue>
@@ -2150,7 +2150,7 @@
         errorLine1="    private var recorder: AudioRecorder? = null"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/AudioRecording.kt"
+            file="src/main/java/com/neddy/nnotes/ui/AudioRecording.kt"
             line="99"
             column="5"/>
     </issue>
@@ -2161,7 +2161,7 @@
         errorLine1="/**"
         errorLine2="^">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="34"
             column="1"/>
     </issue>
@@ -2172,7 +2172,7 @@
         errorLine1="    private lateinit var app: Context"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="74"
             column="5"/>
     </issue>
@@ -2183,7 +2183,7 @@
         errorLine1="    val offset = state.currentPageOffsetFraction"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ShapePopup.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ShapePopup.kt"
             line="186"
             column="24"/>
     </issue>
@@ -2194,7 +2194,7 @@
         errorLine1="    val rows = listState.layoutInfo.visibleItemsInfo"
         errorLine2="                         ~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/SidePanel.kt"
+            file="src/main/java/com/neddy/nnotes/ui/SidePanel.kt"
             line="434"
             column="26"/>
     </issue>
@@ -2238,7 +2238,7 @@
         errorLine1="    var now by remember { mutableStateOf(System.currentTimeMillis()) }"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="2884"
             column="27"/>
     </issue>
@@ -2249,7 +2249,7 @@
         errorLine1="    var tick by remember { mutableStateOf(0) }"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/CanvasDebugOverlay.kt"
+            file="src/main/java/com/neddy/nnotes/ui/CanvasDebugOverlay.kt"
             line="30"
             column="28"/>
     </issue>
@@ -2260,7 +2260,7 @@
         errorLine1="    var width by remember { mutableStateOf((sized?.width ?: 1.0).toFloat()) }"
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/CanvasMenus.kt"
+            file="src/main/java/com/neddy/nnotes/ui/CanvasMenus.kt"
             line="840"
             column="29"/>
     </issue>
@@ -2271,7 +2271,7 @@
         errorLine1="    var armToken by remember { mutableStateOf(0) }"
         errorLine2="                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/CanvasToast.kt"
+            file="src/main/java/com/neddy/nnotes/ui/CanvasToast.kt"
             line="48"
             column="32"/>
     </issue>
@@ -2282,7 +2282,7 @@
         errorLine1="    var reloadKey by remember { mutableStateOf(0) }"
         errorLine2="                                ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/CloudSyncSection.kt"
+            file="src/main/java/com/neddy/nnotes/ui/CloudSyncSection.kt"
             line="448"
             column="33"/>
     </issue>
@@ -2293,7 +2293,7 @@
         errorLine1="    var hue by remember { mutableStateOf(startHsv[0]) }"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ColorPicker.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ColorPicker.kt"
             line="147"
             column="27"/>
     </issue>
@@ -2304,7 +2304,7 @@
         errorLine1="    var sat by remember { mutableStateOf(startHsv[1]) }"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ColorPicker.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ColorPicker.kt"
             line="148"
             column="27"/>
     </issue>
@@ -2315,7 +2315,7 @@
         errorLine1="    var value by remember { mutableStateOf(startHsv[2]) }"
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ColorPicker.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ColorPicker.kt"
             line="149"
             column="29"/>
     </issue>
@@ -2326,7 +2326,7 @@
         errorLine1="    var tab by remember { mutableStateOf(0) }"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ColorPicker.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ColorPicker.kt"
             line="150"
             column="27"/>
     </issue>
@@ -2337,7 +2337,7 @@
         errorLine1="    var tableChromeTick by mutableStateOf(0)"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="558"
             column="28"/>
     </issue>
@@ -2348,7 +2348,7 @@
         errorLine1="    var thumbnailVersion by mutableStateOf(0)"
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="579"
             column="29"/>
     </issue>
@@ -2359,7 +2359,7 @@
         errorLine1="    var pageCountVersion by mutableStateOf(0)"
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="582"
             column="29"/>
     </issue>
@@ -2370,7 +2370,7 @@
         errorLine1="    var zoomPercent by mutableStateOf(100)"
         errorLine2="                       ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="654"
             column="24"/>
     </issue>
@@ -2381,7 +2381,7 @@
         errorLine1="    var zoomLockHint by mutableStateOf(0)"
         errorLine2="                        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="659"
             column="25"/>
     </issue>
@@ -2392,7 +2392,7 @@
         errorLine1="    var zoomLockHintDismiss by mutableStateOf(0)"
         errorLine2="                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="664"
             column="32"/>
     </issue>
@@ -2403,7 +2403,7 @@
         errorLine1="    var pageIndex by mutableStateOf(0)"
         errorLine2="                     ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="666"
             column="22"/>
     </issue>
@@ -2414,7 +2414,7 @@
         errorLine1="    var pageCount by mutableStateOf(state.document.pages.size)"
         errorLine2="                     ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="668"
             column="22"/>
     </issue>
@@ -2425,7 +2425,7 @@
         errorLine1="    var activeColorIndex by mutableStateOf(0)"
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="677"
             column="29"/>
     </issue>
@@ -2436,7 +2436,7 @@
         errorLine1="    var toolbarColorCount by mutableStateOf(5)"
         errorLine2="                             ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="684"
             column="30"/>
     </issue>
@@ -2447,7 +2447,7 @@
         errorLine1="    var renderScale by mutableStateOf(1.0)"
         errorLine2="                       ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="693"
             column="24"/>
     </issue>
@@ -2458,7 +2458,7 @@
         errorLine1="    var autoScrollSpeed by mutableStateOf(settings.prefs.autoScrollSpeed)"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="770"
             column="28"/>
     </issue>
@@ -2469,7 +2469,7 @@
         errorLine1="    var messageHosts by mutableStateOf(0)"
         errorLine2="                        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="875"
             column="25"/>
     </issue>
@@ -2480,7 +2480,7 @@
         errorLine1="    var trashCount by mutableStateOf(0)"
         errorLine2="                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="891"
             column="23"/>
     </issue>
@@ -2491,7 +2491,7 @@
         errorLine1="    var treeVersion by mutableStateOf(0)"
         errorLine2="                       ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="895"
             column="24"/>
     </issue>
@@ -2502,7 +2502,7 @@
         errorLine1="    override var toastToken by mutableStateOf(0)"
         errorLine2="                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="908"
             column="32"/>
     </issue>
@@ -2513,7 +2513,7 @@
         errorLine1="    var prefsVersion by mutableStateOf(0)"
         errorLine2="                        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="918"
             column="25"/>
     </issue>
@@ -2524,7 +2524,7 @@
         errorLine1="    var mathConverting by mutableStateOf(0)"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="961"
             column="27"/>
     </issue>
@@ -2535,7 +2535,7 @@
         errorLine1="    var contentVersion by mutableStateOf(0)"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="1200"
             column="27"/>
     </issue>
@@ -2546,7 +2546,7 @@
         errorLine1="    var bookmarkVersion by mutableStateOf(0)"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="1204"
             column="28"/>
     </issue>
@@ -2557,7 +2557,7 @@
         errorLine1="    var tocVersion by mutableStateOf(0)"
         errorLine2="                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="1211"
             column="23"/>
     </issue>
@@ -2568,7 +2568,7 @@
         errorLine1="    var pdfThumbTick by mutableStateOf(0)"
         errorLine2="                        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="1219"
             column="25"/>
     </issue>
@@ -2579,7 +2579,7 @@
         errorLine1="    var flowSelTick by mutableStateOf(0)"
         errorLine2="                       ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="1348"
             column="24"/>
     </issue>
@@ -2590,7 +2590,7 @@
         errorLine1="    var notePeekTick by mutableStateOf(0)"
         errorLine2="                        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="1524"
             column="25"/>
     </issue>
@@ -2601,7 +2601,7 @@
         errorLine1="    var tableToolCols by mutableStateOf(3)"
         errorLine2="                         ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="2936"
             column="26"/>
     </issue>
@@ -2612,7 +2612,7 @@
         errorLine1="    var tableToolRows by mutableStateOf(3)"
         errorLine2="                         ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="2937"
             column="26"/>
     </issue>
@@ -2623,7 +2623,7 @@
         errorLine1="    var searchFocusTick by mutableStateOf(0)"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="3985"
             column="28"/>
     </issue>
@@ -2634,7 +2634,7 @@
         errorLine1="    var emojiSelected by mutableStateOf(-1)"
         errorLine2="                         ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="10323"
             column="26"/>
     </issue>
@@ -2645,7 +2645,7 @@
         errorLine1="    var slashSelected by mutableStateOf(-1)"
         errorLine2="                         ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="10383"
             column="26"/>
     </issue>
@@ -2656,7 +2656,7 @@
         errorLine1="    var splitRatio by mutableStateOf(0.5f)"
         errorLine2="                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="11833"
             column="23"/>
     </issue>
@@ -2667,7 +2667,7 @@
         errorLine1="    var readerPairRatio by remember { mutableStateOf(0.5f) }"
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1820"
             column="39"/>
     </issue>
@@ -2678,7 +2678,7 @@
         errorLine1="    var dragged by remember { mutableStateOf(0f) }"
         errorLine2="                              ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="2170"
             column="31"/>
     </issue>
@@ -2689,7 +2689,7 @@
         errorLine1="    var armToken by remember { mutableStateOf(0) }"
         errorLine2="                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="2418"
             column="32"/>
     </issue>
@@ -2700,7 +2700,7 @@
         errorLine1="    var zoomPercent by mutableStateOf(100)"
         errorLine2="                       ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/InfiniteEditor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/InfiniteEditor.kt"
             line="176"
             column="24"/>
     </issue>
@@ -2711,7 +2711,7 @@
         errorLine1="    override var toastToken by mutableStateOf(0)"
         errorLine2="                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/InfiniteEditor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/InfiniteEditor.kt"
             line="248"
             column="32"/>
     </issue>
@@ -2722,7 +2722,7 @@
         errorLine1="    var activeColorIndex by mutableStateOf(0)"
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/InfiniteEditor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/InfiniteEditor.kt"
             line="1395"
             column="29"/>
     </issue>
@@ -2733,7 +2733,7 @@
         errorLine1="    var toolbarColorCount by mutableStateOf(5)"
         errorLine2="                             ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/InfiniteEditor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/InfiniteEditor.kt"
             line="1397"
             column="30"/>
     </issue>
@@ -2744,7 +2744,7 @@
         errorLine1="        var keepAllUntil by remember { mutableStateOf(0L) }"
         errorLine2="                                       ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/NewNoteScreen.kt"
+            file="src/main/java/com/neddy/nnotes/ui/NewNoteScreen.kt"
             line="223"
             column="40"/>
     </issue>
@@ -2755,7 +2755,7 @@
         errorLine1="    var minPct by remember { mutableStateOf(base.minZoomPercent) }"
         errorLine2="                             ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/NoteSettingsPanel.kt"
+            file="src/main/java/com/neddy/nnotes/ui/NoteSettingsPanel.kt"
             line="1585"
             column="30"/>
     </issue>
@@ -2766,7 +2766,7 @@
         errorLine1="    var maxPct by remember { mutableStateOf(base.maxZoomPercent) }"
         errorLine2="                             ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/NoteSettingsPanel.kt"
+            file="src/main/java/com/neddy/nnotes/ui/NoteSettingsPanel.kt"
             line="1587"
             column="30"/>
     </issue>
@@ -2777,7 +2777,7 @@
         errorLine1="    var stepIndex by rememberSaveable { mutableStateOf(0) }"
         errorLine2="                                        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Onboarding.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Onboarding.kt"
             line="94"
             column="41"/>
     </issue>
@@ -2788,7 +2788,7 @@
         errorLine1="    var sensitivity by remember(tool) { mutableStateOf(ToolConversions.minFactorToSensitivity(base.pressureMinFactor).toFloat()) }"
         errorLine2="                                        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="147"
             column="41"/>
     </issue>
@@ -2799,7 +2799,7 @@
         errorLine1="    var multiplier by remember(tool) { mutableStateOf(ToolConversions.directionStrengthToMultiplier(base.directionStrength).toFloat()) }"
         errorLine2="                                       ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="148"
             column="40"/>
     </issue>
@@ -2810,7 +2810,7 @@
         errorLine1="    var speed by remember(tool) { mutableStateOf(ToolConversions.strengthToSpeed(base.speedStrength).toFloat()) }"
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="149"
             column="35"/>
     </issue>
@@ -2821,7 +2821,7 @@
         errorLine1="    var smoothing by remember(tool) { mutableStateOf(ToolConversions.blurToSmoothing(base.speedSmoothing).toFloat()) }"
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="150"
             column="39"/>
     </issue>
@@ -2832,7 +2832,7 @@
         errorLine1="    var topSpeed by remember(tool) { mutableStateOf(ToolConversions.dpPerMsToTopSpeed(base.speedTop).toFloat()) }"
         errorLine2="                                     ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="151"
             column="38"/>
     </issue>
@@ -2843,7 +2843,7 @@
         errorLine1="    var taperTip by remember(tool) { mutableStateOf((base.taperMinFactor * 100).toFloat()) }"
         errorLine2="                                     ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="152"
             column="38"/>
     </issue>
@@ -2854,7 +2854,7 @@
         errorLine1="    var width by remember(tool) { mutableStateOf(ToolConversions.snapWidth(tool, base.baseWidth).toFloat()) }"
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="153"
             column="35"/>
     </issue>
@@ -2865,7 +2865,7 @@
         errorLine1="    var glowIntensity by remember(tool) { mutableStateOf(ToolConversions.neonStrengthToIntensity(base.neonStrength).toFloat()) }"
         errorLine2="                                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="155"
             column="43"/>
     </issue>
@@ -2876,7 +2876,7 @@
         errorLine1="    var dashLen by remember(tool) { mutableStateOf(base.dashLength.toFloat()) }"
         errorLine2="                                    ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="156"
             column="37"/>
     </issue>
@@ -2887,7 +2887,7 @@
         errorLine1="    var gapLen by remember(tool) { mutableStateOf(base.dashGap.toFloat()) }"
         errorLine2="                                   ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="157"
             column="36"/>
     </issue>
@@ -2898,7 +2898,7 @@
         errorLine1="    var intensity by remember(tool) { mutableStateOf(ToolConversions.highlighterAlphaToIntensity(base.highlighterAlpha).toFloat()) }"
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="160"
             column="39"/>
     </issue>
@@ -2909,7 +2909,7 @@
         errorLine1="    var opacity by remember(tool) { mutableStateOf(ToolConversions.opacityToPercent(base.opacity).toFloat()) }"
         errorLine2="                                    ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="163"
             column="37"/>
     </issue>
@@ -2920,7 +2920,7 @@
         errorLine1="    var steadyStrength by remember(tool) { mutableStateOf(ToolConversions.trailToStrength(base.stabilizeTrail).toFloat()) }"
         errorLine2="                                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="166"
             column="44"/>
     </issue>
@@ -2931,7 +2931,7 @@
         errorLine1="    var crossover by remember(tool) { mutableStateOf(ToolConversions.dpPerSToCrossover(base.stabilizeCrossover).toFloat()) }"
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="167"
             column="39"/>
     </issue>
@@ -2942,7 +2942,7 @@
         errorLine1="    var size by remember { mutableStateOf(base.baseWidth.toFloat()) }"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="504"
             column="28"/>
     </issue>
@@ -2953,7 +2953,7 @@
         errorLine1="    var cols by remember { mutableStateOf(editor.tableToolCols) }"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="638"
             column="28"/>
     </issue>
@@ -2964,7 +2964,7 @@
         errorLine1="    var rows by remember { mutableStateOf(editor.tableToolRows) }"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="639"
             column="28"/>
     </issue>
@@ -2975,7 +2975,7 @@
         errorLine1="    var width by remember { mutableStateOf(ToolConversions.snapWidth(Tool.TAPE, base.baseWidth).toFloat()) }"
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="674"
             column="29"/>
     </issue>
@@ -2986,7 +2986,7 @@
         errorLine1="    var intensity by remember { mutableStateOf((base.markupIntensity * 100).toFloat()) }"
         errorLine2="                                ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Popups.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Popups.kt"
             line="769"
             column="33"/>
     </issue>
@@ -2997,7 +2997,7 @@
         errorLine1="    var trainedVersion by remember { mutableStateOf(0) }"
         errorLine2="                                     ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/PreferencesSections.kt"
+            file="src/main/java/com/neddy/nnotes/ui/PreferencesSections.kt"
             line="129"
             column="38"/>
     </issue>
@@ -3008,7 +3008,7 @@
         errorLine1="    var current by mutableStateOf(0)"
         errorLine2="                   ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/PreferencesSections.kt"
+            file="src/main/java/com/neddy/nnotes/ui/PreferencesSections.kt"
             line="931"
             column="20"/>
     </issue>
@@ -3019,7 +3019,7 @@
         errorLine1="    var cell by remember { mutableStateOf(0f) }"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/SidePanel.kt"
+            file="src/main/java/com/neddy/nnotes/ui/SidePanel.kt"
             line="180"
             column="28"/>
     </issue>
@@ -3030,7 +3030,7 @@
         errorLine1="    var gap by remember { mutableStateOf(0) }"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/SidePanel.kt"
+            file="src/main/java/com/neddy/nnotes/ui/SidePanel.kt"
             line="271"
             column="27"/>
     </issue>
@@ -3041,7 +3041,7 @@
         errorLine1="    var sub by remember { mutableStateOf(MENU_MAIN) }"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/SidePanel.kt"
+            file="src/main/java/com/neddy/nnotes/ui/SidePanel.kt"
             line="657"
             column="27"/>
     </issue>
@@ -3052,7 +3052,7 @@
         errorLine1="    var sub by remember { mutableStateOf(MENU_MAIN) }"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/SidePanel.kt"
+            file="src/main/java/com/neddy/nnotes/ui/SidePanel.kt"
             line="831"
             column="27"/>
     </issue>
@@ -3063,7 +3063,7 @@
         errorLine1="    var rows by remember { mutableStateOf(saved.rows) }"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/TableUi.kt"
+            file="src/main/java/com/neddy/nnotes/ui/TableUi.kt"
             line="85"
             column="28"/>
     </issue>
@@ -3074,7 +3074,7 @@
         errorLine1="    var cols by remember { mutableStateOf(saved.cols) }"
         errorLine2="                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/TableUi.kt"
+            file="src/main/java/com/neddy/nnotes/ui/TableUi.kt"
             line="86"
             column="28"/>
     </issue>
@@ -4669,7 +4669,7 @@
         errorLine1="class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context), SurfaceHolder.Callback {"
         errorLine2="      ~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/gl/GlWetPad.kt"
+            file="src/main/java/com/neddy/nnotes/gl/GlWetPad.kt"
             line="42"
             column="7"/>
     </issue>
@@ -4680,7 +4680,7 @@
         errorLine1="            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))"
         errorLine2="                                                         ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/AboutPane.kt"
+            file="src/main/java/com/neddy/nnotes/ui/AboutPane.kt"
             line="90"
             column="58"/>
     </issue>
@@ -4691,7 +4691,7 @@
         errorLine1="            val bmp = Bitmap.createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), Bitmap.Config.ARGB_8888)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/AndroidRasterSurface.kt"
+            file="src/main/java/com/neddy/nnotes/platform/AndroidRasterSurface.kt"
             line="31"
             column="23"/>
     </issue>
@@ -4702,7 +4702,7 @@
         errorLine1="        canvas.save()"
         errorLine2="        ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/AndroidRenderer.kt"
+            file="src/main/java/com/neddy/nnotes/platform/AndroidRenderer.kt"
             line="343"
             column="9"/>
     </issue>
@@ -4713,7 +4713,7 @@
         errorLine1="        canvas.save()"
         errorLine2="        ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/AndroidRenderer.kt"
+            file="src/main/java/com/neddy/nnotes/platform/AndroidRenderer.kt"
             line="407"
             column="9"/>
     </issue>
@@ -4724,7 +4724,7 @@
         errorLine1="        canvas.save()"
         errorLine2="        ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/AndroidRenderer.kt"
+            file="src/main/java/com/neddy/nnotes/platform/AndroidRenderer.kt"
             line="420"
             column="9"/>
     </issue>
@@ -4735,7 +4735,7 @@
         errorLine1="        canvas.save()"
         errorLine2="        ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/AndroidRenderer.kt"
+            file="src/main/java/com/neddy/nnotes/platform/AndroidRenderer.kt"
             line="428"
             column="9"/>
     </issue>
@@ -4746,7 +4746,7 @@
         errorLine1="        canvas.save()"
         errorLine2="        ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/AnimatedGifs.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/AnimatedGifs.kt"
             line="47"
             column="9"/>
     </issue>
@@ -4757,7 +4757,7 @@
         errorLine1="        if (settled) editor.setLastFolder(if (stack.isEmpty()) null else android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(root), currentDocId).toString())"
         errorLine2="                                                                                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Backstage.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Backstage.kt"
             line="1259"
             column="135"/>
     </issue>
@@ -4768,7 +4768,7 @@
         errorLine1="            context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse(&quot;package:${context.packageName}&quot;)))"
         errorLine2="                                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/BatteryRestriction.kt"
+            file="src/main/java/com/neddy/nnotes/ui/BatteryRestriction.kt"
             line="24"
             column="96"/>
     </issue>
@@ -4779,7 +4779,7 @@
         errorLine1="            canvas.save()"
         errorLine2="            ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/CanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/CanvasView.kt"
             line="459"
             column="13"/>
     </issue>
@@ -4790,7 +4790,7 @@
         errorLine1="        val bmp = reuse?.takeIf { it.width == w &amp;&amp; it.height == h } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/CanvasView.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/CanvasView.kt"
             line="664"
             column="72"/>
     </issue>
@@ -4801,7 +4801,7 @@
         errorLine1="        val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8)"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ColorDrop.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ColorDrop.kt"
             line="278"
             column="19"/>
     </issue>
@@ -4812,7 +4812,7 @@
         errorLine1="                appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {"
         errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="1062"
             column="60"/>
     </issue>
@@ -4823,7 +4823,7 @@
         errorLine1="                        appContext.contentResolver.openOutputStream(android.net.Uri.parse(uri), &quot;wt&quot;)"
         errorLine2="                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="1112"
             column="69"/>
     </issue>
@@ -4834,7 +4834,7 @@
         errorLine1="                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))"
         errorLine2="                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="2818"
             column="76"/>
     </issue>
@@ -4845,7 +4845,7 @@
         errorLine1="        val u = android.net.Uri.parse(uri)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="4462"
             column="17"/>
     </issue>
@@ -4856,7 +4856,7 @@
         errorLine1="        val name = queryDisplayName(android.net.Uri.parse(uri)) ?: return false"
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="4509"
             column="37"/>
     </issue>
@@ -4867,7 +4867,7 @@
         errorLine1="        runCatching { withNoteInside(android.net.Uri.parse(uri)) { true } }.getOrNull() == true"
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="4518"
             column="38"/>
     </issue>
@@ -4878,7 +4878,7 @@
         errorLine1="                            appContext.contentResolver.openInputStream(android.net.Uri.parse(conflict.uri))!!.use { input ->"
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="4605"
             column="72"/>
     </issue>
@@ -4889,7 +4889,7 @@
         errorLine1="                            val name = conflict.name ?: queryDisplayName(android.net.Uri.parse(conflict.uri)).orEmpty()"
         errorLine2="                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="4612"
             column="74"/>
     </issue>
@@ -4900,7 +4900,7 @@
         errorLine1="                    appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {"
         errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="4966"
             column="64"/>
     </issue>
@@ -4911,7 +4911,7 @@
         errorLine1="        val u = android.net.Uri.parse(uri)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5039"
             column="17"/>
     </issue>
@@ -4922,7 +4922,7 @@
         errorLine1="                val u = android.net.Uri.parse(uri)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5158"
             column="25"/>
     </issue>
@@ -4933,7 +4933,7 @@
         errorLine1="        val from = android.net.Uri.parse(fromTree)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5327"
             column="20"/>
     </issue>
@@ -4944,7 +4944,7 @@
         errorLine1="        val to = android.net.Uri.parse(toTree)"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5328"
             column="18"/>
     </issue>
@@ -4955,7 +4955,7 @@
         errorLine1="        val tree = android.net.Uri.parse(root)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5363"
             column="20"/>
     </issue>
@@ -4966,7 +4966,7 @@
         errorLine1="            val name = queryDisplayName(android.net.Uri.parse(pin.uri)) ?: pin.name"
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5367"
             column="41"/>
     </issue>
@@ -4977,7 +4977,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5396"
             column="20"/>
     </issue>
@@ -4988,7 +4988,7 @@
         errorLine1="            android.provider.DocumentsContract.findDocumentPath(appContext.contentResolver, android.net.Uri.parse(folderUri))?.path"
         errorLine2="                                                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5399"
             column="93"/>
     </issue>
@@ -4999,7 +4999,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5474"
             column="20"/>
     </issue>
@@ -5010,7 +5010,7 @@
         errorLine1="            val docId = runCatching { android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(r.uri)) }.getOrNull() ?: return@mapNotNull null"
         errorLine2="                                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5482"
             column="88"/>
     </issue>
@@ -5021,7 +5021,7 @@
         errorLine1="    fun folderKey(treeUri: String, docId: String): String = &quot;${android.net.Uri.parse(treeUri).authority}|$docId&quot;"
         errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5511"
             column="64"/>
     </issue>
@@ -5032,7 +5032,7 @@
         errorLine1="                    android.net.Uri.parse(old),"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5541"
             column="21"/>
     </issue>
@@ -5043,7 +5043,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5562"
             column="20"/>
     </issue>
@@ -5054,7 +5054,7 @@
         errorLine1="        val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(treeUri), parentDocId)"
         errorLine2="                                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5574"
             column="83"/>
     </issue>
@@ -5065,7 +5065,7 @@
         errorLine1="        val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(treeUri), parentDocId)"
         errorLine2="                                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5637"
             column="83"/>
     </issue>
@@ -5076,7 +5076,7 @@
         errorLine1="        appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { input ->"
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5858"
             column="52"/>
     </issue>
@@ -5087,7 +5087,7 @@
         errorLine1="                appContext.contentResolver.openInputStream(android.net.Uri.parse(pending.uri))?.let { stageImport(it) }"
         errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="5930"
             column="60"/>
     </issue>
@@ -5098,7 +5098,7 @@
         errorLine1="                            appContext.contentResolver.openInputStream(android.net.Uri.parse(item.uri))?.let { stageImport(it) }"
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6011"
             column="72"/>
     </issue>
@@ -5109,7 +5109,7 @@
         errorLine1="            val name = withContext(Dispatchers.IO) { queryDisplayName(android.net.Uri.parse(uri)) }.orEmpty()"
         errorLine2="                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6045"
             column="71"/>
     </issue>
@@ -5120,7 +5120,7 @@
         errorLine1="            runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, android.net.Uri.parse(uri)) }"
         errorLine2="                                                                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6102"
             column="105"/>
     </issue>
@@ -5131,7 +5131,7 @@
         errorLine1="        val staged = appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.let { stageImport(it) } ?: return false"
         errorLine2="                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6119"
             column="65"/>
     </issue>
@@ -5142,7 +5142,7 @@
         errorLine1="            android.provider.DocumentsContract.renameDocument(appContext.contentResolver, android.net.Uri.parse(docUri), newName)"
         errorLine2="                                                                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6161"
             column="91"/>
     </issue>
@@ -5150,10 +5150,10 @@
     <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="            com.xnotes.platform.PdfExports.moved(oldUri, newUri, newName ?: queryDisplayName(android.net.Uri.parse(newUri)).orEmpty())"
+        errorLine1="            com.neddy.nnotes.platform.PdfExports.moved(oldUri, newUri, newName ?: queryDisplayName(android.net.Uri.parse(newUri)).orEmpty())"
         errorLine2="                                                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6188"
             column="94"/>
     </issue>
@@ -5164,7 +5164,7 @@
         errorLine1="        val tree = browseRoot?.let { android.net.Uri.parse(it) } ?: return"
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6191"
             column="38"/>
     </issue>
@@ -5175,7 +5175,7 @@
         errorLine1="        val ok = android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, android.net.Uri.parse(docUri))"
         errorLine2="                                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6255"
             column="96"/>
     </issue>
@@ -5186,7 +5186,7 @@
         errorLine1="        val target = android.net.Uri.parse(docUri)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6270"
             column="22"/>
     </issue>
@@ -5197,7 +5197,7 @@
         errorLine1="        val target = android.net.Uri.parse(docUri)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6309"
             column="22"/>
     </issue>
@@ -5208,7 +5208,7 @@
         errorLine1="            val u = android.net.Uri.parse(uri)"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6313"
             column="21"/>
     </issue>
@@ -5219,7 +5219,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6341"
             column="20"/>
     </issue>
@@ -5230,7 +5230,7 @@
         errorLine1="        val src = android.net.Uri.parse(sourceUri)"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6343"
             column="19"/>
     </issue>
@@ -5241,7 +5241,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6442"
             column="20"/>
     </issue>
@@ -5252,7 +5252,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6475"
             column="20"/>
     </issue>
@@ -5263,7 +5263,7 @@
         errorLine1="        val newUri = android.provider.DocumentsContract.moveDocument(appContext.contentResolver, android.net.Uri.parse(sourceUri), sourceParent, target)"
         errorLine2="                                                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6478"
             column="98"/>
     </issue>
@@ -5274,7 +5274,7 @@
         errorLine1="        val f = android.net.Uri.parse(fileUri)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6490"
             column="17"/>
     </issue>
@@ -5285,7 +5285,7 @@
         errorLine1="        val t = android.net.Uri.parse(treeUri)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6491"
             column="17"/>
     </issue>
@@ -5296,7 +5296,7 @@
         errorLine1="            android.net.Uri.parse(uri),"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6524"
             column="13"/>
     </issue>
@@ -5307,7 +5307,7 @@
         errorLine1="        appContext.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), &quot;r&quot;)?.use { pfd ->"
         errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6546"
             column="55"/>
     </issue>
@@ -5318,7 +5318,7 @@
         errorLine1="        val u = android.net.Uri.parse(uri)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6606"
             column="17"/>
     </issue>
@@ -5329,7 +5329,7 @@
         errorLine1="        appContext.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), &quot;rw&quot;)?.use { pfd ->"
         errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6616"
             column="55"/>
     </issue>
@@ -5340,7 +5340,7 @@
         errorLine1="        appContext.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), &quot;r&quot;)?.use { pfd ->"
         errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6628"
             column="55"/>
     </issue>
@@ -5351,7 +5351,7 @@
         errorLine1="        appContext.contentResolver.openFileDescriptor(android.net.Uri.parse(uri), &quot;r&quot;)?.use { pfd ->"
         errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6635"
             column="55"/>
     </issue>
@@ -5362,7 +5362,7 @@
         errorLine1="            android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(uri))"
         errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6643"
             column="62"/>
     </issue>
@@ -5373,7 +5373,7 @@
         errorLine1="                    appContext.contentResolver.openOutputStream(android.net.Uri.parse(uri), &quot;wt&quot;)"
         errorLine2="                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6778"
             column="65"/>
     </issue>
@@ -5384,7 +5384,7 @@
         errorLine1="        val target = android.net.Uri.parse(uri)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6817"
             column="22"/>
     </issue>
@@ -5392,10 +5392,10 @@
     <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="        com.xnotes.platform.PdfExports.stale(uri, doc.displayName ?: queryDisplayName(android.net.Uri.parse(uri)).orEmpty())"
+        errorLine1="        com.neddy.nnotes.platform.PdfExports.stale(uri, doc.displayName ?: queryDisplayName(android.net.Uri.parse(uri)).orEmpty())"
         errorLine2="                                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="6968"
             column="87"/>
     </issue>
@@ -5406,7 +5406,7 @@
         errorLine1="        val pdfName = name ?: doc.displayName ?: queryDisplayName(android.net.Uri.parse(uri)) ?: return false"
         errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7021"
             column="67"/>
     </issue>
@@ -5417,7 +5417,7 @@
         errorLine1="            android.net.Uri.parse(uri),"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7091"
             column="13"/>
     </issue>
@@ -5428,7 +5428,7 @@
         errorLine1="        android.provider.DocumentsContract.getTreeDocumentId(android.net.Uri.parse(treeUri))"
         errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7421"
             column="62"/>
     </issue>
@@ -5439,7 +5439,7 @@
         errorLine1="        android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(documentUri))"
         errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7425"
             column="58"/>
     </issue>
@@ -5450,7 +5450,7 @@
         errorLine1="        val tree = android.net.Uri.parse(root)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7444"
             column="20"/>
     </issue>
@@ -5461,7 +5461,7 @@
         errorLine1="        val tree = android.net.Uri.parse(root)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7475"
             column="20"/>
     </issue>
@@ -5472,7 +5472,7 @@
         errorLine1="            appContext.contentResolver.openInputStream(android.net.Uri.parse(template.documentUri))!!.use { it.copyTo(out, copyBuffer) }"
         errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7502"
             column="56"/>
     </issue>
@@ -5483,7 +5483,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7536"
             column="20"/>
     </issue>
@@ -5494,7 +5494,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7654"
             column="20"/>
     </issue>
@@ -5505,7 +5505,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7676"
             column="20"/>
     </issue>
@@ -5516,7 +5516,7 @@
         errorLine1="        val tree = android.net.Uri.parse(root)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7711"
             column="20"/>
     </issue>
@@ -5527,7 +5527,7 @@
         errorLine1="        val tree = android.net.Uri.parse(root)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7721"
             column="20"/>
     </issue>
@@ -5538,7 +5538,7 @@
         errorLine1="        val tree = android.net.Uri.parse(root)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7739"
             column="20"/>
     </issue>
@@ -5549,7 +5549,7 @@
         errorLine1="        val tree = android.net.Uri.parse(root)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7776"
             column="20"/>
     </issue>
@@ -5560,7 +5560,7 @@
         errorLine1="        val tree = android.net.Uri.parse(root)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7817"
             column="20"/>
     </issue>
@@ -5571,7 +5571,7 @@
         errorLine1="        val tree = android.net.Uri.parse(root)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7826"
             column="20"/>
     </issue>
@@ -5582,7 +5582,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7887"
             column="20"/>
     </issue>
@@ -5593,7 +5593,7 @@
         errorLine1="                val uri = android.net.Uri.parse(entry.documentUri)"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7914"
             column="27"/>
     </issue>
@@ -5604,7 +5604,7 @@
         errorLine1="        val u = android.net.Uri.parse(uri)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7946"
             column="17"/>
     </issue>
@@ -5615,7 +5615,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="7958"
             column="20"/>
     </issue>
@@ -5626,7 +5626,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8017"
             column="20"/>
     </issue>
@@ -5637,7 +5637,7 @@
         errorLine1="        val uri = android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(treeUri), folderDocId).toString()"
         errorLine2="                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8031"
             column="80"/>
     </issue>
@@ -5648,7 +5648,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8062"
             column="20"/>
     </issue>
@@ -5659,7 +5659,7 @@
         errorLine1="                            resolver, android.net.Uri.parse(e.documentUri),"
         errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8088"
             column="39"/>
     </issue>
@@ -5670,7 +5670,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8120"
             column="20"/>
     </issue>
@@ -5681,7 +5681,7 @@
         errorLine1="        trashCount = if (trash == null) 0 else childRows(android.net.Uri.parse(treeUri), trash).count { it.third }"
         errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8157"
             column="58"/>
     </issue>
@@ -5692,7 +5692,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8165"
             column="20"/>
     </issue>
@@ -5703,7 +5703,7 @@
         errorLine1="        var uri = android.net.Uri.parse(item.entry.documentUri)"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8169"
             column="19"/>
     </issue>
@@ -5714,7 +5714,7 @@
         errorLine1="        val wrapper = android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(treeUri), item.wrapperDocId)"
         errorLine2="                                                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8209"
             column="84"/>
     </issue>
@@ -5725,7 +5725,7 @@
         errorLine1="        val tree = android.net.Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8233"
             column="20"/>
     </issue>
@@ -5736,7 +5736,7 @@
         errorLine1="        appContext.contentResolver.openInputStream(android.net.Uri.parse(srcUri))?.use { it.copyTo(out) }"
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8292"
             column="52"/>
     </issue>
@@ -5747,7 +5747,7 @@
         errorLine1="        val name = queryDisplayName(android.net.Uri.parse(srcUri)).orEmpty()"
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8307"
             column="37"/>
     </issue>
@@ -5758,7 +5758,7 @@
         errorLine1="        val doc = appContext.contentResolver.openInputStream(android.net.Uri.parse(srcUri))"
         errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8352"
             column="62"/>
     </issue>
@@ -5769,7 +5769,7 @@
         errorLine1="        private val u = android.net.Uri.parse(uri)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="8423"
             column="25"/>
     </issue>
@@ -5780,7 +5780,7 @@
         errorLine1="            appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.let { stageImport(it) }"
         errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="9154"
             column="56"/>
     </issue>
@@ -5791,7 +5791,7 @@
         errorLine1="                            runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, android.net.Uri.parse(made.uri)) }"
         errorLine2="                                                                                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="9409"
             column="121"/>
     </issue>
@@ -5802,7 +5802,7 @@
         errorLine1="                queryDisplayName(android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(root), parentId))"
         errorLine2="                                                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="9434"
             column="95"/>
     </issue>
@@ -5813,7 +5813,7 @@
         errorLine1="                            runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, android.net.Uri.parse(made.uri)) }"
         errorLine2="                                                                                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="9491"
             column="121"/>
     </issue>
@@ -5824,7 +5824,7 @@
         errorLine1="                    appContext.contentResolver.openInputStream(android.net.Uri.parse(file.documentUri))?.use { it.copyTo(zip) }"
         errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="10975"
             column="64"/>
     </issue>
@@ -5835,7 +5835,7 @@
         errorLine1="        private val tree = android.net.Uri.parse(root)"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Editor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Editor.kt"
             line="11233"
             column="28"/>
     </issue>
@@ -5846,7 +5846,7 @@
         errorLine1="        val name = displayNameOf(resolver, Uri.parse(uriStr))"
         errorLine2="                                           ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="881"
             column="44"/>
     </issue>
@@ -5854,10 +5854,10 @@
     <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="        displayNameOf(resolver, Uri.parse(uriStr))?.takeIf { com.xnotes.core.util.ReaderKind.isReadable(it) }?.let { com.xnotes.ui.ReaderFile(uriStr, it) }"
+        errorLine1="        displayNameOf(resolver, Uri.parse(uriStr))?.takeIf { com.neddy.nnotes.core.util.ReaderKind.isReadable(it) }?.let { com.neddy.nnotes.ui.ReaderFile(uriStr, it) }"
         errorLine2="                                ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="941"
             column="33"/>
     </issue>
@@ -5868,7 +5868,7 @@
         errorLine1="        listOf(firstUri, secondUri).map { displayNameOf(resolver, Uri.parse(it)).orEmpty() }"
         errorLine2="                                                                  ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="958"
             column="67"/>
     </issue>
@@ -5876,10 +5876,10 @@
     <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="        com.xnotes.core.util.Paths.stem(displayNameOf(resolver, Uri.parse(uriStr)) ?: &quot;Note&quot;)"
+        errorLine1="        com.neddy.nnotes.core.util.Paths.stem(displayNameOf(resolver, Uri.parse(uriStr)) ?: &quot;Note&quot;)"
         errorLine2="                                                                ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="971"
             column="65"/>
     </issue>
@@ -5887,10 +5887,10 @@
     <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="        com.xnotes.core.util.DocumentKind.ofName(displayNameOf(resolver, Uri.parse(uriStr)).orEmpty())"
+        errorLine1="        com.neddy.nnotes.core.util.DocumentKind.ofName(displayNameOf(resolver, Uri.parse(uriStr)).orEmpty())"
         errorLine2="                                                                         ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="979"
             column="74"/>
     </issue>
@@ -5901,7 +5901,7 @@
         errorLine1="                    val name = displayNameOf(resolver, Uri.parse(uri)).orEmpty()"
         errorLine2="                                                       ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/EditorActivity.kt"
+            file="src/main/java/com/neddy/nnotes/EditorActivity.kt"
             line="1274"
             column="56"/>
     </issue>
@@ -5912,7 +5912,7 @@
         errorLine1="        appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.let { stageImport(it) }"
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/EditorImport.kt"
+            file="src/main/java/com/neddy/nnotes/ui/EditorImport.kt"
             line="184"
             column="52"/>
     </issue>
@@ -5923,7 +5923,7 @@
         errorLine1="    appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { codec.read(it, pdfDir, imageDir) }"
         errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/EditorImport.kt"
+            file="src/main/java/com/neddy/nnotes/ui/EditorImport.kt"
             line="256"
             column="48"/>
     </issue>
@@ -5934,7 +5934,7 @@
         errorLine1="        appContext.contentResolver.openOutputStream(android.net.Uri.parse(uri), &quot;wt&quot;)?.use { out ->"
         errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/EditorImport.kt"
+            file="src/main/java/com/neddy/nnotes/ui/EditorImport.kt"
             line="264"
             column="53"/>
     </issue>
@@ -5945,7 +5945,7 @@
         errorLine1="    val uri = android.net.Uri.parse(documentUri)"
         errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ExplorerTiles.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ExplorerTiles.kt"
             line="420"
             column="15"/>
     </issue>
@@ -5956,7 +5956,7 @@
         errorLine1="        val pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/EyedropperOverlay.kt"
+            file="src/main/java/com/neddy/nnotes/ui/EyedropperOverlay.kt"
             line="210"
             column="21"/>
     </issue>
@@ -5967,7 +5967,7 @@
         errorLine1="            request(android.graphics.Rect(x, y, x + 1, y + 1), pixel) { then(if (it == PixelCopy.SUCCESS) pixel.getPixel(0, 0) else null) }"
         errorLine2="                                                                                                          ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/EyedropperOverlay.kt"
+            file="src/main/java/com/neddy/nnotes/ui/EyedropperOverlay.kt"
             line="212"
             column="107"/>
     </issue>
@@ -5978,7 +5978,7 @@
         errorLine1="            Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888)"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/FrontInk.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/FrontInk.kt"
             line="377"
             column="13"/>
     </issue>
@@ -5989,7 +5989,7 @@
         errorLine1="        val scaled = Bitmap.createScaledBitmap(bmp, tw, th, true)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ImageDecoder.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ImageDecoder.kt"
             line="73"
             column="22"/>
     </issue>
@@ -6000,7 +6000,7 @@
         errorLine1="        val scaled = Bitmap.createScaledBitmap(bmp, w, h, true)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ImageDecoder.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ImageDecoder.kt"
             line="102"
             column="22"/>
     </issue>
@@ -6011,7 +6011,7 @@
         errorLine1="                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { paintSlice(Canvas(it), svg, x0, y0, docW, docH) }"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ImageDecoder.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ImageDecoder.kt"
             line="267"
             column="17"/>
     </issue>
@@ -6022,7 +6022,7 @@
         errorLine1="            Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { paintSlice(Canvas(it), svg, 0, 0, bw, bh) }"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ImageDecoder.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ImageDecoder.kt"
             line="391"
             column="13"/>
     </issue>
@@ -6033,7 +6033,7 @@
         errorLine1="            android.graphics.Bitmap.createBitmap("
         errorLine2="            ^">
         <location
-            file="src/main/java/com/xnotes/ui/InfiniteEditor.kt"
+            file="src/main/java/com/neddy/nnotes/ui/InfiniteEditor.kt"
             line="2116"
             column="13"/>
     </issue>
@@ -6044,7 +6044,7 @@
         errorLine1="        val tree = Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="71"
             column="20"/>
     </issue>
@@ -6055,7 +6055,7 @@
         errorLine1="        val tree = Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="97"
             column="20"/>
     </issue>
@@ -6066,7 +6066,7 @@
         errorLine1="        val tree = Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="108"
             column="20"/>
     </issue>
@@ -6077,7 +6077,7 @@
         errorLine1="        context.contentResolver.openInputStream(Uri.parse(documentUri))?.use { input -> to.outputStream().use { input.copyTo(it) } } != null"
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="118"
             column="49"/>
     </issue>
@@ -6088,7 +6088,7 @@
         errorLine1="            Uri.parse(documentUri), arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null,"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="123"
             column="13"/>
     </issue>
@@ -6099,7 +6099,7 @@
         errorLine1="        val tree = Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="129"
             column="20"/>
     </issue>
@@ -6110,7 +6110,7 @@
         errorLine1="            val uri = Uri.parse(kids.first { it.name == fix.name }.uri)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="221"
             column="23"/>
     </issue>
@@ -6121,7 +6121,7 @@
         errorLine1="        val root = DocumentsContract.getTreeDocumentId(Uri.parse(treeUri))"
         errorLine2="                                                       ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="245"
             column="56"/>
     </issue>
@@ -6132,7 +6132,7 @@
         errorLine1="        val id = runCatching { DocumentsContract.getDocumentId(Uri.parse(documentUri)) }.getOrNull() ?: return null"
         errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="246"
             column="64"/>
     </issue>
@@ -6143,7 +6143,7 @@
         errorLine1="        val tree = Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="252"
             column="20"/>
     </issue>
@@ -6154,7 +6154,7 @@
         errorLine1="        val tree = Uri.parse(treeUri)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/LocalNoteStore.kt"
+            file="src/main/java/com/neddy/nnotes/sync/LocalNoteStore.kt"
             line="265"
             column="20"/>
     </issue>
@@ -6165,7 +6165,7 @@
         errorLine1="            val small = Bitmap.createScaledBitmap(bmp, sw, sh, true)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/MathOcr.kt"
+            file="src/main/java/com/neddy/nnotes/platform/MathOcr.kt"
             line="591"
             column="25"/>
     </issue>
@@ -6176,7 +6176,7 @@
         errorLine1="            Bitmap.createBitmap(input.width, input.height, Bitmap.Config.ARGB_8888).also {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/MathOcr.kt"
+            file="src/main/java/com/neddy/nnotes/platform/MathOcr.kt"
             line="592"
             column="13"/>
     </issue>
@@ -6187,7 +6187,7 @@
         errorLine1="            Bitmap.createScaledBitmap(bmp, input.width, input.height, true)"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/MathOcr.kt"
+            file="src/main/java/com/neddy/nnotes/platform/MathOcr.kt"
             line="601"
             column="13"/>
     </issue>
@@ -6198,7 +6198,7 @@
         errorLine1="        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/MathOcr.kt"
+            file="src/main/java/com/neddy/nnotes/platform/MathOcr.kt"
             line="616"
             column="19"/>
     </issue>
@@ -6209,7 +6209,7 @@
         errorLine1="    private val NONE: Bitmap by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8) }"
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/MathRendering.kt"
+            file="src/main/java/com/neddy/nnotes/platform/MathRendering.kt"
             line="144"
             column="40"/>
     </issue>
@@ -6220,7 +6220,7 @@
         errorLine1="            Bitmap.createBitmap(w, h, if (colored) Bitmap.Config.ARGB_8888 else Bitmap.Config.ALPHA_8)"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/MathRendering.kt"
+            file="src/main/java/com/neddy/nnotes/platform/MathRendering.kt"
             line="396"
             column="13"/>
     </issue>
@@ -6231,7 +6231,7 @@
         errorLine1="        context.contentResolver.openOutputStream(Uri.parse(uri), &quot;wt&quot;)?.use { out -> from.inputStream().use { it.copyTo(out) } } != null"
         errorLine2="                                                 ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/NotePorter.kt"
+            file="src/main/java/com/neddy/nnotes/platform/NotePorter.kt"
             line="137"
             column="50"/>
     </issue>
@@ -6242,7 +6242,7 @@
         errorLine1="    private fun open(uri: String) = context.contentResolver.openInputStream(Uri.parse(uri))"
         errorLine2="                                                                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/NotePorter.kt"
+            file="src/main/java/com/neddy/nnotes/platform/NotePorter.kt"
             line="140"
             column="77"/>
     </issue>
@@ -6253,7 +6253,7 @@
         errorLine1="    private fun docId(uri: String): String = runCatching { DocumentsContract.getDocumentId(Uri.parse(uri)) }.getOrDefault(uri)"
         errorLine2="                                                                                           ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/OpenNotes.kt"
+            file="src/main/java/com/neddy/nnotes/sync/OpenNotes.kt"
             line="17"
             column="92"/>
     </issue>
@@ -6264,7 +6264,7 @@
         errorLine1="        if (Color.alpha(color) != 0f) unsupported()"
         errorLine2="            ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/OutlineCapture.kt"
+            file="src/main/java/com/neddy/nnotes/platform/OutlineCapture.kt"
             line="238"
             column="13"/>
     </issue>
@@ -6275,7 +6275,7 @@
         errorLine1="        if (Color.alpha(color) != 0f) unsupported()"
         errorLine2="            ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/OutlineCapture.kt"
+            file="src/main/java/com/neddy/nnotes/platform/OutlineCapture.kt"
             line="243"
             column="13"/>
     </issue>
@@ -6286,7 +6286,7 @@
         errorLine1="    private val shadowPixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }"
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/PageCurl.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/PageCurl.kt"
             line="33"
             column="31"/>
     </issue>
@@ -6297,7 +6297,7 @@
         errorLine1="    private val paperPixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)"
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/PageCurl.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/PageCurl.kt"
             line="34"
             column="30"/>
     </issue>
@@ -6308,7 +6308,7 @@
         errorLine1="                canvas.save()"
         errorLine2="                ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/PageCurl.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/PageCurl.kt"
             line="137"
             column="17"/>
     </issue>
@@ -6319,7 +6319,7 @@
         errorLine1="            if (paperPixel.getPixel(0, 0) != opaque) paperPixel.eraseColor(opaque)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/PageCurl.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/PageCurl.kt"
             line="149"
             column="17"/>
     </issue>
@@ -6330,7 +6330,7 @@
         errorLine1="        canvas.save()"
         errorLine2="        ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/canvas/PageCurl.kt"
+            file="src/main/java/com/neddy/nnotes/canvas/PageCurl.kt"
             line="186"
             column="9"/>
     </issue>
@@ -6341,7 +6341,7 @@
         errorLine1="        val u = Uri.parse(uri)"
         errorLine2="                ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="127"
             column="17"/>
     </issue>
@@ -6352,7 +6352,7 @@
         errorLine1="            app.contentResolver.openFileDescriptor(Uri.parse(entry.uri), &quot;r&quot;)?.use { pfd ->"
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="328"
             column="52"/>
     </issue>
@@ -6363,7 +6363,7 @@
         errorLine1="        app.contentResolver.openFileDescriptor(Uri.parse(uri), &quot;r&quot;)?.use { pfd ->"
         errorLine2="                                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="357"
             column="48"/>
     </issue>
@@ -6374,7 +6374,7 @@
         errorLine1="            app.contentResolver.openFileDescriptor(Uri.parse(uri), &quot;r&quot;)?.use { StagedCopy.endHash(FileInputStream(it.fileDescriptor).channel) }"
         errorLine2="                                                   ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="377"
             column="52"/>
     </issue>
@@ -6385,7 +6385,7 @@
         errorLine1="        copyOver(staged, COPY_BUFFER) { app.contentResolver.openOutputStream(Uri.parse(uri), &quot;wt&quot;) } &amp;&amp;"
         errorLine2="                                                                             ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="394"
             column="78"/>
     </issue>
@@ -6396,7 +6396,7 @@
         errorLine1="            app.contentResolver.openFileDescriptor(Uri.parse(uri), &quot;r&quot;)?.use { FileInputStream(it.fileDescriptor).channel.size() } == staged.length()"
         errorLine2="                                                   ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="395"
             column="52"/>
     </issue>
@@ -6407,7 +6407,7 @@
         errorLine1="            Uri.parse(uri),"
         errorLine2="            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="406"
             column="13"/>
     </issue>
@@ -6418,7 +6418,7 @@
         errorLine1="                    app.contentResolver.openFileDescriptor(Uri.parse(entry.uri), &quot;r&quot;)?.use { pfd ->"
         errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfExports.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfExports.kt"
             line="426"
             column="60"/>
     </issue>
@@ -6429,7 +6429,7 @@
         errorLine1="        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) // starts fully transparent"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfItemRaster.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfItemRaster.kt"
             line="72"
             column="19"/>
     </issue>
@@ -6440,7 +6440,7 @@
         errorLine1="        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfSource.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfSource.kt"
             line="175"
             column="19"/>
     </issue>
@@ -6451,7 +6451,7 @@
         errorLine1="        val filtered = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfSource.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfSource.kt"
             line="183"
             column="24"/>
     </issue>
@@ -6462,7 +6462,7 @@
         errorLine1="        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfText.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfText.kt"
             line="344"
             column="19"/>
     </issue>
@@ -6473,7 +6473,7 @@
         errorLine1="        placeStore.edit().putFloat(&quot;rx&quot;, rel.x).putFloat(&quot;ry&quot;, rel.y).putString(&quot;dock&quot;, dock.name).apply()"
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/Pencilcase.kt"
+            file="src/main/java/com/neddy/nnotes/ui/Pencilcase.kt"
             line="175"
             column="9"/>
     </issue>
@@ -6484,7 +6484,7 @@
         errorLine1="        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LANGUAGE_REQUEST_URL))) }"
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/PreferencesSections.kt"
+            file="src/main/java/com/neddy/nnotes/ui/PreferencesSections.kt"
             line="533"
             column="72"/>
     </issue>
@@ -6495,7 +6495,7 @@
         errorLine1="    val uri = Uri.parse(file.uri)"
         errorLine2="              ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ReaderFiles.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ReaderFiles.kt"
             line="72"
             column="15"/>
     </issue>
@@ -6506,7 +6506,7 @@
         errorLine1="    return runCatching { readBytes(context, Uri.parse(hit.documentUri)) }.getOrNull()"
         errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ReaderFiles.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ReaderFiles.kt"
             line="146"
             column="45"/>
     </issue>
@@ -6517,7 +6517,7 @@
         errorLine1="        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/platform/ReaderPdf.kt"
+            file="src/main/java/com/neddy/nnotes/platform/ReaderPdf.kt"
             line="32"
             column="19"/>
     </issue>
@@ -6528,7 +6528,7 @@
         errorLine1="        val bmp = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ReaderScreen.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ReaderScreen.kt"
             line="831"
             column="19"/>
     </issue>
@@ -6539,7 +6539,7 @@
         errorLine1="            canvas.save()"
         errorLine2="            ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ReaderScreen.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ReaderScreen.kt"
             line="889"
             column="13"/>
     </issue>
@@ -6550,7 +6550,7 @@
         errorLine1="            wv.paper = runCatching { android.graphics.Color.parseColor(paper) }.getOrDefault(background.toComposeColor().toArgb())"
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ReaderScreen.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ReaderScreen.kt"
             line="1068"
             column="38"/>
     </issue>
@@ -6561,7 +6561,7 @@
         errorLine1="    val uri = Uri.parse(url)"
         errorLine2="              ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ReaderScreen.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ReaderScreen.kt"
             line="1136"
             column="15"/>
     </issue>
@@ -6572,7 +6572,7 @@
         errorLine1="    fun save(plaintext: String) = prefs.edit().putString(entry, encrypt(plaintext)).apply()"
         errorLine2="                                  ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/SecureBlob.kt"
+            file="src/main/java/com/neddy/nnotes/sync/SecureBlob.kt"
             line="18"
             column="35"/>
     </issue>
@@ -6583,7 +6583,7 @@
         errorLine1="    fun clear() = prefs.edit().remove(entry).apply()"
         errorLine2="                  ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/SecureBlob.kt"
+            file="src/main/java/com/neddy/nnotes/sync/SecureBlob.kt"
             line="29"
             column="19"/>
     </issue>
@@ -6594,7 +6594,7 @@
         errorLine1="        runCatching { android.provider.DocumentsContract.getDocumentId(android.net.Uri.parse(uri)) }.getOrDefault(uri)"
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/SettingsSync.kt"
+            file="src/main/java/com/neddy/nnotes/sync/SettingsSync.kt"
             line="161"
             column="72"/>
     </issue>
@@ -6605,7 +6605,7 @@
         errorLine1="            context.contentResolver.openFileDescriptor(android.net.Uri.parse(loc.documentUri), &quot;r&quot;)?.use { pfd ->"
         errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/sync/SyncEngine.kt"
+            file="src/main/java/com/neddy/nnotes/sync/SyncEngine.kt"
             line="422"
             column="56"/>
     </issue>
@@ -6616,7 +6616,7 @@
         errorLine1="            val bmp = Bitmap.createBitmap(s.wPx, hPx, Bitmap.Config.ARGB_8888)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/TemplatePicker.kt"
+            file="src/main/java/com/neddy/nnotes/ui/TemplatePicker.kt"
             line="295"
             column="23"/>
     </issue>
@@ -6627,7 +6627,7 @@
         errorLine1="                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.releaseUrl))) }"
         errorLine2="                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/github/java/com/xnotes/ui/UpdatePrompt.kt"
+            file="src/github/java/com/neddy/nnotes/ui/UpdatePrompt.kt"
             line="53"
             column="92"/>
     </issue>
@@ -6638,7 +6638,7 @@
         errorLine1="            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))"
         errorLine2="                                                         ~~~~~~~~~~~~~~">
         <location
-            file="src/github/java/com/xnotes/ui/UpdateSection.kt"
+            file="src/github/java/com/neddy/nnotes/ui/UpdateSection.kt"
             line="50"
             column="58"/>
     </issue>
@@ -6649,7 +6649,7 @@
         errorLine1="        placeStore.edit().putFloat(&quot;x&quot;, rel.x).putFloat(&quot;y&quot;, rel.y).apply()"
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/ZoomBar.kt"
+            file="src/main/java/com/neddy/nnotes/ui/ZoomBar.kt"
             line="69"
             column="9"/>
     </issue>
@@ -6660,7 +6660,7 @@
         errorLine1="private object NoBringIntoViewElement : ModifierNodeElement&lt;NoBringIntoViewNode>() {"
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/xnotes/ui/TextEditorOverlay.kt"
+            file="src/main/java/com/neddy/nnotes/ui/TextEditorOverlay.kt"
             line="73"
             column="16"/>
     </issue>
@@ -6671,7 +6671,7 @@
         errorLine1="        return &quot;&lt;?xpacket begin=\&quot;﻿\&quot; id=\&quot;W5M0MpCehiHzreSzNTczkc9d\&quot;?>\n&quot; +"
         errorLine2="                                  ~">
         <location
-            file="src/main/java/com/xnotes/platform/PdfTags.kt"
+            file="src/main/java/com/neddy/nnotes/platform/PdfTags.kt"
             line="277"
             column="35"/>
     </issue>
@@ -6682,7 +6682,7 @@
         errorLine1="        val t = text.trimStart(&apos;﻿&apos;).trimStart()"
         errorLine2="                                ~">
         <location
-            file="src/main/java/com/xnotes/platform/SystemClipboard.kt"
+            file="src/main/java/com/neddy/nnotes/platform/SystemClipboard.kt"
             line="25"
             column="33"/>
     </issue>
@@ -6693,7 +6693,7 @@
         errorLine1="        val kept = text.filter { it != &apos;\u0000&apos; &amp;&amp; it != &apos;﻿&apos; &amp;&amp; it != &apos;￾&apos; }"
         errorLine2="                                                          ~">
         <location
-            file="src/main/java/com/xnotes/core/pdf/ToUnicode.kt"
+            file="src/main/java/com/neddy/nnotes/core/pdf/ToUnicode.kt"
             line="44"
             column="59"/>
     </issue>
