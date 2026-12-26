@@ -1872,7 +1872,7 @@ class CanvasState(
         if (item.isHighlighterInk()) return // composited live over the page, never cached
         // Sits under ink already in the cache (a behind-highlighter, or anything on a lower layer than
         // the top one), so painting it on top would be wrong: repaint its area in order.
-        if (item.isBehindHighlighter() || page.items.lastOrNull() !== item) {
+        if (page.items.lastOrNull() !== item && coveredOn(page, item)) {
             repairRegion(page, item.paintBounds())
             return
         }
@@ -1881,6 +1881,18 @@ class CanvasState(
         val bounds = item.paintBounds()
         ink.now[page]?.let { appendTo(it, page, item, bounds) }
         ink.before[page]?.let { appendTo(it, page, item, bounds) }
+    }
+
+    /** Whether cached ink over [item] on [page] meets it, or typed text might. */
+    private fun coveredOn(page: Page, item: CanvasItem): Boolean {
+        val at = page.items.indexOfLast { it === item }
+        val bounds = item.paintBounds()
+        if (at < PageLayers.underText(page.items)) return true
+        for (i in at + 1 until page.items.size) {
+            val over = page.items[i]
+            if (!over.isHighlighterInk() && !hides(over) && over.paintBounds().intersects(bounds)) return true
+        }
+        return false
     }
 
     /** Paint [item] onto the bands of [layer] that hold it; a band whose build is in flight gets it again when that lands. */

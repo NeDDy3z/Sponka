@@ -158,6 +158,7 @@ val ToolbarItem.labelRes: Int
         ToolbarItem.SEARCH -> R.string.search
         ToolbarItem.ADD_PAGE -> R.string.add_page
         ToolbarItem.MARGINS -> R.string.title_margins
+        ToolbarItem.LAYERS -> R.string.layers
         ToolbarItem.VIEW -> R.string.toolbar_view
         ToolbarItem.TIMER -> R.string.tray_timer
         ToolbarItem.POMODORO -> R.string.tray_pomodoro

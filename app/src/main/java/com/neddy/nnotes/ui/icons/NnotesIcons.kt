@@ -334,6 +334,7 @@ object NnotesIcons {
     val deselectAll = icon(rect(3.0, 3.0, 18.0, 18.0), "M8 12h8")
     val arrowUp = icon("M12 19V5", "M5 12l7-7 7 7")
     val arrowDown = icon("M12 5v14", "M19 12l-7 7-7-7")
+    val arrowDownToLine = icon("M12 4v11", "M17 10l-5 5-5-5", "M5 20h14")
     val newFolder = icon("M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z", "M12 11v6", "M9 14h6")
     val pin = icon(
         "M12 17v5",

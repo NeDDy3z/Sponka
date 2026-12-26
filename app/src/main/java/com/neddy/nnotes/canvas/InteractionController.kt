@@ -3897,10 +3897,10 @@ class InteractionController(
         jointMoved = true
         val at = state.toPageSpace(jointPage, content)
         val pivot = ConnectorEdit.pivot(edit.connector, edit.grab, edit.index)
-        edit.drag(at, page.items, dotReach(), routeMargin())
+        edit.drag(at, glueTargets(page), dotReach(), routeMargin())
         if (pivot != null && edit.hot == null) {
             val snapped = ResizeMath.snapAbout(pivot, at)
-            if (snapped != at) edit.drag(snapped, page.items, dotReach(), routeMargin())
+            if (snapped != at) edit.drag(snapped, glueTargets(page), dotReach(), routeMargin())
         }
         val c = edit.connector
         val pen = when (edit.grab) {

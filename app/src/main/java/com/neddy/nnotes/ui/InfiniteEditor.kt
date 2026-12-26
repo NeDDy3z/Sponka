@@ -616,10 +616,24 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
 
         override fun selected() = selection.items.toList()
 
-        override fun regroup(): List<Command> {
-            if (stack.inOrder(document.items)) return emptyList()
+        override fun itemsOn(layer: Int) = document.items.filter { it.layer == layer }
+
+        override fun copyItems(from: Int, to: Int): List<Command> {
+            val copies = itemsOn(from).deepCopyAll(textMeasurer)
+            if (copies.isEmpty()) return emptyList()
+            com.neddy.nnotes.core.model.Groups.refresh(copies, document.items)
+            com.neddy.nnotes.core.audio.RecordingIds.adopt(copies, document.items, moves = false)
+            for (copy in copies) {
+                copy.layer = to
+                document.add(document.layers.insertIndex(document.items, to), copy)
+            }
+            return listOf(AddCanvasItems(document, copies))
+        }
+
+        override fun regroup(onTop: Set<CanvasItem>): List<Command> {
             val old = document.items.toList()
-            val new = stack.sorted(old)
+            val new = ordered(old, onTop)
+            if (new == old) return emptyList()
             document.replaceAll(new)
             return listOf(com.neddy.nnotes.core.infinite.ReplaceCanvasItems(document, old, new))
         }
@@ -637,12 +651,12 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
             val command = build() ?: return
             history.push(command)
             markDirty()
-            changed()
             refresh()
         }
 
-        override fun repaint() {
-            rebuildScene()
+        override fun repaint(toggled: Set<Int>) {
+            scene.batch { for (item in document.items) if (item.layer in toggled) pushItem(item) }
+            scene.setOrder(document.items)
             view.publish()
         }
 

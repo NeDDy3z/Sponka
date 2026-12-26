@@ -4,22 +4,27 @@ import com.neddy.nnotes.core.model.CanvasItem
 import com.neddy.nnotes.core.model.LayerStack
 import com.neddy.nnotes.core.model.Page
 
-/** The layer list itself changed (added, renamed, hidden, locked, reordered, made active). Repaints everything. */
+/** The layer list itself changed (added, renamed, hidden, locked, reordered, made active). [onChange] is told which layers were shown or hidden. */
 class EditLayers(
     private val stack: LayerStack,
     private val before: LayerStack,
     private val after: LayerStack,
-    private val onChange: () -> Unit = {},
+    private val onChange: (toggled: Set<Int>) -> Unit = {},
 ) : Command {
+    private val toggled = before.layers.filter { l -> after.byId(l.id)?.let { it.visible != l.visible } == true }.mapTo(HashSet()) { it.id }
+
     override fun redo() {
         stack.restore(after)
-        onChange()
+        onChange(toggled)
     }
 
     override fun undo() {
         stack.restore(before)
-        onChange()
+        onChange(toggled)
     }
+
+    /** Only showing or hiding a layer looks different by itself; a reorder's items move in a step of their own. */
+    override fun touched(locate: (CanvasItem) -> Page?): List<Pair<Page, CanvasItem>>? = if (toggled.isEmpty()) emptyList() else null
 }
 
 /** Items put on [layer]. Their place in the list is a separate reorder in the same step. */

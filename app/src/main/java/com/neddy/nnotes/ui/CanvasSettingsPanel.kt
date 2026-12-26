@@ -73,7 +73,7 @@ internal fun CanvasSettingsButton(editor: InfiniteEditor, owner: Editor, fullscr
                 CanvasPage.WAYPOINTS -> WaypointsPage(editor, onJumped = { open = false }) { page = CanvasPage.HOME }
                 CanvasPage.LAYERS -> {
                     PanelHeader(stringResource(R.string.layers), onBack = { page = CanvasPage.HOME })
-                    LayersList(editor.layerActions, key = editor.document)
+                    LayersPane(owner, editor.layerActions, key = editor.document)
                 }
             }
         }

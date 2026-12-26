@@ -4594,13 +4594,26 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
         override fun selected() = controller.selectedItems()
 
-        override fun regroup(): List<Command> = state.document.pages.mapNotNull { page ->
-            if (stack.inOrder(page.items)) return@mapNotNull null
+        override fun regroup(onTop: Set<CanvasItem>): List<Command> = state.document.pages.mapNotNull { page ->
             val old = page.items.toList()
-            val new = stack.sorted(old)
+            val new = ordered(old, onTop)
+            if (new == old) return@mapNotNull null
             page.items.clear()
             page.items.addAll(new)
             com.neddy.nnotes.core.history.ReorderItems(page, old, new)
+        }
+
+        override fun itemsOn(layer: Int) = state.document.pages.flatMap { p -> p.items.filter { it.layer == layer } }
+
+        override fun copyItems(from: Int, to: Int): List<Command> = state.document.pages.mapNotNull { page ->
+            val copies = page.items.filter { it.layer == from && (it as? ImageItem)?.paper != true }.deepCopyAll(textMeasurer)
+            if (copies.isEmpty()) return@mapNotNull null
+            val all = state.document.pages.flatMap { it.items }
+            com.neddy.nnotes.core.model.Groups.refresh(copies, all)
+            com.neddy.nnotes.core.audio.RecordingIds.adopt(copies, all, moves = false)
+            for (copy in copies) copy.layer = to
+            page.items.addAll(stack.insertIndex(page.items, to), copies)
+            com.neddy.nnotes.core.history.AddItems(page, copies)
         }
 
         override fun removeItemsOn(layer: Int): Command? =
@@ -4615,9 +4628,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val command = build() ?: return
             history.push(command)
             state.document.dirty = true
-            state.refreshAllInk()
+            touchedRegions(command)?.let(state::repairInkRegions) ?: state.refreshAllInk()
             refreshContent()
-            changed()
+            view.requestRender()
         }
 
         override fun touched() {

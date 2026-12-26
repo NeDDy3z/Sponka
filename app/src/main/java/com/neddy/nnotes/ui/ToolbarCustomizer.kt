@@ -479,6 +479,7 @@ private fun itemIcon(item: ToolbarItem): ImageVector = when (item) {
     ToolbarItem.SEARCH -> NnotesIcons.search
     ToolbarItem.ADD_PAGE -> NnotesIcons.addPage
     ToolbarItem.MARGINS -> NnotesIcons.margins
+    ToolbarItem.LAYERS -> NnotesIcons.layers
     ToolbarItem.VIEW -> NnotesIcons.view
     ToolbarItem.TIMER -> NnotesIcons.hourglass
     ToolbarItem.POMODORO -> NnotesIcons.pomodoro

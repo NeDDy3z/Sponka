@@ -195,6 +195,15 @@ class InfiniteDocument(
      * undo and redo restore exact ordering however many splits happened in one drag.
      */
     fun replaceAll(newItems: List<CanvasItem>) {
+        if (newItems.size == backing.size && newItems.isNotEmpty() && newItems.all(::holds)) {
+            // The same items in another order: nothing to file or draw afresh.
+            val order = newItems.toList()
+            backing.clear()
+            backing.addAll(order)
+            invalidateDerived()
+            listener?.onOrderChanged()
+            return
+        }
         backing.clear()
         backing.addAll(newItems)
         index.clear()

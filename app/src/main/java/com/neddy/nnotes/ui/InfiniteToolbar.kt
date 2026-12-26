@@ -182,6 +182,8 @@ fun InfiniteToolbar(
                             }
                         }
 
+                    ToolbarItem.LAYERS -> LayersButton(owner, editor.layerActions, key = editor.document)
+
                     ToolbarItem.PENCILCASE ->
                         PencilcaseButton(owner)
 
