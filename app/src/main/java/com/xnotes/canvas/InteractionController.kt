@@ -2963,7 +2963,7 @@ class InteractionController(
         if (txItems.isNotEmpty() && (txItems.all { it.item is AudioItem } || txItems.all { it.item is TextItem })) selObb = selectionBox()
         for ((pi, f) in follows) {
             if (state.pageRects.getOrNull(pi) == null) continue
-            f.follow(state.affineToPageSpace(pi, world))
+            f.follow(state.affineToPageSpace(pi, world), mixed)
         }
         requestRender()
     }
@@ -3989,7 +3989,7 @@ class InteractionController(
         }
         for ((pi, f) in follows) {
             if (state.pageRects.getOrNull(pi) == null) continue
-            f.follow(state.affineToPageSpace(pi, world))
+            f.follow(state.affineToPageSpace(pi, world), mixed)
         }
         for ((_, f) in follows) f.settle()
         val tx = TransformItems(members.map { it.item }, before, members.map { it.item.snapshotGeometry() })

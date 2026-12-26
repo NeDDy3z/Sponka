@@ -71,14 +71,14 @@ class GlueFollow private constructor(
     /**
      * Place every connector for a frame in which what moves has been moved by [moved] since the
      * gesture began. [shown] says how a moving item is drawn displaced past its model geometry, for
-     * a drag the renderer is offsetting; null means the model has it.
+     * a drag the renderer is offsetting; null means the model has it. [mixed] is as in [applySelectionTransform].
      */
-    fun follow(moved: Affine, shown: (CanvasItem) -> Affine? = { null }) {
+    fun follow(moved: Affine, mixed: Boolean = false, shown: (CanvasItem) -> Affine? = { null }) {
         for (e in entries) {
             if (e.role == Role.RIGID) continue
             val c = e.c
             c.restoreGeometry(e.start)
-            if (e.role != Role.FOLLOWS) c.applyTransform(moved)
+            if (e.role != Role.FOLLOWS) c.applySelectionTransform(moved, mixed)
             if (e.role != Role.RIDES) reattach(c, e.role, moved, shown)
         }
     }

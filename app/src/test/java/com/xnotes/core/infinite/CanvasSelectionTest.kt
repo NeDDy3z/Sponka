@@ -624,6 +624,23 @@ class CanvasSelectionTest {
         assertEquals(Pt(300.0, 180.0), c.end.at)
     }
 
+    @Test fun aMixedResizeScalesTheWidthOfAConnectorBetweenTheShapes() {
+        val a = rect(0.0, 0.0, 100.0, 60.0)
+        val b = rect(300.0, 100.0, 400.0, 160.0)
+        val c = joining(a, b)
+        val ink = line(0.0, 200.0)
+        val was = c.strokeWidth
+        val sel = CanvasSelection(docOf(a, b, c, ink))
+        sel.select(listOf(a, b, ink))
+        val cmd = sel.transform(Affine.scaleAbout(Pt(0.0, 0.0), 2.0, 2.0))!!
+        assertEquals(2 * was, c.strokeWidth, 1e-9)
+        cmd.undo()
+        assertEquals(was, c.strokeWidth, 1e-9)
+        sel.beginTransform(rigid = true)
+        sel.applyLiveTo(setOf(a, b), Affine.scaleAbout(Pt(0.0, 0.0), 2.0, 2.0))
+        assertEquals(2 * was, c.strokeWidth, 1e-9)
+    }
+
     @Test fun aMirrorFlipsEverythingSelectedAboutItsBoxInOneUndoStep() {
         val a = ShapeItem(ShapeKind.RIGHT_TRIANGLE, Pt(0.0, 0.0), Pt(100.0, 60.0), Rgba(1, 2, 3, 255))
         val b = rect(300.0, 100.0, 400.0, 160.0)
