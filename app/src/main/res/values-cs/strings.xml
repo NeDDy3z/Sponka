@@ -1041,6 +1041,9 @@
     <string name="merge_with">Sloučit s…</string>
     <string name="all_layers">Všechny vrstvy</string>
     <string name="move_to_layer">Přesunout do vrstvy</string>
+    <string name="draw_on">Kreslit do</string>
+    <string name="active_layer">Aktivní vrstva</string>
+    <string name="new_layer">Nová vrstva</string>
     <string name="move_layer_up">Posunout nahoru</string>
     <string name="move_layer_down">Posunout dolů</string>
     <string name="move_selection_here">Přesunout výběr sem</string>

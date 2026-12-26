@@ -1,7 +1,14 @@
 package com.neddy.nnotes.core.model
 
 /** One user layer. A blank [name] shows as "Layer N" in the user's language. */
-data class Layer(val id: Int, val name: String = "", val visible: Boolean = true, val locked: Boolean = false)
+data class Layer(val id: Int, val name: String = "", val visible: Boolean = true, val locked: Boolean = false) {
+    /** How a tool kept to this layer remembers it, in every file: by name, or by number while it has none. */
+    val key: String get() = name.ifBlank { numberKey(id) }
+
+    companion object {
+        fun numberKey(id: Int) = "#${id + 1}"
+    }
+}
 
 /**
  * A document's layers, bottom first, and the one new content goes on. Items say which layer they
@@ -20,6 +27,20 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
     val isDefault: Boolean get() = layers.size == 1 && layers[0] == Layer(DEFAULT_ID)
 
     fun byId(id: Int): Layer? = layers.firstOrNull { it.id == id }
+
+    /** The layer a tool that remembers [key] draws on, if this file has it. */
+    fun keyed(key: String): Layer? = layers.firstOrNull { it.name == key } ?: layers.firstOrNull { Layer.numberKey(it.id) == key }
+
+    /** A new layer that [key] will find. */
+    fun blank(key: String): Layer =
+        key.removePrefix("#").toIntOrNull()?.minus(1)?.takeIf { it >= 0 && Layer.numberKey(it) == key && byId(it) == null }?.let { Layer(it) }
+            ?: Layer(nextId(), key)
+
+    /** Whether a tool kept to [key], or to the active layer without one, can draw: a layer still missing is made when the file [holdsLayers]. */
+    fun takes(key: String?, holdsLayers: Boolean): Boolean {
+        val own = key?.let(::keyed)
+        return own == null && key != null && holdsLayers || open(own?.id ?: active)
+    }
 
     /** Where [id] sits from the bottom; an id no layer has (a file edited by hand) counts as the bottom. */
     fun rank(id: Int): Int = layers.indexOfFirst { it.id == id }.coerceAtLeast(0)
@@ -126,9 +147,9 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
 /** [this] without the items on hidden layers: what every painter and export draws. */
 fun List<CanvasItem>.shownOn(stack: LayerStack): List<CanvasItem> = if (stack.layers.all { it.visible }) this else filter(stack::shows)
 
-/** Puts [item] on [stack]'s [LayerStack.landing] layer, above what that layer already holds on this page. */
-fun Page.addOnLayer(stack: LayerStack, item: CanvasItem) {
-    item.layer = stack.landing
+/** Puts [item] on [layer], above what that layer already holds on this page. */
+fun Page.addOnLayer(stack: LayerStack, item: CanvasItem, layer: Int = stack.landing) {
+    item.layer = layer
     items.add(stack.insertIndex(items, item.layer), item)
 }
 

@@ -27,6 +27,22 @@ class EditLayers(
     override fun touched(locate: (CanvasItem) -> Page?): List<Pair<Page, CanvasItem>>? = if (toggled.isEmpty()) emptyList() else null
 }
 
+/**
+ * The layer a tool kept to [key] draws on, or without one the [LayerStack.landing] layer. One this
+ * file has not got is made on top when it [holdsLayers]; the step that made it comes along.
+ */
+fun LayerStack.layerFor(key: String?, holdsLayers: Boolean, onChange: (toggled: Set<Int>) -> Unit): Pair<Int, Command?> {
+    if (key == null) return landing to null
+    keyed(key)?.let { return it.id to null }
+    if (!holdsLayers) return landing to null
+    val made = blank(key)
+    val after = copy().also { it.layers.add(made) }
+    return made.id to EditLayers(this, copy(), after, onChange).also(Command::redo)
+}
+
+/** [add] and what [made] its layer, as one step. */
+fun withLayer(made: Command?, add: Command): Command = if (made == null) add else CompositeCommand(listOf(made, add))
+
 /** Items put on [layer]. Their place in the list is a separate reorder in the same step. */
 class SetItemLayer(private val items: List<CanvasItem>, private val layer: Int) : Command {
     private val before = items.map { it.layer }

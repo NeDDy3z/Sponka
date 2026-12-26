@@ -1103,6 +1103,9 @@
     <string name="merge_with">Unir com…</string>
     <string name="all_layers">Todas as camadas</string>
     <string name="move_to_layer">Mover para a camada</string>
+    <string name="draw_on">Desenhar em</string>
+    <string name="active_layer">Camada ativa</string>
+    <string name="new_layer">Nova camada</string>
     <string name="move_layer_up">Mover para cima</string>
     <string name="move_layer_down">Mover para baixo</string>
     <string name="move_selection_here">Mover a seleção para aqui</string>

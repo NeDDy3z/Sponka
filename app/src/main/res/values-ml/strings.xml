@@ -1088,6 +1088,9 @@
     <string name="merge_with">ഇതുമായി ലയിപ്പിക്കുക…</string>
     <string name="all_layers">എല്ലാ ലെയറുകളും</string>
     <string name="move_to_layer">ലെയറിലേക്ക് നീക്കുക</string>
+    <string name="draw_on">വരയ്ക്കേണ്ടത്</string>
+    <string name="active_layer">സജീവ ലെയർ</string>
+    <string name="new_layer">പുതിയ ലെയർ</string>
     <string name="move_layer_up">മുകളിലേക്ക് നീക്കുക</string>
     <string name="move_layer_down">താഴേക്ക് നീക്കുക</string>
     <string name="move_selection_here">തിരഞ്ഞെടുത്തവ ഇവിടേക്ക് നീക്കുക</string>

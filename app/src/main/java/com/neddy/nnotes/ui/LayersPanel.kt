@@ -59,6 +59,9 @@ import com.neddy.nnotes.ui.theme.toComposeColor
 abstract class LayerActions {
     abstract val stack: LayerStack
 
+    /** Whether the open file can be given layers: the old formats have none. */
+    abstract val holdsLayers: Boolean
+
     /** Bumped on every layer change, undo and redo included, so the panel redraws. */
     var version by mutableIntStateOf(0)
         private set
@@ -282,12 +285,34 @@ internal object LayerClipboard {
 @Composable
 internal fun layerName(layer: Layer): String = layer.name.ifBlank { stringResource(R.string.layer_n, layer.id + 1) }
 
+/** Which layer a tool draws on: the active one, one it keeps to in every file, or a new one its first stroke makes. */
+@Composable
+internal fun DrawOnRow(actions: LayerActions, key: String?, onPick: (String?) -> Unit) {
+    actions.version
+    val stack = actions.stack
+    val missing = key?.takeIf { stack.keyed(it) == null }?.let(stack::blank)
+    val layers = listOfNotNull(missing) + stack.layers.reversed()
+    val own = key?.let { k -> layers.indexOf(missing ?: stack.keyed(k)) }
+    val options = listOf(stringResource(R.string.active_layer)) + layers.map { layerName(it) } + stringResource(R.string.new_layer)
+    MenuRow(stringResource(R.string.draw_on)) {
+        ChoiceDropdown(options, if (own == null) 0 else own + 1) { i ->
+            onPick(if (i == 0) null else layers.getOrNull(i - 1)?.key ?: Layer.numberKey(stack.nextId()))
+        }
+    }
+}
+
 /** The toolbar's way to the layers, lit while something other than the bottom layer is drawn on. */
 @Composable
 internal fun LayersButton(owner: Editor, actions: LayerActions, key: Any?) {
     var open by remember { mutableStateOf(false) }
-    val above = remember(actions.version, key) { actions.stack.let { it.active != it.layers[0].id } }
-    SettingsButton(open, { open = it }, NnotesIcons.layers, stringResource(R.string.layers), lit = above) {
+    val version = actions.version
+    val above = remember(version, key) { actions.stack.let { it.active != it.layers[0].id } }
+    val active = remember(version, key) { actions.stack.let { s -> s.byId(s.active).takeIf { s.layers.size > 1 } } }
+    val label = stringResource(R.string.layers)
+    SettingsButton(
+        open, { open = it }, NnotesIcons.layers, if (active == null) label else "$label: ${layerName(active)}", lit = above,
+        mark = active?.run { if (name.isBlank()) "${id + 1}" else name.substring(0, name.offsetByCodePoints(0, 1)).uppercase() },
+    ) {
         LayersPane(owner, actions, key)
     }
 }

@@ -40,6 +40,7 @@ class LayerActionsTest {
         override fun removeItemsOn(layer: Int) = itemsOn(layer).takeIf { it.isNotEmpty() }?.let { gone -> EraseItems(gone.map { page to it }).also { it.redo() } }
         override fun relayer(items: List<CanvasItem>, layer: Int) = SetItemLayer(items, layer).also { it.redo() }
         override val home = page
+        override val holdsLayers = true
         override val dpi = 72
         override val paged = true
         override val measurer = FakeTextMeasurer()

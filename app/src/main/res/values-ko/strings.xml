@@ -1073,6 +1073,9 @@
     <string name="merge_with">다음과 병합…</string>
     <string name="all_layers">모든 레이어</string>
     <string name="move_to_layer">레이어로 이동</string>
+    <string name="draw_on">그릴 위치</string>
+    <string name="active_layer">활성 레이어</string>
+    <string name="new_layer">새 레이어</string>
     <string name="move_layer_up">위로 이동</string>
     <string name="move_layer_down">아래로 이동</string>
     <string name="move_selection_here">선택 항목을 여기로 이동</string>

@@ -99,7 +99,7 @@ class InfiniteInteraction(
     /** The shape or connector being drawn, re-tessellated as it grows, or null to clear the preview. */
     private val onPendingShape: (CanvasItem?) -> Unit = {},
     /** A finished shape or connector: add it to the document and push the undo command. */
-    private val onCommitShape: (CanvasItem) -> Unit = {},
+    private val onCommitShape: (item: CanvasItem, layerName: String?) -> Unit = { _, _ -> },
     /** The shape tool's style, and the active ink colour it draws in. */
     private val shapeConfig: () -> ShapeConfig = { ShapeConfig() },
     private val inkColor: () -> Rgba = { InkPalette.DEFAULT },
@@ -113,8 +113,8 @@ class InfiniteInteraction(
     private val shownIn: (Rect) -> List<CanvasItem>,
     private val onOpenLayer: (CanvasItem) -> Boolean,
     private val onActiveLayer: (CanvasItem) -> Boolean,
-    /** Asked before drawing; true, having told the user, while the active layer is hidden or locked. */
-    private val layerBlocked: () -> Boolean,
+    /** Asked before drawing on the layer a tool is kept to, or with null the active one; true, having told the user, while it is hidden or locked. */
+    private val layerBlocked: (key: String?) -> Boolean,
     /** The selection or its overlay changed: rebuild the chrome geometry. */
     private val onSelectionChanged: () -> Unit = {},
     /** A finished selection drag: push its single undo command. */
@@ -952,7 +952,7 @@ class InfiniteInteraction(
     // --- drawing ---
 
     private fun beginDraw(vx: Double, vy: Double, drawTool: Tool, e: MotionEvent) {
-        if (!(wandEnabled && drawTool.isStroke) && layerBlocked()) return
+        if (!(wandEnabled && drawTool.isStroke) && layerBlocked(configFor(drawTool).layerName)) return
         val base = configFor(drawTool)
         // SCALE off: divide the width by the draw-time zoom so the stroke keeps a constant
         // on-screen thickness whatever zoom it was drawn at. Baked in, so it is ordinary ink after.
@@ -1770,7 +1770,7 @@ class InfiniteInteraction(
 
     /** A press with the Free polygon chip: the first starts a draft, each one puts down a corner on release. */
     private fun beginPolygonTap(vx: Double, vy: Double) {
-        if (layerBlocked()) return
+        if (layerBlocked(shapeConfig().layerName)) return
         cancelLongPress()
         if (polygonDraft == null) polygonDraft = com.neddy.nnotes.core.shapes.PolygonDraft()
         mode = CanvasPointerMode.POLYGON
@@ -1809,7 +1809,7 @@ class InfiniteInteraction(
         if (draft.points.size >= (if (closed) 3 else 2)) {
             val cfg = shapeConfig().atZoom(viewport.zoom)
             val shape = cfg.placedShape(draft.points, closed, inkColor(), cfg.strokeWidth)
-            onCommitShape(shape)
+            onCommitShape(shape, shapeConfig().layerName)
             if (cfg.keepSelected) selection()?.select(listOf(shape))
             onSelectionChanged()
         }
@@ -1832,7 +1832,7 @@ class InfiniteInteraction(
     }
 
     private fun beginShape(vx: Double, vy: Double) {
-        if (layerBlocked()) return
+        if (layerBlocked(shapeConfig().layerName)) return
         val cfg = shapeConfig().atZoom(viewport.zoom)
         val at = viewport.viewportToContent(Pt(vx, vy))
         pendingShape = cfg.startShape(at, inkColor(), cfg.strokeWidth)
@@ -1873,7 +1873,7 @@ class InfiniteInteraction(
         // A tap makes no shape; only a real drag commits one. A new shape stays selected, so it can
         // be resized, turned or reshaped straight away; a tap picks up the shape under it instead.
         if (shape != null && shape.start.distanceTo(shape.end) > InteractionController.SHAPE_MIN_DRAG) {
-            onCommitShape(shape)
+            onCommitShape(shape, shapeConfig().layerName)
             if (shapeConfig().keepSelected) selection()?.select(listOf(shape))
             onSelectionChanged()
         } else if (shape != null) {
@@ -1890,7 +1890,7 @@ class InfiniteInteraction(
     // --- tape ---
 
     private fun beginTape(vx: Double, vy: Double) {
-        if (layerBlocked()) return
+        if (layerBlocked(null)) return
         val at = viewport.viewportToContent(Pt(vx, vy))
         tapeStart = at
         tapeReach = 0.0
@@ -1925,7 +1925,7 @@ class InfiniteInteraction(
                 val eps = (TapeItem.FREEHAND_TOLERANCE / viewport.zoom).coerceAtMost(TapeItem.FREEHAND_TOLERANCE)
                 tape.shape = tape.shape.copy(points = TapeGeometry.simplify(tape.shape.points, eps))
             }
-            onCommitShape(tape)
+            onCommitShape(tape, null)
         } else if (start != null) {
             peelTapeAt(start)
         }
@@ -2022,7 +2022,7 @@ class InfiniteInteraction(
 
     /** A press with a connector chip: the connector sets off, glued to the point under the pen if there is one. */
     private fun beginConnector(vx: Double, vy: Double) {
-        if (layerBlocked()) return
+        if (layerBlocked(shapeConfig().layerName)) return
         val cfg = shapeConfig().atZoom(viewport.zoom)
         val at = viewport.viewportToContent(Pt(vx, vy))
         val reach = OverlayTessellator.DOT_TOUCH_PX / viewport.zoom
@@ -2063,7 +2063,7 @@ class InfiniteInteraction(
         connectHot = emptyList()
         onPendingShape(null)
         if (draft.worthKeeping(InteractionController.SHAPE_MIN_DRAG)) {
-            onCommitShape(draft.connector)
+            onCommitShape(draft.connector, shapeConfig().layerName)
             if (shapeConfig().keepSelected) selection()?.select(listOf(draft.connector))
         } else {
             selectShapeAt(draft.connector.start.at)
@@ -2118,7 +2118,7 @@ class InfiniteInteraction(
         onWetStroke(null)
         dwellEligible = false
         cancelDwell()
-        onCommitShape(shape)
+        onCommitShape(shape, stroke.config.layerName)
         mode = CanvasPointerMode.IDLE
         // Leave the new shape selected, as a note does, so it can be resized or turned straight
         // away. The chrome only shows over a settled selection, so the handles arrive at pen up.

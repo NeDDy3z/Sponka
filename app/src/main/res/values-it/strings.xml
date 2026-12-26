@@ -1103,6 +1103,9 @@
     <string name="merge_with">Unisci con…</string>
     <string name="all_layers">Tutti i livelli</string>
     <string name="move_to_layer">Sposta nel livello</string>
+    <string name="draw_on">Disegna su</string>
+    <string name="active_layer">Livello attivo</string>
+    <string name="new_layer">Nuovo livello</string>
     <string name="move_layer_up">Sposta su</string>
     <string name="move_layer_down">Sposta giù</string>
     <string name="move_selection_here">Sposta qui la selezione</string>

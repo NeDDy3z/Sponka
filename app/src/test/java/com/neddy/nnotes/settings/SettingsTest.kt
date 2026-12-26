@@ -151,6 +151,12 @@ class SettingsTest {
         assertTrue(back.configFor(Tool.SELECT).allLayers)
     }
 
+    @Test fun aToolKeepsItsLayer() {
+        val back = Settings.fromJson(Settings(tools = mapOf(Tool.PEN to Settings().configFor(Tool.PEN).copy(layerName = "Sketch"))).toJson())
+        assertEquals("Sketch", back.configFor(Tool.PEN).layerName)
+        assertNull(back.configFor(Tool.HIGHLIGHTER).layerName)
+    }
+
     @Test fun roundTripPreservesValues() {
         val original = Settings(
             tools = mapOf(Tool.PEN to com.neddy.nnotes.core.tools.ToolConfig(5.0, false, 0.2, 0.1, Rgba(1, 2, 3, 255))),

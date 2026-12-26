@@ -2134,6 +2134,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             false
         }
         controller.onAudioTap = { pageIndex, local -> tapAudio(pageIndex, local) }
+        controller.onLayersChanged = { layerActions.changed(it) }
         controller.onLayerBlocked = { say(appContext.getString(R.string.layer_blocked)) }
         controller.onUserMovedView = { AudioPlayback.userMoved(this) }
         // Whatever is added while this note records takes the recording's moment.
@@ -3188,6 +3189,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** The next table's line colour; null follows the toolbar's ink colour. */
     var tableToolColor by mutableStateOf<Rgba?>(null)
 
+    /** The layer the next table goes on, as [com.neddy.nnotes.core.tools.ToolConfig.layerName]. */
+    var tableToolLayer by mutableStateOf<String?>(null)
+
     /**
      * Attach the audio file at [uri] as a pill where the view is, on the canvas when one is open.
      * The file is copied and checked off the main thread, and its waveform is read after it lands.
@@ -3459,7 +3463,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         sidebarVisible = settings.sidebarVisible
         shapeConfig = settings.shapeConfig
         controller.shapeConfig = settings.shapeConfig
-        controller.tableToolDefaults = { com.neddy.nnotes.canvas.TableToolDefaults(tableToolCols, tableToolRows, tableToolLook, tableToolColor) }
+        controller.tableToolDefaults = { com.neddy.nnotes.canvas.TableToolDefaults(tableToolCols, tableToolRows, tableToolLook, tableToolColor, tableToolLayer) }
         for (t in ToolDefaults.persistedTools) controller.setToolConfig(t, settings.configFor(t))
         controller.inkColor = toolbarColors[activeColorIndex]
         selectTool(settings.lastTool)
@@ -4607,6 +4611,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         override fun itemsOn(layer: Int) = state.document.pages.flatMap { p -> p.items.filter { it.layer == layer } }
 
         override val home get() = state.document
+        override val holdsLayers get() = controller.holdsLayers
         override val dpi get() = state.document.dpi
         override val paged get() = true
         override val measurer get() = textMeasurer
@@ -9873,7 +9878,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun pencilcaseSnapshot(): com.neddy.nnotes.core.tools.PencilcaseItem? = tool.takeIf { it in com.neddy.nnotes.core.tools.PencilcaseItem.TOOLS }
         ?.let { com.neddy.nnotes.core.tools.PencilcaseItem.of(
             it, controller.configFor(it), shapeConfig, controller.inkColor,
-            com.neddy.nnotes.canvas.TableToolDefaults(tableToolCols, tableToolRows, tableToolLook, tableToolColor),
+            com.neddy.nnotes.canvas.TableToolDefaults(tableToolCols, tableToolRows, tableToolLook, tableToolColor, tableToolLayer),
         ) }
 
     /** Arm [item]'s tool with its saved setup and ink; the ink goes through its swatch when one matches. */
@@ -9886,6 +9891,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 tableToolRows = item.table.rows
                 tableToolLook = item.table.look
                 tableToolColor = null
+                tableToolLayer = item.table.layerName
             }
             Tool.SHAPE -> updateShapeConfig(item.shape)
             else -> controller.setToolConfig(item.tool, item.config)

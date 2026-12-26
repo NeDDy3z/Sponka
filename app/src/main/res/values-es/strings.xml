@@ -1027,6 +1027,9 @@
     <string name="merge_with">Combinar con…</string>
     <string name="all_layers">Todas las capas</string>
     <string name="move_to_layer">Mover a la capa</string>
+    <string name="draw_on">Dibujar en</string>
+    <string name="active_layer">Capa activa</string>
+    <string name="new_layer">Nueva capa</string>
     <string name="move_layer_up">Subir</string>
     <string name="move_layer_down">Bajar</string>
     <string name="move_selection_here">Mover la selección aquí</string>

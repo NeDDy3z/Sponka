@@ -3,6 +3,8 @@ package com.neddy.nnotes.canvas
 import com.neddy.nnotes.core.model.addAllOnLayer
 import com.neddy.nnotes.core.model.addOnLayer
 import com.neddy.nnotes.core.model.shownOn
+import com.neddy.nnotes.core.history.layerFor
+import com.neddy.nnotes.core.history.withLayer
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -129,7 +131,7 @@ enum class PointerMode {
 }
 
 /** Column/row counts and line width for the next table drawn with the table tool. */
-data class TableToolDefaults(val cols: Int, val rows: Int, val look: com.neddy.nnotes.core.model.TableLook, val color: Rgba? = null)
+data class TableToolDefaults(val cols: Int, val rows: Int, val look: com.neddy.nnotes.core.model.TableLook, val color: Rgba? = null, val layerName: String? = null)
 
 /**
  * Geometry of the live text editor field: [x]/[y] place its top-left in viewport pixels, while
@@ -1470,7 +1472,7 @@ class InteractionController(
     // --- DRAW ---
 
     private fun beginDraw(content: Pt, pressure: Double, drawTool: Tool, timeMs: Long, downViewport: Pt) {
-        if (!(wandMode && drawTool.isStroke) && layerBlocked()) return
+        if (!(wandMode && drawTool.isStroke) && layerBlocked(configFor(drawTool).layerName)) return
         val pageIndex = state.pageIndexAtContent(content) ?: return
         // Reaching here with a live selection means the press landed off it (on it the stylus would
         // have grabbed it): dismiss it. A bare tap that only dismissed is dropped in endDraw.
@@ -1710,9 +1712,22 @@ class InteractionController(
     /** Told when a press would draw on a hidden or locked layer, which draws nothing. */
     var onLayerBlocked: () -> Unit = {}
 
-    private fun layerBlocked(): Boolean {
-        val stack = state.document.layers
-        if (stack.open(stack.active)) return false
+    /** The layer list changed because a tool's layer was made, or that was undone. */
+    var onLayersChanged: (toggled: Set<Int>) -> Unit = {}
+
+    /** Whether the note can be given layers: the old format has none. */
+    val holdsLayers: Boolean get() = !com.neddy.nnotes.core.util.DocumentKind.isLegacy(state.document.displayName.orEmpty())
+
+    /** Puts [item] on the layer its tool is kept to, or without a [key] the active one; gives the step to record. */
+    private fun addOnToolLayer(page: Page, item: CanvasItem, key: String?): Command {
+        val layers = state.document.layers
+        val (layer, made) = layers.layerFor(key, holdsLayers, onLayersChanged)
+        page.addOnLayer(layers, item, layer)
+        return withLayer(made, AddItem(page, item))
+    }
+
+    private fun layerBlocked(key: String? = null): Boolean {
+        if (state.document.layers.takes(key, holdsLayers)) return false
         mode = PointerMode.IDLE
         onLayerBlocked()
         return true
@@ -1733,14 +1748,16 @@ class InteractionController(
         val page = state.document.pages[pageIndex]
         // A highlighter kept behind goes under all the ink, just above the fills under the typed text.
         val layers = state.document.layers
-        stroke.layer = layers.active
-        val at = if (stroke.isBehindHighlighter()) maxOf(PageLayers.underText(page.items), layers.bottomIndex(page.items)).coerceAtMost(layers.insertIndex(page.items)) else layers.insertIndex(page.items)
+        val (layer, made) = layers.layerFor(stroke.config.layerName, holdsLayers, onLayersChanged)
+        stroke.layer = layer
+        val top = layers.insertIndex(page.items, layer)
+        val at = if (stroke.isBehindHighlighter()) maxOf(PageLayers.underText(page.items), layers.bottomIndex(page.items, layer)).coerceAtMost(top) else top
         page.items.add(at, stroke)
         // The front buffer is still showing this stroke, and drawing it here as well would put two
         // antialiased edges over each other. It goes into the cache once the pad has let go.
         if (frontInk?.hold(stroke, page) != true) state.appendToCache(page, stroke)
         state.document.dirty = true
-        return if (stroke.isBehindHighlighter()) InsertItem(page, stroke, at) else AddItem(page, stroke)
+        return withLayer(made, if (stroke.isBehindHighlighter()) InsertItem(page, stroke, at) else AddItem(page, stroke))
     }
 
     private fun endDraw(e: MotionEvent) {
@@ -1864,9 +1881,9 @@ class InteractionController(
     /** Swap the live [stroke] for [item], as one undoable add, and select it. */
     private fun commitSnapped(stroke: Stroke, pageIndex: Int, item: CanvasItem) {
         val page = state.document.pages.getOrNull(pageIndex) ?: return
-        page.addOnLayer(state.document.layers, item)
+        val add = addOnToolLayer(page, item, stroke.config.layerName)
         state.appendToCache(page, item)
-        history.push(AddItem(page, item))
+        history.push(add)
         state.document.dirty = true
         // The stroke was never added to the page, so clearing liveStroke makes the live ink preview
         // vanish the instant it snaps; the eventual pen-up in endDraw then commits nothing.
@@ -3047,7 +3064,7 @@ class InteractionController(
     }
 
     private fun beginShape(content: Pt) {
-        if (layerBlocked()) return
+        if (layerBlocked(shapeConfig.layerName)) return
         val pageIndex = state.pageIndexAtContent(content) ?: return
         // A draft this press finished left its polygon selected; the new shape takes over from it.
         clearSelection()
@@ -3090,9 +3107,9 @@ class InteractionController(
         mode = PointerMode.IDLE
         if (shape != null && pi != null && shape.start.distanceTo(shape.end) > SHAPE_MIN_DRAG) {
             val page = state.document.pages[pi]
-            page.addOnLayer(state.document.layers, shape)
+            val add = addOnToolLayer(page, shape, shapeConfig.layerName)
             state.appendToCache(page, shape)
-            history.push(AddItem(page, shape))
+            history.push(add)
             state.document.dirty = true
             onContentChanged()
             // A new shape stays selected, so it can be resized, turned or reshaped straight away.
@@ -3241,7 +3258,7 @@ class InteractionController(
 
     /** A press with a connector chip: the connector sets off on the page under it, glued to the point under the pen if any. */
     private fun beginConnector(content: Pt) {
-        if (layerBlocked()) return
+        if (layerBlocked(shapeConfig.layerName)) return
         val pi = state.pageIndexAtContent(content) ?: return
         val page = state.document.pages[pi]
         clearSelection()
@@ -3287,9 +3304,9 @@ class InteractionController(
         val page = state.document.pages.getOrNull(pi)
         if (page != null && draft.worthKeeping(SHAPE_MIN_DRAG)) {
             val c = draft.connector
-            page.addOnLayer(state.document.layers, c)
+            val add = addOnToolLayer(page, c, shapeConfig.layerName)
             state.appendToCache(page, c)
-            history.push(AddItem(page, c))
+            history.push(add)
             state.document.dirty = true
             onContentChanged()
             if (shapeConfig.keepSelected) {
@@ -3345,7 +3362,7 @@ class InteractionController(
 
     /** A press with the Free polygon chip: the first starts a draft on its page, each one a corner on release. */
     private fun beginPolygonTap(content: Pt) {
-        if (layerBlocked()) return
+        if (layerBlocked(shapeConfig.layerName)) return
         if (polygonDraft == null) {
             polygonPage = state.pageIndexAtContent(content) ?: return
             polygonDraft = com.neddy.nnotes.core.shapes.PolygonDraft()
@@ -3389,9 +3406,9 @@ class InteractionController(
         if (draft != null && pi != null && draft.points.size >= (if (closed) 3 else 2)) {
             val page = state.document.pages[pi]
             val shape = shapeConfig.atZoom(state.zoom).let { it.placedShape(draft.points, closed, inkColor, it.strokeWidth) }
-            page.addOnLayer(state.document.layers, shape)
+            val add = addOnToolLayer(page, shape, shapeConfig.layerName)
             state.appendToCache(page, shape)
-            history.push(AddItem(page, shape))
+            history.push(add)
             state.document.dirty = true
             onContentChanged()
             if (shapeConfig.keepSelected) {
@@ -3410,7 +3427,7 @@ class InteractionController(
     // --- TABLE (drawn) ---
 
     private fun beginTable(content: Pt) {
-        if (layerBlocked()) return
+        if (layerBlocked(tableToolDefaults().layerName)) return
         val pageIndex = state.pageIndexAtContent(content) ?: return
         // Off-selection press with the table tool: like the shape tool, drop the current selection so
         // dragging out a new table also clears the old one (a tap makes nothing; endTable gates it).
@@ -3436,9 +3453,9 @@ class InteractionController(
         val pi = tableDrawPageIndex
         if (table != null && pi != null && table.rect.w > SHAPE_MIN_DRAG && table.rect.h > SHAPE_MIN_DRAG) {
             val page = state.document.pages[pi]
-            page.addOnLayer(state.document.layers, table)
+            val add = addOnToolLayer(page, table, tableToolDefaults().layerName)
             state.appendToCache(page, table)
-            history.push(AddItem(page, table))
+            history.push(add)
             state.document.dirty = true
             onContentChanged()
             selectSingle(pi, table)

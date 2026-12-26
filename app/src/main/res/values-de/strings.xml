@@ -1088,6 +1088,9 @@
     <string name="merge_with">Zusammenführen mit…</string>
     <string name="all_layers">Alle Ebenen</string>
     <string name="move_to_layer">Auf Ebene verschieben</string>
+    <string name="draw_on">Zeichnen auf</string>
+    <string name="active_layer">Aktive Ebene</string>
+    <string name="new_layer">Neue Ebene</string>
     <string name="move_layer_up">Nach oben</string>
     <string name="move_layer_down">Nach unten</string>
     <string name="move_selection_here">Auswahl hierher verschieben</string>

@@ -10,6 +10,8 @@ import com.neddy.nnotes.R
 import com.neddy.nnotes.canvas.InteractionController
 import com.neddy.nnotes.canvas.ItemClipboard
 import com.neddy.nnotes.canvas.isBehindHighlighter
+import com.neddy.nnotes.core.history.layerFor
+import com.neddy.nnotes.core.history.withLayer
 import com.neddy.nnotes.core.fill.ColorDrop
 import com.neddy.nnotes.core.fill.DropAction
 import com.neddy.nnotes.core.fill.FillGrid
@@ -135,7 +137,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         onEraseLifted = { maybeSwitchBackAfterErase() },
         onEraserCursor = { at, radius -> view.setEraserCursor(at, radius) },
         onPendingShape = { publishPendingShape(it) },
-        onCommitShape = { commitItem(it) },
+        onCommitShape = { item, key -> commitItem(item, key) },
         shapeConfig = { shapeConfig },
         inkColor = { inkColor },
         detectShapes = { detectShapes },
@@ -144,7 +146,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         shownIn = { rect -> document.itemsIn(rect).shownOn(document.layers) },
         onOpenLayer = { document.layers.open(it.layer) },
         onActiveLayer = { it.layer == document.layers.active },
-        layerBlocked = { layerBlocked() },
+        layerBlocked = { layerBlocked(it) },
         onSelectionChanged = { publishOverlay() },
         onCommitSelection = { commitSelection(it) },
         onLiftSelection = { items, at -> scene.setLift(items, at) },
@@ -620,6 +622,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         override fun itemsOn(layer: Int) = document.items.filter { it.layer == layer }
 
         override val home get() = document
+        override val holdsLayers get() = !com.neddy.nnotes.core.util.DocumentKind.isLegacy(document.displayName.orEmpty())
         override val dpi get() = document.dpi
         override val paged get() = false
         override val measurer get() = textMeasurer
@@ -1244,9 +1247,9 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     /** What a new text box starts as; the Text box tool's popup, owned by the paged editor. */
     var boxDefaults: () -> com.neddy.nnotes.core.model.BoxDefaults = { com.neddy.nnotes.core.model.BoxDefaults() }
 
-    /** True, with a word on why, while the active layer is hidden or locked. */
-    private fun layerBlocked(): Boolean {
-        if (document.layers.open(document.layers.active)) return false
+    /** True, with a word on why, while the layer a tool is kept to, or without a [key] the active one, is hidden or locked. */
+    private fun layerBlocked(key: String? = null): Boolean {
+        if (document.layers.takes(key, layerActions.holdsLayers)) return false
         onMessage?.invoke(appContext.getString(R.string.layer_blocked), null)
         return true
     }
@@ -2246,12 +2249,13 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         publishOverlay()
     }
 
-    /** Add a finished item and record the edit, the common tail of every creating tool. */
-    private fun commitItem(item: CanvasItem) {
+    /** Add a finished item and record the edit, the common tail of every creating tool; [key] is the layer that tool is kept to. */
+    private fun commitItem(item: CanvasItem, key: String? = (item as? Stroke)?.config?.layerName) {
         // A highlighter kept behind goes under everything already drawn on its layer.
         val behind = item.isBehindHighlighter()
         val layers = document.layers
-        item.layer = layers.landing
+        val (layer, made) = layers.layerFor(key, layerActions.holdsLayers, layerActions::changed)
+        item.layer = layer
         val at = if (behind) layers.bottomIndex(document.items, item.layer) else layers.insertIndex(document.items, item.layer)
         committingWetStroke = true
         try {
@@ -2259,7 +2263,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         } finally {
             committingWetStroke = false
         }
-        history.push(if (behind) com.neddy.nnotes.core.infinite.InsertCanvasItem(document, item, at) else AddCanvasItem(document, item))
+        history.push(withLayer(made, if (behind) com.neddy.nnotes.core.infinite.InsertCanvasItem(document, item, at) else AddCanvasItem(document, item)))
         markDirty()
         refresh()
     }

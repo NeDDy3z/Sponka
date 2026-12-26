@@ -1088,6 +1088,9 @@
     <string name="merge_with">සමඟ ඒකාබද්ධ කරන්න…</string>
     <string name="all_layers">සියලු ස්තර</string>
     <string name="move_to_layer">ස්තරයට ගෙන යන්න</string>
+    <string name="draw_on">අඳින ස්ථානය</string>
+    <string name="active_layer">සක්‍රිය ස්තරය</string>
+    <string name="new_layer">නව ස්තරය</string>
     <string name="move_layer_up">ඉහළට ගෙනයන්න</string>
     <string name="move_layer_down">පහළට ගෙනයන්න</string>
     <string name="move_selection_here">තේරීම මෙතැනට ගෙනෙන්න</string>

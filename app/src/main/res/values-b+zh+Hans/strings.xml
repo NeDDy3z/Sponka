@@ -665,6 +665,9 @@
     <string name="merge_with">合并到…</string>
     <string name="all_layers">所有图层</string>
     <string name="move_to_layer">移到图层</string>
+    <string name="draw_on">绘制到</string>
+    <string name="active_layer">当前图层</string>
+    <string name="new_layer">新建图层</string>
     <string name="move_layer_up">上移</string>
     <string name="move_layer_down">下移</string>
     <string name="move_selection_here">将所选内容移到此处</string>

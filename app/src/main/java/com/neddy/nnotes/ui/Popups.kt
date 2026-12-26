@@ -173,6 +173,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
     var snapShapes by remember(tool) { mutableStateOf(editor.snapHeldToShapes) }
     var scribble by remember { mutableStateOf(editor.toolConfig(Tool.ERASER).scribbleErase) }
     var circle by remember { mutableStateOf(editor.toolConfig(Tool.LASSO).circleLasso) }
+    var layerName by remember(tool) { mutableStateOf(base.layerName) }
 
     fun current(): ToolConfig {
         val m = ToolConversions.sensitivityToMinFactor(sensitivity.toDouble())
@@ -209,6 +210,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             opacityEnabled = faded,
             opacity = op,
             expandRange = wide,
+            layerName = layerName,
         )
     }
 
@@ -312,6 +314,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             // INVERSE swaps the multiply blend for a screen one, so the marker lightens the
             // page instead of darkening it. A multiply has nothing to darken on a dark page.
             if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(R.string.caption_inverse), inverse) { inverse = it; emit() } }
+            if (tool.isStroke && editor.layerActions.holdsLayers) add { DrawOnRow(editor.layerActions, layerName) { layerName = it; emit() } }
             // SCALE off: ink keeps a constant on-screen thickness whatever zoom you draw at.
             add { MenuSwitch(stringResource(R.string.caption_scale), scale) { scale = it; emit() } }
             // Global dwell shape detection (holding the pen still), one switch for every tool. A straight line never snaps.
@@ -691,6 +694,7 @@ fun TableConfigPopup(editor: Editor, onDismiss: () -> Unit) {
     var rows by remember { mutableStateOf(editor.tableToolRows) }
     var look by remember { mutableStateOf(editor.tableToolLook) }
     var color by remember { mutableStateOf(editor.tableToolColor) }
+    var layerName by remember { mutableStateOf(editor.tableToolLayer) }
     val active = editor.hostInk
     val colour: MenuGroup = {
         // "Default" follows the toolbar's ink colour; a colour picked here pins the tool to it.
@@ -709,6 +713,7 @@ fun TableConfigPopup(editor: Editor, onDismiss: () -> Unit) {
             look = next
             editor.tableToolLook = next
         }.forEach { MenuCard(it) }
+        if (editor.layerActions.holdsLayers) MenuCard(listOf<MenuGroup> { DrawOnRow(editor.layerActions, layerName) { layerName = it; editor.tableToolLayer = it } })
     }
 }
 

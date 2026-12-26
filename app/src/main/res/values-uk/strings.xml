@@ -1065,6 +1065,9 @@
     <string name="merge_with">Об\'єднати з…</string>
     <string name="all_layers">Усі шари</string>
     <string name="move_to_layer">Перемістити на шар</string>
+    <string name="draw_on">Малювати на</string>
+    <string name="active_layer">Активний шар</string>
+    <string name="new_layer">Новий шар</string>
     <string name="move_layer_up">Вище</string>
     <string name="move_layer_down">Нижче</string>
     <string name="move_selection_here">Перемістити виділення сюди</string>

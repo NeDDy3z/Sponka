@@ -51,6 +51,8 @@ data class ShapeConfig(
     val connectorPage: Int = 0,
     /** The thickness slider's Expand range switch: a wider range in half steps. */
     val expandRange: Boolean = false,
+    /** The layer this tool draws on, by [com.neddy.nnotes.core.model.Layer.key]; null for the active one. */
+    val layerName: String? = null,
 ) {
     /** The chosen connector chip, when the choice is a connector rather than a shape. */
     val connector: ConnectorPreset? get() = ConnectorPresets.byKey(preset)

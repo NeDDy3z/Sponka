@@ -1073,6 +1073,9 @@
     <string name="merge_with">ผสานกับ…</string>
     <string name="all_layers">ทุกเลเยอร์</string>
     <string name="move_to_layer">ย้ายไปยังเลเยอร์</string>
+    <string name="draw_on">วาดบน</string>
+    <string name="active_layer">เลเยอร์ที่ใช้งาน</string>
+    <string name="new_layer">เลเยอร์ใหม่</string>
     <string name="move_layer_up">ย้ายขึ้น</string>
     <string name="move_layer_down">ย้ายลง</string>
     <string name="move_selection_here">ย้ายสิ่งที่เลือกมาที่นี่</string>

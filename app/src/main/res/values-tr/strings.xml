@@ -1088,6 +1088,9 @@
     <string name="merge_with">Şununla birleştir…</string>
     <string name="all_layers">Tüm katmanlar</string>
     <string name="move_to_layer">Katmana taşı</string>
+    <string name="draw_on">Çizim yeri</string>
+    <string name="active_layer">Etkin katman</string>
+    <string name="new_layer">Yeni katman</string>
     <string name="move_layer_up">Yukarı taşı</string>
     <string name="move_layer_down">Aşağı taşı</string>
     <string name="move_selection_here">Seçimi buraya taşı</string>

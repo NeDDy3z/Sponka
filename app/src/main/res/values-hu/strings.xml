@@ -1088,6 +1088,9 @@
     <string name="merge_with">Egyesítés ezzel…</string>
     <string name="all_layers">Minden réteg</string>
     <string name="move_to_layer">Áthelyezés rétegre</string>
+    <string name="draw_on">Rajzolás ide</string>
+    <string name="active_layer">Aktív réteg</string>
+    <string name="new_layer">Új réteg</string>
     <string name="move_layer_up">Mozgatás fel</string>
     <string name="move_layer_down">Mozgatás le</string>
     <string name="move_selection_here">Kijelölés áthelyezése ide</string>

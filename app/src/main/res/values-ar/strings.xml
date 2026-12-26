@@ -1148,6 +1148,9 @@
     <string name="merge_with">دمج مع…</string>
     <string name="all_layers">كل الطبقات</string>
     <string name="move_to_layer">نقل إلى طبقة</string>
+    <string name="draw_on">الرسم على</string>
+    <string name="active_layer">الطبقة النشطة</string>
+    <string name="new_layer">طبقة جديدة</string>
     <string name="move_layer_up">نقل لأعلى</string>
     <string name="move_layer_down">نقل لأسفل</string>
     <string name="move_selection_here">نقل التحديد إلى هنا</string>
