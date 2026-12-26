@@ -14,6 +14,8 @@ import com.neddy.nnotes.core.stroke.Sample
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConfig
 import com.neddy.nnotes.format.DocumentCodec
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -71,6 +73,17 @@ class SpknBundleTest {
         val second = encode(decode(first))
         assertEquals(fingerprints(first).pages, fingerprints(second).pages)
         assertEquals(fingerprints(first).doc, fingerprints(second).doc)
+    }
+
+    @Test fun convertingANoteOrSwitchingLayersIsNoChangeToSync() {
+        val old = note(2).apply { displayName = "a.xnote" }
+        val new = note(2).apply { displayName = "a.spkn" }
+        assertEquals(fingerprints(encode(old)).doc, fingerprints(encode(new)).doc)
+        new.layers.restore(LayerStack(listOf(Layer(0), Layer(1))))
+        val layered = fingerprints(encode(new)).doc
+        assertNotEquals(fingerprints(encode(old)).doc, layered)
+        new.layers.active = 0
+        assertEquals(layered, fingerprints(encode(new)).doc)
     }
 
     @Test fun anImageAddedEarlierDoesNotChangeLaterPages() {

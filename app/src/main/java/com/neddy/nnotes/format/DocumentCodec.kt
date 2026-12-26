@@ -312,8 +312,10 @@ class DocumentCodec(
 
     private fun writeManifest(j: JsonWrite, doc: Document, assets: List<Pair<String, File>>, audio: List<Pair<String, File>>) {
         j.beginObject()
-        j.name("format").value(FORMAT)
-        j.name("version").value(VERSION)
+        // The old tag has no layers behind it, so an older app loses nothing by saving over the file.
+        val old = doc.layers.isDefault && com.neddy.nnotes.core.util.DocumentKind.savesOldFormat(doc.displayName)
+        j.name("format").value(if (old) LEGACY_FORMAT else FORMAT)
+        j.name("version").value(if (old) LEGACY_VERSION else VERSION)
         j.name("writer").value(WRITER)
         doc.created?.let { j.name("created").value(java.time.Instant.ofEpochMilli(it).toString()) }
         j.name("dpi").value(doc.dpi)
@@ -2413,6 +2415,7 @@ class DocumentCodec(
         const val LEGACY_FORMAT = "xnote"
         private val FORMATS = setOf(FORMAT, LEGACY_FORMAT)
         const val VERSION = 2
+        private const val LEGACY_VERSION = 1
 
         /** The com.neddy.nnotes versionCode stamped into manifests this build writes ("writer"), kept
          *  in step with the release that carries it. Old readers ignore the unknown key. */

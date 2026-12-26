@@ -39,9 +39,10 @@ class SpknBundle private constructor(
     private fun pageFingerprint(page: String): String =
         hash(ASSET_REF.replace(page) { m -> byName[assetName(m)]?.let { "\"${it.crc}:${it.size}\"" } ?: m.value })
 
-    /** The manifest outside the pages (minus the writer's version, which differs between app builds) and the flow. */
+    /** The manifest outside the pages and the flow, minus what differs without the note having changed:
+     *  the writer's version, the format tag (a converted note gets the new one at its next save) and the layer in use. */
     private fun docFingerprint(): String =
-        hash(WRITER.replace(head, "") + "\u0000" + tail + "\u0000" + (byName[FLOW]?.crc ?: ""))
+        hash(NEW_FORMAT.replace(WRITER.replace(head, ""), OLD_FORMAT) + "\u0000" + ACTIVE_LAYER.replace(tail, "") + "\u0000" + (byName[FLOW]?.crc ?: ""))
 
     /** Entries the merge copies from one side as they are and so must match on both sides. */
     private fun sharedEntries(): Set<String> =
@@ -95,6 +96,9 @@ class SpknBundle private constructor(
         // The codec escapes the slash ("assets\\/image-000.png"), so both spellings are matched.
         private val ASSET_REF = Regex("\"assets(\\\\?/)((?:image|audio)-[^\"\\\\]*)\"")
         private val WRITER = Regex("\"writer\"\\s*:\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|[^,}]*)")
+        private val NEW_FORMAT = Regex("^\\{\"format\":\"spkn\",\"version\":\\d+")
+        private const val OLD_FORMAT = "{\"format\":\"xnote\",\"version\":1"
+        private val ACTIVE_LAYER = Regex(",\"active_layer\":-?\\d+")
         private val NO_BOOKMARKS = Regex("\"bookmarks\"\\s*:\\s*\\[\\s*]")
 
         private fun assetName(m: MatchResult) = "assets/" + m.groupValues[2]

@@ -30,6 +30,20 @@ class DocumentKindTest {
         assertEquals("Lecture 3.pdf", DocumentKind.withSuffix(DocumentKind.stripSuffix("Lecture 3.xnote"), DocumentKind.PDF))
     }
 
+    @Test fun aRenameKeepsTheExtensionAndAConversionChangesOnlyThat() {
+        assertEquals("b.xnote", DocumentKind.renamed("b", "a.xnote"))
+        assertEquals("b.spkn", DocumentKind.renamed("b.xnote", "a.spkn"))
+        assertEquals("b.pdf", DocumentKind.renamed("b", "a.pdf"))
+        assertEquals("b.spkc", DocumentKind.renamed("b", "", DocumentKind.CANVAS))
+        assertEquals("dir/a.spkn", DocumentKind.converted("dir/a.XNOTE"))
+        assertEquals("a.spkc", DocumentKind.converted("a.xcanvas"))
+        assertNull(DocumentKind.converted("a.spkn"))
+        assertNull(DocumentKind.converted("a.pdf"))
+        assertEquals("a.xnote", DocumentKind.beforeConversion("a.spkn"))
+        assertNull(DocumentKind.beforeConversion("a.xnote"))
+        assertNull(DocumentKind.beforeConversion("a.pdf"))
+    }
+
     @Test fun oldExtensionsStillReadAsTheirKindAndNewOnesAreWritten() {
         assertEquals(DocumentKind.NOTE, DocumentKind.ofName("Lecture 3.spkn"))
         assertEquals(DocumentKind.CANVAS, DocumentKind.ofName("Board.SPKC"))

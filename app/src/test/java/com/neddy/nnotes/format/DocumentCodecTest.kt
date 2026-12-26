@@ -172,6 +172,21 @@ class DocumentCodecTest {
         assertEquals(listOf(4, null), back.map { it.group })
     }
 
+    @Test fun anOldFileAndAPdfKeepTheFormatOlderAppsReadUntilTheyHaveLayers() {
+        fun head(name: String?, layers: List<Layer> = listOf(Layer(0))): String {
+            val doc = Document(dpi = 150).apply { displayName = name; pages.add(Page(10.0, 10.0)) }
+            doc.layers.restore(LayerStack(layers))
+            return manifestOf(bytesOf(doc)).take(40)
+        }
+        val old = "{\"format\":\"xnote\",\"version\":1,"
+        val new = "{\"format\":\"spkn\",\"version\":2,"
+        assertTrue(head("a.xnote").startsWith(old))
+        assertTrue(head("a.pdf").startsWith(old))
+        assertTrue(head("a.spkn").startsWith(new))
+        assertTrue(head(null).startsWith(new))
+        assertTrue(head("a.pdf", listOf(Layer(0), Layer(1))).startsWith(new))
+    }
+
     @Test fun layersAndTheirItemsSurviveARoundTrip() {
         val doc = Document.blank(count = 1)
         doc.layers.restore(LayerStack(listOf(Layer(0), Layer(3, "Sketch", visible = false), Layer(5, locked = true))).also { it.active = 3 })

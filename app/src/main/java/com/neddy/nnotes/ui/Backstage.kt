@@ -2430,10 +2430,9 @@ private fun ExplorerSection(
             confirmLabel = stringResource(R.string.rename),
             allowEmpty = false,
             onConfirm = { raw ->
-                val kind = DocumentKind.ofName(entry.name)
                 val newName = when {
                     entry.isDir -> raw
-                    kind != null -> DocumentKind.withSuffix(DocumentKind.stripSuffix(raw), kind)
+                    DocumentKind.isDocument(entry.name) -> DocumentKind.renamed(raw, entry.name)
                     // A reader file that lost its extension would drop out of the explorer, so keep the old one.
                     !ReaderKind.isReadable(raw) -> "$raw.${entry.name.substringAfterLast('.')}"
                     else -> raw

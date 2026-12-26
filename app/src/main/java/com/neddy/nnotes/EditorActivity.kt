@@ -1706,9 +1706,8 @@ private fun EditorScreen(
                         onDismiss = { renamingTab = null },
                         onConfirm = { name ->
                             renamingTab = null
-                            val kind = com.neddy.nnotes.core.util.DocumentKind.ofName(tab.name) ?: com.neddy.nnotes.core.util.DocumentKind.NOTE
                             val fileName = if (readable) name.trim() + "." + tab.name.substringAfterLast('.')
-                            else com.neddy.nnotes.core.util.DocumentKind.withSuffix(com.neddy.nnotes.core.util.DocumentKind.stripSuffix(name.trim()), kind)
+                            else com.neddy.nnotes.core.util.DocumentKind.renamed(name.trim(), tab.name)
                             if (!editor.renameDocument(tab.uri, fileName)) editor.message = failed
                         },
                     )

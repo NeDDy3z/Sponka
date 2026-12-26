@@ -198,6 +198,12 @@ class CanvasCodecTest {
         assertEquals(PagePattern.GRID, back.background.pattern)
     }
 
+    @Test fun anOldCanvasKeepsTheFormatOlderAppsRead() {
+        fun head(name: String) = manifestText(InfiniteDocument(displayName = name)).take(40)
+        assertTrue(head("a.xcanvas").startsWith("{\"format\":\"xcanvas\",\"version\":1,"))
+        assertTrue(head("a.spkc").startsWith("{\"format\":\"spkc\",\"version\":2,"))
+    }
+
     @Test fun layersAndTheirItemsSurviveARoundTrip() {
         val doc = InfiniteDocument()
         doc.layers.restore(LayerStack(listOf(Layer(0), Layer(2, "Ink", locked = true))).also { it.active = 0 })

@@ -6041,7 +6041,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         )
         if (!NameTemplate.hasSequence(template)) return stem
         var n = 1
-        while (DocumentKind.entries.any { "${NameTemplate.withSequence(stem, n).lowercase()}${it.suffix}" in takenLower }) n++
+        while (DocumentKind.entries.any { k -> listOfNotNull(k.suffix, k.legacySuffix).any { "${NameTemplate.withSequence(stem, n).lowercase()}$it" in takenLower } }) n++
         return NameTemplate.withSequence(stem, n)
     }
 
@@ -6054,7 +6054,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         kind: com.neddy.nnotes.core.util.DocumentKind,
     ): String {
         val ext = kind.suffix
-        val taken = browseChildren(treeUri, parentDocId).map { it.name.lowercase() }.toSet()
+        // An old file's name counts as taken under the new extension too, or sync would take the two for one note.
+        val taken = browseChildren(treeUri, parentDocId).flatMap { e -> listOfNotNull(e.name, DocumentKind.converted(e.name)).map { it.lowercase() } }.toSet()
         val base = com.neddy.nnotes.core.util.DocumentKind.stripSuffix(raw.trim()).trim()
         if (base.isEmpty()) {
             val stem = newNoteStem(taken)
@@ -6714,8 +6715,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val name = rawName.trim()
         if (name.isEmpty()) return false
         // The file keeps the kind it has: renaming an open PDF must not turn its name into a note's.
-        val kind = DocumentKind.ofName(state.document.displayName.orEmpty())?.takeIf { it != DocumentKind.CANVAS } ?: DocumentKind.NOTE
-        val fileName = DocumentKind.withSuffix(DocumentKind.stripSuffix(name), kind)
+        val fileName = DocumentKind.renamed(name, state.document.displayName.orEmpty())
         val uri = currentUri
         return if (uri != null) {
             renameDocument(uri, fileName)
@@ -7590,7 +7590,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val stem = DocumentKind.stripSuffix(pdfName)
             return com.neddy.nnotes.platform.PdfExporter.exportWithNote(
                 appContext, doc, src, to,
-                com.neddy.nnotes.platform.PdfNote(note, DocumentKind.withSuffix(stem, DocumentKind.NOTE)),
+                com.neddy.nnotes.platform.PdfNote(note, stem + DocumentKind.NOTE.legacySuffix),
                 { exportPaper(doc, it) },
                 { page, r -> paintExportRuling(doc, page, r) },
                 onProgress, isCancelled,
@@ -8861,11 +8861,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun findLinkedFile(treeUri: String, target: String): BrowseEntry? {
         val base = target.substringAfterLast('/').trim().lowercase()
         if (base.isEmpty()) return null
-        val kind = com.neddy.nnotes.core.util.DocumentKind.ofName(base)
-        val stem = com.neddy.nnotes.core.util.DocumentKind.stripSuffix(base)
-        // A link written before the rename still finds the note after it was ported, and back.
-        val renamed = listOfNotNull(kind?.suffix, kind?.legacySuffix).map { stem + it }
-        val wanted = setOf(base, "$base.md") + renamed
+        // A link written before the note was converted still finds it, and one written after finds the old file.
+        val wanted = setOfNotNull(base, "$base.md", DocumentKind.converted(base), DocumentKind.beforeConversion(base))
         val seen = HashSet<String>()
         val queue = ArrayDeque<String>().apply { addLast(browseRootDocId(treeUri)) }
         while (queue.isNotEmpty()) {

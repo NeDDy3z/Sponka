@@ -106,7 +106,7 @@ fun InfiniteToolbar(
                         ToolbarIcon(NnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
                         val untitled = editor.document.displayName == null && editor.document.path == null
                         ToolbarTitle(owner, if (untitled) stringResource(R.string.untitled) else editor.title) { name ->
-                            val fileName = com.neddy.nnotes.core.util.DocumentKind.withSuffix(com.neddy.nnotes.core.util.DocumentKind.stripSuffix(name.trim()), com.neddy.nnotes.core.util.DocumentKind.CANVAS)
+                            val fileName = com.neddy.nnotes.core.util.DocumentKind.renamed(name.trim(), editor.document.displayName.orEmpty(), com.neddy.nnotes.core.util.DocumentKind.CANVAS)
                             editor.document.path?.let { owner.renameDocument(it, fileName) } ?: false
                         }
                     }

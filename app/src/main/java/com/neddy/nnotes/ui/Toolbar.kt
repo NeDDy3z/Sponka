@@ -329,7 +329,7 @@ internal fun ToolbarTitle(owner: Editor, name: String, onRename: (String) -> Boo
     }
 }
 
-/** Renames a note from its tab's menu: a small prefilled text field; the ".xnote" suffix is implicit. */
+/** Renames a note from its tab's menu: a small prefilled text field; the extension is implicit. */
 @Composable
 internal fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(initial) }
