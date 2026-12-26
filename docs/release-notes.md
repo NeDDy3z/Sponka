@@ -7,3 +7,4 @@
 - Sort templates by name or usage
 - Fixed template import from PDFs and pictures
 - Fixed connector arrowheads and routes
+- Many more LaTeX commands

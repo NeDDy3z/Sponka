@@ -190,6 +190,8 @@ dependencies {
     implementation(libs.latex.base)
     implementation(libs.latex.parser)
     implementation(libs.latex.renderer)
+    // Without these the renderer quietly falls back to system fonts.
+    implementation(libs.latex.fonts.katex)
     compileOnly(libs.onnxruntime.android)
     "githubImplementation"(libs.onnxruntime.android)
     "playImplementation"(libs.onnxruntime.android)

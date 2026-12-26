@@ -25,6 +25,7 @@ import com.xnotes.core.model.Rgba
 import com.xnotes.core.pal.MathBox
 import com.xnotes.core.pal.MathSize
 import com.xnotes.core.pal.MathTypesetter
+import com.xnotes.core.text.normalizeLatex
 import java.lang.ref.WeakReference
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -242,7 +243,7 @@ object MathRendering : MathTypesetter {
 
     /** Set [f] afresh, remembering the setting and the layout it came from. Call holding the lock. */
     private fun layOut(e: Engine, f: Formula): Pair<Setting, Any?> {
-        val nodes = runCatching { LatexInternals.parse(source(f.latex, f.display)) }.getOrDefault(emptyList())
+        val nodes = runCatching { LatexInternals.parse(normalizeLatex(f.latex, f.display)) }.getOrDefault(emptyList())
         val layout = runCatching {
             LatexInternals.layout(nodes, config(e, f.sizePt, MASK_INK), e.fonts, e.metrics, e.text, e.density)
         }.getOrNull()
@@ -382,7 +383,7 @@ object MathRendering : MathTypesetter {
     }
 
     private fun layoutIn(e: Engine, f: Formula, color: Rgba): Any? = runCatching {
-        LatexInternals.layout(LatexInternals.parse(source(f.latex, f.display)), config(e, f.sizePt, color), e.fonts, e.metrics, e.text, e.density)
+        LatexInternals.layout(LatexInternals.parse(normalizeLatex(f.latex, f.display)), config(e, f.sizePt, color), e.fonts, e.metrics, e.text, e.density)
     }.getOrNull()
 
     /** [layout] painted to fill [box] at [scale], as a mask unless it is [colored]. */
@@ -608,14 +609,6 @@ object MathRendering : MathTypesetter {
     private fun scaleOf(bucket: Int): Float = 2f.pow(bucket)
 
     /**
-     * What actually goes to the renderer. Display form is asked for in LaTeX's own
-     * terms rather than a render flag, so it is the same string the user would
-     * have written by hand and the measurement and the raster cannot disagree.
-     */
-    private fun source(latex: String, display: Boolean): String =
-        braceFractionArgs(latex.replace(VERTICAL_SPACE, "")).let { if (display) "\\displaystyle $it" else it }
-
-    /**
      * Ask for the formula in page pixels rather than screen ones: dividing the
      * size back out of the measurer's own density is what keeps an equation the
      * same size on the page whatever the display or the reader's font scale.
@@ -627,51 +620,4 @@ object MathRendering : MathTypesetter {
             theme = LatexTheme.light(color = Color(color.toArgb()), backgroundColor = Color.Transparent),
         )
     }
-}
-
-/** The renderer has no \vspace and draws it as an error; a formula sits on one line anyway. */
-private val VERTICAL_SPACE = Regex("""\\vspace\*?\s*\{[^}]*\}|\\vskip\s*-?[\d.]+\s*[a-z]{2}""")
-
-private val FRACTION_COMMAND = Regex("""\\(?:[dtc]?frac|[dt]?binom)(?![A-Za-z])""")
-
-/** TeX reads `\frac x2` as x over 2, but the library takes the whole run. Each bare argument gets braces to match TeX. */
-internal fun braceFractionArgs(latex: String): String {
-    if ('\\' !in latex) return latex
-    val out = StringBuilder(latex.length + 8)
-    var i = 0
-    for (m in FRACTION_COMMAND.findAll(latex)) {
-        if (m.range.first < i) continue
-        out.append(latex, i, m.range.last + 1)
-        i = m.range.last + 1
-        repeat(2) {
-            var j = i
-            while (j < latex.length && latex[j].isWhitespace()) j++
-            if (j >= latex.length) return@repeat
-            val c = latex[j]
-            val end = when {
-                c == '{' -> {
-                    var depth = 0
-                    var k = j
-                    while (k < latex.length) {
-                        if (latex[k] == '\\') k++
-                        else if (latex[k] == '{') depth++
-                        else if (latex[k] == '}' && --depth == 0) break
-                        k++
-                    }
-                    if (k >= latex.length) return@repeat
-                    out.append(latex, i, j + 1).append(braceFractionArgs(latex.substring(j + 1, k))).append('}')
-                    i = k + 1; null
-                }
-                c == '\\' -> {
-                    var k = j + 1
-                    if (k < latex.length && latex[k].isLetter()) while (k < latex.length && latex[k].isLetter()) k++ else k++
-                    out.append(latex, i, minOf(k, latex.length)); i = minOf(k, latex.length); null
-                }
-                c.isLetterOrDigit() -> j
-                else -> return@repeat
-            }
-            if (end != null) { out.append('{').append(c).append('}'); i = end + 1 }
-        }
-    }
-    return out.append(latex, i, latex.length).toString()
 }

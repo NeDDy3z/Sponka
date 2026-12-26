@@ -75,10 +75,12 @@ import com.xnotes.core.model.FunctionCurve
 import com.xnotes.core.model.FunctionSpec
 import com.xnotes.core.model.PageSize
 import com.xnotes.core.model.Rgba
+import com.xnotes.core.text.normalizeLatex
 import com.xnotes.core.tools.SelectionAction
 import com.xnotes.core.tools.Tool
 import com.xnotes.core.tools.SelectionBarLayout
 import com.xnotes.core.tools.ToolConversions
+import com.xnotes.platform.LatexInternals
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
@@ -735,7 +737,10 @@ private fun LatexDialog(initial: String, onConfirm: (String) -> Unit, onDismiss:
                         .padding(16.dp),
                 ) {
                     Latex(
-                        latex = "\\displaystyle " + value.text,
+                        // Nesting too deep to parse overflows the stack; the preview stays empty then.
+                        latex = remember(value.text) {
+                            runCatching { normalizeLatex(value.text, display = true).also { LatexInternals.parse(it) } }.getOrDefault("")
+                        },
                         config = LatexConfig(fontSize = if (wide) 30.sp else 22.sp, theme = latexTheme()),
                     )
                 }

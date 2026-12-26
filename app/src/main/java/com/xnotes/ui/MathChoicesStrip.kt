@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.hrm.latex.renderer.Latex
 import com.hrm.latex.renderer.model.LatexConfig
 import com.xnotes.R
+import com.xnotes.core.text.normalizeLatex
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
 import kotlin.math.roundToInt
@@ -101,7 +102,7 @@ fun MathChoicesStrip(editor: Editor) {
         SubcomposeLayout { constraints ->
             val loose = Constraints(maxHeight = constraints.maxHeight)
             val pad = 12.dp.roundToPx()
-            val tallest = subcompose("measure") { for (v in choices.variants) Latex(latex = v, config = config) }
+            val tallest = subcompose("measure") { for (v in choices.variants) Latex(latex = normalizeLatex(v), config = config) }
                 .maxOfOrNull { it.measure(loose).height } ?: 0
             val chipHeight = maxOf(tallest + pad, 44.dp.roundToPx())
             val spacing = 6.dp.roundToPx()
@@ -115,7 +116,7 @@ fun MathChoicesStrip(editor: Editor) {
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Latex(latex = v, config = config)
+                        Latex(latex = normalizeLatex(v), config = config)
                     }
                 }
             }.map { it.measure(loose) }
