@@ -15,3 +15,14 @@
 - Merge and split cells, even rows and columns in tables
 - Merge and split cells in text tables
 - Hungarian translation
+- New cloud sync setup
+- Choose what to sync: notes, preferences, toolbars
+- Tabs stay loaded, with a memory limit in performance preferences
+- New look of preferences and setup, with reset links
+- Order or hide home sidebar sections, app can open to the last note
+- Backup import can pick settings or notes
+- Messages show as small toasts
+- Swedish, Turkish, Malayalam and Sinhala translations
+- Fixed blank SVGs with dotted grids or nested svgs
+- Fixed scrollbar touch area, eraser not switching back and keyboard not coming back
+- Fixed handwriting on devices with 16 KB pages
