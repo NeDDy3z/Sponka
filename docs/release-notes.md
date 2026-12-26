@@ -14,3 +14,4 @@
 - Inline code and remove formatting buttons in text, fixed pasted code staying gray
 - Merge and split cells, even rows and columns in tables
 - Merge and split cells in text tables
+- Hungarian translation
