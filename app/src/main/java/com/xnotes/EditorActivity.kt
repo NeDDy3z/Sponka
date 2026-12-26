@@ -319,7 +319,8 @@ class EditorActivity : ComponentActivity() {
     }
 
     private fun takeIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_VIEW) intent.data?.let { pendingPreview = it }
+        if (intent?.action == com.xnotes.platform.RecordingService.ACTION_SHOW_NOTE) com.xnotes.ui.AudioRecording.showNote()
+        else if (intent?.action == Intent.ACTION_VIEW) intent.data?.let { pendingPreview = it }
         else importUris(intent).takeIf { it.isNotEmpty() }?.let { pendingImport = it }
     }
 
@@ -1414,10 +1415,10 @@ private fun EditorScreen(
                 val there = if (uri == null) com.xnotes.ui.AudioRecording.isShown(home)
                 else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uri)) } != null
                 if (!there) { editor.say(resources.getString(R.string.err_recording_note_gone)); return@launch }
-                if (uri == null) return@launch uncover()
+                if (uri == null) { preferencesOpen = false; return@launch uncover() }
                 openRecordingNote(uri)
                 panesSettled()
-                if (!com.xnotes.ui.AudioRecording.isShown(home)) editor.say(resources.getString(R.string.recording_waits))
+                if (com.xnotes.ui.AudioRecording.session == null && !com.xnotes.ui.AudioRecording.isShown(home)) editor.say(resources.getString(R.string.recording_waits))
             }
         }
         LaunchedEffect(com.xnotes.ui.AudioRecording.message) {
@@ -1425,15 +1426,7 @@ private fun EditorScreen(
             com.xnotes.ui.AudioRecording.message = null
             editor.say(text)
         }
-        Column(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(contentInsets)) {
-        com.xnotes.ui.AudioRecording.session?.takeIf { it.owner == null || covered }?.let { recording ->
-            com.xnotes.ui.RecordingBar(
-                recording,
-                onOpen = { if (recording.owner != null) uncover() else recording.home.uri?.let(::openRecordingNote) ?: editor.say(resources.getString(R.string.err_recording_note_gone)) },
-                onStop = { com.xnotes.ui.AudioRecording.stop(); uncover() },
-            )
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(contentInsets)) {
             // BASE LAYER: backstage is the root of the stack — always present underneath.
             com.xnotes.ui.Backstage(
                 editor = editor,
@@ -1787,7 +1780,13 @@ private fun EditorScreen(
                     onClose = { preferencesOpen = false },
                 )
             }
-        }
+            com.xnotes.ui.AudioRecording.session?.takeIf { it.owner == null || covered }?.let { recording ->
+                com.xnotes.ui.RecordingBar(
+                    recording,
+                    onOpen = { if (recording.owner != null) uncover() else recording.home.uri?.let(::openRecordingNote) ?: editor.say(resources.getString(R.string.err_recording_note_gone)) },
+                    onStop = { com.xnotes.ui.AudioRecording.stop(); uncover() },
+                )
+            }
         }
     }
     // A PDF another app has written to since xnotes last did: which version it opens as is asked first.

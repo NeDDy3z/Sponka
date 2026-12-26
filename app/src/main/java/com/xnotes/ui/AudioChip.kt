@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,19 +38,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupProperties
 import com.xnotes.R
@@ -167,32 +174,21 @@ internal fun RecordingChip(session: AudioRecording.Session) {
                 Text(time, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
-        if (open) {
-            DropdownMenu(expanded = true, onDismissRequest = { open = false }) {
-                Row(
-                    Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 6.dp).widthIn(min = 200.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(if (session.paused) R.string.recording_paused else R.string.recording),
-                        color = palette.textDim.toComposeColor(),
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    LevelMeter(session, m.error.toComposeColor(), palette.border.toComposeColor())
-                }
-                if (session.paused) {
-                    InsertMenuRow(XnotesIcons.mic, stringResource(R.string.recording_resume)) { open = false; AudioRecording.resume() }
-                } else {
-                    InsertMenuRow(XnotesIcons.pause, stringResource(R.string.recording_pause)) { open = false; AudioRecording.pause() }
-                }
-                InsertMenuRow(XnotesIcons.stop, stringResource(R.string.recording_stop_place)) { open = false; AudioRecording.stop() }
-                MenuDivider()
-                InsertMenuRow(XnotesIcons.trash, stringResource(R.string.recording_discard), color = palette.danger.toComposeColor()) {
-                    open = false
-                    AudioRecording.discard()
-                }
-            }
+        if (open) ToolMenu(
+            stringResource(if (session.paused) R.string.recording_paused else R.string.recording),
+            onDismiss = { open = false },
+            action = { LevelMeter(session, m.error.toComposeColor(), palette.border.toComposeColor()) },
+        ) {
+            MenuCard(
+                listOf(
+                    {
+                        if (session.paused) InsertCardRow(XnotesIcons.mic, stringResource(R.string.recording_resume)) { open = false; AudioRecording.resume() }
+                        else InsertCardRow(XnotesIcons.pause, stringResource(R.string.recording_pause)) { open = false; AudioRecording.pause() }
+                    },
+                    { InsertCardRow(XnotesIcons.stop, stringResource(R.string.recording_stop_place)) { open = false; AudioRecording.stop() } },
+                    { InsertCardRow(XnotesIcons.trash, stringResource(R.string.recording_discard), color = palette.danger.toComposeColor()) { open = false; AudioRecording.discard() } },
+                ),
+            )
         }
     }
 }
@@ -217,7 +213,10 @@ private fun RecordingMark(session: AudioRecording.Session, color: Color) {
     Box(Modifier.size(10.dp).clip(CircleShape).background(REC_RED.copy(alpha = dotAlpha)))
 }
 
-/** Over everything while the recording's note is not on screen: its time and note, Pause or Resume, and Stop. A tap goes back to the note. */
+/**
+ * Floats over everything while the recording's note is not on screen: its time and note, Pause or
+ * Resume, and Stop. A tap goes back to the note, and a drag moves it off what it covers.
+ */
 @Composable
 internal fun RecordingBar(session: AudioRecording.Session, onOpen: () -> Unit, onStop: () -> Unit) {
     val palette = LocalPalette.current
@@ -225,17 +224,36 @@ internal fun RecordingBar(session: AudioRecording.Session, onOpen: () -> Unit, o
     val fg = (if (session.paused) m.error else m.onErrorContainer).toComposeColor()
     val time = AudioTime.format(session.seconds * 1000)
     val label = stringResource(R.string.recording_chip, time)
+    val shape = RoundedCornerShape(50)
+    var dragged by remember { mutableStateOf<Offset?>(null) }
+    val placed = remember { arrayOf(Offset.Zero) }
     Row(
-        Modifier.fillMaxWidth().height(48.dp)
-            .background((if (session.paused) palette.panel else m.errorContainer).toComposeColor())
+        Modifier.fillMaxSize().imePadding()
+            .layout { measurable, room ->
+                val edge = 12.dp.roundToPx()
+                val bar = measurable.measure(Constraints(maxWidth = minOf(400.dp.roundToPx(), room.maxWidth - 2 * edge).coerceAtLeast(0)))
+                val right = (room.maxWidth - bar.width - edge).coerceAtLeast(edge).toFloat()
+                val bottom = (room.maxHeight - bar.height - edge).coerceAtLeast(edge).toFloat()
+                // Starts over the format bar and the toasts at the bottom.
+                val at = dragged ?: Offset((room.maxWidth - bar.width) / 2f, room.maxHeight - bar.height - 72.dp.toPx())
+                placed[0] = Offset(at.x.coerceIn(edge.toFloat(), right), at.y.coerceIn(edge.toFloat(), bottom))
+                layout(room.maxWidth, room.maxHeight) { bar.place(placed[0].round()) }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures { change, by -> change.consume(); dragged = placed[0] + by }
+            }
+            .shadow(6.dp, shape)
+            .background((if (session.paused) palette.menuBg else m.errorContainer).toComposeColor())
+            .then(if (session.paused) Modifier.border(1.dp, m.error.toComposeColor(), shape) else Modifier)
             .clickable(onClickLabel = stringResource(R.string.recording_go_to_note), onClick = onOpen)
-            .padding(start = 16.dp, end = 4.dp),
+            .height(48.dp)
+            .padding(start = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         RecordingMark(session, fg)
         Text(time, Modifier.semantics { contentDescription = label }, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Text(session.home.title, Modifier.weight(1f), color = fg, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(session.home.title, Modifier.weight(1f, fill = false), color = fg, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         IconButton(onClick = AudioRecording::toggle) {
             Icon(
                 if (session.paused) XnotesIcons.mic else XnotesIcons.pause,

@@ -91,7 +91,7 @@ object AudioRecording {
     var session by mutableStateOf<Session?>(null)
         private set
 
-    /** The note to go back to, for a recording stopped while it was closed; the screen opens it and clears this. */
+    /** The note to go back to, for a recording stopped while it was closed or a tap on its notification; the screen opens it and clears this. */
     var returnTo by mutableStateOf<RecordingHome?>(null)
 
     /** What a recording without an owner has to say; the screen shows it and clears this. */
@@ -215,6 +215,11 @@ object AudioRecording {
         if (owner != null) place(s, owner) else returnTo = s.home
     }
 
+    /** Have the recording's note opened, for a tap on the notification. */
+    fun showNote() {
+        returnTo = session?.home ?: return
+    }
+
     /** Whether the document of [home] is on screen. */
     fun isShown(home: RecordingHome): Boolean = screens.showing(home.key) != null
 
@@ -273,7 +278,9 @@ object AudioRecording {
 
     private fun setHome(s: Session, home: RecordingHome) {
         val rekeyed = home.key != s.home.key
+        val renamed = home.title != s.home.title
         if (home != s.home) s.home = home
+        if (renamed && s === session) notifyChange()
         // A discarded recording has no sidecar until Undo.
         if (rekeyed && s === session) writeSidecar(s.file, home.key, s.rid, s.name)
     }
