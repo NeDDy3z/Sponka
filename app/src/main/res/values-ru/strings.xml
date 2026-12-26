@@ -347,6 +347,12 @@
     <string name="shape_circuit_transformer">Трансформатор</string>
     <string name="shape_circuit_transistor">Транзистор</string>
     <string name="shape_circuit_regulator">Стабилизатор</string>
+    <string name="shape_circuit_ground">Заземление</string>
+    <string name="shape_circuit_impedance">Импеданс</string>
+    <string name="shape_circuit_voltage_source">Источник напряжения</string>
+    <string name="shape_circuit_current_source">Источник тока</string>
+    <string name="shape_circuit_controlled_voltage_source">Управляемый источник напряжения</string>
+    <string name="shape_circuit_controlled_current_source">Управляемый источник тока</string>
     <string name="shape_logic_and">Элемент И</string>
     <string name="shape_logic_nand">Элемент И-НЕ</string>
     <string name="shape_logic_or">Элемент ИЛИ</string>

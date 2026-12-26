@@ -344,6 +344,12 @@
     <string name="shape_circuit_transformer">변압기</string>
     <string name="shape_circuit_transistor">트랜지스터</string>
     <string name="shape_circuit_regulator">레귤레이터</string>
+    <string name="shape_circuit_ground">접지</string>
+    <string name="shape_circuit_impedance">임피던스</string>
+    <string name="shape_circuit_voltage_source">전압원</string>
+    <string name="shape_circuit_current_source">전류원</string>
+    <string name="shape_circuit_controlled_voltage_source">종속 전압원</string>
+    <string name="shape_circuit_controlled_current_source">종속 전류원</string>
     <string name="shape_logic_and">AND 게이트</string>
     <string name="shape_logic_nand">NAND 게이트</string>
     <string name="shape_logic_or">OR 게이트</string>

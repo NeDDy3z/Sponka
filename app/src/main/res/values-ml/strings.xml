@@ -345,6 +345,12 @@
     <string name="shape_circuit_transformer">ട്രാൻസ്ഫോർമർ</string>
     <string name="shape_circuit_transistor">ട്രാൻസിസ്റ്റർ</string>
     <string name="shape_circuit_regulator">റെഗുലേറ്റർ</string>
+    <string name="shape_circuit_ground">ഗ്രൗണ്ട്</string>
+    <string name="shape_circuit_impedance">ഇംപീഡൻസ്</string>
+    <string name="shape_circuit_voltage_source">വോൾട്ടേജ് സ്രോതസ്സ്</string>
+    <string name="shape_circuit_current_source">കറന്റ് സ്രോതസ്സ്</string>
+    <string name="shape_circuit_controlled_voltage_source">നിയന്ത്രിത വോൾട്ടേജ് സ്രോതസ്സ്</string>
+    <string name="shape_circuit_controlled_current_source">നിയന്ത്രിത കറന്റ് സ്രോതസ്സ്</string>
     <string name="shape_logic_and">AND ഗേറ്റ്</string>
     <string name="shape_logic_nand">NAND ഗേറ്റ്</string>
     <string name="shape_logic_or">OR ഗേറ്റ്</string>

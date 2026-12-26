@@ -345,6 +345,12 @@
     <string name="shape_circuit_transformer">Transformator</string>
     <string name="shape_circuit_transistor">Transistor</string>
     <string name="shape_circuit_regulator">Regulator</string>
+    <string name="shape_circuit_ground">Jord</string>
+    <string name="shape_circuit_impedance">Impedans</string>
+    <string name="shape_circuit_voltage_source">Spänningskälla</string>
+    <string name="shape_circuit_current_source">Strömkälla</string>
+    <string name="shape_circuit_controlled_voltage_source">Styrd spänningskälla</string>
+    <string name="shape_circuit_controlled_current_source">Styrd strömkälla</string>
     <string name="shape_logic_and">AND-grind</string>
     <string name="shape_logic_nand">NAND-grind</string>
     <string name="shape_logic_or">OR-grind</string>

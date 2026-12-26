@@ -330,6 +330,12 @@
     <string name="shape_circuit_transformer">Transformátor</string>
     <string name="shape_circuit_transistor">Tranzistor</string>
     <string name="shape_circuit_regulator">Stabilizátor</string>
+    <string name="shape_circuit_ground">Uzemnění</string>
+    <string name="shape_circuit_impedance">Impedance</string>
+    <string name="shape_circuit_voltage_source">Zdroj napětí</string>
+    <string name="shape_circuit_current_source">Zdroj proudu</string>
+    <string name="shape_circuit_controlled_voltage_source">Řízený zdroj napětí</string>
+    <string name="shape_circuit_controlled_current_source">Řízený zdroj proudu</string>
     <string name="shape_logic_and">Hradlo AND</string>
     <string name="shape_logic_nand">Hradlo NAND</string>
     <string name="shape_logic_or">Hradlo OR</string>

@@ -345,6 +345,12 @@
     <string name="shape_circuit_transformer">පරිණාමකය</string>
     <string name="shape_circuit_transistor">ට්‍රාන්සිස්ටරය</string>
     <string name="shape_circuit_regulator">නියාමකය</string>
+    <string name="shape_circuit_ground">භූගත කිරීම</string>
+    <string name="shape_circuit_impedance">සම්බාධනය</string>
+    <string name="shape_circuit_voltage_source">වෝල්ටීයතා ප්‍රභවය</string>
+    <string name="shape_circuit_current_source">ධාරා ප්‍රභවය</string>
+    <string name="shape_circuit_controlled_voltage_source">පාලිත වෝල්ටීයතා ප්‍රභවය</string>
+    <string name="shape_circuit_controlled_current_source">පාලිත ධාරා ප්‍රභවය</string>
     <string name="shape_logic_and">AND ද්වාරය</string>
     <string name="shape_logic_nand">NAND ද්වාරය</string>
     <string name="shape_logic_or">OR ද්වාරය</string>

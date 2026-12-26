@@ -326,6 +326,12 @@
     <string name="shape_circuit_transformer">变压器</string>
     <string name="shape_circuit_transistor">晶体管</string>
     <string name="shape_circuit_regulator">稳压器</string>
+    <string name="shape_circuit_ground">接地</string>
+    <string name="shape_circuit_impedance">阻抗</string>
+    <string name="shape_circuit_voltage_source">电压源</string>
+    <string name="shape_circuit_current_source">电流源</string>
+    <string name="shape_circuit_controlled_voltage_source">受控电压源</string>
+    <string name="shape_circuit_controlled_current_source">受控电流源</string>
     <string name="shape_logic_and">与门</string>
     <string name="shape_logic_nand">与非门</string>
     <string name="shape_logic_or">或门</string>

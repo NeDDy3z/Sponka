@@ -349,6 +349,12 @@
     <string name="shape_circuit_transformer">محوّل</string>
     <string name="shape_circuit_transistor">ترانزستور</string>
     <string name="shape_circuit_regulator">منظّم جهد</string>
+    <string name="shape_circuit_ground">تأريض</string>
+    <string name="shape_circuit_impedance">معاوقة</string>
+    <string name="shape_circuit_voltage_source">مصدر جهد</string>
+    <string name="shape_circuit_current_source">مصدر تيار</string>
+    <string name="shape_circuit_controlled_voltage_source">مصدر جهد محكوم</string>
+    <string name="shape_circuit_controlled_current_source">مصدر تيار محكوم</string>
     <string name="shape_logic_and">بوابة AND</string>
     <string name="shape_logic_nand">بوابة NAND</string>
     <string name="shape_logic_or">بوابة OR</string>
