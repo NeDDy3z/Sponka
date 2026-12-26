@@ -1162,6 +1162,10 @@
     <string name="delete_table">Tabloyu sil</string>
     <string name="table_rows">Satırlar</string>
     <string name="table_columns">Sütunlar</string>
+    <string name="merge_cells">Hücreleri birleştir</string>
+    <string name="split_cells">Hücreleri böl</string>
+    <string name="distribute_rows">Satırları eşit dağıt</string>
+    <string name="distribute_columns">Sütunları eşit dağıt</string>
     <string name="table_padding">İç boşluk</string>
     <string name="table_lines">Çizgi kalınlığı</string>
     <string name="table_line_colour">Çizgi rengi</string>

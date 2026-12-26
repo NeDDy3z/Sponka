@@ -1146,6 +1146,10 @@
     <string name="delete_table">표 삭제</string>
     <string name="table_rows">행</string>
     <string name="table_columns">열</string>
+    <string name="merge_cells">셀 병합</string>
+    <string name="split_cells">셀 분할</string>
+    <string name="distribute_rows">행 높이를 같게</string>
+    <string name="distribute_columns">열 너비를 같게</string>
     <string name="table_padding">안쪽 여백</string>
     <string name="table_lines">선 두께</string>
     <string name="table_line_colour">선 색상</string>

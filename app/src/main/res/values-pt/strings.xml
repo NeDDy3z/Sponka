@@ -1178,6 +1178,10 @@
     <string name="delete_table">Excluir tabela</string>
     <string name="table_rows">Linhas</string>
     <string name="table_columns">Colunas</string>
+    <string name="merge_cells">Mesclar células</string>
+    <string name="split_cells">Dividir células</string>
+    <string name="distribute_rows">Distribuir linhas uniformemente</string>
+    <string name="distribute_columns">Distribuir colunas uniformemente</string>
     <string name="table_padding">Espaçamento interno</string>
     <string name="table_lines">Espessura da linha</string>
     <string name="table_line_colour">Cor da linha</string>

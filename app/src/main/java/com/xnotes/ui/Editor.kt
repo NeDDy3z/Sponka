@@ -26,6 +26,7 @@ import com.xnotes.canvas.TextBar
 import com.xnotes.canvas.canCaptionSelection
 import com.xnotes.canvas.captionSelection
 import com.xnotes.canvas.inkSelection
+import com.xnotes.canvas.runTableEdit
 import com.xnotes.canvas.selectSingle
 import com.xnotes.canvas.selectionHasCaption
 import com.xnotes.canvas.setSelectedFunction
@@ -34,6 +35,7 @@ import com.xnotes.canvas.setSelectedMath
 import com.xnotes.canvas.singleSelectedFunction
 import com.xnotes.canvas.singleSelectedItem
 import com.xnotes.canvas.singleSelectedText
+import com.xnotes.canvas.tableEdit
 import com.xnotes.core.fill.ColorDrop
 import com.xnotes.core.fill.DropAction
 import com.xnotes.core.fill.FillGrid
@@ -10439,6 +10441,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     override fun selectionOnlyTables() = controller.selectionOnlyTables()
     override fun restyleSelectionTables(preview: Boolean, change: (com.xnotes.core.model.TableLook) -> com.xnotes.core.model.TableLook) = controller.restyleSelectionTables(preview, change)
     override fun selectionTableCells() = controller.selectionTableCells()
+    override fun canEditTable(action: com.xnotes.core.tools.SelectionAction) = controller.tableEdit(action) != null
+    override fun editTable(action: com.xnotes.core.tools.SelectionAction) = controller.runTableEdit(action)
     override fun restyleSelectionCells(preview: Boolean, change: (com.xnotes.core.model.CellStyle) -> com.xnotes.core.model.CellStyle) = controller.restyleSelectionCells(preview, change)
     override fun restyleSelectionShapes(preview: Boolean, change: (com.xnotes.core.history.ShapeLook) -> com.xnotes.core.history.ShapeLook) = controller.restyleSelectionShapes(preview, change)
     override fun restyleSelectionPens(preview: Boolean, change: (com.xnotes.core.history.PenLook) -> com.xnotes.core.history.PenLook) = controller.restyleSelectionPens(preview, change)

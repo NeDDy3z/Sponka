@@ -4,6 +4,7 @@ import com.xnotes.core.FakeImageCodec
 import com.xnotes.core.FakeTextMeasurer
 import com.xnotes.core.geometry.Rect
 import com.xnotes.core.model.BoxStyle
+import com.xnotes.core.model.CellRange
 import com.xnotes.core.model.CellStyle
 import com.xnotes.core.model.ConnectorItem
 import com.xnotes.core.model.Document
@@ -141,5 +142,34 @@ class TableBoxCodecTest {
         assertEquals(mapOf((0 to 1) to red, (1 to 2) to ringed), t.cells)
         t.removeColumns(1..1)
         assertEquals(mapOf((1 to 1) to ringed), t.cells)
+    }
+
+    @Test fun mergedCellsComeBackAndTheStandInSkipsTheirLines() {
+        val table = grid().also { it.merge(CellRange(1..2, 0..1)) }
+        val doc = Document().also { it.pages += Page(400.0, 400.0).also { p -> p.items += table } }
+        val manifest = manifestOf(bytesOf(doc))
+        val t = read(manifest).pages.single().items.single() as TableItem
+        assertEquals(setOf(CellRange(1..2, 0..1)), t.merges)
+        val s = read(manifest.replace(Regex(",\"table\":\\{[^{}]*\\}"), "")).pages.single().items.single() as ShapeItem
+        assertEquals("border, half the column line and the first row line", 3, s.path!!.size)
+    }
+
+    @Test fun aTableWithoutMergesSavesNone() {
+        val doc = Document().also { it.pages += Page(400.0, 400.0).also { p -> p.items += grid() } }
+        val manifest = manifestOf(bytesOf(doc))
+        assertFalse(manifest.contains("merges"))
+        assertTrue((read(manifest).pages.single().items.single() as TableItem).merges.isEmpty())
+    }
+
+    private fun withMerges(merges: String) = read(
+        """{"format":"xnote","pages":[{"width":400,"height":400,"items":[
+          {"kind":"table","rect":[0,0,90,90],"cols":[1,1,1],"rows":[1,1,1],"stroke_rgba":[0,0,0,255],"stroke_width":2,"merges":$merges}
+        ]}]}""",
+    ).pages.single().items.single() as TableItem
+
+    @Test fun brokenMergesLoadSafely() {
+        assertTrue(withMerges("""[[2,2,2,1],[-1,0,2,2],[0,0,0,2],[0,0,1,1],[0,0,1e99,2],[0,1],"x",null,{"row":1}]""").merges.isEmpty())
+        assertTrue(withMerges("\"no\"").merges.isEmpty())
+        assertEquals(setOf(CellRange(0..2, 0..2)), withMerges("[[0,0,2,2],[1,1,2,2]]").merges)
     }
 }

@@ -246,6 +246,11 @@ object XnotesIcons {
     // Editing a table's structure, drawn as the mode itself looks: a grid with the width rail
     // under it and the height rail beside it, each running the whole side it resizes.
     val tableEdit = icon(rect(4.0, 4.0, 12.0, 12.0), "M4 10h12", "M10 4v12", "M20 4v12", "M4 20h12")
+    /** A grid whose lower cells are one, and the same grid with them cut apart again. */
+    val mergeCells = icon(rect(3.0, 3.0, 18.0, 18.0), "M3 10h18", "M12 3v7", "M7 15.5h10")
+    val splitCells = icon(rect(3.0, 3.0, 18.0, 18.0), "M3 10h18", "M12 3v7", "M12 13v2", "M12 18v3")
+    val evenRows = icon(rect(3.0, 3.0, 18.0, 18.0), "M3 9h18", "M3 15h18")
+    val evenColumns = icon(rect(3.0, 3.0, 18.0, 18.0), "M9 3v18", "M15 3v18")
 
     // Two sheets, the front one rounded and clear of the viewBox edge. Duplicate is the same
     // picture plus a "+", so the pair reads as one family; bring-to-front is deliberately not a

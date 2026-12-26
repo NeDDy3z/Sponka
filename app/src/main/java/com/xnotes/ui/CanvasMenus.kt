@@ -213,6 +213,10 @@ interface SelectionMenuHost : SwatchHost {
     fun selectionTableCells(): com.xnotes.core.model.CellStyle? = null
     fun restyleSelectionCells(preview: Boolean = false, change: (com.xnotes.core.model.CellStyle) -> com.xnotes.core.model.CellStyle) {}
 
+    /** Whether [action] would change the lone selected table: merging, splitting or evening out its picked cells. */
+    fun canEditTable(action: SelectionAction): Boolean = false
+    fun editTable(action: SelectionAction) {}
+
     /** The first selected tape's pattern, for the restyle popup to open on; null when no tape is selected. */
     fun selectionTapePattern(): com.xnotes.core.model.TapePattern?
 
@@ -342,6 +346,7 @@ fun SelectionMenu(
         SelectionAction.MIRROR -> host.canMirrorSelection()
         // Nothing selected carries ink, a fill or text colour: an image has nothing to restyle.
         SelectionAction.CHANGE_STYLE -> host.selectionStyles().isNotEmpty() || host.selectionFills().isNotEmpty() || textBox != null
+        SelectionAction.MERGE_CELLS, SelectionAction.SPLIT_CELLS, SelectionAction.EVEN_ROWS, SelectionAction.EVEN_COLUMNS -> host.canEditTable(a)
         SelectionAction.EDIT_FUNCTION -> host.selectionFunction != null
         SelectionAction.EDIT_TEXT -> host.selectionIsText
         SelectionAction.CONVERT_TEXT -> host.selectionHasInk && com.xnotes.BuildConfig.OCR
@@ -383,6 +388,7 @@ fun SelectionMenu(
             SelectionAction.AUDIO_SHARE -> audio?.let { onShareAudio?.invoke(it) }
             SelectionAction.AUDIO_UNLINK -> host.unlinkSelectedAudio()
             SelectionAction.CHANGE_STYLE -> styleOpen = true
+            SelectionAction.MERGE_CELLS, SelectionAction.SPLIT_CELLS, SelectionAction.EVEN_ROWS, SelectionAction.EVEN_COLUMNS -> host.editTable(a)
             SelectionAction.EDIT_FUNCTION -> functionDialogOpen = true
             // A formula is edited as its LaTeX source, not in the text box editor.
             SelectionAction.EDIT_TEXT -> if (host.selectionMath != null) mathDialogOpen = true else host.editSelectedTextBox()
@@ -533,6 +539,10 @@ val SelectionAction.icon: ImageVector
         SelectionAction.AUDIO_SHARE -> XnotesIcons.share
         SelectionAction.AUDIO_UNLINK -> XnotesIcons.unlink
         SelectionAction.CHANGE_STYLE -> XnotesIcons.palette
+        SelectionAction.MERGE_CELLS -> XnotesIcons.mergeCells
+        SelectionAction.SPLIT_CELLS -> XnotesIcons.splitCells
+        SelectionAction.EVEN_ROWS -> XnotesIcons.evenRows
+        SelectionAction.EVEN_COLUMNS -> XnotesIcons.evenColumns
         SelectionAction.EDIT_FUNCTION -> XnotesIcons.function
         SelectionAction.EDIT_TEXT -> XnotesIcons.edit
         SelectionAction.CONVERT_TEXT -> XnotesIcons.convertText

@@ -1162,6 +1162,10 @@
     <string name="delete_table">പട്ടിക ഇല്ലാതാക്കുക</string>
     <string name="table_rows">വരികൾ</string>
     <string name="table_columns">കോളങ്ങൾ</string>
+    <string name="merge_cells">സെല്ലുകൾ ലയിപ്പിക്കുക</string>
+    <string name="split_cells">സെല്ലുകൾ വിഭജിക്കുക</string>
+    <string name="distribute_rows">വരികൾ തുല്യമാക്കുക</string>
+    <string name="distribute_columns">കോളങ്ങൾ തുല്യമാക്കുക</string>
     <string name="table_padding">പാഡിംഗ്</string>
     <string name="table_lines">വരയുടെ വീതി</string>
     <string name="table_line_colour">വരയുടെ നിറം</string>

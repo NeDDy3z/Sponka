@@ -8,6 +8,7 @@ import com.xnotes.core.model.AudioItem
 import com.xnotes.core.model.Bookmark
 import com.xnotes.core.model.MathOrigin
 import com.xnotes.core.model.CanvasItem
+import com.xnotes.core.model.CellRange
 import com.xnotes.core.model.ConnectorEnd
 import com.xnotes.core.model.ConnectorItem
 import com.xnotes.core.model.CutEdge
@@ -663,8 +664,7 @@ class DocumentCodec(
     private fun writeTable(j: JsonWrite, t: TableItem) {
         val r = t.rect
         val grid = listOf(FreePath.lines(listOf(r.topLeft, Pt(r.right, r.top), Pt(r.right, r.bottom), Pt(r.left, r.bottom), r.topLeft), closed = false)) +
-            (1 until t.cols).map { FreePath.lines(listOf(Pt(t.colX(it), r.top), Pt(t.colX(it), r.bottom)), closed = false) } +
-            (1 until t.rows).map { FreePath.lines(listOf(Pt(r.left, t.rowY(it)), Pt(r.right, t.rowY(it))), closed = false) }
+            t.innerLines().map { (a, b) -> FreePath.lines(listOf(a, b), closed = false) }
         val standIn = ShapeItem.free(ShapeKind.POLYLINE, grid, t.strokeRgba, t.strokeWidth).also {
             it.neon = t.lines.neon
             it.neonStrength = t.lines.neonStrength
@@ -719,6 +719,12 @@ class DocumentCodec(
                 if (c.borderWidth != 0.0) j.name("border_width").value(c.borderWidth)
                 j.endObject()
             }
+            j.endArray()
+        }
+        if (t.merges.isNotEmpty()) {
+            // Each one is [row, column, row count, column count].
+            j.name("merges").beginArray()
+            t.merges.forEach { j.beginArray().value(it.rows.first).value(it.cols.first).value(it.rows.count()).value(it.cols.count()).endArray() }
             j.endArray()
         }
         j.endObject()
@@ -1397,6 +1403,7 @@ class DocumentCodec(
         var tableCols: List<Double>? = null
         var tableRows: List<Double>? = null
         var tableCells: Map<Pair<Int, Int>, com.xnotes.core.model.CellStyle>? = null
+        var tableMerges: List<CellRange>? = null
         var table: ItemScratch? = null
         var rid = 0
         var name = ""
@@ -1557,6 +1564,7 @@ class DocumentCodec(
                 "cols" -> s.tableCols = doubleListOrNull(p)
                 "rows" -> s.tableRows = doubleListOrNull(p)
                 "cells" -> s.tableCells = cellsOrNull(p)
+                "merges" -> s.tableMerges = mergesOrNull(p)
                 "locked" -> s.locked = boolOr(p, false)
                 "paper" -> s.paper = boolOr(p, false)
                 "link" -> s.link = stringOr(p, "").ifEmpty { null }
@@ -1812,6 +1820,8 @@ class DocumentCodec(
             it.box = BoxStyle(s.boxFill, s.boxBorder, s.boxBorderWidth.coerceIn(0.0, BoxStyle.MAX_BORDER), s.boxCorner.coerceIn(0.0, BoxStyle.MAX_CORNER))
             it.lines = com.xnotes.core.model.TableLines(s.dashed, s.dashLength, s.dashGap, s.neon, s.neonStrength)
             s.tableCells?.let { c -> it.cells.putAll(c) }
+            // Merging again settles blocks that overlap; ones off the table are dropped.
+            s.tableMerges?.forEach { m -> if (m.rows.last < it.rows && m.cols.last < it.cols) it.merge(m) }
         }
     }
 
@@ -2333,6 +2343,22 @@ class DocumentCodec(
             p.endObject()
             val style = com.xnotes.core.model.CellStyle(fill, border, width)
             if (row >= 0 && col >= 0 && !style.isEmpty) out[row to col] = style
+        }
+        p.endArray()
+        return out.ifEmpty { null }
+    }
+
+    private fun mergesOrNull(p: JsonPull): List<CellRange>? {
+        if (p.peek() != JsonPull.Token.BEGIN_ARRAY) {
+            p.skipValue()
+            return null
+        }
+        val out = ArrayList<CellRange>()
+        p.beginArray()
+        while (p.hasNext()) {
+            val at = doubleListOrNull(p)?.map { it.toInt() } ?: continue
+            if (at.size != 4 || at.any { it !in 0..TableItem.MAX_LINES } || at[2] == 0 || at[3] == 0) continue
+            out += CellRange(at[0] until at[0] + at[2], at[1] until at[1] + at[3])
         }
         p.endArray()
         return out.ifEmpty { null }

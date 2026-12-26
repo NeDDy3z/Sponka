@@ -1178,6 +1178,10 @@
     <string name="delete_table">מחיקת הטבלה</string>
     <string name="table_rows">שורות</string>
     <string name="table_columns">עמודות</string>
+    <string name="merge_cells">מיזוג תאים</string>
+    <string name="split_cells">פיצול תאים</string>
+    <string name="distribute_rows">חלוקת השורות באופן שווה</string>
+    <string name="distribute_columns">חלוקת העמודות באופן שווה</string>
     <string name="table_padding">ריווח פנימי</string>
     <string name="table_lines">עובי הקו</string>
     <string name="table_line_colour">צבע הקו</string>

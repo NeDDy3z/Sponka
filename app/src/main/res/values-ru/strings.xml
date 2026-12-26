@@ -1142,6 +1142,10 @@
     <string name="delete_table">Удалить таблицу</string>
     <string name="table_rows">Строки</string>
     <string name="table_columns">Столбцы</string>
+    <string name="merge_cells">Объединить ячейки</string>
+    <string name="split_cells">Разделить ячейки</string>
+    <string name="distribute_rows">Выровнять высоту строк</string>
+    <string name="distribute_columns">Выровнять ширину столбцов</string>
     <string name="table_padding">Отступы</string>
     <string name="table_lines">Толщина линий</string>
     <string name="table_line_colour">Цвет линий</string>

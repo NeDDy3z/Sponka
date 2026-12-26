@@ -1142,6 +1142,10 @@
     <string name="delete_table">Видалити таблицю</string>
     <string name="table_rows">Рядки</string>
     <string name="table_columns">Стовпці</string>
+    <string name="merge_cells">Об’єднати клітинки</string>
+    <string name="split_cells">Розділити клітинки</string>
+    <string name="distribute_rows">Вирівняти висоту рядків</string>
+    <string name="distribute_columns">Вирівняти ширину стовпців</string>
     <string name="table_padding">Відступи</string>
     <string name="table_lines">Товщина ліній</string>
     <string name="table_line_colour">Колір ліній</string>

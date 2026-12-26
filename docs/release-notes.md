@@ -12,3 +12,4 @@
 - Recording goes on when switching notes, with a floating bar and notification
 - Trash for deleted pages in each note
 - Inline code and remove formatting buttons in text, fixed pasted code staying gray
+- Merge and split cells, even rows and columns in tables
