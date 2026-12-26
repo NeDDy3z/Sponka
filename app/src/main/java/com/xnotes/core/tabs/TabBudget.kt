@@ -18,23 +18,9 @@ object TabBudget {
         return MIN_MB + (half - MIN_MB) / STEP_MB * STEP_MB
     }
 
-    /**
-     * Which of the tabs off screen to unload so the rest fit [budget]: [lru] least recently used
-     * first, each with its [bytes]. Those [kept] says must stay are skipped; the walk stops at the
-     * first that [asks], which is returned apart so the user can be asked about it.
-     */
-    fun <T> unload(lru: List<T>, bytes: (T) -> Long, budget: Long, kept: (T) -> Boolean, asks: (T) -> Boolean): Pick<T> {
+    /** Which of the tabs off screen to unload so the rest fit [budget]: [lru] least recently used first, each with its [bytes]. */
+    fun <T> unload(lru: List<T>, bytes: (T) -> Long, budget: Long): List<T> {
         var total = lru.sumOf(bytes)
-        val out = ArrayList<T>()
-        for (id in lru) {
-            if (total <= budget) break
-            if (kept(id)) continue
-            if (asks(id)) return Pick(out, id)
-            out += id
-            total -= bytes(id)
-        }
-        return Pick(out, null)
+        return lru.takeWhile { id -> (total > budget).also { if (it) total -= bytes(id) } }
     }
-
-    class Pick<T>(val unload: List<T>, val ask: T?)
 }

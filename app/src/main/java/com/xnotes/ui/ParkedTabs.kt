@@ -37,7 +37,7 @@ internal class ParkedTabs {
 
     /** Unloads the least recently parked until the rest fit [budget] bytes. */
     fun fit(budget: Long) {
-        TabBudget.unload(byKey.keys.toList(), { byKey[it]?.bytes ?: 0L }, budget, { false }, { false }).unload.forEach { byKey.remove(it) }
+        TabBudget.unload(byKey.keys.toList(), { byKey[it]?.bytes ?: 0L }, budget).forEach { byKey.remove(it) }
     }
 
     fun clear() = byKey.clear()
