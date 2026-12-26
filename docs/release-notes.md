@@ -1,1 +1,2 @@
 - Fixed links without https
+- Fixed grain paper looking the same as plain
