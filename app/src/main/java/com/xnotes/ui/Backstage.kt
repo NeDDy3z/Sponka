@@ -648,7 +648,11 @@ private fun BackstageSidebar(modifier: Modifier, editor: Editor, nav: SidebarNav
 @Composable
 private fun PrefsNavItems(p: PrefsNav) {
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        p.titles.forEachIndexed { i, title -> Command(p.icons[i], title, selected = i == p.current) { p.onPick(i) } }
+        p.titles.forEachIndexed { i, title ->
+            Tooltip(title, hint = p.summaries.getOrNull(i), side = TipSide.RIGHT) {
+                Command(p.icons[i], title, selected = i == p.current) { p.onPick(i) }
+            }
+        }
     }
 }
 
@@ -786,7 +790,9 @@ internal fun Modifier.sidebarSheet(floating: Boolean): Modifier =
 /** A sidebar row's pill, inset in the sheet on the usual 48dp pitch and filled when [selected]; the caller adds its click and content padding. */
 @Composable
 internal fun Modifier.sidebarRow(selected: Boolean): Modifier {
-    val fill = if (selected) Modifier.background(LocalPalette.current.selectionBackground.toComposeColor()) else Modifier
+    val palette = LocalPalette.current
+    val fill = if (selected) Modifier.background(palette.selectionBackground.toComposeColor())
+        else Modifier.menuHover(palette.accent.toComposeColor().copy(alpha = 0.10f))
     if (!LocalFloatingSidebar.current) return fillMaxWidth().height(48.dp).then(fill)
     val shape = MaterialTheme.shapes.large.nested(ROW_INSET, LocalDensity.current)
     return fillMaxWidth()

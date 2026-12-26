@@ -261,6 +261,7 @@ fun PreferencesPane(
         PrefsNav(
             PrefCategory.entries.map { stringResource(it.title) }, PrefCategory.entries.map { it.icon }, category?.ordinal,
             onBack = { category = null }, onPick = { category = PrefCategory.entries[it] },
+            summaries = PrefCategory.entries.map { stringResource(it.summary) },
         ),
     )
     LaunchedEffect(showsOwnSidebar, hosted) {
@@ -296,7 +297,8 @@ fun PreferencesPane(
     ) {
     val sectionsPanel = @Composable { CompositionLocalProvider(LocalFloatingSidebar provides prefs.sidebarFloating) {
         val titles = PrefCategory.entries.map { stringResource(it.title) }
-        PrefSectionsPanel(titles, category?.let { titles[it.ordinal] }, PrefCategory.entries.map { it.icon }) { title ->
+        PrefSectionsPanel(titles, category?.let { titles[it.ordinal] }, PrefCategory.entries.map { it.icon },
+            summaries = PrefCategory.entries.map { stringResource(it.summary) }) { title ->
             category = PrefCategory.entries[titles.indexOf(title)]
         }
     } }
@@ -390,7 +392,9 @@ fun PreferencesPane(
                 PrefCard(spacing = 0.dp, vertical = 4.dp) {
                     PrefCategory.entries.forEach { c ->
                         Row(
-                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { category = c }.padding(vertical = 10.dp),
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                                .menuHover(palette.accent.toComposeColor().copy(alpha = 0.10f))
+                                .clickable { category = c }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {

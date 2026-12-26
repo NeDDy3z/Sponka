@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -99,7 +98,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.trackHov
         val change = e.changes.firstOrNull() ?: continue
         when (e.type) {
             PointerEventType.Enter ->
-                if (!change.pressed && (change.type == PointerType.Stylus || change.type == PointerType.Eraser || change.type == PointerType.Mouse)) tip.enter()
+                if (!change.pressed && change.type.canHoverMenu()) tip.enter()
             PointerEventType.Exit -> tip.exit()
             PointerEventType.Press, PointerEventType.Scroll -> tip.press()
             PointerEventType.Release -> tip.release()
