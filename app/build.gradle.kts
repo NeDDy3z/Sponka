@@ -125,8 +125,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     buildFeatures {
@@ -142,7 +142,7 @@ android {
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
         // LatexInternals suppresses INVISIBLE_REFERENCE on purpose; this only silences the warning about that.
         freeCompilerArgs.add("-Xdont-warn-on-error-suppression")
     }
@@ -162,11 +162,6 @@ androidComponents {
 // Tradeoff: slightly slower first-run startup (no ART pre-warm profile).
 tasks.configureEach {
     if (name.contains("ArtProfile")) enabled = false
-}
-
-// The LaTeX library is built for Java 21, so tests need it even when the app is built with 17.
-tasks.withType<Test>().configureEach {
-    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
 }
 
 dependencies {

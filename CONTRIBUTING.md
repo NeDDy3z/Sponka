@@ -14,12 +14,12 @@ AI tools may be used to write code. Unreviewed AI output is not accepted.
 
 ## Building
 
-Requires **JDK 17** (the project pins Java 17):
+Requires **JDK 21** (the project pins Java 21):
 
 ```
 git clone https://github.com/NeDDy3z/Sponka.git
 cd Sponka
-JAVA_HOME=/path/to/jdk-17 ./gradlew assembleGithubDebug
+JAVA_HOME=/path/to/jdk-21 ./gradlew assembleGithubDebug
 ```
 
 There are three build flavors, one per channel:
