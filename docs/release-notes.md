@@ -3,3 +3,4 @@
 - Fixed connector width when resizing with other items
 - Fixed colour highlight in toolbar and pencilcase
 - Fixed page panel jumping when dragging its scrollbar
+- Ground, impedance and source circuit symbols
