@@ -10,3 +10,4 @@
 - Many more LaTeX commands
 - Read and import old .doc and .xls files
 - Recording goes on when switching notes, with a floating bar and notification
+- Trash for deleted pages in each note

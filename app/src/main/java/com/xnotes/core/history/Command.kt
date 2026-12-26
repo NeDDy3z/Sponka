@@ -1,8 +1,10 @@
 package com.xnotes.core.history
 
 import com.xnotes.core.geometry.Rect
+import com.xnotes.core.model.Bookmark
 import com.xnotes.core.model.BoxStyle
 import com.xnotes.core.model.CanvasItem
+import com.xnotes.core.model.DeletedPage
 import com.xnotes.core.model.Document
 import com.xnotes.core.model.DrawStyle
 import com.xnotes.core.model.GeoHandle
@@ -585,20 +587,48 @@ class ReshapePages(
     override fun reshaped(): List<Page> = pages
 }
 
-/** Delete a page and its bookmarks (reversible by re-inserting both at the original index). */
+/** Delete a page and its bookmarks (reversible by re-inserting both at the original index), into the note's trash as [trashed] when given. */
 class DeletePage(
     private val document: Document,
     private val page: Page,
     private val index: Int,
+    private val trashed: DeletedPage? = null,
+    private var marks: PageMarks = PageMarks.NONE,
 ) : Command {
-    private var marks = PageMarks.NONE
 
     override fun redo() {
-        if (document.pages.containsRef(page)) marks = document.removePage(page)
+        if (!document.pages.containsRef(page)) return
+        marks = document.removePage(page)
+        trashed?.let { gone ->
+            gone.bookmarks = marks.bookmarks.map { it.second.label }
+            document.deletedPages.add(gone)
+        }
     }
 
     override fun undo() {
+        trashed?.let { document.deletedPages.removeRef(it) }
         if (!document.pages.containsRef(page)) document.insertPage(page, index, marks)
+    }
+}
+
+/** Put a page of the note's trash back where it was deleted from, or at the end when the note is now shorter; never above a cover. */
+class RestorePage(document: Document, trashed: DeletedPage) : Command {
+    private val page = trashed.page
+    private val wasCover = page.cover
+    private val hasCover = document.pages.firstOrNull()?.cover == true
+    private val deletion = DeletePage(
+        document, page, trashed.index.coerceAtLeast(if (hasCover) 1 else 0), trashed,
+        PageMarks(trashed.bookmarks.map { Int.MAX_VALUE to Bookmark(0, it) }, emptyList()), // after the bookmarks there are
+    )
+
+    override fun redo() {
+        page.cover = wasCover && !hasCover
+        deletion.undo()
+    }
+
+    override fun undo() {
+        deletion.redo()
+        page.cover = wasCover
     }
 }
 

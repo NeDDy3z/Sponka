@@ -267,6 +267,10 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
     }
 }
 
+/** Whole days until something [deleted] is removed for good, or null when only by hand. */
+internal fun trashDaysLeft(deleted: Long, now: Long, days: Int): Int? =
+    if (days > 0) (days - ((now - deleted) / 86_400_000L).toInt()).coerceAtLeast(0) else null
+
 private fun label(item: TrashItem): String = if (item.entry.isDir) item.entry.name else DocumentKind.stripSuffix(item.entry.name)
 
 @Composable
@@ -299,7 +303,7 @@ private fun TrashRow(
     val dim = palette.textDim.toComposeColor()
     val wasIn = item.path.lastOrNull() ?: rootName
     val deleted = formatWhen(words, item.deleted, now, "day", true, clock24, zone)
-    val left = if (days > 0) (days - ((now - item.deleted) / 86_400_000L).toInt()).coerceAtLeast(0) else null
+    val left = trashDaysLeft(item.deleted, now, days)
     Row(
         Modifier.fillMaxWidth().height(60.dp)
             .background(if (selected) palette.selectionBackground.toComposeColor() else androidx.compose.ui.graphics.Color.Transparent)

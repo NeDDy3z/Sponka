@@ -1420,6 +1420,7 @@
     <string name="tap_opens">Открывает его</string>
     <string name="tap_previews">Показывает сведения</string>
     <string name="pref_keep_deleted">Хранить удалённые элементы</string>
+    <string name="pref_keep_deleted_pages">Хранить удалённые страницы</string>
     <string name="until_emptied">До очистки корзины</string>
     <string name="pref_colour_names">Названия цветов</string>
     <string name="name_a_colour">Назвать цвет</string>

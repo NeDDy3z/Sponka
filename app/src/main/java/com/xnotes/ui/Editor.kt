@@ -47,6 +47,7 @@ import com.xnotes.core.history.RemoveMarkup
 import com.xnotes.core.history.ReplaceMarkup
 import com.xnotes.core.history.CompositeCommand
 import com.xnotes.core.history.DeletePage
+import com.xnotes.core.history.RestorePage
 import com.xnotes.core.history.EraseItems
 import com.xnotes.core.history.History
 import com.xnotes.core.history.InsertItem
@@ -57,6 +58,7 @@ import com.xnotes.core.history.RestyleItems
 import com.xnotes.core.model.Bookmark
 import com.xnotes.core.model.CanvasItem
 import com.xnotes.core.model.FunctionSpec
+import com.xnotes.core.model.DeletedPage
 import com.xnotes.core.model.Document
 import com.xnotes.core.model.DrawStyle
 import com.xnotes.core.model.ImageData
@@ -2170,7 +2172,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (canvasOpen) AudioRecording.start(infinite) else AudioRecording.start(this)
     }
 
-    override fun freshRecordingId(): Int = com.xnotes.core.audio.RecordingIds.next(state.document.pages.flatMap { it.items })
+    override fun freshRecordingId(): Int = com.xnotes.core.audio.RecordingIds.next(state.document.storedPages.flatMap { it.items })
 
     override fun placeRecording(audio: com.xnotes.core.model.AudioData, name: String, rid: Int) = placeAudio(audio, name, rid)
 
@@ -3775,6 +3777,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
         val snap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { session.load() }
         if (snap != null) {
+            snap.document.purgeDeletedPages(preferences.pageTrashDays, System.currentTimeMillis())
             state.document = snap.document
             shownUri = snap.document.path
             rebuildPdfSource()
@@ -4549,7 +4552,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         settleWrites()
         val parked = unparked(uri)
         val kept = parked?.document as? Document
-        if (kept == null) return openFrom(uri, name) { timing -> readStoredNote(uri, name, timing, ask = true) }
+        if (kept == null) {
+            return openFrom(uri, name) { timing ->
+                readStoredNote(uri, name, timing, ask = true)?.also { it.purgeDeletedPages(preferences.pageTrashDays, System.currentTimeMillis()) }
+            }
+        }
         openFrom(uri, name) { kept }
         if (state.document === kept) {
             history.restore(parked.undo)
@@ -5452,7 +5459,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Delete the temp image files backing a transient document (thumbnail/export/cancelled open), so
      *  they don't pile up in [imageDir] until the next launch purge. Never called on the open note. */
     private fun deleteImageTemps(doc: Document) {
-        for (page in doc.pages) for (item in page.items) {
+        for (page in doc.storedPages) for (item in page.items) {
             if (item is ImageItem) runCatching { item.image.file.delete() }
             if (item is com.xnotes.core.model.AudioItem) runCatching { item.audio.file.delete() }
         }
@@ -6387,6 +6394,16 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
     }
 
+    /** Whether [pdf] lists a note of ours among its attachments, whoever wrote the file last. */
+    private fun attachesNote(pdf: java.io.File): Boolean {
+        val source = com.xnotes.platform.PdfSource.open(pdf)
+        try {
+            return source.attachmentNames().any { com.xnotes.platform.PdfNote.isNote(it) }
+        } finally {
+            source.close()
+        }
+    }
+
     /**
      * Write the note the PDF at [uri] stands for into [to]: the one it carries, or for a plain PDF
      * a new one of its pages, as Make a note makes. False when the PDF cannot be read. [version]
@@ -6396,13 +6413,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val staged = appContext.contentResolver.openInputStream(android.net.Uri.parse(uri))?.let { stageImport(it) } ?: return false
         var pages = staged
         try {
-            val peek = com.xnotes.platform.PdfSource.open(staged)
-            val carries = try {
-                peek.attachmentNames().any { com.xnotes.platform.PdfNote.isNote(it) }
-            } finally {
-                peek.close()
-            }
-            if (carries) {
+            if (attachesNote(staged)) {
                 noteToMake(staged, version)?.let { note ->
                     try {
                         note.copyTo(to, overwrite = true)
@@ -7834,7 +7845,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val kind = com.xnotes.core.util.DocumentKind.ofName(template.name) ?: return null
         val name = uniqueDocumentName(root, parentDocId, "", kind)
         return createNoteFile(root, parentDocId, name) { out ->
-            appContext.contentResolver.openInputStream(android.net.Uri.parse(template.documentUri))!!.use { it.copyTo(out, copyBuffer) }
+            if (!copyWithoutDeletedPages(template.documentUri, out)) {
+                appContext.contentResolver.openInputStream(android.net.Uri.parse(template.documentUri))!!.use { it.copyTo(out, copyBuffer) }
+            }
         }
     }
 
@@ -8622,9 +8635,60 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     // --- per-file actions in the explorer (operate on a stored note URI, not the open document) ---
 
-    /** Streams a stored note's raw bytes to [out] (share-as-.xnote / save-a-copy). */
+    /** Streams a stored file's raw bytes to [out], a note's deleted pages among them; [shareFileTo] is for a copy that leaves the app. */
     fun copyFileTo(srcUri: String, out: OutputStream) {
         appContext.contentResolver.openInputStream(android.net.Uri.parse(srcUri))?.use { it.copyTo(out) }
+    }
+
+    /** [copyFileTo] for share and save-a-copy: what waits in the note's own trash stays behind. IO. */
+    fun shareFileTo(srcUri: String, out: OutputStream) {
+        if (!copyWithoutDeletedPages(srcUri, out)) copyFileTo(srcUri, out)
+    }
+
+    /**
+     * Writes the note at [srcUri], or the PDF holding one, to [out] without the pages in its trash.
+     * False, with nothing written, when it has none and its bytes can be copied as they are. IO.
+     */
+    private fun copyWithoutDeletedPages(srcUri: String, out: OutputStream): Boolean {
+        val uri = android.net.Uri.parse(srcUri)
+        val name = queryDisplayName(uri).orEmpty()
+        val kind = DocumentKind.ofName(name)
+        val pdf = kind == DocumentKind.PDF
+        val peek = when (kind) {
+            DocumentKind.PDF -> runCatching { withNoteInside(uri) { codec.peek(it) } }.getOrNull()
+            // Unread, it may well have a trash: better no copy than one that gives it away.
+            DocumentKind.NOTE -> peekFile(srcUri, { codec.peek(it) }, { codec.peek(it) }) ?: throw java.io.IOException("cannot read $name")
+            else -> return false
+        }
+        if (peek?.deletedPages == 0) return false
+        val tmp = java.io.File.createTempFile("share", if (pdf) ".pdf" else ".xnote", saveTmpDir)
+        try {
+            if (pdf && (peek == null || inspectPdf(srcUri) is XnotesPdf.Inspection.Appended)) {
+                // Another app wrote on it since, or wrote it whole: its pages go out as they are, without our note inside.
+                val whole = java.io.File.createTempFile("whole", ".pdf", saveTmpDir)
+                try {
+                    java.io.FileOutputStream(whole).use { copyFileTo(srcUri, it) }
+                    if (peek == null && !(attachesNote(whole) && com.xnotes.platform.PdfNote.mayHoldDeletedPages(whole, codec, exportMemory()))) return false
+                    com.xnotes.platform.PdfNote.strip(whole, tmp, exportMemory())
+                } finally {
+                    whole.delete()
+                }
+            } else {
+                val doc = readStoredNote(srcUri, name) ?: throw java.io.IOException("cannot read $name")
+                try {
+                    val shared = doc.snapshot().also { it.deletedPages.clear() }
+                    if (!pdf) java.io.FileOutputStream(tmp).use { codec.write(shared, it) }
+                    else if (!writeXnotesPdf(shared, name, tmp)) throw java.io.IOException("cannot export $name")
+                } finally {
+                    doc.pdfFile?.delete()
+                    deleteImageTemps(doc)
+                }
+            }
+            java.io.FileInputStream(tmp).use { it.copyTo(out) }
+            return true
+        } finally {
+            tmp.delete()
+        }
     }
 
     /**
@@ -8792,7 +8856,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val uri = doc.path ?: return
         // A PDF lives on in temps and exports the open note holds, so it opens from its file again.
         if (doc.dirty || doc.pdfFile != null || openIsPdf || tabIndex(uri) < 0) return
-        for (page in doc.pages) for (item in page.items) (item as? com.xnotes.core.model.Stroke)?.releaseGeometry()
+        for (page in doc.storedPages) for (item in page.items) (item as? com.xnotes.core.model.Stroke)?.releaseGeometry()
         val undo = history.take()
         park(uri, Parked(doc, undo, com.xnotes.core.tabs.Footprint.of(doc, undo.size)), noteWriteJob)
     }
@@ -9691,7 +9755,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             return
         }
         putPagesBy(indices, cut = true)
-        deletePages(indices)
+        deletePages(indices, toTrash = false)
     }
 
     private fun putPagesBy(indices: List<Int>, cut: Boolean) {
@@ -9879,7 +9943,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 val same = flowStamp() == stamp && doc.pages == pagesBefore && at.size < doc.pages.size
                 val cut = if (!same || ranges.any { touchesTable(doc.flow, it.second) }) emptyList()
                 else ranges.asReversed().mapNotNull { cutParagraphs(doc.flow, it.second) }
-                deletePages(at, cut)
+                deletePages(at, cut, toTrash = false)
             }
             val folder = withContext(Dispatchers.IO) {
                 queryDisplayName(android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(root), parentId))
@@ -9970,6 +10034,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             merged.path = null
             merged.displayName = null
             merged.created = System.currentTimeMillis()
+            merged.deletedPages.clear()
             var pdf = merged.pdfFile
             var pdfPages = pdf?.let { pdfSizesOf(it) ?: return null }?.size?.div(2) ?: 0
             for (doc in docs.drop(1)) {
@@ -10159,8 +10224,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         view.requestRender()
     }
 
-    /** Delete [indices] as one undoable edit with [along], edits already made, refusing to empty the note. */
-    fun deletePages(indices: List<Int>, along: List<Command> = emptyList()) {
+    /**
+     * Delete [indices] as one undoable edit with [along], edits already made, refusing to empty the note.
+     * They wait in the note's trash when that is on, unless [toTrash] is off: pages that live on elsewhere.
+     */
+    fun deletePages(indices: List<Int>, along: List<Command> = emptyList(), toTrash: Boolean = true) {
         val pages = state.document.pages
         val targets = indices.filter { it in pages.indices }.distinct().sortedDescending()
         if (targets.isEmpty()) return
@@ -10169,14 +10237,42 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             return
         }
         val cmds = ArrayList<Command>(along)
+        val now = System.currentTimeMillis()
+        val keep = toTrash && preferences.pageTrashDays != 0
         for (i in targets) { // descending, so each removeAt index stays valid and DeletePage stores the original index
             val page = pages[i]
-            cmds.add(DeletePage(state.document, page, i).also { it.redo() })
+            cmds.add(DeletePage(state.document, page, i, if (keep) DeletedPage(page, now, i) else null).also { it.redo() })
             state.invalidatePage(page)
         }
         history.push(CompositeCommand(cmds))
         clearPageSelection()
         afterPageEdit()
+    }
+
+    /** The pages in this note's trash, the last deleted first (recompose keyed on [contentVersion]). */
+    fun deletedPages(): List<DeletedPage> = state.document.deletedPages.sortedWith(DeletedPage.NEWEST_FIRST)
+
+    /** Put [picked] back where they were deleted from, as one undo step, and reveal the first. */
+    fun restoreDeletedPages(picked: List<DeletedPage>) {
+        val doc = state.document
+        if (picked.isEmpty()) return
+        val cmds = picked.sortedWith(DeletedPage.NEWEST_FIRST).map { deleted ->
+            // Ids handed out while it was away must not tie it to someone else's group or recording.
+            val live = doc.pages.flatMap { it.items }
+            com.xnotes.core.model.Groups.refresh(deleted.page.items, live)
+            com.xnotes.core.audio.RecordingIds.adopt(deleted.page.items, live, moves = true)
+            RestorePage(doc, deleted).also { it.redo() }
+        }
+        history.push(CompositeCommand(cmds))
+        afterPageEdit()
+        goToPage(picked.minOf { pageIndexOf(it.page) })
+    }
+
+    /** Take [picked] out of the note's trash for good; not an undo step. */
+    fun deletePagesForGood(picked: List<DeletedPage>) {
+        state.document.deletedPages.removeAll(picked)
+        state.document.dirty = true
+        refreshContent()
     }
 
     /**

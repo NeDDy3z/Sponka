@@ -1520,6 +1520,7 @@
     <string name="tap_opens">يفتحه</string>
     <string name="tap_previews">يعرض معلوماته</string>
     <string name="pref_keep_deleted">الاحتفاظ بالعناصر المحذوفة</string>
+    <string name="pref_keep_deleted_pages">الاحتفاظ بالصفحات المحذوفة</string>
     <string name="until_emptied">حتى الإفراغ</string>
     <string name="pref_colour_names">أسماء الألوان</string>
     <string name="name_a_colour">تسمية لون</string>

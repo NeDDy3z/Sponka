@@ -88,6 +88,7 @@ fun Document.deepCopy(measurer: TextMeasurer): Document = Document(
     templatePackages = templatePackages,
     newPageSize = newPageSize,
     newPageCopiesStyle = newPageCopiesStyle,
+    deletedPages = deletedPages.mapTo(mutableListOf()) { d -> DeletedPage(d.page.deepCopy(measurer).also { it.cover = d.page.cover }, d.at, d.index, d.bookmarks) },
 )
 
 /**
@@ -105,9 +106,7 @@ fun Document.deepCopy(measurer: TextMeasurer): Document = Document(
  * deep-copied. It is small. Use [deepCopy] wherever the copy has to be independently editable.
  */
 fun Document.snapshot(): Document = Document(
-    pages = pages.mapTo(mutableListOf()) { p ->
-        Page(p.width, p.height, ArrayList(p.items), p.pdfPage, p.style, p.margins, p.markups, p.pdfTurn, p.rooms).also { it.cover = p.cover }
-    },
+    pages = pages.mapTo(mutableListOf()) { it.snapshot() },
     dpi = dpi,
     path = path,
     displayName = displayName,
@@ -122,4 +121,8 @@ fun Document.snapshot(): Document = Document(
     templatePackages = templatePackages,
     newPageSize = newPageSize,
     newPageCopiesStyle = newPageCopiesStyle,
+    deletedPages = deletedPages.mapTo(mutableListOf()) { DeletedPage(it.page.snapshot(), it.at, it.index, it.bookmarks) },
 )
+
+private fun Page.snapshot(): Page =
+    Page(width, height, ArrayList(items), pdfPage, style, margins, markups, pdfTurn, rooms, textMargins).also { it.cover = cover }

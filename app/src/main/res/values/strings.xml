@@ -1427,6 +1427,7 @@
     <string name="tap_opens">Opens it</string>
     <string name="tap_previews">Shows info</string>
     <string name="pref_keep_deleted">Keep deleted items</string>
+    <string name="pref_keep_deleted_pages">Keep deleted pages</string>
     <string name="until_emptied">Until emptied</string>
     <string name="pref_colour_names">Colour names</string>
     <string name="name_a_colour">Name a colour</string>

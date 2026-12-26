@@ -10,6 +10,7 @@ import com.tom_roush.pdfbox.cos.COSString
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.xnotes.core.util.DocumentKind
+import com.xnotes.format.DocumentCodec
 import com.xnotes.format.XnotesPdf
 import java.io.BufferedOutputStream
 import java.io.File
@@ -123,6 +124,16 @@ class PdfNote(val file: File, val name: String) {
                 stream.createInputStream().use { input -> FileOutputStream(to).use { input.copyTo(it, 1 shl 16) } }
                 true
             }
+
+        /** Whether the note attached to [pdf] has deleted pages in it, or cannot be read to tell; false without one. */
+        fun mayHoldDeletedPages(pdf: File, codec: DocumentCodec, mem: MemoryUsageSetting = MemoryUsageSetting.setupMainMemoryOnly()): Boolean {
+            val note = File.createTempFile("note", ".xnote", pdf.parentFile)
+            try {
+                return extract(pdf, note, mem) && codec.peek(FileInputStream(note))?.deletedPages != 0
+            } finally {
+                note.delete()
+            }
+        }
 
         /**
          * Save [pdf] into [to] without our note and marker: a plain PDF, its pages as they are.

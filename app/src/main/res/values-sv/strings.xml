@@ -1424,6 +1424,7 @@
     <string name="tap_opens">Öppnar den</string>
     <string name="tap_previews">Visar info</string>
     <string name="pref_keep_deleted">Behåll borttagna objekt</string>
+    <string name="pref_keep_deleted_pages">Behåll borttagna sidor</string>
     <string name="until_emptied">Tills den töms</string>
     <string name="pref_colour_names">Färgnamn</string>
     <string name="name_a_colour">Namnge en färg</string>

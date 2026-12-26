@@ -76,6 +76,14 @@ class PageCargoTest {
         assertNull(items[2].sync)
     }
 
+    @Test fun aPastedRecordingKeepsClearOfOnesInTheTrash() {
+        val src = note(Page(100.0, 100.0, items = mutableListOf(pill(2))))
+        val target = note(Page(10.0, 10.0))
+        target.deletedPages.add(DeletedPage(Page(10.0, 10.0, items = mutableListOf(pill(2))), 1L, 0))
+        val landed = PageCargo.pack(src, listOf(0), measurer).unpack(target, null, measurer)
+        assertTrue((landed.single().items.single() as AudioItem).rid != 2)
+    }
+
     @Test fun goingBackHomeThePagesAreAsTheyWere() {
         val ink = stroke(Pt(0.0, 0.0), Pt(1.0, 1.0)).also { it.sync = SyncMark(9, 10) }
         val src = note(Page(100.0, 100.0, items = mutableListOf(ink)), Page(100.0, 100.0, items = mutableListOf(pill(9))))

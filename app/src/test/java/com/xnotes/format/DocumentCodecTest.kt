@@ -36,6 +36,7 @@ import com.xnotes.core.model.TapePattern
 import com.xnotes.core.model.TapeShape
 import com.xnotes.core.model.MathOrigin
 import com.xnotes.core.model.TextItem
+import com.xnotes.core.model.snapshot
 import com.xnotes.core.stroke.Sample
 import com.xnotes.core.stroke.StrokeSimplify
 import com.xnotes.core.shapes.Axis
@@ -399,6 +400,84 @@ class DocumentCodecTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    /** Two live pages and, between them once, a deleted one with a picture, a recording, a template and a markup of its own. */
+    private fun noteWithADeletedPage(): Document {
+        val doc = Document.blank(count = 2)
+        doc.pages[1].items.add(ImageItem(ImageData(imageFile(byteArrayOf(1)), 8, 8), Rect(0.0, 0.0, 8.0, 8.0)))
+        val gone = Page(300.0, 400.0, style = PageStyle(template = "mine"))
+        gone.items.add(ImageItem(ImageData(imageFile(byteArrayOf(2, 2)), 8, 8), Rect(0.0, 0.0, 8.0, 8.0)))
+        gone.items.add(recording())
+        gone.markups = listOf(
+            com.xnotes.core.model.TextMarkup(
+                "m", com.xnotes.core.model.MarkupType.UNDERLINE, Rgba(255, 92, 92), 1.0,
+                listOf(com.xnotes.core.pdf.TextQuad(1f, 2f, 3f, 4f, 0)), "x", null, 1L, 1L,
+            ),
+        )
+        doc.templates = mapOf("mine" to "<template/>")
+        doc.deletedPages.add(com.xnotes.core.model.DeletedPage(gone, 1_758_000_000_123L, 1, listOf("mark", "other")))
+        return doc
+    }
+
+    private fun bytesOf(doc: Document) = ByteArrayOutputStream().also { codec.write(doc, it) }.toByteArray()
+
+    private fun readWhole(bytes: ByteArray): Document {
+        val dir = Files.createTempDirectory("xnote-trash").toFile().apply { deleteOnExit() }
+        return codec.read(ByteArrayInputStream(bytes), dir, dir)
+    }
+
+    @Test fun deletedPagesRoundTripApartFromTheLiveOnes() {
+        val doc = noteWithADeletedPage()
+        // Through the snapshot every save makes.
+        val back = readWhole(bytesOf(doc.snapshot()))
+        assertEquals(2, back.pages.size)
+        assertTrue(back.pages.all { it.markups.isEmpty() })
+        assertArrayEquals(byteArrayOf(1), (back.pages[1].items.single() as ImageItem).image.file.readBytes())
+        val gone = back.deletedPages.single()
+        assertEquals(1_758_000_000_123L, gone.at)
+        assertEquals(1, gone.index)
+        assertEquals(listOf("mark", "other"), gone.bookmarks)
+        assertEquals(300.0, gone.page.width, 0.0)
+        assertArrayEquals(byteArrayOf(2, 2), gone.page.items.filterIsInstance<ImageItem>().single().image.file.readBytes())
+        assertArrayEquals(byteArrayOf(9, 8, 7, 6, 5), gone.page.items.filterIsInstance<AudioItem>().single().audio.file.readBytes())
+        assertEquals("m", gone.page.markups.single().id)
+        assertEquals("<template/>", back.templates["mine"])
+    }
+
+    @Test fun aPeekCountsDeletedPagesApart() {
+        val peek = codec.peek(ByteArrayInputStream(bytesOf(noteWithADeletedPage())))!!
+        assertEquals(2, peek.pages)
+        assertEquals(1, peek.deletedPages)
+    }
+
+    @Test fun aCopyWithoutTheTrashHoldsNothingOfIt() {
+        val shared = noteWithADeletedPage().snapshot().also { it.deletedPages.clear() }
+        val bytes = bytesOf(shared)
+        val names = ArrayList<String>()
+        ZipInputStream(ByteArrayInputStream(bytes)).use { zis -> while (true) names.add((zis.nextEntry ?: break).name) }
+        assertEquals(listOf("assets/image-000.png", "manifest.json"), names)
+        assertFalse(manifestOf(bytes).contains("deleted"))
+        assertTrue(readWhole(bytes).deletedPages.isEmpty())
+    }
+
+    @Test fun aNoteThatNeverHadATrashIsWrittenAsBefore() =
+        assertFalse(manifestOf(bytesOf(Document.blank(count = 2))).contains("deleted"))
+
+    @Test fun aDeletedCoverIsStillACoverAndTheFirstLivePageKeepsItsOwn() {
+        val doc = Document.blank(count = 1)
+        doc.pages[0].cover = true
+        doc.deletedPages.add(com.xnotes.core.model.DeletedPage(Page(10.0, 10.0).also { it.cover = true }, 5L, 0))
+        val back = readWhole(bytesOf(doc))
+        assertTrue(back.pages[0].cover)
+        assertTrue(back.deletedPages.single().page.cover)
+    }
+
+    @Test fun aNoteOfOnlyDeletedPagesOpensBlankAndKeepsThem() {
+        val doc = noteWithADeletedPage().also { it.pages.clear() }
+        val back = readWhole(bytesOf(doc))
+        assertTrue(back.pages.single().items.isEmpty())
+        assertEquals(2, back.deletedPages.single().page.items.size)
     }
 
     @Test fun aPeekAtSomethingElseComesBackEmpty() {

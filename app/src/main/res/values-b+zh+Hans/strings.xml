@@ -1243,6 +1243,7 @@
     <string name="tap_opens">直接打开</string>
     <string name="tap_previews">显示信息</string>
     <string name="pref_keep_deleted">保留已删除项目</string>
+    <string name="pref_keep_deleted_pages">保留已删除页面</string>
     <string name="until_emptied">直到清空</string>
     <string name="pref_colour_names">颜色名称</string>
     <string name="name_a_colour">为颜色命名</string>

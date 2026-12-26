@@ -1448,6 +1448,7 @@
     <string name="tap_opens">Lo apre</string>
     <string name="tap_previews">Mostra le info</string>
     <string name="pref_keep_deleted">Conserva gli elementi eliminati</string>
+    <string name="pref_keep_deleted_pages">Conserva le pagine eliminate</string>
     <string name="until_emptied">Finché non svuoti il cestino</string>
     <string name="pref_colour_names">Nomi dei colori</string>
     <string name="name_a_colour">Dai un nome a un colore</string>

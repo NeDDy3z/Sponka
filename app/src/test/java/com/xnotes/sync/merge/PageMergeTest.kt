@@ -28,6 +28,13 @@ class PageMergeTest {
 
     @Test fun anEditBeatsADelete() = assertEquals("aYc" to emptyList<Int>(), merge("abc", "ac", "aYc"))
 
+    // A trashed page moves behind the live ones under a new fingerprint: here B, marked as deleted, is "!".
+    @Test fun aTrashedPageNextToAnEditBothApply() = assertEquals("acZ!" to emptyList<Int>(), merge("abcd", "acd!", "abcZ"))
+
+    @Test fun anEditBeatsATrashingAndTheOldPageStaysInTheTrash() = assertEquals("aYc!" to emptyList<Int>(), merge("abc", "ac!", "aYc"))
+
+    @Test fun anEditToTheLastPageClashesWithTrashingIt() = assertEquals("ab!" to listOf(2), merge("abc", "ab!", "abY"))
+
     @Test fun identicalBlankPagesLineUp() = assertEquals("--X--Y", merge("----", "--X--", "----Y").first)
 
     @Test fun changesOnNeighbouringPagesBothApply() = assertEquals("XY" to emptyList<Int>(), merge("ab", "Xb", "aY"))

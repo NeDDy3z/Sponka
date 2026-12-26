@@ -172,6 +172,136 @@ class HistoryTest {
         assertEquals(listOf("two" to 1, "four" to 2), doc.bookmarks.map { it.label to it.page })
     }
 
+    private fun trash(doc: Document, index: Int, at: Long = 1L): DeletePage {
+        val page = doc.pages[index]
+        return DeletePage(doc, page, index, com.xnotes.core.model.DeletedPage(page, at, index)).also { it.redo() }
+    }
+
+    @Test fun aPageGoesIntoTheTrashAndUndoTakesItOutAgain() {
+        val doc = Document.blank(count = 3)
+        val before = doc.pages.toList()
+        val del = trash(doc, 1)
+        assertEquals(listOf(before[0], before[2]), doc.pages)
+        assertSame(before[1], doc.deletedPages.single().page)
+        del.undo()
+        assertEquals(before, doc.pages)
+        assertTrue(doc.deletedPages.isEmpty())
+        del.redo()
+        assertSame(before[1], doc.deletedPages.single().page)
+    }
+
+    @Test fun aDeleteWithoutTheTrashLeavesNothingBehind() {
+        val doc = Document.blank(count = 2)
+        DeletePage(doc, doc.pages[1], 1).redo()
+        assertTrue(doc.deletedPages.isEmpty())
+    }
+
+    @Test fun restoringPutsAPageBackWhereItWasAndCanBeUndone() {
+        val doc = Document.blank(count = 4)
+        val before = doc.pages.toList()
+        doc.bookmarks.add(Bookmark(3, "three"))
+        trash(doc, 1)
+        val restore = RestorePage(doc, doc.deletedPages.single()).also { it.redo() }
+        assertEquals(before, doc.pages)
+        assertTrue(doc.deletedPages.isEmpty())
+        assertEquals(3, doc.bookmarks.single().page)
+        restore.undo()
+        assertEquals(3, doc.pages.size)
+        assertSame(before[1], doc.deletedPages.single().page)
+        restore.redo()
+        assertEquals(before, doc.pages)
+    }
+
+    private fun restoreAll(doc: Document) = CompositeCommand(
+        doc.deletedPages.sortedWith(com.xnotes.core.model.DeletedPage.NEWEST_FIRST).map { RestorePage(doc, it).also { c -> c.redo() } },
+    )
+
+    @Test fun pagesDeletedOneByOneAreRestoredInTheirOldOrder() {
+        val doc = Document.blank(count = 5)
+        val before = doc.pages.toList()
+        trash(doc, 1, at = 1L)
+        trash(doc, 3, at = 2L)
+        val left = doc.pages.toList()
+        val restore = restoreAll(doc)
+        assertEquals(before, doc.pages)
+        restore.undo()
+        assertEquals(left, doc.pages)
+        assertEquals(2, doc.deletedPages.size)
+        restore.redo()
+        assertEquals(before, doc.pages)
+    }
+
+    @Test fun pagesDeletedTogetherAreRestoredInTheirOldOrder() {
+        val doc = Document.blank(count = 5)
+        val before = doc.pages.toList()
+        for (i in listOf(4, 2, 1)) trash(doc, i)
+        restoreAll(doc)
+        assertEquals(before, doc.pages)
+    }
+
+    @Test fun aRestoredPageGetsItsBookmarksBack() {
+        val doc = Document.blank(count = 3)
+        doc.bookmarks.add(Bookmark(1, "one"))
+        doc.bookmarks.add(Bookmark(1, "uno"))
+        doc.bookmarks.add(Bookmark(2, "two"))
+        trash(doc, 1)
+        assertEquals(listOf("one", "uno"), doc.deletedPages.single().bookmarks)
+        val restore = RestorePage(doc, doc.deletedPages.single()).also { it.redo() }
+        val back = listOf("two" to 2, "one" to 1, "uno" to 1)
+        assertEquals(back, doc.bookmarks.map { it.label to it.page })
+        restore.undo()
+        assertEquals(listOf("two" to 1), doc.bookmarks.map { it.label to it.page })
+        assertEquals(listOf("one", "uno"), doc.deletedPages.single().bookmarks)
+        restore.redo()
+        assertEquals(back, doc.bookmarks.map { it.label to it.page })
+    }
+
+    @Test fun aPageGoesToTheEndWhenItsPlaceIsGone() {
+        val doc = Document.blank(count = 4)
+        val last = doc.pages[3]
+        trash(doc, 3)
+        doc.removePage(doc.pages[2])
+        doc.removePage(doc.pages[1])
+        RestorePage(doc, doc.deletedPages.single()).redo()
+        assertEquals(2, doc.pages.size)
+        assertSame(last, doc.pages[1])
+    }
+
+    @Test fun aRestoredCoverIsTheCoverAgainUnlessTheNoteGotAnother() {
+        val doc = Document.blank(count = 2)
+        val cover = doc.pages[0].also { it.cover = true }
+        trash(doc, 0)
+        val alone = RestorePage(doc, doc.deletedPages.single()).also { it.redo() }
+        assertSame(cover, doc.pages[0])
+        assertTrue(cover.cover)
+        alone.undo()
+
+        val other = Page(100.0, 100.0).also { it.cover = true }
+        doc.insertPage(other, 0)
+        val second = RestorePage(doc, doc.deletedPages.single()).also { it.redo() }
+        assertSame(other, doc.pages[0])
+        assertSame(cover, doc.pages[1])
+        assertEquals(false, cover.cover)
+        second.undo()
+        assertTrue(cover.cover)
+    }
+
+    @Test fun deletedPagesExpireOnlyWhenADayLimitIsSet() {
+        val day = 86_400_000L
+        val now = 100 * day
+        fun left(days: Int): List<Long> {
+            val doc = Document.blank(count = 1)
+            for (at in listOf(0L, now - 8 * day, now - 7 * day, now, now + day)) {
+                doc.deletedPages.add(com.xnotes.core.model.DeletedPage(Page(1.0, 1.0), at, 0))
+            }
+            doc.purgeDeletedPages(days, now)
+            return doc.deletedPages.map { it.at }
+        }
+        assertEquals(listOf(0L, now - 7 * day, now, now + day), left(7))
+        assertEquals(5, left(0).size)
+        assertEquals(5, left(com.xnotes.settings.Preferences.TRASH_FOREVER).size)
+    }
+
     @Test fun undoingAnAddedPageTakesABookmarkMadeOnIt() {
         val doc = Document.blank(count = 2)
         val page = Page(100.0, 100.0)

@@ -1424,6 +1424,7 @@
     <string name="tap_opens">അത് തുറക്കുന്നു</string>
     <string name="tap_previews">വിവരം കാണിക്കുന്നു</string>
     <string name="pref_keep_deleted">ഇല്ലാതാക്കിയ ഇനങ്ങൾ സൂക്ഷിക്കുക</string>
+    <string name="pref_keep_deleted_pages">ഇല്ലാതാക്കിയ പേജുകൾ സൂക്ഷിക്കുക</string>
     <string name="until_emptied">ശൂന്യമാക്കുന്നത് വരെ</string>
     <string name="pref_colour_names">നിറങ്ങളുടെ പേരുകൾ</string>
     <string name="name_a_colour">ഒരു നിറത്തിന് പേര് നൽകുക</string>

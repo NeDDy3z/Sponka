@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -88,8 +90,12 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
@@ -104,8 +110,10 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xnotes.settings.Preferences
 import com.xnotes.settings.ToolbarPosition
 import com.xnotes.R
+import com.xnotes.core.model.DeletedPage
 import com.xnotes.core.model.Page
 import com.xnotes.core.model.Rgba
 import com.xnotes.ui.icons.XnotesIcons
@@ -124,11 +132,18 @@ internal const val SIDE_PANEL_MIN_DP = 180
 internal const val SIDE_PANEL_MAX_DP = 420
 
 /** The side panel's tabs. */
-enum class SidePanelTab { PAGES, CONTENTS, BOOKMARKS, ANNOTATIONS, SEARCH }
+enum class SidePanelTab { PAGES, CONTENTS, BOOKMARKS, ANNOTATIONS, SEARCH, TRASH }
+
+/** Whether the note's trash has a tab: while it is on, or still holds pages from when it was. */
+private fun hasTrashTab(editor: Editor): Boolean {
+    editor.prefsVersion
+    editor.contentVersion
+    return editor.preferences.pageTrashDays != 0 || editor.deletedPages().isNotEmpty()
+}
 
 /** The tabs along the panel's top: Annotations only on a note with a PDF. */
 private fun shownTabs(editor: Editor): List<SidePanelTab> =
-    listOfNotNull(SidePanelTab.PAGES, SidePanelTab.CONTENTS, SidePanelTab.BOOKMARKS, SidePanelTab.ANNOTATIONS.takeIf { editor.hasPdf }, SidePanelTab.SEARCH)
+    listOfNotNull(SidePanelTab.PAGES, SidePanelTab.CONTENTS, SidePanelTab.BOOKMARKS, SidePanelTab.ANNOTATIONS.takeIf { editor.hasPdf }, SidePanelTab.SEARCH, SidePanelTab.TRASH.takeIf { hasTrashTab(editor) })
 
 /**
  * The side panel. The Pages tab shows page thumbnails with a per-page three-dot menu (add / copy /
@@ -148,7 +163,7 @@ fun SidePanel(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
-    val tab = editor.sidePanelTab.let { if (it == SidePanelTab.ANNOTATIONS && !editor.hasPdf) SidePanelTab.PAGES else it }
+    val tab = editor.sidePanelTab.takeIf { it in shownTabs(editor) } ?: SidePanelTab.PAGES
     var pickingCover by remember { mutableStateOf(false) }
     if (pickingCover) {
         NewNoteScreen(
@@ -197,6 +212,7 @@ fun SidePanel(
                 SidePanelTab.BOOKMARKS -> BookmarksTab(editor)
                 SidePanelTab.ANNOTATIONS -> AnnotationsTab(editor)
                 SidePanelTab.SEARCH -> SearchTab(editor)
+                SidePanelTab.TRASH -> PageTrashTab(editor)
             }
             if (tab == SidePanelTab.PAGES && editor.inPageSelectionMode) {
                 PageSelectionBar(editor, onSharePages, onSavePagesAsPdf, onSavePagesAsImages, Modifier.align(Alignment.BottomCenter))
@@ -320,6 +336,7 @@ private fun PanelTabs(editor: Editor, current: SidePanelTab) {
         PanelTab(editor, SidePanelTab.BOOKMARKS, XnotesIcons.bookmark, stringResource(R.string.bookmarks))
         if (SidePanelTab.ANNOTATIONS in tabs) PanelTab(editor, SidePanelTab.ANNOTATIONS, XnotesIcons.markup, stringResource(R.string.annotations))
         PanelTab(editor, SidePanelTab.SEARCH, XnotesIcons.search, stringResource(R.string.search), Keys.SEARCH)
+        if (SidePanelTab.TRASH in tabs) PanelTab(editor, SidePanelTab.TRASH, XnotesIcons.trash, stringResource(R.string.trash))
     }
 }
 
@@ -699,22 +716,7 @@ private fun PageThumb(
         } ?: run { sizing = false }
     }
     val thumbW = thumbWidth(editor)
-    // Drawn at twice its dp width, in steps of 100 px so a resize redraws now and then, not on every frame.
-    val renderPx = kotlin.math.ceil(thumbW.value * 2f / 100f).toInt() * 100
-    val bitmap by key(editor.thumbnailVersion) {
-        produceState<ImageBitmap?>(editor.cachedPageThumbnail(page), page, editor.contentVersion, editor.pdfThumbTick, settled, renderPx) {
-            val cached = editor.cachedPageThumbnail(page)?.takeIf { it.width * 5 >= renderPx * 4 }
-            if (cached != null) {
-                value = cached
-            } else if (settled) {
-                // Render only once the panel has stopped moving (see the panel-wide `settled` flag in
-                // PagesTab): a scroll keeps `settled` false, so rows swept past never render — the
-                // producer relaunches and renders this row when motion settles.
-                value = editor.pageThumbnail(page, renderPx)
-            }
-            // not cached and not settled: leave value as-is (placeholder); relaunch on settle renders it.
-        }
-    }
+    val bitmap by pageBitmap(editor, page, settled)
     // Reserve the row's height from the aspect ratio so it stays put before the bitmap loads.
     val aspect = editor.pageAspectRatio(page)
     val borderColor = if (selected || current) palette.accent else palette.border
@@ -739,16 +741,7 @@ private fun PageThumb(
             } else if (!reading) {
                 // Three-dot menu, on a faint scrim so it reads over any thumbnail.
                 Box(Modifier.align(Alignment.TopEnd).padding(2.dp)) {
-                    Tooltip(stringResource(R.string.page_options)) {
-                        Box(
-                            Modifier.size(26.dp).clip(CircleShape)
-                                .background(palette.panel.toComposeColor().copy(alpha = 0.7f))
-                                .clickable { menuOpen = true },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(XnotesIcons.more, stringResource(R.string.page_options), tint = palette.text.toComposeColor(), modifier = Modifier.size(16.dp))
-                        }
-                    }
+                    PageMenuButton { menuOpen = true }
                     PageContextMenu(
                         editor, index, page.cover, page.pdfPage != null, menuOpen, { menuOpen = false }, { sizing = true },
                         onSharePages, onSavePagesAsPdf, onSavePagesAsImages, onInsertPages, onPickCover,
@@ -760,6 +753,43 @@ private fun PageThumb(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("%02d".format(index + 1), color = captionColor, fontSize = 10.sp)
             if (page.cover) Text(stringResource(R.string.cover), color = captionColor, fontSize = 10.sp)
+        }
+    }
+}
+
+/** The three-dot button on a page's thumbnail. */
+@Composable
+private fun PageMenuButton(onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Tooltip(stringResource(R.string.page_options)) {
+        Box(
+            Modifier.size(26.dp).clip(CircleShape)
+                .background(palette.panel.toComposeColor().copy(alpha = 0.7f))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(XnotesIcons.more, stringResource(R.string.page_options), tint = palette.text.toComposeColor(), modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+/** [page]'s thumbnail as wide as the panel shows it, or null until it is rendered. */
+@Composable
+private fun pageBitmap(editor: Editor, page: Page, settled: Boolean): State<ImageBitmap?> {
+    // Drawn at twice its dp width, in steps of 100 px so a resize redraws now and then, not on every frame.
+    val renderPx = kotlin.math.ceil(thumbWidth(editor).value * 2f / 100f).toInt() * 100
+    return key(editor.thumbnailVersion) {
+        produceState<ImageBitmap?>(editor.cachedPageThumbnail(page), page, editor.contentVersion, editor.pdfThumbTick, settled, renderPx) {
+            val cached = editor.cachedPageThumbnail(page)?.takeIf { it.width * 5 >= renderPx * 4 }
+            if (cached != null) {
+                value = cached
+            } else if (settled) {
+                // Render only once the panel has stopped moving (see the panel-wide `settled` flag in
+                // PagesTab): a scroll keeps `settled` false, so rows swept past never render — the
+                // producer relaunches and renders this row when motion settles.
+                value = editor.pageThumbnail(page, renderPx)
+            }
+            // not cached and not settled: leave value as-is (placeholder); relaunch on settle renders it.
         }
     }
 }
@@ -877,10 +907,17 @@ private fun PageContextMenu(
                 MenuDivider()
                 if (isCover) MenuItem(stringResource(R.string.remove_cover), XnotesIcons.trash, danger = true, onClick = { editor.removeCover(); onDismiss() })
                 MenuItem(stringResource(R.string.erase_page), XnotesIcons.eraser, danger = true, onClick = { editor.erasePages(one); onDismiss() })
-                MenuItem(stringResource(R.string.delete), XnotesIcons.trash, danger = true, onClick = { editor.deletePages(one); onDismiss() })
+                MenuItem(deletePagesLabel(editor), XnotesIcons.trash, danger = true, onClick = { editor.deletePages(one); onDismiss() })
             }
         }
     }
+}
+
+/** What the menus call deleting a page: "Move to trash" while the note's trash is on. */
+@Composable
+private fun deletePagesLabel(editor: Editor): String {
+    editor.prefsVersion
+    return stringResource(if (editor.preferences.pageTrashDays == 0) R.string.delete else R.string.move_to_trash)
 }
 
 /** The ways to put a page in after [index]: blank, from a file, from an image or from a photo. */
@@ -961,12 +998,22 @@ private fun PageSelectionBar(
     onSavePagesAsPdf: (List<Int>) -> Unit,
     onSavePagesAsImages: (List<Int>) -> Unit,
     modifier: Modifier = Modifier,
-) {
+) = PanelSelectionBar(editor.pageSelectionCount, { editor.clearPageSelection() }, modifier) { spare ->
+    if (!editor.allPagesSelected) BarAction(XnotesIcons.selectAll, stringResource(R.string.select_all)) { editor.selectAllPages() }
+    else BarAction(XnotesIcons.deselectAll, stringResource(R.string.deselect_all)) { editor.clearPageSelection() }
+    if (spare >= 2) BarAction(XnotesIcons.copy, stringResource(R.string.copy)) { editor.copyPages(editor.selectedPageIndices()) }
+    if (spare >= 1) BarAction(XnotesIcons.trash, deletePagesLabel(editor), tint = LocalPalette.current.danger) { editor.deletePages(editor.selectedPageIndices()) }
+    PageSelectionMore(editor, onSharePages, onSavePagesAsPdf, onSavePagesAsImages)
+}
+
+/** A selection bar at the panel's foot: how many are picked, a way out, and [actions], told how many of them fit past the first two. */
+@Composable
+private fun PanelSelectionBar(count: Int, onClear: () -> Unit, modifier: Modifier, actions: @Composable RowScope.(spare: Int) -> Unit) {
     val palette = LocalPalette.current
     val shape = MaterialTheme.shapes.large
     // The bar sits at the panel's foot, so its tips open upward.
     CompositionLocalProvider(LocalTipSide provides TipSide.ABOVE) { BoxWithConstraints(modifier) {
-        // A thin panel drops Copy, then Delete (both stay in the three-dot menu); close, count, select all and more always fit.
+        // Close, the count and two actions always fit; a thin panel drops the rest (the pages' stay in their three-dot menu).
         // shortcut: the count's width is a guess of four digits, measure it if counts grow longer.
         val spare = ((maxWidth - 180.dp) / 36.dp).toInt()
         Row(
@@ -984,17 +1031,13 @@ private fun PageSelectionBar(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Tooltip(stringResource(R.string.clear_selection)) {
-                IconButton(onClick = { editor.clearPageSelection() }, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onClear, modifier = Modifier.size(40.dp)) {
                     Icon(XnotesIcons.close, stringResource(R.string.clear_selection), tint = palette.text.toComposeColor(), modifier = Modifier.size(18.dp))
                 }
             }
-            Text("${editor.pageSelectionCount}", color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, style = tabular())
+            Text("$count", color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, style = tabular())
             Spacer(Modifier.weight(1f))
-            if (!editor.allPagesSelected) BarAction(XnotesIcons.selectAll, stringResource(R.string.select_all)) { editor.selectAllPages() }
-            else BarAction(XnotesIcons.deselectAll, stringResource(R.string.deselect_all)) { editor.clearPageSelection() }
-            if (spare >= 2) BarAction(XnotesIcons.copy, stringResource(R.string.copy)) { editor.copyPages(editor.selectedPageIndices()) }
-            if (spare >= 1) BarAction(XnotesIcons.trash, stringResource(R.string.delete), tint = palette.danger) { editor.deletePages(editor.selectedPageIndices()) }
-            PageSelectionMore(editor, onSharePages, onSavePagesAsPdf, onSavePagesAsImages)
+            actions(spare)
         }
     } }
 }
@@ -1066,7 +1109,7 @@ private fun PageSelectionMore(
                     })
                     MenuDivider()
                     MenuItem(stringResource(R.string.erase), XnotesIcons.eraser, danger = true, onClick = { close(); editor.erasePages(editor.selectedPageIndices()) })
-                    MenuItem(stringResource(R.string.delete), XnotesIcons.trash, danger = true, onClick = { close(); editor.deletePages(editor.selectedPageIndices()) })
+                    MenuItem(deletePagesLabel(editor), XnotesIcons.trash, danger = true, onClick = { close(); editor.deletePages(editor.selectedPageIndices()) })
                 }
             }
         }
@@ -1366,6 +1409,142 @@ private fun BookmarksTab(editor: Editor) {
             foot = { ConfirmButtons(stringResource(R.string.add), { showAdd = false }, onConfirm = add) },
         ) {
             DialogField(label, { label = it }, autoFocus = true, onDone = add, onEscape = { showAdd = false })
+        }
+    }
+}
+
+/** The note's trash: its deleted pages, the last deleted first, to restore or delete for good. A read-only note only shows them. */
+@Composable
+private fun PageTrashTab(editor: Editor) {
+    val palette = LocalPalette.current
+    val days = remember(editor.prefsVersion) { editor.preferences.pageTrashDays }
+    val pages = remember(editor.contentVersion) { editor.deletedPages() }
+    val now = remember(pages) { System.currentTimeMillis() }
+    val reading = editor.readOnly
+    val listState = rememberLazyListState()
+    val picked = remember { mutableStateListOf<DeletedPage>() }
+    LaunchedEffect(pages, reading) { picked.retainAll { !reading && it in pages } }
+    var confirming by remember { mutableStateOf<List<DeletedPage>?>(null) }
+    fun toggle(page: DeletedPage) { if (!picked.remove(page)) picked.add(page) }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
+                Text(
+                    when (days) {
+                        0 -> stringResource(R.string.trash_off_hint)
+                        Preferences.TRASH_FOREVER -> stringResource(R.string.trash_forever_hint)
+                        else -> pluralStringResource(R.plurals.trash_deleted_after, days, days)
+                    },
+                    color = palette.textDim.toComposeColor(),
+                    fontSize = 12.sp,
+                )
+                if (!reading && pages.isNotEmpty()) TextLink(stringResource(R.string.empty_trash)) { confirming = pages }
+            }
+            if (pages.isEmpty()) EmptyHint(stringResource(R.string.trash_empty))
+            Box(Modifier.weight(1f)) {
+                LazyColumn(
+                    Modifier.fillMaxSize().padding(LIST_PAD),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = if (picked.isNotEmpty()) SELECTION_BAR_ROOM else 0.dp),
+                    verticalArrangement = Arrangement.spacedBy(ROW_GAP),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    items(pages, key = { it.page.uid }) { deleted ->
+                        DeletedPageThumb(
+                            editor, deleted, now, days, settled = !listState.isScrollInProgress, reading,
+                            selecting = picked.isNotEmpty(), selected = deleted in picked, onToggle = { toggle(deleted) },
+                            onRestore = { editor.restoreDeletedPages(listOf(deleted)) }, onDelete = { confirming = listOf(deleted) },
+                        )
+                    }
+                }
+                val density = LocalDensity.current
+                val thumbW = thumbWidth(editor)
+                val thumbHeights = remember(pages, editor.viewSettings.rotation, thumbW, density) {
+                    with(density) { IntArray(pages.size) { (thumbW * editor.pageAspectRatio(pages[it].page)).roundToPx() } }
+                }
+                VerticalScrollbar(listState, thumbHeights, Modifier.align(Alignment.CenterEnd))
+            }
+        }
+        if (picked.isNotEmpty()) {
+            PanelSelectionBar(picked.size, { picked.clear() }, Modifier.align(Alignment.BottomCenter)) { spare ->
+                if (spare >= 1 && picked.size < pages.size) {
+                    BarAction(XnotesIcons.selectAll, stringResource(R.string.select_all)) { picked.clear(); picked.addAll(pages) }
+                }
+                BarAction(XnotesIcons.restore, stringResource(R.string.restore)) { editor.restoreDeletedPages(picked.toList()) }
+                BarAction(XnotesIcons.trash, stringResource(R.string.delete_permanently), tint = palette.danger) { confirming = picked.toList() }
+            }
+        }
+    }
+    confirming?.let { targets ->
+        val all = targets.size == pages.size
+        SheetDialog(
+            title = stringResource(R.string.delete_permanently_confirm),
+            onDismiss = { confirming = null },
+            foot = {
+                ConfirmButtons(stringResource(if (all) R.string.empty_trash else R.string.delete), { confirming = null }, ButtonKind.DESTROY) {
+                    confirming = null
+                    editor.deletePagesForGood(targets)
+                }
+            },
+        )
+    }
+}
+
+/** One page in the note's trash: its thumbnail, when it was deleted and how long it has left. */
+@Composable
+private fun DeletedPageThumb(
+    editor: Editor,
+    deleted: DeletedPage,
+    now: Long,
+    days: Int,
+    settled: Boolean,
+    reading: Boolean,
+    selecting: Boolean,
+    selected: Boolean,
+    onToggle: () -> Unit,
+    onRestore: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val page = deleted.page
+    val thumbW = thumbWidth(editor)
+    val bitmap by pageBitmap(editor, page, settled)
+    var menuOpen by remember { mutableStateOf(false) }
+    val left = trashDaysLeft(deleted.at, now, days)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .width(thumbW)
+                .height(thumbW * editor.pageAspectRatio(page))
+                .border(if (selected) 2.dp else 1.dp, (if (selected) palette.accent else palette.border).toComposeColor())
+                .then(if (reading) Modifier else Modifier.combinedClickable(onLongClick = onToggle) { if (selecting) onToggle() else menuOpen = true }),
+        ) {
+            bitmap?.let { Image(it, contentDescription = stringResource(R.string.page_n, deleted.index + 1), modifier = Modifier.fillMaxSize()) }
+            if (selected) Box(Modifier.matchParentSize().background(palette.selectionBackground.withAlpha(77).toComposeColor()))
+            if (selecting) {
+                SelectMark(checked = selected, Modifier.align(Alignment.TopStart))
+            } else if (!reading) {
+                Box(Modifier.align(Alignment.TopEnd).padding(2.dp)) {
+                    PageMenuButton { menuOpen = true }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        MenuItem(stringResource(R.string.restore), XnotesIcons.restore, onClick = { menuOpen = false; onRestore() })
+                        MenuItem(stringResource(R.string.delete_permanently), XnotesIcons.trash, danger = true, onClick = { menuOpen = false; onDelete() })
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val clock24 = is24Hour(LocalContext.current, editor.preferences.clock)
+            Text(
+                formatWhen(rememberExplorerWords(), deleted.at, now, "day", true, clock24, java.time.ZoneId.systemDefault()),
+                color = palette.textDim.toComposeColor(), fontSize = 10.sp,
+            )
+            if (left != null) {
+                Text(
+                    if (left == 0) stringResource(R.string.today) else pluralStringResource(R.plurals.days_count, left, left),
+                    color = (if (left <= 3) palette.danger else palette.textDim).toComposeColor(), fontSize = 10.sp,
+                )
+            }
         }
     }
 }

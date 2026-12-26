@@ -26,7 +26,7 @@ object Footprint {
 
     fun of(doc: Document, undoSteps: Int): Long {
         var bytes = flow(doc.flow)
-        for (page in doc.pages) {
+        for (page in doc.storedPages) {
             bytes += ITEM
             for (item in page.items) bytes += of(item)
         }

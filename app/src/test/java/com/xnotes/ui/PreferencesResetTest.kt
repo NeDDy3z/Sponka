@@ -20,7 +20,7 @@ class PreferencesResetTest {
 
     @Test fun everythingResetKeepsTheAccountAndTheUsersOwnData() {
         val own = Preferences(cloudService = "dropbox", hiddenItems = setOf("a"), readerPositions = mapOf("b" to 0.5f))
-        val changed = own.copy(uiAppearance = "oled", syncDirection = "up", sidebarHome = false, trashDays = 7, cacheMemoryMb = 512, newNoteTool = "pen")
+        val changed = own.copy(uiAppearance = "oled", syncDirection = "up", sidebarHome = false, trashDays = 7, pageTrashDays = 7, cacheMemoryMb = 512, newNoteTool = "pen")
         assertEquals(own, pages.flatten().fold(changed) { p, s -> s.prefs(p) })
     }
 }
