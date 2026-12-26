@@ -758,6 +758,17 @@
     <string name="import_title">Importieren</string>
     <string name="keep_as_ext">Als .%1$s behalten</string>
     <string name="keep_originals">Originale behalten</string>
+    <string name="convert">Konvertieren</string>
+    <string name="keep_old_formats">Alte Formate behalten</string>
+    <string name="convert_title">In die Sponka-Formate konvertieren?</string>
+    <string name="convert_text">Einige deiner Dateien liegen in den alten Formaten .xnote und .xcanvas vor. Durch das Konvertieren in .spkn und .spkc, die eigenen Formate von Sponka, können wir neue Funktionen wie Ebenen hinzufügen. Deine Notizen bleiben unverändert.</string>
+    <string name="convert_devices">Aktualisiere Sponka zuerst auf allen deinen Geräten. Ältere Versionen können konvertierte Dateien nicht öffnen.</string>
+    <string name="convert_warning">In einem künftigen Update werden alte Dateien automatisch konvertiert.</string>
+    <string name="converting_files">Dateien werden konvertiert…</string>
+    <string name="convert_done">Deine Dateien liegen jetzt in den Sponka-Formaten vor</string>
+    <string name="convert_failed">Dateien, die nicht konvertiert werden konnten: %1$d</string>
+    <string name="old_format_note">Diese Datei liegt in einem alten Format vor, das eingestellt wird. Konvertiere sie, um Ebenen zu nutzen.</string>
+    <string name="pref_auto_convert">.xnote- und .xcanvas-Dateien automatisch konvertieren</string>
     <string name="convert_to_pdf">In PDF umwandeln</string>
     <string name="convert_to_note">In Notiz umwandeln</string>
     <string name="preview_not_saved">Nicht in deinen Notizen gespeichert</string>
@@ -1074,6 +1085,8 @@
     <string name="show_layer">Ebene einblenden</string>
     <string name="lock_layer">Ebene sperren</string>
     <string name="unlock_layer">Ebene entsperren</string>
+    <string name="layer_blocked">Diese Ebene ist ausgeblendet oder gesperrt. Blende sie ein, entsperre sie oder wähle eine andere Ebene.</string>
+    <string name="merge_down">Nach unten zusammenführen</string>
     <string name="move_layer_up">Nach oben</string>
     <string name="move_layer_down">Nach unten</string>
     <string name="move_selection_here">Auswahl hierher verschieben</string>

@@ -759,6 +759,17 @@
     <string name="import_title">Importar</string>
     <string name="keep_as_ext">Manter como .%1$s</string>
     <string name="keep_originals">Manter originais</string>
+    <string name="convert">Converter</string>
+    <string name="keep_old_formats">Manter os formatos antigos</string>
+    <string name="convert_title">Converter para os formatos do Sponka?</string>
+    <string name="convert_text">Alguns dos seus ficheiros estão nos formatos antigos .xnote e .xcanvas. Convertê-los para .spkn e .spkc, os formatos próprios do Sponka, permite-nos acrescentar novas funcionalidades, como camadas. As suas notas ficam como estão.</string>
+    <string name="convert_devices">Primeiro atualize o Sponka em todos os seus dispositivos. As versões antigas não conseguem abrir os ficheiros convertidos.</string>
+    <string name="convert_warning">Numa atualização futura, os ficheiros antigos serão convertidos automaticamente.</string>
+    <string name="converting_files">A converter ficheiros…</string>
+    <string name="convert_done">Os seus ficheiros estão agora nos formatos do Sponka</string>
+    <string name="convert_failed">Ficheiros que não foi possível converter: %1$d</string>
+    <string name="old_format_note">Este ficheiro está num formato antigo que será descontinuado. Converta-o para usar camadas.</string>
+    <string name="pref_auto_convert">Converter ficheiros .xnote e .xcanvas automaticamente</string>
     <string name="convert_to_pdf">Converter em PDF</string>
     <string name="convert_to_note">Converter em nota</string>
     <string name="preview_not_saved">Não guardado nas suas notas</string>
@@ -1089,6 +1100,8 @@
     <string name="show_layer">Mostrar camada</string>
     <string name="lock_layer">Bloquear camada</string>
     <string name="unlock_layer">Desbloquear camada</string>
+    <string name="layer_blocked">Esta camada está oculta ou bloqueada. Mostre-a, desbloqueie-a ou escolha outra camada.</string>
+    <string name="merge_down">Unir para baixo</string>
     <string name="move_layer_up">Mover para cima</string>
     <string name="move_layer_down">Mover para baixo</string>
     <string name="move_selection_here">Mover a seleção para aqui</string>

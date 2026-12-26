@@ -758,6 +758,17 @@
     <string name="import_title">ආයාත කරන්න</string>
     <string name="keep_as_ext">.%1$s ලෙස තබා ගන්න</string>
     <string name="keep_originals">මුල් ගොනු තබා ගන්න</string>
+    <string name="convert">පරිවර්තනය කරන්න</string>
+    <string name="keep_old_formats">පැරණි ආකෘති තබා ගන්න</string>
+    <string name="convert_title">Sponka ආකෘතිවලට පරිවර්තනය කරන්නද?</string>
+    <string name="convert_text">ඔබේ සමහර ගොනු පැරණි .xnote සහ .xcanvas ආකෘතිවල ඇත. ඒවා Sponka හි ආකෘති වන .spkn සහ .spkc වෙත පරිවර්තනය කිරීමෙන් අපට ස්තර වැනි නව විශේෂාංග එක් කළ හැකිය. ඔබේ සටහන් එලෙසම පවතී.</string>
+    <string name="convert_devices">පළමුව ඔබේ සියලු උපාංගවල Sponka යාවත්කාලීන කරන්න. පැරණි අනුවාදවලට පරිවර්තනය කළ ගොනු විවෘත කළ නොහැක.</string>
+    <string name="convert_warning">ඉදිරි යාවත්කාලීනයකදී පැරණි ගොනු ස්වයංක්‍රීයව පරිවර්තනය වේ.</string>
+    <string name="converting_files">ගොනු පරිවර්තනය කරමින්…</string>
+    <string name="convert_done">ඔබේ ගොනු දැන් Sponka ආකෘතිවල ඇත</string>
+    <string name="convert_failed">පරිවර්තනය කළ නොහැකි වූ ගොනු: %1$d</string>
+    <string name="old_format_note">මෙම ගොනුව අත්හිටුවීමට නියමිත පැරණි ආකෘතියක ඇත. ස්තර භාවිත කිරීමට එය පරිවර්තනය කරන්න.</string>
+    <string name="pref_auto_convert">.xnote සහ .xcanvas ගොනු ස්වයංක්‍රීයව පරිවර්තනය කරන්න</string>
     <string name="convert_to_pdf">PDF බවට පරිවර්තනය කරන්න</string>
     <string name="convert_to_note">සටහනක් බවට පරිවර්තනය කරන්න</string>
     <string name="preview_not_saved">ඔබේ සටහන්වල සුරැකී නැත</string>
@@ -1074,6 +1085,8 @@
     <string name="show_layer">ස්තරය පෙන්වන්න</string>
     <string name="lock_layer">ස්තරය අගුළු දමන්න</string>
     <string name="unlock_layer">ස්තරයේ අගුළු හරින්න</string>
+    <string name="layer_blocked">මෙම ස්තරය සඟවා හෝ අගුළු දමා ඇත. පළමුව එය පෙන්වන්න, අගුළු හරින්න, නැතහොත් වෙනත් ස්තරයක් තෝරන්න.</string>
+    <string name="merge_down">පහළට ඒකාබද්ධ කරන්න</string>
     <string name="move_layer_up">ඉහළට ගෙනයන්න</string>
     <string name="move_layer_down">පහළට ගෙනයන්න</string>
     <string name="move_selection_here">තේරීම මෙතැනට ගෙනෙන්න</string>

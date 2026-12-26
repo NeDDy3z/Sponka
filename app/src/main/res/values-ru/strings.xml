@@ -707,6 +707,17 @@
     <string name="import_title">Импорт</string>
     <string name="keep_as_ext">Оставить как .%1$s</string>
     <string name="keep_originals">Оставить оригиналы</string>
+    <string name="convert">Преобразовать</string>
+    <string name="keep_old_formats">Оставить старые форматы</string>
+    <string name="convert_title">Преобразовать в форматы Sponka?</string>
+    <string name="convert_text">Некоторые ваши файлы сохранены в старых форматах .xnote и .xcanvas. Преобразование в .spkn и .spkc, собственные форматы Sponka, позволяет нам добавлять новые функции, например слои. Ваши заметки останутся прежними.</string>
+    <string name="convert_devices">Сначала обновите Sponka на всех своих устройствах. Старые версии не могут открыть преобразованные файлы.</string>
+    <string name="convert_warning">В одном из будущих обновлений старые файлы будут преобразованы автоматически.</string>
+    <string name="converting_files">Преобразование файлов…</string>
+    <string name="convert_done">Ваши файлы теперь в форматах Sponka</string>
+    <string name="convert_failed">Не удалось преобразовать файлов: %1$d</string>
+    <string name="old_format_note">Этот файл в старом формате, поддержка которого прекратится. Преобразуйте его, чтобы использовать слои.</string>
+    <string name="pref_auto_convert">Автоматически преобразовывать файлы .xnote и .xcanvas</string>
     <string name="convert_to_pdf">Преобразовать в PDF</string>
     <string name="convert_to_note">Преобразовать в заметку</string>
     <string name="preview_not_saved">Не сохранено в заметках</string>
@@ -1051,6 +1062,8 @@
     <string name="show_layer">Показать слой</string>
     <string name="lock_layer">Заблокировать слой</string>
     <string name="unlock_layer">Разблокировать слой</string>
+    <string name="layer_blocked">Этот слой скрыт или заблокирован. Покажите его, разблокируйте или выберите другой.</string>
+    <string name="merge_down">Объединить с нижним</string>
     <string name="move_layer_up">Выше</string>
     <string name="move_layer_down">Ниже</string>
     <string name="move_selection_here">Переместить выделение сюда</string>

@@ -758,6 +758,17 @@
     <string name="import_title">Importera</string>
     <string name="keep_as_ext">Behåll som .%1$s</string>
     <string name="keep_originals">Behåll originalen</string>
+    <string name="convert">Konvertera</string>
+    <string name="keep_old_formats">Behåll gamla format</string>
+    <string name="convert_title">Konvertera till Sponkas format?</string>
+    <string name="convert_text">Några av dina filer är i de gamla formaten .xnote och .xcanvas. Genom att konvertera dem till .spkn och .spkc, Sponkas egna format, kan vi lägga till nya funktioner som lager. Dina anteckningar förblir som de är.</string>
+    <string name="convert_devices">Uppdatera Sponka på alla dina enheter först. Äldre versioner kan inte öppna konverterade filer.</string>
+    <string name="convert_warning">I en framtida uppdatering konverteras gamla filer automatiskt.</string>
+    <string name="converting_files">Konverterar filer…</string>
+    <string name="convert_done">Dina filer är nu i Sponkas format</string>
+    <string name="convert_failed">Filer som inte kunde konverteras: %1$d</string>
+    <string name="old_format_note">Den här filen är i ett gammalt format som kommer att fasas ut. Konvertera den för att använda lager.</string>
+    <string name="pref_auto_convert">Konvertera .xnote- och .xcanvas-filer automatiskt</string>
     <string name="convert_to_pdf">Konvertera till PDF</string>
     <string name="convert_to_note">Konvertera till anteckning</string>
     <string name="preview_not_saved">Inte sparad bland dina anteckningar</string>
@@ -1074,6 +1085,8 @@
     <string name="show_layer">Visa lager</string>
     <string name="lock_layer">Lås lager</string>
     <string name="unlock_layer">Lås upp lager</string>
+    <string name="layer_blocked">Det här lagret är dolt eller låst. Visa det, lås upp det eller välj ett annat lager.</string>
+    <string name="merge_down">Slå ihop nedåt</string>
     <string name="move_layer_up">Flytta upp</string>
     <string name="move_layer_down">Flytta ner</string>
     <string name="move_selection_here">Flytta markeringen hit</string>

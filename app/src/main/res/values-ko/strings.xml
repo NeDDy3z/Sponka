@@ -757,6 +757,17 @@
     <string name="import_title">가져오기</string>
     <string name="keep_as_ext">.%1$s 형식 유지</string>
     <string name="keep_originals">원본 유지</string>
+    <string name="convert">변환</string>
+    <string name="keep_old_formats">이전 형식 유지</string>
+    <string name="convert_title">Sponka 형식으로 변환할까요?</string>
+    <string name="convert_text">일부 파일이 이전 형식인 .xnote 및 .xcanvas로 되어 있습니다. Sponka 자체 형식인 .spkn 및 .spkc로 변환하면 레이어 같은 새 기능을 추가할 수 있습니다. 노트 내용은 그대로 유지됩니다.</string>
+    <string name="convert_devices">먼저 모든 기기에서 Sponka를 업데이트하세요. 이전 버전에서는 변환된 파일을 열 수 없습니다.</string>
+    <string name="convert_warning">향후 업데이트에서는 이전 파일이 자동으로 변환됩니다.</string>
+    <string name="converting_files">파일 변환 중…</string>
+    <string name="convert_done">이제 파일이 Sponka 형식입니다</string>
+    <string name="convert_failed">변환하지 못한 파일: %1$d</string>
+    <string name="old_format_note">이 파일은 곧 지원이 중단될 이전 형식입니다. 레이어를 사용하려면 변환하세요.</string>
+    <string name="pref_auto_convert">.xnote 및 .xcanvas 파일 자동 변환</string>
     <string name="convert_to_pdf">PDF로 변환</string>
     <string name="convert_to_note">노트로 변환</string>
     <string name="preview_not_saved">내 노트에 저장되지 않음</string>
@@ -1059,6 +1070,8 @@
     <string name="show_layer">레이어 표시</string>
     <string name="lock_layer">레이어 잠금</string>
     <string name="unlock_layer">레이어 잠금 해제</string>
+    <string name="layer_blocked">이 레이어는 숨겨져 있거나 잠겨 있습니다. 표시하거나 잠금을 해제하거나 다른 레이어를 선택하세요.</string>
+    <string name="merge_down">아래로 병합</string>
     <string name="move_layer_up">위로 이동</string>
     <string name="move_layer_down">아래로 이동</string>
     <string name="move_selection_here">선택 항목을 여기로 이동</string>

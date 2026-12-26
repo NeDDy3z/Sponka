@@ -758,6 +758,17 @@
     <string name="import_title">Importálás</string>
     <string name="keep_as_ext">Megtartás .%1$s formátumban</string>
     <string name="keep_originals">Eredetik megtartása</string>
+    <string name="convert">Átalakítás</string>
+    <string name="keep_old_formats">Régi formátumok megtartása</string>
+    <string name="convert_title">Átalakítod a Sponka formátumaira?</string>
+    <string name="convert_text">Néhány fájlod a régi .xnote és .xcanvas formátumban van. Ha átalakítod őket .spkn és .spkc formátumra, a Sponka saját formátumaira, új funkciókat adhatunk hozzá, például rétegeket. A jegyzeteid változatlanok maradnak.</string>
+    <string name="convert_devices">Előbb frissítsd a Sponkát minden eszközödön. A régebbi verziók nem tudják megnyitni az átalakított fájlokat.</string>
+    <string name="convert_warning">Egy későbbi frissítésben a régi fájlok automatikusan átalakulnak.</string>
+    <string name="converting_files">Fájlok átalakítása…</string>
+    <string name="convert_done">A fájljaid mostantól a Sponka formátumaiban vannak</string>
+    <string name="convert_failed">Nem átalakítható fájlok: %1$d</string>
+    <string name="old_format_note">Ez a fájl egy régi, megszűnő formátumban van. Alakítsd át, hogy rétegeket használhass.</string>
+    <string name="pref_auto_convert">.xnote és .xcanvas fájlok automatikus átalakítása</string>
     <string name="convert_to_pdf">Átalakítás PDF-fé</string>
     <string name="convert_to_note">Átalakítás jegyzetté</string>
     <string name="preview_not_saved">Nincs mentve a jegyzeteid közé</string>
@@ -1074,6 +1085,8 @@
     <string name="show_layer">Réteg megjelenítése</string>
     <string name="lock_layer">Réteg zárolása</string>
     <string name="unlock_layer">Réteg feloldása</string>
+    <string name="layer_blocked">Ez a réteg rejtett vagy zárolt. Előbb jelenítsd meg, oldd fel, vagy válassz másik réteget.</string>
+    <string name="merge_down">Egyesítés lefelé</string>
     <string name="move_layer_up">Mozgatás fel</string>
     <string name="move_layer_down">Mozgatás le</string>
     <string name="move_selection_here">Kijelölés áthelyezése ide</string>

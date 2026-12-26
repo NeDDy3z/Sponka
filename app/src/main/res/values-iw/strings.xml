@@ -759,6 +759,17 @@
     <string name="import_title">ייבוא</string>
     <string name="keep_as_ext">שמירה כ-.%1$s</string>
     <string name="keep_originals">שמירת קובצי המקור</string>
+    <string name="convert">המרה</string>
+    <string name="keep_old_formats">השארת הפורמטים הישנים</string>
+    <string name="convert_title">להמיר לפורמטים של Sponka?</string>
+    <string name="convert_text">חלק מהקבצים שלך הם בפורמטים הישנים .xnote ו-.xcanvas. המרה ל-.spkn ול-.spkc, הפורמטים של Sponka, מאפשרת לנו להוסיף תכונות חדשות כמו שכבות. הפתקים שלך נשארים כפי שהם.</string>
+    <string name="convert_devices">יש לעדכן קודם את Sponka בכל המכשירים שלך. גרסאות ישנות לא יכולות לפתוח קבצים שהומרו.</string>
+    <string name="convert_warning">בעדכון עתידי, קבצים ישנים יומרו אוטומטית.</string>
+    <string name="converting_files">הקבצים מומרים…</string>
+    <string name="convert_done">הקבצים שלך עכשיו בפורמטים של Sponka</string>
+    <string name="convert_failed">קבצים שלא ניתן היה להמיר: %1$d</string>
+    <string name="old_format_note">הקובץ הזה בפורמט ישן שהתמיכה בו תופסק. יש להמיר אותו כדי להשתמש בשכבות.</string>
+    <string name="pref_auto_convert">המרה אוטומטית של קובצי .xnote ו-.xcanvas</string>
     <string name="convert_to_pdf">המרה ל-PDF</string>
     <string name="convert_to_note">המרה לפתק</string>
     <string name="preview_not_saved">לא נשמר בפתקים שלך</string>
@@ -1089,6 +1100,8 @@
     <string name="show_layer">הצגת השכבה</string>
     <string name="lock_layer">נעילת השכבה</string>
     <string name="unlock_layer">ביטול נעילת השכבה</string>
+    <string name="layer_blocked">השכבה הזו מוסתרת או נעולה. יש להציג אותה, לבטל את הנעילה או לבחור שכבה אחרת.</string>
+    <string name="merge_down">מיזוג כלפי מטה</string>
     <string name="move_layer_up">הזזה למעלה</string>
     <string name="move_layer_down">הזזה למטה</string>
     <string name="move_selection_here">העברת הבחירה לכאן</string>

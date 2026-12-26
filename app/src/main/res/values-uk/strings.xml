@@ -707,6 +707,17 @@
     <string name="import_title">Імпорт</string>
     <string name="keep_as_ext">Залишити як .%1$s</string>
     <string name="keep_originals">Залишити оригінали</string>
+    <string name="convert">Перетворити</string>
+    <string name="keep_old_formats">Залишити старі формати</string>
+    <string name="convert_title">Перетворити у формати Sponka?</string>
+    <string name="convert_text">Деякі ваші файли збережено у старих форматах .xnote і .xcanvas. Перетворення на .spkn і .spkc, власні формати Sponka, дає нам змогу додавати нові функції, наприклад шари. Ваші нотатки залишаться такими, як є.</string>
+    <string name="convert_devices">Спочатку оновіть Sponka на всіх своїх пристроях. Старі версії не можуть відкрити перетворені файли.</string>
+    <string name="convert_warning">В одному з майбутніх оновлень старі файли буде перетворено автоматично.</string>
+    <string name="converting_files">Перетворення файлів…</string>
+    <string name="convert_done">Ваші файли тепер у форматах Sponka</string>
+    <string name="convert_failed">Не вдалося перетворити файлів: %1$d</string>
+    <string name="old_format_note">Цей файл у старому форматі, підтримку якого буде припинено. Перетворіть його, щоб користуватися шарами.</string>
+    <string name="pref_auto_convert">Автоматично перетворювати файли .xnote і .xcanvas</string>
     <string name="convert_to_pdf">Перетворити на PDF</string>
     <string name="convert_to_note">Перетворити на нотатку</string>
     <string name="preview_not_saved">Не збережено в нотатках</string>
@@ -1051,6 +1062,8 @@
     <string name="show_layer">Показати шар</string>
     <string name="lock_layer">Заблокувати шар</string>
     <string name="unlock_layer">Розблокувати шар</string>
+    <string name="layer_blocked">Цей шар приховано або заблоковано. Покажіть його, розблокуйте або виберіть інший.</string>
+    <string name="merge_down">Об\'єднати з нижнім</string>
     <string name="move_layer_up">Вище</string>
     <string name="move_layer_down">Нижче</string>
     <string name="move_selection_here">Перемістити виділення сюди</string>

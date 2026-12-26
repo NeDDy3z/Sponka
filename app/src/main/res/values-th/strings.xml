@@ -757,6 +757,17 @@
     <string name="import_title">นำเข้า</string>
     <string name="keep_as_ext">เก็บเป็น .%1$s</string>
     <string name="keep_originals">เก็บต้นฉบับไว้</string>
+    <string name="convert">แปลง</string>
+    <string name="keep_old_formats">เก็บรูปแบบเดิมไว้</string>
+    <string name="convert_title">แปลงเป็นรูปแบบของ Sponka ไหม</string>
+    <string name="convert_text">ไฟล์บางไฟล์ของคุณอยู่ในรูปแบบเก่า .xnote และ .xcanvas การแปลงเป็น .spkn และ .spkc ซึ่งเป็นรูปแบบของ Sponka เอง ช่วยให้เราเพิ่มฟีเจอร์ใหม่ๆ เช่น เลเยอร์ได้ โน้ตของคุณจะยังเหมือนเดิม</string>
+    <string name="convert_devices">อัปเดต Sponka ในอุปกรณ์ทุกเครื่องของคุณก่อน เวอร์ชันเก่าเปิดไฟล์ที่แปลงแล้วไม่ได้</string>
+    <string name="convert_warning">ในการอัปเดตครั้งต่อๆ ไป ไฟล์เก่าจะถูกแปลงโดยอัตโนมัติ</string>
+    <string name="converting_files">กำลังแปลงไฟล์…</string>
+    <string name="convert_done">ตอนนี้ไฟล์ของคุณอยู่ในรูปแบบของ Sponka แล้ว</string>
+    <string name="convert_failed">ไฟล์ที่แปลงไม่ได้: %1$d</string>
+    <string name="old_format_note">ไฟล์นี้อยู่ในรูปแบบเก่าที่จะเลิกใช้ แปลงไฟล์เพื่อใช้เลเยอร์</string>
+    <string name="pref_auto_convert">แปลงไฟล์ .xnote และ .xcanvas โดยอัตโนมัติ</string>
     <string name="convert_to_pdf">แปลงเป็น PDF</string>
     <string name="convert_to_note">แปลงเป็นโน้ต</string>
     <string name="preview_not_saved">ยังไม่ได้บันทึกในโน้ต</string>
@@ -1059,6 +1070,8 @@
     <string name="show_layer">แสดงเลเยอร์</string>
     <string name="lock_layer">ล็อกเลเยอร์</string>
     <string name="unlock_layer">ปลดล็อกเลเยอร์</string>
+    <string name="layer_blocked">เลเยอร์นี้ถูกซ่อนหรือล็อกอยู่ ให้แสดง ปลดล็อก หรือเลือกเลเยอร์อื่นก่อน</string>
+    <string name="merge_down">รวมลงด้านล่าง</string>
     <string name="move_layer_up">ย้ายขึ้น</string>
     <string name="move_layer_down">ย้ายลง</string>
     <string name="move_selection_here">ย้ายสิ่งที่เลือกมาที่นี่</string>

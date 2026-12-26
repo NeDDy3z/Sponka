@@ -759,6 +759,17 @@
     <string name="import_title">Importa</string>
     <string name="keep_as_ext">Mantieni come .%1$s</string>
     <string name="keep_originals">Mantieni gli originali</string>
+    <string name="convert">Converti</string>
+    <string name="keep_old_formats">Mantieni i vecchi formati</string>
+    <string name="convert_title">Convertire nei formati Sponka?</string>
+    <string name="convert_text">Alcuni dei tuoi file sono nei vecchi formati .xnote e .xcanvas. Convertirli in .spkn e .spkc, i formati propri di Sponka, ci permette di aggiungere nuove funzioni come i livelli. Le tue note restano come sono.</string>
+    <string name="convert_devices">Prima aggiorna Sponka su tutti i tuoi dispositivi. Le versioni precedenti non possono aprire i file convertiti.</string>
+    <string name="convert_warning">In un aggiornamento futuro i vecchi file verranno convertiti automaticamente.</string>
+    <string name="converting_files">Conversione dei file…</string>
+    <string name="convert_done">I tuoi file sono ora nei formati Sponka</string>
+    <string name="convert_failed">File che non è stato possibile convertire: %1$d</string>
+    <string name="old_format_note">Questo file è in un vecchio formato che verrà abbandonato. Convertilo per usare i livelli.</string>
+    <string name="pref_auto_convert">Converti automaticamente i file .xnote e .xcanvas</string>
     <string name="convert_to_pdf">Converti in PDF</string>
     <string name="convert_to_note">Converti in nota</string>
     <string name="preview_not_saved">Non salvato nelle tue note</string>
@@ -1089,6 +1100,8 @@
     <string name="show_layer">Mostra livello</string>
     <string name="lock_layer">Blocca livello</string>
     <string name="unlock_layer">Sblocca livello</string>
+    <string name="layer_blocked">Questo livello è nascosto o bloccato. Mostralo, sbloccalo o scegli un altro livello.</string>
+    <string name="merge_down">Unisci in basso</string>
     <string name="move_layer_up">Sposta su</string>
     <string name="move_layer_down">Sposta giù</string>
     <string name="move_selection_here">Sposta qui la selezione</string>

@@ -758,6 +758,17 @@
     <string name="import_title">ഇമ്പോർട്ട്</string>
     <string name="keep_as_ext">.%1$s ആയി നിലനിർത്തുക</string>
     <string name="keep_originals">യഥാർത്ഥവ നിലനിർത്തുക</string>
+    <string name="convert">പരിവർത്തനം ചെയ്യുക</string>
+    <string name="keep_old_formats">പഴയ ഫോർമാറ്റുകൾ നിലനിർത്തുക</string>
+    <string name="convert_title">Sponka ഫോർമാറ്റുകളിലേക്ക് മാറ്റണോ?</string>
+    <string name="convert_text">നിങ്ങളുടെ ചില ഫയലുകൾ പഴയ .xnote, .xcanvas ഫോർമാറ്റുകളിലാണ്. Sponka-യുടെ സ്വന്തം ഫോർമാറ്റുകളായ .spkn, .spkc എന്നിവയിലേക്ക് മാറ്റിയാൽ ലെയറുകൾ പോലുള്ള പുതിയ സവിശേഷതകൾ ചേർക്കാൻ ഞങ്ങൾക്ക് കഴിയും. നിങ്ങളുടെ കുറിപ്പുകൾ അതേപടി തുടരും.</string>
+    <string name="convert_devices">ആദ്യം നിങ്ങളുടെ എല്ലാ ഉപകരണങ്ങളിലും Sponka അപ്ഡേറ്റ് ചെയ്യുക. മാറ്റിയ ഫയലുകൾ പഴയ പതിപ്പുകൾക്ക് തുറക്കാനാവില്ല.</string>
+    <string name="convert_warning">ഭാവിയിലെ ഒരു അപ്ഡേറ്റിൽ പഴയ ഫയലുകൾ സ്വയമേവ മാറ്റപ്പെടും.</string>
+    <string name="converting_files">ഫയലുകൾ മാറ്റുന്നു…</string>
+    <string name="convert_done">നിങ്ങളുടെ ഫയലുകൾ ഇപ്പോൾ Sponka ഫോർമാറ്റുകളിലാണ്</string>
+    <string name="convert_failed">മാറ്റാൻ കഴിയാത്ത ഫയലുകൾ: %1$d</string>
+    <string name="old_format_note">ഈ ഫയൽ നിർത്തലാക്കാൻ പോകുന്ന പഴയ ഫോർമാറ്റിലാണ്. ലെയറുകൾ ഉപയോഗിക്കാൻ ഇത് മാറ്റുക.</string>
+    <string name="pref_auto_convert">.xnote, .xcanvas ഫയലുകൾ സ്വയമേവ മാറ്റുക</string>
     <string name="convert_to_pdf">PDF ആക്കി മാറ്റുക</string>
     <string name="convert_to_note">നോട്ടാക്കി മാറ്റുക</string>
     <string name="preview_not_saved">നിങ്ങളുടെ നോട്ടുകളിൽ സംരക്ഷിച്ചിട്ടില്ല</string>
@@ -1074,6 +1085,8 @@
     <string name="show_layer">ലെയർ കാണിക്കുക</string>
     <string name="lock_layer">ലെയർ ലോക്ക് ചെയ്യുക</string>
     <string name="unlock_layer">ലെയർ അൺലോക്ക് ചെയ്യുക</string>
+    <string name="layer_blocked">ഈ ലെയർ മറച്ചതോ ലോക്ക് ചെയ്തതോ ആണ്. ആദ്യം ഇത് കാണിക്കുക, അൺലോക്ക് ചെയ്യുക, അല്ലെങ്കിൽ മറ്റൊരു ലെയർ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="merge_down">താഴേക്ക് ലയിപ്പിക്കുക</string>
     <string name="move_layer_up">മുകളിലേക്ക് നീക്കുക</string>
     <string name="move_layer_down">താഴേക്ക് നീക്കുക</string>
     <string name="move_selection_here">തിരഞ്ഞെടുത്തവ ഇവിടേക്ക് നീക്കുക</string>

@@ -762,6 +762,17 @@
     <string name="import_title">استيراد</string>
     <string name="keep_as_ext">الاحتفاظ بتنسيق .%1$s</string>
     <string name="keep_originals">الاحتفاظ بالملفات الأصلية</string>
+    <string name="convert">تحويل</string>
+    <string name="keep_old_formats">الاحتفاظ بالصيغ القديمة</string>
+    <string name="convert_title">هل تريد التحويل إلى صيغ Sponka؟</string>
+    <string name="convert_text">بعض ملفاتك بالصيغتين القديمتين .xnote و.xcanvas. تحويلها إلى .spkn و.spkc، وهما صيغتا Sponka الخاصتان، يتيح لنا إضافة ميزات جديدة مثل الطبقات. تبقى ملاحظاتك كما هي.</string>
+    <string name="convert_devices">حدّث Sponka على جميع أجهزتك أولاً. لا يمكن للإصدارات الأقدم فتح الملفات المحوّلة.</string>
+    <string name="convert_warning">في تحديث قادم، ستُحوَّل الملفات القديمة تلقائياً.</string>
+    <string name="converting_files">جارٍ تحويل الملفات…</string>
+    <string name="convert_done">أصبحت ملفاتك الآن بصيغ Sponka</string>
+    <string name="convert_failed">الملفات التي تعذّر تحويلها: %1$d</string>
+    <string name="old_format_note">هذا الملف بصيغة قديمة سيتوقف دعمها. حوّله لاستخدام الطبقات.</string>
+    <string name="pref_auto_convert">تحويل ملفات .xnote و.xcanvas تلقائياً</string>
     <string name="convert_to_pdf">تحويل إلى PDF</string>
     <string name="convert_to_note">تحويل إلى ملاحظة</string>
     <string name="preview_not_saved">غير محفوظ في ملاحظاتك</string>
@@ -1134,6 +1145,8 @@
     <string name="show_layer">إظهار الطبقة</string>
     <string name="lock_layer">قفل الطبقة</string>
     <string name="unlock_layer">إلغاء قفل الطبقة</string>
+    <string name="layer_blocked">هذه الطبقة مخفية أو مقفلة. أظهرها أو ألغِ قفلها أو اختر طبقة أخرى أولاً.</string>
+    <string name="merge_down">دمج للأسفل</string>
     <string name="move_layer_up">نقل لأعلى</string>
     <string name="move_layer_down">نقل لأسفل</string>
     <string name="move_selection_here">نقل التحديد إلى هنا</string>

@@ -690,6 +690,17 @@
     <string name="import_title">Importer</string>
     <string name="keep_as_ext">Garder en .%1$s</string>
     <string name="keep_originals">Garder les originaux</string>
+    <string name="convert">Convertir</string>
+    <string name="keep_old_formats">Garder les anciens formats</string>
+    <string name="convert_title">Convertir aux formats Sponka ?</string>
+    <string name="convert_text">Certains de vos fichiers sont aux anciens formats .xnote et .xcanvas. Les convertir en .spkn et .spkc, les formats propres à Sponka, nous permet d\'ajouter de nouvelles fonctions comme les calques. Vos notes restent telles quelles.</string>
+    <string name="convert_devices">Mettez d\'abord Sponka à jour sur tous vos appareils. Les anciennes versions ne peuvent pas ouvrir les fichiers convertis.</string>
+    <string name="convert_warning">Dans une future mise à jour, les anciens fichiers seront convertis automatiquement.</string>
+    <string name="converting_files">Conversion des fichiers…</string>
+    <string name="convert_done">Vos fichiers sont maintenant aux formats Sponka</string>
+    <string name="convert_failed">Fichiers qui n\'ont pas pu être convertis : %1$d</string>
+    <string name="old_format_note">Ce fichier est dans un ancien format qui sera abandonné. Convertissez-le pour utiliser les calques.</string>
+    <string name="pref_auto_convert">Convertir automatiquement les fichiers .xnote et .xcanvas</string>
     <string name="convert_to_pdf">Convertir en PDF</string>
     <string name="folder_name">Nom du dossier</string>
     <string name="delete_confirm_title">Supprimer ?</string>
@@ -999,6 +1010,8 @@
     <string name="show_layer">Afficher le calque</string>
     <string name="lock_layer">Verrouiller le calque</string>
     <string name="unlock_layer">Déverrouiller le calque</string>
+    <string name="layer_blocked">Ce calque est masqué ou verrouillé. Affichez-le, déverrouillez-le ou choisissez un autre calque.</string>
+    <string name="merge_down">Fusionner vers le bas</string>
     <string name="move_layer_up">Monter</string>
     <string name="move_layer_down">Descendre</string>
     <string name="move_selection_here">Déplacer la sélection ici</string>
