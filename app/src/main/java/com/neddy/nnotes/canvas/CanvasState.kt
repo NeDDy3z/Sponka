@@ -1615,6 +1615,9 @@ class CanvasState(
     @Volatile
     var fade: InkFade? = null
 
+    /** True for an item on a hidden layer: no painter of the page draws it. */
+    fun hides(item: CanvasItem): Boolean = !document.layers.shows(item)
+
     /** Paint one item, faint if the playback fades it. */
     fun paintItem(item: CanvasItem, r: Renderer) {
         val f = fade
@@ -1631,8 +1634,8 @@ class CanvasState(
      */
     private fun cacheItems(page: Page): InkItems {
         val n = PageLayers.underText(page.items)
-        val under = if (flowLifted) emptyList() else page.items.subList(0, n).filter { !isLiftedItem(it) }
-        val over = page.items.subList(n, page.items.size).filter { !isLiftedItem(it) && !it.isHighlighterInk() }
+        val under = if (flowLifted) emptyList() else page.items.subList(0, n).filter { !isLiftedItem(it) && !hides(it) }
+        val over = page.items.subList(n, page.items.size).filter { !isLiftedItem(it) && !hides(it) && !it.isHighlighterInk() }
         return InkItems(under, over)
     }
 
@@ -1867,8 +1870,9 @@ class CanvasState(
     /** Append a single just-committed stroke into an existing cache (cheap), else rebuild. */
     fun appendToCache(page: Page, item: CanvasItem) {
         if (item.isHighlighterInk()) return // composited live over the page, never cached
-        // Sits under ink already in the cache, so painting it on top would be wrong: repaint its area in order.
-        if (item.isBehindHighlighter()) {
+        // Sits under ink already in the cache (a behind-highlighter, or anything on a lower layer than
+        // the top one), so painting it on top would be wrong: repaint its area in order.
+        if (item.isBehindHighlighter() || page.items.lastOrNull() !== item) {
             repairRegion(page, item.paintBounds())
             return
         }
@@ -1942,11 +1946,11 @@ class CanvasState(
         val n = PageLayers.underText(page.items)
         val f = fade
         if (!flowLifted) {
-            InkFade.paint(page.items.subList(0, n), r, f, { !isLiftedItem(it) && it.paintBounds().intersects(region) }) { it.paint(r) }
+            InkFade.paint(page.items.subList(0, n), r, f, { !isLiftedItem(it) && !hides(it) && it.paintBounds().intersects(region) }) { it.paint(r) }
             paintFlow?.invoke(page, r, region)
         }
         InkFade.paint(page.items.subList(n, page.items.size), r, f, {
-            !isLiftedItem(it) && !it.isHighlighterInk() && it.paintBounds().intersects(region)
+            !isLiftedItem(it) && !hides(it) && !it.isHighlighterInk() && it.paintBounds().intersects(region)
         }) { it.paint(r) }
     }
 
@@ -1957,7 +1961,7 @@ class CanvasState(
     fun paintUnderText(page: Page, r: Renderer, region: Rect) {
         if (!flowLifted) return
         val n = PageLayers.underText(page.items)
-        InkFade.paint(page.items.subList(0, n), r, fade, { !isLiftedItem(it) && it.paintBounds().intersects(region) }) { it.paint(r) }
+        InkFade.paint(page.items.subList(0, n), r, fade, { !isLiftedItem(it) && !hides(it) && it.paintBounds().intersects(region) }) { it.paint(r) }
     }
 
     /** True when [item] is one of the fills under [page]'s typed text. */

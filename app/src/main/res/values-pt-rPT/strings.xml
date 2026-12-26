@@ -1080,6 +1080,18 @@
     <string name="pref_volume_keys_turn_pages">Teclas de volume mudam de página</string>
     <string name="rename_bookmark">Mudar o nome do marcador</string>
     <string name="bookmark_options">Opções do marcador</string>
+    <string name="layers">Camadas</string>
+    <string name="layer_n">Camada %1$d</string>
+    <string name="add_layer">Adicionar camada</string>
+    <string name="rename_layer">Mudar o nome da camada</string>
+    <string name="layer_options">Opções da camada</string>
+    <string name="hide_layer">Ocultar camada</string>
+    <string name="show_layer">Mostrar camada</string>
+    <string name="lock_layer">Bloquear camada</string>
+    <string name="unlock_layer">Desbloquear camada</string>
+    <string name="move_layer_up">Mover para cima</string>
+    <string name="move_layer_down">Mover para baixo</string>
+    <string name="move_selection_here">Mover a seleção para aqui</string>
     <string name="annotations">Anotações</string>
     <string name="no_annotations">Ainda sem destaques ou outras marcas</string>
     <string name="no_bookmarks">— sem marcadores —</string>
@@ -1475,7 +1487,7 @@
     <string name="name_a_colour">Dar nome a uma cor</string>
     <string name="pref_per_folder_views">Memorizar a vista por pasta</string>
     <string name="pref_show_folder_counts">Mostrar o número de itens nas pastas</string>
-    <string name="pref_show_extensions">Mostrar extensões de ficheiro (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Mostrar extensões de ficheiro (.spkn, .spkc)</string>
     <string name="pref_dates">Datas</string>
     <string name="pref_time">Hora</string>
     <string name="material_system_colours">Cores do sistema</string>

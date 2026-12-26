@@ -890,7 +890,7 @@ private fun EditorScreen(
     /** Open the "Save as" picker for [target], remembering which pane its result belongs to. */
     fun launchSaveAs(target: Editor) {
         savePane = target
-        if (target.openIsPdf) createPdfLauncher.launch("${target.title}.pdf") else createLauncher.launch("${target.title}.xnote")
+        if (target.openIsPdf) createPdfLauncher.launch("${target.title}.pdf") else createLauncher.launch(target.title + com.neddy.nnotes.core.util.DocumentKind.NOTE.suffix)
     }
 
     fun saveOrPrompt() {

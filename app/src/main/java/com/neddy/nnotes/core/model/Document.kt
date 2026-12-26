@@ -65,6 +65,9 @@ class Document(
     /** Pages in this note's trash, in the order they went there. Only the note's own file keeps them, never a copy handed out. */
     val deletedPages: MutableList<DeletedPage> = mutableListOf(),
 ) {
+    /** The user's layers, shared by every page; items name theirs through [CanvasItem.layer]. */
+    val layers = LayerStack()
+
     /** Transient: set by the codec when legacy ink was compacted at load (debug overlay readout). */
     var compactedOnLoad = false
 

@@ -1065,6 +1065,18 @@
     <string name="pref_volume_keys_turn_pages">Ses tuşları sayfaları çevirsin</string>
     <string name="rename_bookmark">Yer imini yeniden adlandır</string>
     <string name="bookmark_options">Yer imi seçenekleri</string>
+    <string name="layers">Katmanlar</string>
+    <string name="layer_n">Katman %1$d</string>
+    <string name="add_layer">Katman ekle</string>
+    <string name="rename_layer">Katmanı yeniden adlandır</string>
+    <string name="layer_options">Katman seçenekleri</string>
+    <string name="hide_layer">Katmanı gizle</string>
+    <string name="show_layer">Katmanı göster</string>
+    <string name="lock_layer">Katmanı kilitle</string>
+    <string name="unlock_layer">Katmanın kilidini aç</string>
+    <string name="move_layer_up">Yukarı taşı</string>
+    <string name="move_layer_down">Aşağı taşı</string>
+    <string name="move_selection_here">Seçimi buraya taşı</string>
     <string name="annotations">Ek açıklamalar</string>
     <string name="no_annotations">Henüz vurgu veya başka işaret yok</string>
     <string name="no_bookmarks">— yer imi yok —</string>
@@ -1453,7 +1465,7 @@
     <string name="name_a_colour">Bir rengi adlandır</string>
     <string name="pref_per_folder_views">Görünümü klasör bazında hatırla</string>
     <string name="pref_show_folder_counts">Klasörlerde öğe sayılarını göster</string>
-    <string name="pref_show_extensions">Dosya uzantılarını göster (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Dosya uzantılarını göster (.spkn, .spkc)</string>
     <string name="pref_dates">Tarihler</string>
     <string name="pref_time">Saat</string>
     <string name="material_system_colours">Sistem renkleri</string>

@@ -1065,6 +1065,18 @@
     <string name="pref_volume_keys_turn_pages">Volymknapparna vänder sida</string>
     <string name="rename_bookmark">Byt namn på bokmärke</string>
     <string name="bookmark_options">Bokmärkesalternativ</string>
+    <string name="layers">Lager</string>
+    <string name="layer_n">Lager %1$d</string>
+    <string name="add_layer">Lägg till lager</string>
+    <string name="rename_layer">Byt namn på lager</string>
+    <string name="layer_options">Lageralternativ</string>
+    <string name="hide_layer">Dölj lager</string>
+    <string name="show_layer">Visa lager</string>
+    <string name="lock_layer">Lås lager</string>
+    <string name="unlock_layer">Lås upp lager</string>
+    <string name="move_layer_up">Flytta upp</string>
+    <string name="move_layer_down">Flytta ner</string>
+    <string name="move_selection_here">Flytta markeringen hit</string>
     <string name="annotations">Anteckningar i marginalen</string>
     <string name="no_annotations">Inga överstrykningar eller andra markeringar än</string>
     <string name="no_bookmarks">— inga bokmärken —</string>
@@ -1451,7 +1463,7 @@
     <string name="name_a_colour">Namnge en färg</string>
     <string name="pref_per_folder_views">Kom ihåg vyn per mapp</string>
     <string name="pref_show_folder_counts">Visa antal objekt på mappar</string>
-    <string name="pref_show_extensions">Visa filändelser (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Visa filändelser (.spkn, .spkc)</string>
     <string name="pref_dates">Datum</string>
     <string name="pref_time">Tid</string>
     <string name="material_system_colours">Systemfärger</string>

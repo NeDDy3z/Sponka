@@ -1065,6 +1065,18 @@
     <string name="pref_volume_keys_turn_pages">Lapozás a hangerőgombokkal</string>
     <string name="rename_bookmark">Könyvjelző átnevezése</string>
     <string name="bookmark_options">Könyvjelző műveletei</string>
+    <string name="layers">Rétegek</string>
+    <string name="layer_n">%1$d. réteg</string>
+    <string name="add_layer">Réteg hozzáadása</string>
+    <string name="rename_layer">Réteg átnevezése</string>
+    <string name="layer_options">Rétegbeállítások</string>
+    <string name="hide_layer">Réteg elrejtése</string>
+    <string name="show_layer">Réteg megjelenítése</string>
+    <string name="lock_layer">Réteg zárolása</string>
+    <string name="unlock_layer">Réteg feloldása</string>
+    <string name="move_layer_up">Mozgatás fel</string>
+    <string name="move_layer_down">Mozgatás le</string>
+    <string name="move_selection_here">Kijelölés áthelyezése ide</string>
     <string name="annotations">Jelölések</string>
     <string name="no_annotations">Még nincsenek kiemelések vagy más jelölések</string>
     <string name="no_bookmarks">— nincsenek könyvjelzők —</string>
@@ -1451,7 +1463,7 @@
     <string name="name_a_colour">Szín elnevezése</string>
     <string name="pref_per_folder_views">Nézet megjegyzése mappánként</string>
     <string name="pref_show_folder_counts">Elemszám megjelenítése a mappákon</string>
-    <string name="pref_show_extensions">Fájlkiterjesztések megjelenítése (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Fájlkiterjesztések megjelenítése (.spkn, .spkc)</string>
     <string name="pref_dates">Dátumok</string>
     <string name="pref_time">Idő</string>
     <string name="material_system_colours">Rendszerszínek</string>

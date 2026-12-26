@@ -1042,6 +1042,18 @@
     <string name="pref_volume_keys_turn_pages">Листать страницы клавишами громкости</string>
     <string name="rename_bookmark">Переименовать закладку</string>
     <string name="bookmark_options">Параметры закладки</string>
+    <string name="layers">Слои</string>
+    <string name="layer_n">Слой %1$d</string>
+    <string name="add_layer">Добавить слой</string>
+    <string name="rename_layer">Переименовать слой</string>
+    <string name="layer_options">Параметры слоя</string>
+    <string name="hide_layer">Скрыть слой</string>
+    <string name="show_layer">Показать слой</string>
+    <string name="lock_layer">Заблокировать слой</string>
+    <string name="unlock_layer">Разблокировать слой</string>
+    <string name="move_layer_up">Выше</string>
+    <string name="move_layer_down">Ниже</string>
+    <string name="move_selection_here">Переместить выделение сюда</string>
     <string name="annotations">Аннотации</string>
     <string name="no_annotations">Пока нет выделений и других пометок</string>
     <string name="no_bookmarks">— нет закладок —</string>
@@ -1444,7 +1456,7 @@
     <string name="name_a_colour">Назвать цвет</string>
     <string name="pref_per_folder_views">Запоминать вид для каждой папки</string>
     <string name="pref_show_folder_counts">Показывать число элементов в папках</string>
-    <string name="pref_show_extensions">Показывать расширения файлов (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Показывать расширения файлов (.spkn, .spkc)</string>
     <string name="pref_dates">Даты</string>
     <string name="pref_time">Время</string>
     <string name="material_system_colours">Системные цвета</string>

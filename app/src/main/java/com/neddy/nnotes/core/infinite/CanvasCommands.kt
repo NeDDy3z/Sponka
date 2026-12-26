@@ -13,13 +13,15 @@ import com.neddy.nnotes.core.model.CanvasItem
  * re-files the spatial index and tells the renderer which GPU buffers to patch.
  */
 
-/** Append an item (finishing a stroke, pasting, inserting an image). */
+/** Add an item (finishing a stroke, pasting, inserting an image); redo puts it back where it was put. */
 class AddCanvasItem(
     private val doc: InfiniteDocument,
     private val item: CanvasItem,
 ) : Command {
+    private val at = doc.indexOfRef(item)
+
     override fun redo() {
-        if (!doc.containsRef(item)) doc.add(item)
+        if (!doc.containsRef(item)) doc.add(if (at < 0) doc.itemCount else at.coerceAtMost(doc.itemCount), item)
     }
 
     override fun undo() {
@@ -46,13 +48,17 @@ class InsertCanvasItem(
     override fun added() = listOf(item)
 }
 
-/** Append several items as one edit (paste, duplicate, an eraser split's survivors). */
+/** Add several items as one edit (paste, duplicate, an eraser split's survivors); redo puts them back where they were put. */
 class AddCanvasItems(
     private val doc: InfiniteDocument,
     private val items: List<CanvasItem>,
 ) : Command {
+    private val slots = items.map { doc.indexOfRef(it) to it }.sortedBy { it.first }
+
     override fun redo() {
-        for (item in items) if (!doc.containsRef(item)) doc.add(item)
+        for ((at, item) in slots) {
+            if (!doc.containsRef(item)) doc.add(if (at < 0) doc.itemCount else at.coerceAtMost(doc.itemCount), item)
+        }
     }
 
     override fun undo() {

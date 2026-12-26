@@ -51,6 +51,8 @@ import com.neddy.nnotes.core.tools.ToolConfig
 import com.neddy.nnotes.core.tools.ToolDefaults
 import com.neddy.nnotes.core.util.Svg
 import com.neddy.nnotes.core.vector.PathFlattener
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -161,6 +163,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         val ids = GlueIds.of(doc.items)
         for (item in doc.items) writeItem(j, item, assets, nextAsset, audio, nextAudio, ids)
         j.endArray()
+        LayerJson.write(j, doc.layers)
         j.endObject()
     }
 
@@ -285,6 +288,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         s.sync?.let { writeSync(j, it) }
         if (s.locked) j.name("locked").value(true)
         s.group?.let { j.name("group").value(it) }
+        if (s.layer != 0) j.name("layer").value(s.layer)
         j.endObject()
     }
 
@@ -304,6 +308,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         item.sync?.let { writeSync(j, it) }
         if (item.locked) j.name("locked").value(true)
         item.group?.let { j.name("group").value(it) }
+        if (item.layer != 0) j.name("layer").value(item.layer)
         j.endObject()
     }
 
@@ -318,6 +323,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         if (a.audio.peaks.isNotEmpty()) j.name("peaks").value(java.util.Base64.getEncoder().encodeToString(a.audio.peaks))
         if (a.locked) j.name("locked").value(true)
         a.group?.let { j.name("group").value(it) }
+        if (a.layer != 0) j.name("layer").value(a.layer)
         j.endObject()
     }
 
@@ -405,6 +411,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         s.sync?.let { writeSync(j, it) }
         if (s.locked) j.name("locked").value(true)
         s.group?.let { j.name("group").value(it) }
+        if (s.layer != 0) j.name("layer").value(s.layer)
         j.endObject()
     }
 
@@ -428,6 +435,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         if (t.pattern != TapePattern.SOLID) j.name("pattern").value(t.pattern.id)
         if (t.locked) j.name("locked").value(true)
         t.group?.let { j.name("group").value(it) }
+        if (t.layer != 0) j.name("layer").value(t.layer)
         j.endObject()
     }
 
@@ -468,6 +476,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         t.sync?.let { writeSync(j, it) }
         if (t.locked) j.name("locked").value(true)
         t.group?.let { j.name("group").value(it) }
+        if (t.layer != 0) j.name("layer").value(t.layer)
         j.endObject()
     }
 
@@ -532,6 +541,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         c.sync?.let { writeSync(j, it) }
         if (c.locked) j.name("locked").value(true)
         c.group?.let { j.name("group").value(it) }
+        if (c.layer != 0) j.name("layer").value(c.layer)
         j.endObject()
     }
 
@@ -633,7 +643,9 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         for ((name, f) in audioFiles) if (name !in used) f.delete()
         // Every item is in, so connectors can glue to whatever their ends name.
         m.glue.resolve()
-        doc.addAll(items)
+        doc.layers.restore(LayerStack(m.layers).also { s -> m.activeLayer?.let { s.active = it } })
+        doc.layers.adopt(items)
+        doc.addAll(if (doc.layers.inOrder(items)) items else doc.layers.sorted(items))
         return doc
     }
 
@@ -665,7 +677,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         p.beginObject()
         while (p.hasNext()) {
             when (p.nextName()) {
-                "format" -> isCanvas = stringOr(p, "") == FORMAT
+                "format" -> isCanvas = stringOr(p, "") in FORMATS
                 "created" -> created = stringOrNull(p)?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
                 // The writer puts every field the peek wants ahead of the items, so the rest can go unread.
                 "items" -> break
@@ -677,6 +689,8 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
 
     private class ParsedManifest {
         var formatOk = false
+        var layers: List<Layer> = emptyList()
+        var activeLayer: Int? = null
         var writer = 0
         var created: Long? = null
         var dpi = PageSize.DEFAULT_DPI
@@ -689,7 +703,9 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
     }
 
     /** An item parsed before its asset entry has streamed out of the zip, and the slot it goes back to. */
-    private sealed class Pending(val index: Int, val asset: String)
+    private sealed class Pending(val index: Int, val asset: String) {
+        var layer = 0
+    }
 
     private class PendingImage(
         index: Int,
@@ -725,7 +741,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         while (p.hasNext()) {
             when (p.nextName()) {
                 "format" -> {
-                    if (stringOr(p, "") != FORMAT) throw SpkcFormatException(NOT_SPKC)
+                    if (stringOr(p, "") !in FORMATS) throw SpkcFormatException(NOT_SPKC)
                     m.formatOk = true
                 }
                 "writer" -> m.writer = intOr(p, 0)
@@ -734,6 +750,8 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
                 "background" -> m.background = parseBackground(p)
                 "view" -> m.view = parseWaypoint(p, named = false)
                 "waypoints" -> parseWaypoints(p, m.waypoints)
+                "layers" -> m.layers = LayerJson.read(p)
+                "active_layer" -> m.activeLayer = LayerJson.activeOrNull(p)
                 "items" -> parseItems(p, m.items, m.images, m.glue)
                 else -> p.skipValue()
             }
@@ -811,6 +829,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
     private class ItemScratch {
         var locked = false
         var group: Int? = null
+        var layer = 0
         var kind: String? = null
         var id: Int? = null
         var connector: ConnectorScratch? = null
@@ -952,6 +971,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
                 "function_ymax" -> s.functionYMax = doubleOr(p, 0.0)
                 "locked" -> s.locked = boolOr(p, false)
                 "group" -> s.group = intOrNull(p)
+                "layer" -> s.layer = intOr(p, 0)
                 "rid" -> s.rid = intOr(p, 0)
                 "name" -> s.name = stringOr(p, "")
                 "duration_ms" -> s.durationMs = intOr(p, 0)
@@ -983,6 +1003,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         }
         p.endObject()
         val before = items.size
+        val pendingBefore = pending.size
         val sync = s.rec?.let { SyncMark(it, s.recMs) }
         when (s.kind) {
             Stroke.KIND -> items.add(buildStroke(s))
@@ -1016,6 +1037,8 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
         // Absent on every canvas written before locking existed, which reads back as unlocked.
         if (s.locked && items.size > before) items[before].locked = true
         if (s.group != null && items.size > before) items[before].group = s.group
+        if (items.size > before) items[before].layer = s.layer
+        if (pending.size > pendingBefore) pending.last().layer = s.layer
         if (sync != null && items.size > before) items[before].sync = sync
     }
 
@@ -1353,6 +1376,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
                 it.locked = spec.locked
                 it.sync = spec.sync
                 it.group = spec.group
+                it.layer = spec.layer
             }
     }
 
@@ -1364,6 +1388,7 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
             .also {
                 it.locked = spec.locked
                 it.group = spec.group
+                it.layer = spec.layer
             }
     }
 
@@ -1521,8 +1546,10 @@ class CanvasCodec(private val imageCodec: ImageCodec, private val textMeasurer: 
     }
 
     companion object {
-        const val FORMAT = "xcanvas"
-        const val VERSION = 1
+        const val FORMAT = "spkc"
+        const val LEGACY_FORMAT = "xcanvas"
+        private val FORMATS = setOf(FORMAT, LEGACY_FORMAT)
+        const val VERSION = 2
 
         /** File extension of the bundle, without the dot. */
         const val EXTENSION = InfiniteDocument.EXTENSION

@@ -1080,6 +1080,18 @@
     <string name="pref_volume_keys_turn_pages">דפדוף בלחצני עוצמת הקול</string>
     <string name="rename_bookmark">שינוי שם הסימנייה</string>
     <string name="bookmark_options">אפשרויות סימנייה</string>
+    <string name="layers">שכבות</string>
+    <string name="layer_n">שכבה %1$d</string>
+    <string name="add_layer">הוספת שכבה</string>
+    <string name="rename_layer">שינוי שם השכבה</string>
+    <string name="layer_options">אפשרויות שכבה</string>
+    <string name="hide_layer">הסתרת השכבה</string>
+    <string name="show_layer">הצגת השכבה</string>
+    <string name="lock_layer">נעילת השכבה</string>
+    <string name="unlock_layer">ביטול נעילת השכבה</string>
+    <string name="move_layer_up">הזזה למעלה</string>
+    <string name="move_layer_down">הזזה למטה</string>
+    <string name="move_selection_here">העברת הבחירה לכאן</string>
     <string name="annotations">הערות וסימונים</string>
     <string name="no_annotations">אין עדיין הדגשות או סימונים אחרים</string>
     <string name="no_bookmarks">— אין סימניות —</string>
@@ -1474,7 +1486,7 @@
     <string name="name_a_colour">מתן שם לצבע</string>
     <string name="pref_per_folder_views">שמירת התצוגה לכל תיקייה</string>
     <string name="pref_show_folder_counts">הצגת מספר הפריטים בתיקיות</string>
-    <string name="pref_show_extensions">הצגת סיומות קבצים (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">הצגת סיומות קבצים (.spkn, .spkc)</string>
     <string name="pref_dates">תאריכים</string>
     <string name="pref_time">שעה</string>
     <string name="material_system_colours">צבעי המערכת</string>

@@ -1,6 +1,7 @@
 package com.neddy.nnotes.platform
 
 import com.neddy.nnotes.core.model.forExport
+import com.neddy.nnotes.core.model.shownOn
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -117,6 +118,9 @@ object PdfExporter {
         val frame: FlowFrame,
         private val indexOf: (Page) -> Int?,
     ) {
+        /** The note's layers, so the export leaves hidden ones out. */
+        var layers = com.neddy.nnotes.core.model.LayerStack()
+
         /** Paint [page]'s share of the flow, page-local, where it meets [region]; [tagged] splits runs at links. */
         fun paint(page: Page, r: Renderer, region: Rect, tagged: Boolean = false) {
             val i = indexOf(page) ?: return
@@ -551,7 +555,7 @@ object PdfExporter {
         if (paper != null) fillPaper(renderer, page, cover, paper)
         paintRuling(page, renderer) // page ruling sits behind the ink
         renderer.endMark()
-        PageLayers.paint(page.items.forExport(), {
+        PageLayers.paint(page.items.forExport().shownOn(flow.layers), {
             flow.paint(page, renderer, cover, tagged = ctx.tags != null)
             for (link in flow.links(page)) renderer.addFlowLink(link)
         }) { item ->
@@ -662,7 +666,7 @@ object PdfExporter {
                     MarkupPainter.paint(renderer, page.markups, doc.dpi / 72.0) // on bare paper, beneath the ruling
                 }
                 paintRuling(page, renderer) // ruling behind ink
-                PageLayers.paint(page.items.forExport(), { flow.paint(page, renderer, cover) }) { it.paint(renderer) }
+                PageLayers.paint(page.items.forExport().shownOn(doc.layers), { flow.paint(page, renderer, cover) }) { it.paint(renderer) }
                 pdf.finishPage(pdfPage)
                 PdfItemRaster.releaseInkGeometry(page.items)
                 onProgress(index + 1, total)

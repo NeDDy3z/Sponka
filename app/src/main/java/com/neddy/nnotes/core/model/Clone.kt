@@ -42,6 +42,7 @@ fun CanvasItem.deepCopy(measurer: TextMeasurer): CanvasItem = when (this) {
     it.link = link
     it.sync = sync
     it.group = group
+    it.layer = layer
 }
 
 /**
@@ -89,7 +90,7 @@ fun Document.deepCopy(measurer: TextMeasurer): Document = Document(
     newPageSize = newPageSize,
     newPageCopiesStyle = newPageCopiesStyle,
     deletedPages = deletedPages.mapTo(mutableListOf()) { d -> DeletedPage(d.page.deepCopy(measurer).also { it.cover = d.page.cover }, d.at, d.index, d.bookmarks) },
-)
+).also { it.layers.restore(layers) }
 
 /**
  * The document as the writer should see it: fresh [Page] objects over fresh item *lists*, sharing
@@ -122,7 +123,7 @@ fun Document.snapshot(): Document = Document(
     newPageSize = newPageSize,
     newPageCopiesStyle = newPageCopiesStyle,
     deletedPages = deletedPages.mapTo(mutableListOf()) { DeletedPage(it.page.snapshot(), it.at, it.index, it.bookmarks) },
-)
+).also { it.layers.restore(layers) }
 
 private fun Page.snapshot(): Page =
     Page(width, height, ArrayList(items), pdfPage, style, margins, markups, pdfTurn, rooms, textMargins).also { it.cover = cover }

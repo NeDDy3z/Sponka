@@ -1080,6 +1080,18 @@
     <string name="pref_volume_keys_turn_pages">I tasti volume cambiano pagina</string>
     <string name="rename_bookmark">Rinomina segnalibro</string>
     <string name="bookmark_options">Opzioni segnalibro</string>
+    <string name="layers">Livelli</string>
+    <string name="layer_n">Livello %1$d</string>
+    <string name="add_layer">Aggiungi livello</string>
+    <string name="rename_layer">Rinomina livello</string>
+    <string name="layer_options">Opzioni livello</string>
+    <string name="hide_layer">Nascondi livello</string>
+    <string name="show_layer">Mostra livello</string>
+    <string name="lock_layer">Blocca livello</string>
+    <string name="unlock_layer">Sblocca livello</string>
+    <string name="move_layer_up">Sposta su</string>
+    <string name="move_layer_down">Sposta giù</string>
+    <string name="move_selection_here">Sposta qui la selezione</string>
     <string name="annotations">Annotazioni</string>
     <string name="no_annotations">Ancora nessuna evidenziazione o altro segno</string>
     <string name="no_bookmarks">— nessun segnalibro —</string>
@@ -1474,7 +1486,7 @@
     <string name="name_a_colour">Dai un nome a un colore</string>
     <string name="pref_per_folder_views">Ricorda la vista per ogni cartella</string>
     <string name="pref_show_folder_counts">Mostra il numero di elementi sulle cartelle</string>
-    <string name="pref_show_extensions">Mostra le estensioni dei file (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Mostra le estensioni dei file (.spkn, .spkc)</string>
     <string name="pref_dates">Date</string>
     <string name="pref_time">Ora</string>
     <string name="material_system_colours">Colori di sistema</string>

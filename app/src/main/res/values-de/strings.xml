@@ -1065,6 +1065,18 @@
     <string name="pref_volume_keys_turn_pages">Lautstärketasten blättern um</string>
     <string name="rename_bookmark">Lesezeichen umbenennen</string>
     <string name="bookmark_options">Lesezeichenoptionen</string>
+    <string name="layers">Ebenen</string>
+    <string name="layer_n">Ebene %1$d</string>
+    <string name="add_layer">Ebene hinzufügen</string>
+    <string name="rename_layer">Ebene umbenennen</string>
+    <string name="layer_options">Ebenenoptionen</string>
+    <string name="hide_layer">Ebene ausblenden</string>
+    <string name="show_layer">Ebene einblenden</string>
+    <string name="lock_layer">Ebene sperren</string>
+    <string name="unlock_layer">Ebene entsperren</string>
+    <string name="move_layer_up">Nach oben</string>
+    <string name="move_layer_down">Nach unten</string>
+    <string name="move_selection_here">Auswahl hierher verschieben</string>
     <string name="annotations">Anmerkungen</string>
     <string name="no_annotations">Noch keine Markierungen oder anderen Anmerkungen</string>
     <string name="no_bookmarks">— keine Lesezeichen —</string>
@@ -1451,7 +1463,7 @@
     <string name="name_a_colour">Farbe benennen</string>
     <string name="pref_per_folder_views">Ansicht pro Ordner merken</string>
     <string name="pref_show_folder_counts">Anzahl der Elemente in Ordnern anzeigen</string>
-    <string name="pref_show_extensions">Dateiendungen anzeigen (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Dateiendungen anzeigen (.spkn, .spkc)</string>
     <string name="pref_dates">Datum</string>
     <string name="pref_time">Uhrzeit</string>
     <string name="material_system_colours">Systemfarben</string>

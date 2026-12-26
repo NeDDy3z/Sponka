@@ -58,7 +58,7 @@ class EraseSession(private val doc: InfiniteDocument) {
         val box = Rect(cx - radius, cy - radius, radius * 2, radius * 2)
         var dirty: Rect? = null
         for (item in doc.itemsIn(box)) {
-            if (!EraseRule.erasable(item, kinds)) continue
+            if (!EraseRule.erasable(item, kinds) || !doc.layers.editable(item)) continue
             if (EraseRule.takesFill(item, cx, cy, radius, kinds)) {
                 val shape = item as ShapeItem
                 unfilled.add(RefillShapes.Entry(shape, shape.fillRgba, null))
@@ -83,6 +83,7 @@ class EraseSession(private val doc: InfiniteDocument) {
             for (f in fragments) {
                 f.sync = item.sync // pieces were written when the whole was
                 f.group = item.group
+                f.layer = item.layer
             }
             val touched = item.paintBounds()
             val at = doc.replaceItem(item, fragments)

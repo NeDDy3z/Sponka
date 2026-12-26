@@ -1042,6 +1042,18 @@
     <string name="pref_volume_keys_turn_pages">Гортати сторінки клавішами гучності</string>
     <string name="rename_bookmark">Перейменувати закладку</string>
     <string name="bookmark_options">Параметри закладки</string>
+    <string name="layers">Шари</string>
+    <string name="layer_n">Шар %1$d</string>
+    <string name="add_layer">Додати шар</string>
+    <string name="rename_layer">Перейменувати шар</string>
+    <string name="layer_options">Параметри шару</string>
+    <string name="hide_layer">Сховати шар</string>
+    <string name="show_layer">Показати шар</string>
+    <string name="lock_layer">Заблокувати шар</string>
+    <string name="unlock_layer">Розблокувати шар</string>
+    <string name="move_layer_up">Вище</string>
+    <string name="move_layer_down">Нижче</string>
+    <string name="move_selection_here">Перемістити виділення сюди</string>
     <string name="annotations">Анотації</string>
     <string name="no_annotations">Поки немає виділень та інших позначок</string>
     <string name="no_bookmarks">— немає закладок —</string>
@@ -1444,7 +1456,7 @@
     <string name="name_a_colour">Назвіть колір</string>
     <string name="pref_per_folder_views">Пам\'ятати вигляд для кожної папки</string>
     <string name="pref_show_folder_counts">Показувати кількість елементів у папках</string>
-    <string name="pref_show_extensions">Показувати розширення файлів (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Показувати розширення файлів (.spkn, .spkc)</string>
     <string name="pref_dates">Дати</string>
     <string name="pref_time">Час</string>
     <string name="material_system_colours">Системні кольори</string>

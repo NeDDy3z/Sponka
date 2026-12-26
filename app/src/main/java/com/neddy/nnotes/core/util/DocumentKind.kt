@@ -8,12 +8,12 @@ package com.neddy.nnotes.core.util
  * has to agree on which extensions are documents, and a place that forgets one silently hides the
  * user's files from the explorer.
  */
-enum class DocumentKind(val extension: String) {
+enum class DocumentKind(val extension: String, val legacyExtension: String? = null) {
     /** The paged notebook. */
-    NOTE("xnote"),
+    NOTE("spkn", "xnote"),
 
     /** The infinite canvas. */
-    CANVAS("xcanvas"),
+    CANVAS("spkc", "xcanvas"),
 
     /** A PDF: a paged notebook too, one that keeps its note inside it once it has been written on. */
     PDF("pdf"),
@@ -22,21 +22,35 @@ enum class DocumentKind(val extension: String) {
     /** The extension with its dot, as it appears at the end of a file name. */
     val suffix: String get() = ".$extension"
 
+    /** The extension files written before the rename carry; they still open and get ported. */
+    val legacySuffix: String? get() = legacyExtension?.let { ".$it" }
+
+    /** Which of this kind's suffixes [name] ends with, or null. */
+    fun suffixOf(name: String): String? =
+        listOfNotNull(suffix, legacySuffix).firstOrNull { name.endsWith(it, ignoreCase = true) }
+
     companion object {
         /** The kind [name] denotes, or null when it is not a document at all. */
         fun ofName(name: String): DocumentKind? =
-            entries.firstOrNull { name.endsWith(it.suffix, ignoreCase = true) }
+            entries.firstOrNull { it.suffixOf(name) != null }
+
+        /** True when [name] still has an extension from before the rename. */
+        fun isLegacy(name: String): Boolean =
+            entries.any { k -> k.legacySuffix?.let { name.endsWith(it, ignoreCase = true) } == true }
 
         fun isDocument(name: String): Boolean = ofName(name) != null
 
         /** [name] without its document extension, or unchanged when it has none. */
         fun stripSuffix(name: String): String {
-            val kind = ofName(name) ?: return name
-            return name.dropLast(kind.suffix.length)
+            val suffix = ofName(name)?.suffixOf(name) ?: return name
+            return name.dropLast(suffix.length)
         }
 
         /** [name] with [kind]'s extension, added only if it is not already the right one. */
-        fun withSuffix(name: String, kind: DocumentKind): String =
-            if (name.endsWith(kind.suffix, ignoreCase = true)) name else "$name${kind.suffix}"
+        fun withSuffix(name: String, kind: DocumentKind): String {
+            if (name.endsWith(kind.suffix, ignoreCase = true)) return name
+            val legacy = kind.legacySuffix?.takeIf { name.endsWith(it, ignoreCase = true) }
+            return (if (legacy != null) name.dropLast(legacy.length) else name) + kind.suffix
+        }
     }
 }

@@ -990,6 +990,18 @@
     <string name="pref_volume_keys_turn_pages">Touches de volume pour tourner les pages</string>
     <string name="rename_bookmark">Renommer le signet</string>
     <string name="bookmark_options">Options du signet</string>
+    <string name="layers">Calques</string>
+    <string name="layer_n">Calque %1$d</string>
+    <string name="add_layer">Ajouter un calque</string>
+    <string name="rename_layer">Renommer le calque</string>
+    <string name="layer_options">Options du calque</string>
+    <string name="hide_layer">Masquer le calque</string>
+    <string name="show_layer">Afficher le calque</string>
+    <string name="lock_layer">Verrouiller le calque</string>
+    <string name="unlock_layer">Déverrouiller le calque</string>
+    <string name="move_layer_up">Monter</string>
+    <string name="move_layer_down">Descendre</string>
+    <string name="move_selection_here">Déplacer la sélection ici</string>
     <string name="annotations">Annotations</string>
     <string name="no_annotations">Aucun surlignage ni autre marque pour l\'instant</string>
     <string name="no_bookmarks">— aucun signet —</string>
@@ -1377,7 +1389,7 @@
     <string name="name_a_colour">Nommer une couleur</string>
     <string name="pref_per_folder_views">Mémoriser l\'affichage par dossier</string>
     <string name="pref_show_folder_counts">Afficher le nombre d\'éléments dans les dossiers</string>
-    <string name="pref_show_extensions">Afficher les extensions de fichier (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Afficher les extensions de fichier (.spkn, .spkc)</string>
     <string name="pref_dates">Dates</string>
     <string name="pref_time">Heure</string>
     <string name="material_system_colours">Couleurs du système</string>

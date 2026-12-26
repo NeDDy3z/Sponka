@@ -642,6 +642,18 @@
     <string name="pref_volume_keys_turn_pages">音量键翻页</string>
     <string name="rename_bookmark">重命名书签</string>
     <string name="bookmark_options">书签选项</string>
+    <string name="layers">图层</string>
+    <string name="layer_n">图层 %1$d</string>
+    <string name="add_layer">添加图层</string>
+    <string name="rename_layer">重命名图层</string>
+    <string name="layer_options">图层选项</string>
+    <string name="hide_layer">隐藏图层</string>
+    <string name="show_layer">显示图层</string>
+    <string name="lock_layer">锁定图层</string>
+    <string name="unlock_layer">解锁图层</string>
+    <string name="move_layer_up">上移</string>
+    <string name="move_layer_down">下移</string>
+    <string name="move_selection_here">将所选内容移到此处</string>
     <string name="annotations">批注</string>
     <string name="no_annotations">还没有高亮或其他标记</string>
     <string name="find_close">关闭搜索</string>
@@ -1270,7 +1282,7 @@
     <string name="name_a_colour">为颜色命名</string>
     <string name="pref_per_folder_views">为每个文件夹记住视图</string>
     <string name="pref_show_folder_counts">在文件夹上显示项目数</string>
-    <string name="pref_show_extensions">显示文件扩展名（.xnote、.xcanvas）</string>
+    <string name="pref_show_extensions">显示文件扩展名（.spkn、.spkc）</string>
     <string name="pref_dates">日期</string>
     <string name="pref_time">时间</string>
     <string name="material_system_colours">系统颜色</string>

@@ -63,6 +63,7 @@ class TableItem(
     override val kind = KIND
     override val resizable = true
     override var locked = false
+    override var layer = 0
     override var link: String? = null
 
     /** The frame around the grid: its fill, an outline of its own and rounded corners. */

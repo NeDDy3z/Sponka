@@ -41,6 +41,8 @@ import com.neddy.nnotes.core.tools.InkPalette
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConfig
 import com.neddy.nnotes.core.tools.ToolDefaults
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -194,6 +196,17 @@ class CanvasCodecTest {
         assertNull(back.lastView)
         assertTrue(back.waypoints.isEmpty())
         assertEquals(PagePattern.GRID, back.background.pattern)
+    }
+
+    @Test fun layersAndTheirItemsSurviveARoundTrip() {
+        val doc = InfiniteDocument()
+        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(2, "Ink", locked = true))).also { it.active = 0 })
+        doc.add(Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0), Sample(3.0, 4.0, 1.0))))
+        doc.add(ImageItem(ImageData(imageFile(), 20, 10), Rect(0.0, 0.0, 20.0, 10.0)).apply { layer = 2 })
+        val back = roundTrip(doc)
+        assertEquals(doc.layers.layers, back.layers.layers)
+        assertEquals(0, back.layers.active)
+        assertEquals(listOf(0, 2), back.items.map { it.layer })
     }
 
     @Test fun lockedItemsSurviveARoundTrip() {
@@ -450,7 +463,7 @@ class CanvasCodecTest {
 
     @Test fun theManifestCarriesItsFormatTag() {
         val text = manifestText(InfiniteDocument())
-        assertTrue(text.startsWith("{\"format\":\"xcanvas\",\"version\":1,\"writer\":"))
+        assertTrue(text.startsWith("{\"format\":\"spkc\",\"version\":2,\"writer\":"))
         assertTrue("no page array belongs in a canvas manifest", !text.contains("\"pages\""))
     }
 

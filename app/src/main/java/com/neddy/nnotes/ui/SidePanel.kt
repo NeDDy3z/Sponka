@@ -9,6 +9,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -132,7 +134,7 @@ internal const val SIDE_PANEL_MIN_DP = 180
 internal const val SIDE_PANEL_MAX_DP = 420
 
 /** The side panel's tabs. */
-enum class SidePanelTab { PAGES, CONTENTS, BOOKMARKS, ANNOTATIONS, SEARCH, TRASH }
+enum class SidePanelTab { PAGES, CONTENTS, BOOKMARKS, ANNOTATIONS, SEARCH, LAYERS, TRASH }
 
 /** Whether the note's trash has a tab: while it is on, or still holds pages from when it was. */
 private fun hasTrashTab(editor: Editor): Boolean {
@@ -143,7 +145,7 @@ private fun hasTrashTab(editor: Editor): Boolean {
 
 /** The tabs along the panel's top: Annotations only on a note with a PDF. */
 private fun shownTabs(editor: Editor): List<SidePanelTab> =
-    listOfNotNull(SidePanelTab.PAGES, SidePanelTab.CONTENTS, SidePanelTab.BOOKMARKS, SidePanelTab.ANNOTATIONS.takeIf { editor.hasPdf }, SidePanelTab.SEARCH, SidePanelTab.TRASH.takeIf { hasTrashTab(editor) })
+    listOfNotNull(SidePanelTab.PAGES, SidePanelTab.CONTENTS, SidePanelTab.BOOKMARKS, SidePanelTab.LAYERS, SidePanelTab.ANNOTATIONS.takeIf { editor.hasPdf }, SidePanelTab.SEARCH, SidePanelTab.TRASH.takeIf { hasTrashTab(editor) })
 
 /**
  * The side panel. The Pages tab shows page thumbnails with a per-page three-dot menu (add / copy /
@@ -210,6 +212,7 @@ fun SidePanel(
                 SidePanelTab.PAGES -> PagesTab(editor, onSharePages, onSavePagesAsPdf, onSavePagesAsImages, onInsertPages) { pickingCover = true }
                 SidePanelTab.CONTENTS -> ContentsTab(editor)
                 SidePanelTab.BOOKMARKS -> BookmarksTab(editor)
+                SidePanelTab.LAYERS -> Column(Modifier.verticalScroll(rememberScrollState())) { LayersList(editor.layerActions, key = editor.contentVersion) }
                 SidePanelTab.ANNOTATIONS -> AnnotationsTab(editor)
                 SidePanelTab.SEARCH -> SearchTab(editor)
                 SidePanelTab.TRASH -> PageTrashTab(editor)
@@ -334,6 +337,7 @@ private fun PanelTabs(editor: Editor, current: SidePanelTab) {
         PanelTab(editor, SidePanelTab.PAGES, NnotesIcons.thumbnails, stringResource(R.string.pages))
         PanelTab(editor, SidePanelTab.CONTENTS, NnotesIcons.contents, stringResource(R.string.contents))
         PanelTab(editor, SidePanelTab.BOOKMARKS, NnotesIcons.bookmark, stringResource(R.string.bookmarks))
+        PanelTab(editor, SidePanelTab.LAYERS, NnotesIcons.layers, stringResource(R.string.layers))
         if (SidePanelTab.ANNOTATIONS in tabs) PanelTab(editor, SidePanelTab.ANNOTATIONS, NnotesIcons.markup, stringResource(R.string.annotations))
         PanelTab(editor, SidePanelTab.SEARCH, NnotesIcons.search, stringResource(R.string.search), Keys.SEARCH)
         if (SidePanelTab.TRASH in tabs) PanelTab(editor, SidePanelTab.TRASH, NnotesIcons.trash, stringResource(R.string.trash))

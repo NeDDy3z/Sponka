@@ -406,7 +406,7 @@ class SyncEngine(
         override fun close() = files.forEach { it.delete() }
     }
 
-    private fun isNote(path: String) = path.endsWith(".xnote", ignoreCase = true)
+    private fun isNote(path: String) = com.neddy.nnotes.core.util.DocumentKind.NOTE.suffixOf(path) != null
 
     /** Remembers a note's page fingerprints with its baseline, so the next conflict on it can be merged. */
     private fun withFingerprints(path: String, file: File, entry: SyncState.Entry): SyncState.Entry {

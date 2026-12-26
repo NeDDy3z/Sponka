@@ -1066,6 +1066,18 @@
     <string name="pref_volume_keys_turn_pages">Volume keys turn pages</string>
     <string name="rename_bookmark">Rename bookmark</string>
     <string name="bookmark_options">Bookmark options</string>
+    <string name="layers">Layers</string>
+    <string name="layer_n">Layer %1$d</string>
+    <string name="add_layer">Add layer</string>
+    <string name="rename_layer">Rename layer</string>
+    <string name="layer_options">Layer options</string>
+    <string name="hide_layer">Hide layer</string>
+    <string name="show_layer">Show layer</string>
+    <string name="lock_layer">Lock layer</string>
+    <string name="unlock_layer">Unlock layer</string>
+    <string name="move_layer_up">Move up</string>
+    <string name="move_layer_down">Move down</string>
+    <string name="move_selection_here">Move selection here</string>
     <string name="annotations">Annotations</string>
     <string name="no_annotations">No highlights or other marks yet</string>
     <string name="no_bookmarks">— no bookmarks —</string>
@@ -1454,7 +1466,7 @@
     <string name="name_a_colour">Name a colour</string>
     <string name="pref_per_folder_views">Remember the view per folder</string>
     <string name="pref_show_folder_counts">Show item counts on folders</string>
-    <string name="pref_show_extensions">Show file extensions (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Show file extensions (.spkn, .spkc)</string>
     <string name="pref_dates">Dates</string>
     <string name="pref_time">Time</string>
     <string name="material_system_colours">System colours</string>

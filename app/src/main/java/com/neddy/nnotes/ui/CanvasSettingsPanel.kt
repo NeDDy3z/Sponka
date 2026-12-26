@@ -58,7 +58,7 @@ import kotlin.math.roundToInt
  * front page, its background styles and its saved views a row away.
  */
 
-private enum class CanvasPage(val depth: Int) { HOME(0), STYLES(1), MINIMAP(1), WAYPOINTS(1) }
+private enum class CanvasPage(val depth: Int) { HOME(0), STYLES(1), MINIMAP(1), WAYPOINTS(1), LAYERS(1) }
 
 @Composable
 internal fun CanvasSettingsButton(editor: InfiniteEditor, owner: Editor, fullscreen: Boolean, onToggleFullscreen: () -> Unit) {
@@ -71,6 +71,10 @@ internal fun CanvasSettingsButton(editor: InfiniteEditor, owner: Editor, fullscr
                 CanvasPage.STYLES -> CanvasStylesPage(editor) { page = CanvasPage.HOME }
                 CanvasPage.MINIMAP -> MinimapPage(editor) { page = CanvasPage.HOME }
                 CanvasPage.WAYPOINTS -> WaypointsPage(editor, onJumped = { open = false }) { page = CanvasPage.HOME }
+                CanvasPage.LAYERS -> {
+                    PanelHeader(stringResource(R.string.layers), onBack = { page = CanvasPage.HOME })
+                    LayersList(editor.layerActions, key = editor.document)
+                }
             }
         }
     }
@@ -136,6 +140,11 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
             onClick = { go(CanvasPage.WAYPOINTS) },
         ) {
             Icon(NnotesIcons.bookmark, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
+        }
+        CardDivider(60.dp)
+        val layers = remember(editor.layerActions.version, editor.document) { editor.document.layers.layers.size }
+        NavRow(stringResource(R.string.layers), layers.toString(), onClick = { go(CanvasPage.LAYERS) }) {
+            Icon(NnotesIcons.layers, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
         }
     }
 }

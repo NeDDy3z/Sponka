@@ -1050,6 +1050,18 @@
     <string name="pref_volume_keys_turn_pages">음량 버튼으로 페이지 넘기기</string>
     <string name="rename_bookmark">북마크 이름 변경</string>
     <string name="bookmark_options">북마크 옵션</string>
+    <string name="layers">레이어</string>
+    <string name="layer_n">레이어 %1$d</string>
+    <string name="add_layer">레이어 추가</string>
+    <string name="rename_layer">레이어 이름 변경</string>
+    <string name="layer_options">레이어 옵션</string>
+    <string name="hide_layer">레이어 숨기기</string>
+    <string name="show_layer">레이어 표시</string>
+    <string name="lock_layer">레이어 잠금</string>
+    <string name="unlock_layer">레이어 잠금 해제</string>
+    <string name="move_layer_up">위로 이동</string>
+    <string name="move_layer_down">아래로 이동</string>
+    <string name="move_selection_here">선택 항목을 여기로 이동</string>
     <string name="annotations">주석</string>
     <string name="no_annotations">아직 강조 표시나 다른 주석이 없습니다</string>
     <string name="no_bookmarks">— 북마크 없음 —</string>
@@ -1428,7 +1440,7 @@
     <string name="name_a_colour">색상 이름 지정</string>
     <string name="pref_per_folder_views">폴더별 보기 기억</string>
     <string name="pref_show_folder_counts">폴더에 항목 수 표시</string>
-    <string name="pref_show_extensions">파일 확장자 표시(.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">파일 확장자 표시(.spkn, .spkc)</string>
     <string name="pref_dates">날짜</string>
     <string name="pref_time">시간</string>
     <string name="material_system_colours">시스템 색상</string>

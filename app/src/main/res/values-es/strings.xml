@@ -1004,6 +1004,18 @@
     <string name="pref_volume_keys_turn_pages">Pasar página con las teclas de volumen</string>
     <string name="rename_bookmark">Cambiar nombre del marcador</string>
     <string name="bookmark_options">Opciones del marcador</string>
+    <string name="layers">Capas</string>
+    <string name="layer_n">Capa %1$d</string>
+    <string name="add_layer">Añadir capa</string>
+    <string name="rename_layer">Renombrar capa</string>
+    <string name="layer_options">Opciones de capa</string>
+    <string name="hide_layer">Ocultar capa</string>
+    <string name="show_layer">Mostrar capa</string>
+    <string name="lock_layer">Bloquear capa</string>
+    <string name="unlock_layer">Desbloquear capa</string>
+    <string name="move_layer_up">Subir</string>
+    <string name="move_layer_down">Bajar</string>
+    <string name="move_selection_here">Mover la selección aquí</string>
     <string name="annotations">Anotaciones</string>
     <string name="no_annotations">Aún no hay resaltados ni otras marcas</string>
     <string name="no_bookmarks">— sin marcadores —</string>
@@ -1398,7 +1410,7 @@
     <string name="name_a_colour">Poner nombre a un color</string>
     <string name="pref_per_folder_views">Recordar la vista de cada carpeta</string>
     <string name="pref_show_folder_counts">Mostrar el número de elementos en las carpetas</string>
-    <string name="pref_show_extensions">Mostrar extensiones de archivo (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Mostrar extensiones de archivo (.spkn, .spkc)</string>
     <string name="pref_dates">Fechas</string>
     <string name="pref_time">Hora</string>
     <string name="material_system_colours">Colores del sistema</string>

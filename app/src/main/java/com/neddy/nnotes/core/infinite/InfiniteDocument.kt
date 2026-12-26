@@ -86,6 +86,9 @@ class InfiniteDocument(
 
     val index = SpatialIndex()
 
+    /** The user's layers; items name theirs through [CanvasItem.layer], and [items] stays grouped in their order. */
+    val layers = com.neddy.nnotes.core.model.LayerStack()
+
     /** Lazily rebuilt map from item to z position, used to sort a culled query back into order. */
     private var order: IdentityHashMap<CanvasItem, Int>? = null
 
@@ -115,10 +118,25 @@ class InfiniteDocument(
     fun snapshotForWrite(): InfiniteDocument {
         val copy = InfiniteDocument(dpi, path, displayName, dirty, background, waypoints.toMutableList(), lastView, created)
         copy.backing.addAll(backing)
+        copy.layers.restore(layers)
         return copy
     }
 
     // --- structural mutation ---
+
+    /** Puts [item] on the active layer, above what that layer already holds. */
+    fun addOnLayer(item: CanvasItem) {
+        item.layer = layers.active
+        add(layers.insertIndex(backing, item.layer), item)
+    }
+
+    /** [addOnLayer] for several items, kept in their order. */
+    fun addAllOnLayer(newItems: List<CanvasItem>) {
+        for (item in newItems) {
+            item.layer = layers.active
+            add(layers.insertIndex(backing, item.layer), item)
+        }
+    }
 
     fun add(item: CanvasItem) {
         backing.add(item)
@@ -309,6 +327,6 @@ class InfiniteDocument(
 
     companion object {
         /** Extension of the on-disk bundle. */
-        const val EXTENSION = "xcanvas"
+        const val EXTENSION = "spkc"
     }
 }

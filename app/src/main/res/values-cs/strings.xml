@@ -1018,6 +1018,18 @@
     <string name="pref_volume_keys_turn_pages">Tlačítka hlasitosti otáčejí stránky</string>
     <string name="rename_bookmark">Přejmenovat záložku</string>
     <string name="bookmark_options">Možnosti záložky</string>
+    <string name="layers">Vrstvy</string>
+    <string name="layer_n">Vrstva %1$d</string>
+    <string name="add_layer">Přidat vrstvu</string>
+    <string name="rename_layer">Přejmenovat vrstvu</string>
+    <string name="layer_options">Možnosti vrstvy</string>
+    <string name="hide_layer">Skrýt vrstvu</string>
+    <string name="show_layer">Zobrazit vrstvu</string>
+    <string name="lock_layer">Zamknout vrstvu</string>
+    <string name="unlock_layer">Odemknout vrstvu</string>
+    <string name="move_layer_up">Posunout nahoru</string>
+    <string name="move_layer_down">Posunout dolů</string>
+    <string name="move_selection_here">Přesunout výběr sem</string>
     <string name="annotations">Anotace</string>
     <string name="no_annotations">Zatím žádné zvýraznění ani jiné značky</string>
     <string name="no_bookmarks">— žádné záložky —</string>
@@ -1420,7 +1432,7 @@
     <string name="name_a_colour">Pojmenovat barvu</string>
     <string name="pref_per_folder_views">Pamatovat si zobrazení pro každou složku</string>
     <string name="pref_show_folder_counts">Zobrazovat počet položek ve složkách</string>
-    <string name="pref_show_extensions">Zobrazovat přípony souborů (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">Zobrazovat přípony souborů (.spkn, .spkc)</string>
     <string name="pref_dates">Data</string>
     <string name="pref_time">Čas</string>
     <string name="material_system_colours">Systémové barvy</string>

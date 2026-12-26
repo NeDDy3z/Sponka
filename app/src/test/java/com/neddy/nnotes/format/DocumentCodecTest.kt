@@ -47,6 +47,8 @@ import com.neddy.nnotes.core.tools.InkPalette
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConfig
 import com.neddy.nnotes.core.tools.ToolDefaults
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -168,6 +170,47 @@ class DocumentCodecTest {
         assertEquals(1, Regex("\"group\"").findAll(manifestOf(out.toByteArray())).count())
         val back = roundTrip(doc).pages[0].items
         assertEquals(listOf(4, null), back.map { it.group })
+    }
+
+    @Test fun layersAndTheirItemsSurviveARoundTrip() {
+        val doc = Document.blank(count = 1)
+        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(3, "Sketch", visible = false), Layer(5, locked = true))).also { it.active = 3 })
+        val bottom = Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0)))
+        val sketch = Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(3.0, 4.0, 1.0))).also { it.layer = 3 }
+        doc.pages[0].items.addAll(listOf(bottom, sketch))
+        val back = roundTrip(doc)
+        assertEquals(doc.layers.layers, back.layers.layers)
+        assertEquals(3, back.layers.active)
+        assertEquals(listOf(0, 3), back.pages[0].items.map { it.layer })
+    }
+
+    @Test fun aNoteWithoutLayersWritesNoneAndReadsOntoTheDefaultLayer() {
+        val doc = Document.blank(count = 1)
+        doc.pages[0].items.add(Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0))))
+        val out = ByteArrayOutputStream()
+        codec.write(doc, out)
+        val manifest = manifestOf(out.toByteArray())
+        assertFalse(manifest.contains("\"layers\"") || manifest.contains("\"layer\""))
+        val back = roundTrip(doc)
+        assertTrue(back.layers.isDefault)
+        assertEquals(listOf(0), back.pages[0].items.map { it.layer })
+    }
+
+    @Test fun itemsOnALayerTheFileDoesNotListLandOnTheBottomInLayerOrder() {
+        val out = ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use {
+            it.putNextEntry(java.util.zip.ZipEntry("manifest.json"))
+            it.write(
+                ("{\"format\":\"spkn\",\"version\":2,\"layers\":[{\"id\":0},{\"id\":1}],\"pages\":[" +
+                    "{\"width\":100,\"height\":100,\"items\":[" +
+                    "{\"kind\":\"text\",\"pos\":[1,2],\"text\":\"top\",\"layer\":1}," +
+                    "{\"kind\":\"text\",\"pos\":[1,2],\"text\":\"lost\",\"layer\":9}]}]}").toByteArray(),
+            )
+            it.closeEntry()
+        }
+        val items = codec.read(ByteArrayInputStream(out.toByteArray())).pages[0].items
+        assertEquals(listOf("lost", "top"), items.map { (it as TextItem).text })
+        assertEquals(listOf(0, 1), items.map { it.layer })
     }
 
     @Test fun aHighlighterKeptBehindStaysBehindThroughASave() {
@@ -832,7 +875,7 @@ class DocumentCodecTest {
             }
         }
         assertEquals(
-            "{\"format\":\"xnote\",\"version\":1,\"writer\":${DocumentCodec.WRITER},\"dpi\":150,\"has_pdf\":false," +
+            "{\"format\":\"spkn\",\"version\":2,\"writer\":${DocumentCodec.WRITER},\"dpi\":150,\"has_pdf\":false," +
                 "\"bookmarks\":[{\"page\":0,\"label\":\"Intro\"}]," +
                 "\"pages\":[{\"width\":100,\"height\":200,\"pdf_page\":null,\"items\":[" +
                 "{\"kind\":\"stroke\",\"tool\":\"speed\",\"config\":{\"base_width\":3.5," +

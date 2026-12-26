@@ -4,6 +4,8 @@ import com.neddy.nnotes.sync.OpenNotes
 import com.neddy.nnotes.sync.SyncManager
 import com.neddy.nnotes.ui.theme.audioLook
 import com.neddy.nnotes.core.model.forExport
+import com.neddy.nnotes.core.model.shownOn
+import com.neddy.nnotes.core.model.addOnLayer
 import android.content.Context
 import android.util.LruCache
 import androidx.compose.runtime.Stable
@@ -518,7 +520,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     // A saved selection is a one-page .xnote with a same-named .png beside it as its thumbnail.
     private fun listStickers(): List<java.io.File> = stickerDir.listFiles()
-        ?.filterNot { it.extension == "png" && java.io.File(stickerDir, it.nameWithoutExtension + ".xnote").exists() }
+        ?.filterNot { it.extension == "png" && com.neddy.nnotes.core.util.DocumentKind.NOTE.let { k -> listOfNotNull(k.suffix, k.legacySuffix) }.any { s -> java.io.File(stickerDir, it.nameWithoutExtension + s).exists() } }
         ?.sortedBy { it.name }.orEmpty()
 
     /** Re-read the library into both panes: they browse one shared directory, so a sticker added
@@ -2437,7 +2439,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             w, h,
         )
         val item = ImageItem(ImageData(file, bmp.width, bmp.height), placed)
-        page.items.add(item)
+        page.addOnLayer(state.document.layers, item)
         state.appendToCache(page, item)
         history.push(AddItem(page, item))
         state.document.dirty = true
@@ -2606,7 +2608,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                     }
                 }
                 val showFlow = only == null && local.w > 0.0 && local.h > 0.0
-                val items = itemsSnapshot(page).forExport().let { all -> if (only == null) all else all.filter { it in only } }
+                val items = itemsSnapshot(page).forExport().shownOn(state.document.layers).let { all -> if (only == null) all else all.filter { it in only } }
                 PageLayers.paint(items, { if (showFlow) state.paintFlow?.invoke(page, r, local) }) { it.paint(r) }
             }
         }
@@ -3087,7 +3089,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             Rect((page.width - w) / 2.0, (page.height - h) / 2.0, w, h)
         }
         val item = ImageItem(ImageData(file, size.width, size.height), rect, orientation = turn)
-        page.items.add(item)
+        page.addOnLayer(state.document.layers, item)
         state.appendToCache(page, item)
         history.push(AddItem(page, item))
         state.document.dirty = true
@@ -3111,7 +3113,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 it.reflow()
                 it.link = link
                 it.translate((page.width - width) / 2.0, (page.height - it.bounds().h) / 2.0)
-                page.items.add(it)
+                page.addOnLayer(state.document.layers, it)
                 state.appendToCache(page, it)
                 history.push(AddItem(page, it))
                 refreshContent()
@@ -3223,7 +3225,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         // A recording keeps its own id, so the ink written during it stays tied, unless a pill took it meanwhile.
         val taken = rid != null && doc.pages.any { p -> p.items.any { it is com.neddy.nnotes.core.model.AudioItem && it.rid == rid } }
         val item = com.neddy.nnotes.core.model.AudioItem(audio, rect, name, rid?.takeUnless { taken } ?: freshRecordingId(), textMeasurer)
-        page.items.add(item)
+        page.addOnLayer(state.document.layers, item)
         state.appendToCache(page, item)
         history.push(AddItem(page, item))
         doc.dirty = true
@@ -3271,12 +3273,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     fun removeSticker(file: java.io.File) {
         file.delete()
-        if (file.extension == "xnote") stickerThumb(file).delete()
+        if (isStickerNote(file)) stickerThumb(file).delete()
         refreshStickers()
     }
 
+    private fun isStickerNote(file: java.io.File) = com.neddy.nnotes.core.util.DocumentKind.NOTE.suffixOf(file.name) != null
+
     fun stickerThumb(file: java.io.File): java.io.File =
-        if (file.extension == "xnote") java.io.File(file.parentFile, file.nameWithoutExtension + ".png") else file
+        if (isStickerNote(file)) java.io.File(file.parentFile, file.nameWithoutExtension + ".png") else file
 
     /** Keep [items] (already copies) as an item sticker: placed again later, they stay editable. */
     fun saveSticker(items: List<CanvasItem>, dpi: Int, thumb: android.graphics.Bitmap?) {
@@ -3285,7 +3289,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val doc = Document(dpi = dpi)
         doc.pages.add(Page(box.w.coerceAtLeast(1.0), box.h.coerceAtLeast(1.0), items.toMutableList()))
         val base = "stamp-${System.currentTimeMillis()}"
-        val note = java.io.File(stickerDir, "$base.xnote")
+        val note = java.io.File(stickerDir, base + com.neddy.nnotes.core.util.DocumentKind.NOTE.suffix)
         autosaveScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
@@ -3306,7 +3310,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** Insert a sticker as a fresh copy, so the note never references the library file itself. */
     fun insertSticker(file: java.io.File) {
-        if (file.extension == "xnote") {
+        if (isStickerNote(file)) {
             val doc = runCatching { java.io.FileInputStream(file).use { codec.read(it, null, imageDir) } }.getOrNull()
             val items = doc?.pages?.firstOrNull()?.items
             if (items.isNullOrEmpty()) {
@@ -3381,12 +3385,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * on-screen snapshot is never reused). Pages foreign to [doc] carry no flow.
      */
     private fun flowExportHooks(doc: Document): com.neddy.nnotes.platform.PdfExporter.FlowExport {
-        if (doc.flow.isEmpty) return com.neddy.nnotes.platform.PdfExporter.FlowExport.NONE
+        if (doc.flow.isEmpty) return com.neddy.nnotes.platform.PdfExporter.FlowExport(doc.flow, com.neddy.nnotes.core.text.FlowFrame.EMPTY) { null }.also { it.layers = doc.layers }
         val frame = themedFlowLayout(doc)
             .layout(doc.flow, doc.pages.map { PageBox(it.sourceWidth, it.sourceHeight, it.textMargins) }, doc.dpi, firstPage = flowStart(doc))
         val index = HashMap<Page, Int>(doc.pages.size * 2)
         doc.pages.forEachIndexed { i, p -> index[p] = i }
-        return com.neddy.nnotes.platform.PdfExporter.FlowExport(doc.flow, frame) { index[it] }
+        return com.neddy.nnotes.platform.PdfExporter.FlowExport(doc.flow, frame) { index[it] }.also { it.layers = doc.layers }
     }
 
     /**
@@ -4495,7 +4499,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         com.neddy.nnotes.platform.PdfSource.withPriority(com.neddy.nnotes.platform.PdfPriority.THUMBNAIL) {
             paintBackground(page, r, scale, cover, lineFloor / scale)
         }
-        val items = itemsSnapshot(page).let { if (forExport) it.forExport() else it }
+        val items = itemsSnapshot(page).shownOn(state.document.layers).let { if (forExport) it.forExport() else it }
         val under = PageLayers.underText(items)
         for (i in 0 until under) items[i].paint(r)
         state.paintFlow?.invoke(page, r, cover)
@@ -4581,6 +4585,44 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (deg == 0) return bmp
         val m = android.graphics.Matrix().apply { postRotate(deg.toFloat()) }
         return android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+    }
+
+    /** The note's layers, shared by every page; each change is one undo step. */
+    val layerActions = object : LayerActions() {
+        override val stack get() = state.document.layers
+
+        override fun selected() = controller.selectedItems()
+
+        override fun regroup(): List<Command> = state.document.pages.mapNotNull { page ->
+            if (stack.inOrder(page.items)) return@mapNotNull null
+            val old = page.items.toList()
+            val new = stack.sorted(old)
+            page.items.clear()
+            page.items.addAll(new)
+            com.neddy.nnotes.core.history.ReorderItems(page, old, new)
+        }
+
+        override fun removeItemsOn(layer: Int): Command? =
+            state.document.pages.flatMap { p -> p.items.filter { it.layer == layer }.map { p to it } }
+                .takeIf { it.isNotEmpty() }?.let { EraseItems(it).also(Command::redo) }
+
+        override fun relayer(items: List<CanvasItem>, layer: Int): Command =
+            com.neddy.nnotes.core.history.SetItemLayer(items, layer).also(Command::redo)
+
+        override fun commit(build: () -> Command?) {
+            controller.clearSelection()
+            val command = build() ?: return
+            history.push(command)
+            state.document.dirty = true
+            state.refreshAllInk()
+            refreshContent()
+            changed()
+        }
+
+        override fun touched() {
+            state.document.dirty = true
+            refreshContent()
+        }
     }
 
     fun addBookmark(label: String) {
@@ -5270,7 +5312,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (page.pdfPage == null) MarkupPainter.paint(r, page.markups, doc.dpi / 72.0)
         // A closed note's flow is laid out locally (the published snapshot serves the open note only),
         // and only as far as this page, so a tile never sets the formulas further on.
-        PageLayers.paint(itemsSnapshot(page), {
+        PageLayers.paint(itemsSnapshot(page).shownOn(doc.layers), {
             if (!doc.flow.isEmpty) {
                 val frame = themedFlowLayout(doc)
                     .layout(doc.flow, doc.pages.map { PageBox(it.sourceWidth, it.sourceHeight, it.textMargins) }, doc.dpi, throughPage = index, firstPage = flowStart(doc))
@@ -5316,7 +5358,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             )
             r.scale(scale, scale)
             r.translate(-bounds.left, -bounds.top)
-            for (item in doc.items.toList()) item.paint(r)
+            for (item in doc.items.toList().shownOn(doc.layers)) item.paint(r)
         }
         return surface.bitmap
     }
@@ -6570,15 +6612,18 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     /** Renames a document (file or folder) to [newName]; follows it in either pane. IO, call off-thread. */
-    fun renameDocument(docUri: String, newName: String): Boolean {
+    fun renameDocument(docUri: String, newName: String): Boolean = renameDocumentTo(docUri, newName) != null
+
+    /** [renameDocument], giving the uri the file has after it, or null when the rename failed. */
+    private fun renameDocumentTo(docUri: String, newName: String): String? {
         val result = runCatching {
             android.provider.DocumentsContract.renameDocument(appContext.contentResolver, android.net.Uri.parse(docUri), newName)
         }
-        if (result.isFailure) return false
+        if (result.isFailure) return null
         val resultUri = result.getOrNull()?.toString() ?: docUri
         followOpenDocument(docUri, resultUri, newName)
         onDocumentMoved(docUri, resultUri, newName)
-        return true
+        return resultUri
     }
 
     /** Points whichever pane has the document at [docUri] open at [resultUri], where it now lies as [newName]. */
@@ -8180,6 +8225,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         writeSidecarJson(tree, sidecarId, file, org.json.JSONObject().put("version", 1).put(key, org.json.JSONObject(map as Map<*, *>)))
     }.getOrDefault(false)
 
+    /** Carries an item's colour and description from [oldName] to [newName] in [parentDocId]'s sidecar. IO. */
+    private fun moveItemSidecar(treeUri: String, parentDocId: String, oldName: String, newName: String) {
+        moveItemColor(treeUri, parentDocId, oldName, newName)
+        val tree = android.net.Uri.parse(treeUri)
+        val sidecarId = runCatching { sidecarDir(tree, parentDocId, create = false) }.getOrNull() ?: return
+        readSidecarDescriptions(tree, sidecarId)[oldName]?.let { moveItemDescription(treeUri, parentDocId, oldName, newName, it) }
+    }
+
     /** Carries a description across a rename: moves key [oldName] -> [newName] in [parentDocId]'s sidecar. IO. */
     fun moveItemDescription(treeUri: String, parentDocId: String, oldName: String, newName: String, description: String): Boolean =
         setItemDescriptions(treeUri, parentDocId, mapOf(oldName to null, newName to description))
@@ -8808,7 +8861,11 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun findLinkedFile(treeUri: String, target: String): BrowseEntry? {
         val base = target.substringAfterLast('/').trim().lowercase()
         if (base.isEmpty()) return null
-        val wanted = setOf(base, "$base.md")
+        val kind = com.neddy.nnotes.core.util.DocumentKind.ofName(base)
+        val stem = com.neddy.nnotes.core.util.DocumentKind.stripSuffix(base)
+        // A link written before the rename still finds the note after it was ported, and back.
+        val renamed = listOfNotNull(kind?.suffix, kind?.legacySuffix).map { stem + it }
+        val wanted = setOf(base, "$base.md") + renamed
         val seen = HashSet<String>()
         val queue = ArrayDeque<String>().apply { addLast(browseRootDocId(treeUri)) }
         while (queue.isNotEmpty()) {
@@ -9283,7 +9340,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 frame = pi,
                 key = page,
                 at = at,
-                items = page.items.toList(),
+                items = page.items.filter { state.document.layers.shows(it) }, // a hidden layer bounds nothing
                 grid = grid,
                 reach = reach,
                 smallHole = (dropSmallHolePx() / state.zoom * grid.scale).toInt(),
@@ -9355,7 +9412,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             RestyleItems(entries.ifEmpty { return })
         } else when (action) {
             is DropAction.Recolour -> {
-                val item = action.item.takeIf(::onPage) ?: return
+                val item = action.item.takeIf(::onPage)?.takeIf(state.document.layers::editable) ?: return
                 if (item is TextItem) {
                     // A colour dropped on a box becomes its base text colour, which undo hands back as it was.
                     val before = com.neddy.nnotes.core.history.BoxBase.of(item)
@@ -9365,12 +9422,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                     RestyleItems(listOf(RestyleItems.Entry(item, before, before.copy(color = color))))
                 }
             }
-            is DropAction.FillShape -> RefillShapes(listOf(ColorDrop.refill(action.shape.takeIf(::onPage) ?: return, color)))
-            is DropAction.Refill -> RefillShapes(listOf(ColorDrop.refill(action.fill.takeIf(::onPage) ?: return, color)))
+            is DropAction.FillShape -> RefillShapes(listOf(ColorDrop.refill(action.shape.takeIf(::onPage)?.takeIf(state.document.layers::editable) ?: return, color)))
+            is DropAction.Refill -> RefillShapes(listOf(ColorDrop.refill(action.fill.takeIf(::onPage)?.takeIf(state.document.layers::editable) ?: return, color)))
             is DropAction.AddFill -> {
                 val gone = action.replaced.filter(::onPage)
                 val after = page.items.filter { item -> gone.none { it === item } }
                 val at = action.above?.let { a -> after.indexOfFirst { it === a } + 1 }?.takeIf { it > 0 } ?: PageLayers.underText(after)
+                // On the layer of what it sits just above, or the bottom one under everything, so layers stay in order.
+                action.fill.layer = action.above?.layer ?: state.document.layers.layers.first().id
                 val insert = InsertItem(page, action.fill, at)
                 if (gone.isEmpty()) insert else CompositeCommand(listOf(EraseItems(gone.map { page to it }), insert))
             }
@@ -10188,6 +10247,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         note.margins = from.margins
         note.newPageSize = from.newPageSize
         note.newPageCopiesStyle = from.newPageCopiesStyle
+        note.layers.restore(from.layers)
         from.style.template?.let { key ->
             from.templates[key]?.let { note.templates = note.templates + (key to it) }
             from.templatePackages[key]?.let { note.templatePackages = note.templatePackages + (key to it) }

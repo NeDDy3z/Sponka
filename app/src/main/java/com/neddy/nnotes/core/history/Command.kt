@@ -61,10 +61,12 @@ interface Command {
     fun reshaped(): List<Page> = emptyList()
 }
 
-/** Append an item to a page (finishing a stroke, pasting/inserting, new text). */
+/** Add an item to a page (finishing a stroke, pasting/inserting, new text); redo puts it back where it was put. */
 class AddItem(private val page: Page, private val item: CanvasItem) : Command {
+    private val at = page.items.indexOfFirst { it === item }
+
     override fun redo() {
-        if (!page.items.containsRef(item)) page.items.add(item)
+        if (!page.items.containsRef(item)) page.items.add(if (at < 0) page.items.size else at.coerceAtMost(page.items.size), item)
     }
 
     override fun undo() {
@@ -91,10 +93,15 @@ class InsertItem(private val page: Page, private val item: CanvasItem, private v
     override fun added() = listOf(item)
 }
 
-/** Append several items to a page as one edit (paste / duplicate). */
+/** Add several items to a page as one edit (paste / duplicate); redo puts them back where they were put. */
 class AddItems(private val page: Page, private val items: List<CanvasItem>) : Command {
+    // Where each one went, low slot first, so redo rebuilds the very same order.
+    private val slots = items.map { item -> page.items.indexOfFirst { it === item } to item }.sortedBy { it.first }
+
     override fun redo() {
-        for (item in items) if (!page.items.containsRef(item)) page.items.add(item)
+        for ((at, item) in slots) {
+            if (!page.items.containsRef(item)) page.items.add(if (at < 0) page.items.size else at.coerceAtMost(page.items.size), item)
+        }
     }
 
     override fun undo() {
@@ -675,7 +682,7 @@ class MovePages(
  * command, but a stale reference would) has no cache to repair, so it drops out rather than forcing
  * the whole command to give up.
  */
-private fun pagedItems(
+internal fun pagedItems(
     items: List<CanvasItem>,
     locate: (CanvasItem) -> Page?,
 ): List<Pair<Page, CanvasItem>> = items.mapNotNull { item -> locate(item)?.let { it to item } }

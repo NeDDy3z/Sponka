@@ -1125,6 +1125,18 @@
     <string name="pref_volume_keys_turn_pages">مفاتيح الصوت تقلب الصفحات</string>
     <string name="rename_bookmark">إعادة تسمية الإشارة المرجعية</string>
     <string name="bookmark_options">خيارات الإشارة المرجعية</string>
+    <string name="layers">الطبقات</string>
+    <string name="layer_n">الطبقة %1$d</string>
+    <string name="add_layer">إضافة طبقة</string>
+    <string name="rename_layer">إعادة تسمية الطبقة</string>
+    <string name="layer_options">خيارات الطبقة</string>
+    <string name="hide_layer">إخفاء الطبقة</string>
+    <string name="show_layer">إظهار الطبقة</string>
+    <string name="lock_layer">قفل الطبقة</string>
+    <string name="unlock_layer">إلغاء قفل الطبقة</string>
+    <string name="move_layer_up">نقل لأعلى</string>
+    <string name="move_layer_down">نقل لأسفل</string>
+    <string name="move_selection_here">نقل التحديد إلى هنا</string>
     <string name="annotations">التعليقات التوضيحية</string>
     <string name="no_annotations">لا توجد تمييزات أو علامات أخرى بعد</string>
     <string name="no_bookmarks">— لا توجد إشارات مرجعية —</string>
@@ -1543,7 +1555,7 @@
     <string name="name_a_colour">تسمية لون</string>
     <string name="pref_per_folder_views">تذكّر طريقة العرض لكل مجلد</string>
     <string name="pref_show_folder_counts">إظهار عدد العناصر على المجلدات</string>
-    <string name="pref_show_extensions">إظهار امتدادات الملفات (.xnote، .xcanvas)</string>
+    <string name="pref_show_extensions">إظهار امتدادات الملفات (.spkn، .spkc)</string>
     <string name="pref_dates">التواريخ</string>
     <string name="pref_time">الوقت</string>
     <string name="material_system_colours">ألوان النظام</string>

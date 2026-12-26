@@ -1050,6 +1050,18 @@
     <string name="pref_volume_keys_turn_pages">ใช้ปุ่มปรับระดับเสียงพลิกหน้า</string>
     <string name="rename_bookmark">เปลี่ยนชื่อบุ๊กมาร์ก</string>
     <string name="bookmark_options">ตัวเลือกบุ๊กมาร์ก</string>
+    <string name="layers">เลเยอร์</string>
+    <string name="layer_n">เลเยอร์ %1$d</string>
+    <string name="add_layer">เพิ่มเลเยอร์</string>
+    <string name="rename_layer">เปลี่ยนชื่อเลเยอร์</string>
+    <string name="layer_options">ตัวเลือกเลเยอร์</string>
+    <string name="hide_layer">ซ่อนเลเยอร์</string>
+    <string name="show_layer">แสดงเลเยอร์</string>
+    <string name="lock_layer">ล็อกเลเยอร์</string>
+    <string name="unlock_layer">ปลดล็อกเลเยอร์</string>
+    <string name="move_layer_up">ย้ายขึ้น</string>
+    <string name="move_layer_down">ย้ายลง</string>
+    <string name="move_selection_here">ย้ายสิ่งที่เลือกมาที่นี่</string>
     <string name="annotations">คำอธิบายประกอบ</string>
     <string name="no_annotations">ยังไม่มีไฮไลต์หรือเครื่องหมายอื่น</string>
     <string name="no_bookmarks">— ไม่มีบุ๊กมาร์ก —</string>
@@ -1428,7 +1440,7 @@
     <string name="name_a_colour">ตั้งชื่อสี</string>
     <string name="pref_per_folder_views">จำมุมมองของแต่ละโฟลเดอร์</string>
     <string name="pref_show_folder_counts">แสดงจำนวนรายการบนโฟลเดอร์</string>
-    <string name="pref_show_extensions">แสดงนามสกุลไฟล์ (.xnote, .xcanvas)</string>
+    <string name="pref_show_extensions">แสดงนามสกุลไฟล์ (.spkn, .spkc)</string>
     <string name="pref_dates">วันที่</string>
     <string name="pref_time">เวลา</string>
     <string name="material_system_colours">สีของระบบ</string>
