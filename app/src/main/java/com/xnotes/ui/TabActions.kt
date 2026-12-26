@@ -53,7 +53,8 @@ internal class TabActions(
 
     fun closeTab(uri: String) {
         closeTabOnly(uri)
-        deletePreview(context, uri)
+        // Still open while a prompt is up or the next tab loads; its copy then goes on the next start.
+        if (editor.tabIndex(uri) < 0) deletePreview(context, uri)
     }
 
     private fun closeTabOnly(uri: String) {

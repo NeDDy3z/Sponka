@@ -507,6 +507,10 @@
     <string name="mic_settings">Налаштування</string>
     <string name="err_record_failed">Не вдалося почати запис.</string>
     <string name="err_storage_low">Сховище майже заповнене, тому запис зупинено й вставлено.</string>
+    <string name="err_storage_low_waits">Сховище майже заповнене, тому запис зупинено. Його буде вставлено, коли ви відкриєте його нотатку.</string>
+    <string name="recording_waits">Запис буде вставлено, коли ви відкриєте його нотатку.</string>
+    <string name="err_recording_note_gone">Не вдалося вставити запис: його нотатки більше немає.</string>
+    <string name="recording_go_to_note">Перейти до нотатки із записом</string>
     <string name="audio_off_while_recording">Відтворення вимкнено під час запису.</string>
     <string name="fit_all">Показати все</string>
     <string name="gl_unavailable">GL недоступний</string>

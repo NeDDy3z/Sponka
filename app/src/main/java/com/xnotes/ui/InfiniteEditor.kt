@@ -2228,17 +2228,23 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
         audioChanged(item)
     }
 
-    override val recordingKey: String get() = document.path?.let { "canvas|$it" } ?: "canvas-session"
+    override val recordingHome: com.xnotes.core.audio.RecordingHome
+        get() = document.path.let { com.xnotes.core.audio.RecordingHome(if (it != null) "canvas|${com.xnotes.platform.PdfExports.keyOf(it)}" else "canvas-session", it, title) }
 
     /** Place recordings a crash left behind for this canvas, once it has a size to place them in the middle of. */
-    fun recoverRecordings(fromSession: Boolean, tries: Int = 0) {
+    fun recoverRecordings(fromSession: Boolean) {
+        // The bare path is what earlier versions filed a canvas's recording under.
+        AudioRecording.opened(this, listOfNotNull(recordingHome.key.takeIf { document.path != null }, document.path?.let { "canvas|$it" }, "canvas-session".takeIf { fromSession }))
+        placeLeftRecordings()
+    }
+
+    private fun placeLeftRecordings(tries: Int = 0) {
         view.postDelayed({
             if (view.width <= 0 || view.height <= 0) {
-                if (tries < 40) recoverRecordings(fromSession, tries + 1)
+                if (tries < 40) placeLeftRecordings(tries + 1)
                 return@postDelayed
             }
-            val keys = listOfNotNull(document.path?.let { "canvas|$it" }, "canvas-session".takeIf { fromSession })
-            AudioRecording.recover(this, keys)
+            AudioRecording.recover(this)
         }, 250L)
     }
 
@@ -2247,8 +2253,6 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
     }
 
     override val recordingDir: java.io.File get() = imageDir ?: appContext.filesDir
-
-    override val recordingTitle: String get() = title
 
     /**
      * A finger tap at [at] on a pill plays it (see [AudioPlayback.tap]); during playback a tap on ink
@@ -2757,7 +2761,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
     // --- documents ---
 
     fun replaceDocument(next: InfiniteDocument) {
-        AudioRecording.stopFor(this) // closing the canvas places its recording
+        AudioRecording.leave(this)
         AudioPlayback.closeFor(this)
         clearFading() // whatever was melting belongs to the outgoing canvas
         // An open label belongs to the outgoing canvas too; its history goes with it.

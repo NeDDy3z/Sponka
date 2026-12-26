@@ -9,3 +9,4 @@
 - Fixed connector arrowheads and routes
 - Many more LaTeX commands
 - Read and import old .doc and .xls files
+- Recording goes on when switching notes, with a floating bar and notification

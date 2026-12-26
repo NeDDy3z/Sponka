@@ -505,6 +505,10 @@
     <string name="mic_settings">Einstellungen</string>
     <string name="err_record_failed">Die Aufnahme konnte nicht gestartet werden.</string>
     <string name="err_storage_low">Der Speicher ist fast voll, deshalb wurde die Aufnahme beendet und eingefügt.</string>
+    <string name="err_storage_low_waits">Der Speicher ist fast voll, deshalb wurde die Aufnahme beendet. Sie wird eingefügt, wenn du ihre Notiz öffnest.</string>
+    <string name="recording_waits">Die Aufnahme wird eingefügt, wenn du ihre Notiz öffnest.</string>
+    <string name="err_recording_note_gone">Die Aufnahme konnte nicht eingefügt werden, weil ihre Notiz nicht mehr vorhanden ist.</string>
+    <string name="recording_go_to_note">Zur Notiz der Aufnahme</string>
     <string name="audio_off_while_recording">Die Wiedergabe ist während der Aufnahme aus.</string>
     <string name="fit_all">Alles einpassen</string>
     <string name="gl_unavailable">GL nicht verfügbar</string>

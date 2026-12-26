@@ -504,6 +504,10 @@
     <string name="mic_settings">การตั้งค่า</string>
     <string name="err_record_failed">ไม่สามารถเริ่มบันทึกเสียงได้</string>
     <string name="err_storage_low">พื้นที่เก็บข้อมูลใกล้เต็ม จึงหยุดบันทึกเสียงและวางลงในโน้ตแล้ว</string>
+    <string name="err_storage_low_waits">พื้นที่เก็บข้อมูลใกล้เต็ม จึงหยุดบันทึกเสียง ระบบจะวางเสียงเมื่อคุณเปิดโน้ตของเสียงนั้น</string>
+    <string name="recording_waits">ระบบจะวางเสียงที่บันทึกเมื่อคุณเปิดโน้ตของเสียงนั้น</string>
+    <string name="err_recording_note_gone">วางเสียงที่บันทึกไม่ได้เพราะไม่มีโน้ตของเสียงนั้นแล้ว</string>
+    <string name="recording_go_to_note">ไปที่โน้ตของเสียงที่บันทึก</string>
     <string name="audio_off_while_recording">เล่นเสียงไม่ได้ขณะบันทึกเสียง</string>
     <string name="fit_all">พอดีทั้งหมด</string>
     <string name="gl_unavailable">GL ใช้งานไม่ได้</string>

@@ -505,6 +505,10 @@
     <string name="mic_settings">Inställningar</string>
     <string name="err_record_failed">Inspelningen kunde inte startas.</string>
     <string name="err_storage_low">Lagringsutrymmet är nästan fullt, så inspelningen stoppades och placerades.</string>
+    <string name="err_storage_low_waits">Lagringsutrymmet är nästan fullt, så inspelningen stoppades. Den placeras när du öppnar dess anteckning.</string>
+    <string name="recording_waits">Inspelningen placeras när du öppnar dess anteckning.</string>
+    <string name="err_recording_note_gone">Inspelningen kunde inte placeras eftersom dess anteckning inte finns kvar.</string>
+    <string name="recording_go_to_note">Gå till inspelningens anteckning</string>
     <string name="audio_off_while_recording">Uppspelning är av under inspelning.</string>
     <string name="fit_all">Anpassa allt</string>
     <string name="gl_unavailable">GL är inte tillgängligt</string>

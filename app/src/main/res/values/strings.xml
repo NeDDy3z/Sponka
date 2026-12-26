@@ -506,6 +506,10 @@
     <string name="mic_settings">Settings</string>
     <string name="err_record_failed">The recording could not be started.</string>
     <string name="err_storage_low">Storage is almost full, so the recording was stopped and placed.</string>
+    <string name="err_storage_low_waits">Storage is almost full, so the recording was stopped. It will be placed when you open its note.</string>
+    <string name="recording_waits">The recording will be placed when you open its note.</string>
+    <string name="err_recording_note_gone">The recording could not be placed because its note is gone.</string>
+    <string name="recording_go_to_note">Go to the recording\'s note</string>
     <string name="audio_off_while_recording">Playback is off while recording.</string>
     <string name="fit_all">Fit all</string>
     <string name="gl_unavailable">GL unavailable</string>

@@ -490,6 +490,10 @@
     <string name="mic_settings">Nastavení</string>
     <string name="err_record_failed">Nahrávání se nepodařilo spustit.</string>
     <string name="err_storage_low">Úložiště je téměř plné, proto bylo nahrávání zastaveno a umístěno.</string>
+    <string name="err_storage_low_waits">Úložiště je téměř plné, proto bylo nahrávání zastaveno. Nahrávka se umístí, až otevřete její poznámku.</string>
+    <string name="recording_waits">Nahrávka se umístí, až otevřete její poznámku.</string>
+    <string name="err_recording_note_gone">Nahrávku nelze umístit, protože její poznámka už neexistuje.</string>
+    <string name="recording_go_to_note">Přejít na poznámku s nahrávkou</string>
     <string name="audio_off_while_recording">Během nahrávání je přehrávání vypnuté.</string>
     <string name="fit_all">Přizpůsobit vše</string>
     <string name="gl_unavailable">GL není k dispozici</string>

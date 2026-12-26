@@ -504,6 +504,10 @@
     <string name="mic_settings">설정</string>
     <string name="err_record_failed">녹음을 시작할 수 없습니다.</string>
     <string name="err_storage_low">저장공간이 거의 가득 차서 녹음을 중지하고 배치했습니다.</string>
+    <string name="err_storage_low_waits">저장공간이 거의 가득 차서 녹음을 중지했습니다. 녹음한 노트를 열면 배치됩니다.</string>
+    <string name="recording_waits">녹음한 노트를 열면 녹음이 배치됩니다.</string>
+    <string name="err_recording_note_gone">녹음한 노트가 없어져 녹음을 배치할 수 없습니다.</string>
+    <string name="recording_go_to_note">녹음한 노트로 이동</string>
     <string name="audio_off_while_recording">녹음 중에는 재생할 수 없습니다.</string>
     <string name="fit_all">전체 맞춤</string>
     <string name="gl_unavailable">GL을 사용할 수 없음</string>

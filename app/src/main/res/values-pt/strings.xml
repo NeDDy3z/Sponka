@@ -506,6 +506,10 @@
     <string name="mic_settings">Configurações</string>
     <string name="err_record_failed">Não foi possível iniciar a gravação.</string>
     <string name="err_storage_low">O armazenamento está quase cheio, então a gravação foi interrompida e inserida.</string>
+    <string name="err_storage_low_waits">O armazenamento está quase cheio, então a gravação foi interrompida. Ela será inserida quando você abrir a nota dela.</string>
+    <string name="recording_waits">A gravação será inserida quando você abrir a nota dela.</string>
+    <string name="err_recording_note_gone">Não foi possível inserir a gravação porque a nota dela não existe mais.</string>
+    <string name="recording_go_to_note">Ir para a nota da gravação</string>
     <string name="audio_off_while_recording">A reprodução fica desativada durante a gravação.</string>
     <string name="fit_all">Ajustar tudo</string>
     <string name="gl_unavailable">GL indisponível</string>

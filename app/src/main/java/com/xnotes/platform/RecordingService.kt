@@ -30,6 +30,7 @@ class RecordingService : Service() {
             ACTION_PAUSE -> com.xnotes.ui.AudioRecording.pause()
             ACTION_RESUME -> com.xnotes.ui.AudioRecording.resume()
             ACTION_STOP -> com.xnotes.ui.AudioRecording.stop()
+            ACTION_KEEP -> com.xnotes.ui.AudioRecording.notice()?.let { update(this, it) } ?: stopSelf()
             else -> {
                 val state = com.xnotes.ui.AudioRecording.notice()
                 if (state == null) {
@@ -58,6 +59,10 @@ class RecordingService : Service() {
         private const val ACTION_PAUSE = "com.xnotes.recording.PAUSE"
         private const val ACTION_RESUME = "com.xnotes.recording.RESUME"
         private const val ACTION_STOP = "com.xnotes.recording.STOP"
+        private const val ACTION_KEEP = "com.xnotes.recording.KEEP"
+
+        /** Opens the app at the note being recorded. */
+        const val ACTION_SHOW_NOTE = "com.xnotes.recording.SHOW_NOTE"
 
         fun start(context: Context) {
             ensureChannel(context)
@@ -82,7 +87,7 @@ class RecordingService : Service() {
         }
 
         private fun build(context: Context, state: Notice): Notification {
-            val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.setAction(ACTION_SHOW_NOTE)
                 ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
             fun action(name: String) = PendingIntent.getService(
                 context, name.hashCode(), Intent(context, RecordingService::class.java).setAction(name),
@@ -98,6 +103,7 @@ class RecordingService : Service() {
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setContentIntent(open)
+                .setDeleteIntent(action(ACTION_KEEP)) // Android 14 lets an ongoing one be swiped away
             if (state.paused) {
                 b.setShowWhen(false)
                 b.setSubText(com.xnotes.core.audio.AudioTime.format(state.elapsedMs.toInt()))

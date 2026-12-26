@@ -507,6 +507,10 @@
     <string name="mic_settings">Настройки</string>
     <string name="err_record_failed">Не удалось начать запись.</string>
     <string name="err_storage_low">Память почти заполнена, поэтому запись остановлена и вставлена.</string>
+    <string name="err_storage_low_waits">Память почти заполнена, поэтому запись остановлена. Она будет вставлена, когда вы откроете её заметку.</string>
+    <string name="recording_waits">Запись будет вставлена, когда вы откроете её заметку.</string>
+    <string name="err_recording_note_gone">Не удалось вставить запись: её заметки больше нет.</string>
+    <string name="recording_go_to_note">Перейти к заметке с записью</string>
     <string name="audio_off_while_recording">Воспроизведение отключено во время записи.</string>
     <string name="fit_all">Показать всё</string>
     <string name="gl_unavailable">GL недоступен</string>

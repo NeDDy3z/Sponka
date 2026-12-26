@@ -505,6 +505,10 @@
     <string name="mic_settings">ക്രമീകരണങ്ങൾ</string>
     <string name="err_record_failed">റെക്കോർഡിംഗ് ആരംഭിക്കാനായില്ല.</string>
     <string name="err_storage_low">സംഭരണം ഏതാണ്ട് നിറഞ്ഞു, അതിനാൽ റെക്കോർഡിംഗ് നിർത്തി സ്ഥാപിച്ചു.</string>
+    <string name="err_storage_low_waits">സംഭരണം ഏതാണ്ട് നിറഞ്ഞു, അതിനാൽ റെക്കോർഡിംഗ് നിർത്തി. അതിന്റെ നോട്ട് തുറക്കുമ്പോൾ സ്ഥാപിക്കും.</string>
+    <string name="recording_waits">റെക്കോർഡിംഗിന്റെ നോട്ട് തുറക്കുമ്പോൾ അത് സ്ഥാപിക്കും.</string>
+    <string name="err_recording_note_gone">നോട്ട് ഇപ്പോൾ നിലവിലില്ലാത്തതിനാൽ റെക്കോർഡിംഗ് സ്ഥാപിക്കാനായില്ല.</string>
+    <string name="recording_go_to_note">റെക്കോർഡിംഗിന്റെ നോട്ടിലേക്ക് പോകുക</string>
     <string name="audio_off_while_recording">റെക്കോർഡ് ചെയ്യുമ്പോൾ പ്ലേബാക്ക് ഓഫാണ്.</string>
     <string name="fit_all">എല്ലാം ഒതുക്കുക</string>
     <string name="gl_unavailable">GL ലഭ്യമല്ല</string>

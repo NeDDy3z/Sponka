@@ -841,6 +841,10 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Read-only waits while this note records, since a recording stamps what is written. */
     val canReadOnly: Boolean get() = AudioRecording.session?.owner !== this
 
+    /** Whether leaving now would take a recording down with a note that has no file. */
+    val recordingUnsaved: Boolean
+        get() = AudioRecording.session?.takeIf { it.owner === this }?.let { !it.home.follow(recordingHome).outlivesScreen } == true
+
     /** Turn read-only on or off; on, whatever was being edited is let go of first. */
     fun toggleReadOnly() {
         val on = !readOnly
@@ -1113,6 +1117,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * main thread; the model swap itself hops back to the main thread.
      */
     suspend fun openCanvasAsync(uri: String, name: String?): Boolean {
+        settleWrites()
         unparked(uri)?.let { parked ->
             val kept = parked.document as? com.xnotes.core.infinite.InfiniteDocument ?: return@let
             openCanvasDocument(kept, uri, name)
@@ -1141,7 +1146,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (noteOpen && !canvasOpen) leaveNoteInPlace()
         flushAutosave() // a paged note may be open underneath; do not leave its edits unwritten
         // A canvas swapped for another in place (a tab) writes its edits out first.
-        if (canvasOpen) infiniteOrNull?.let { AudioRecording.stopFor(it); it.commitText(); flushCanvasAutosave(); parkCanvas() }
+        if (canvasOpen) infiniteOrNull?.let { it.commitText(); AudioRecording.leave(it); flushCanvasAutosave(); parkCanvas() }
         doc.path = uri
         doc.displayName = displayName
         shownUri = uri
@@ -1216,6 +1221,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             }
             if (res != null) {
                 if (infiniteOrNull?.document === doc) res.fork?.let { adoptCanvasFork(it) }
+                res.fork?.let { recordingForked(uri, it) }
                 invalidateThumb(res.uri)
             } else if (wasDirty && infiniteOrNull?.document === doc) {
                 doc.dirty = true // nothing was written; the edits are still unsaved
@@ -2176,29 +2182,37 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         refreshContent()
     }
 
-    override val recordingKey: String get() = state.document.path?.let { "note|${documentKey(it)}" } ?: "note-session|$pane"
+    override val recordingHome: com.xnotes.core.audio.RecordingHome
+        get() = state.document.path.let {
+            com.xnotes.core.audio.RecordingHome(if (it != null) "note|${documentKey(it)}" else "note-session|$pane", it?.takeUnless(::isPreviewUri), title)
+        }
 
     /**
      * Place recordings a crash left behind for the note now open, once it is laid out, so they land
      * where the view is. [fromSession]: this is the session the app came back to, which a recording
      * in an unsaved note can only be found by.
      */
-    private fun recoverRecordings(fromSession: Boolean, tries: Int = 0) {
+    private fun recoverRecordings(fromSession: Boolean) {
+        val keys = listOfNotNull(recordingHome.key.takeIf { currentUri != null }, "note-session|$pane".takeIf { fromSession })
+        // The app comes back to Home, over the session's note; one with no file to open it from is shown if a recording is for it.
+        if (fromSession && !recordingHome.outlivesScreen && AudioRecording.waitsFor(recordingHome.key)) noteOpen = true
+        AudioRecording.opened(this, keys, shown = noteOpen || !fromSession)
+        placeLeftRecordings()
+    }
+
+    private fun placeLeftRecordings(tries: Int = 0) {
         view.postDelayed({
             if (!state.didInitialFit || state.viewportW <= 0) {
-                if (tries < 40) recoverRecordings(fromSession, tries + 1)
+                if (tries < 40) placeLeftRecordings(tries + 1)
                 return@postDelayed
             }
-            val keys = listOfNotNull(state.document.path?.let { "note|${documentKey(it)}" }, "note-session|$pane".takeIf { fromSession })
-            AudioRecording.recover(this, keys)
+            AudioRecording.recover(this)
         }, 250L)
     }
 
     override fun recordingMessage(text: String, action: Pair<String, () -> Unit>?) = say(text, action)
 
     override val recordingDir: java.io.File get() = imageDir
-
-    override val recordingTitle: String get() = title
 
     /**
      * A finger tap on a pill plays it (see [AudioPlayback.tap]); during playback a tap on ink written
@@ -3655,6 +3669,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** Snapshot live state into settings and save (call on pause/stop). */
     fun persist() {
+        AudioRecording.followHome()
         // A style tuned on the canvas is the same style, so whichever surface was last used wins.
         val fromCanvas = infiniteOrNull
         if (fromCanvas != null && canvasOpen) {
@@ -3703,6 +3718,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      */
     fun retire() {
         secondary?.retire()
+        AudioRecording.leave(this, gone = true)
+        infiniteOrNull?.let { AudioRecording.leave(it, gone = true) }
         trayOrNull?.cast?.stop()
         com.xnotes.platform.PdfExports.forget(pdfReplaced)
         RetiredEditors.inProcess.add(background)
@@ -4529,6 +4546,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      */
     suspend fun openAsync(uri: String, name: String? = null) {
         if (opening) return
+        settleWrites()
         val parked = unparked(uri)
         val kept = parked?.document as? Document
         if (kept == null) return openFrom(uri, name) { timing -> readStoredNote(uri, name, timing, ask = true) }
@@ -4536,6 +4554,18 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (state.document === kept) {
             history.restore(parked.undo)
             refreshContent()
+        }
+    }
+
+    /**
+     * Wait out every save still going out from either pane, so a file is never read behind its last
+     * edits. A save waits only for the one before it and never for an open, so this always ends. On
+     * the savers' own dispatcher, to see a save that follows straight on another.
+     */
+    internal suspend fun settleWrites() = withContext(Dispatchers.Main) {
+        while (true) {
+            val job = listOfNotNull(this@Editor, sibling).flatMap { listOfNotNull(it.noteWriteJob, it.canvasWriteJob) }.firstOrNull { it.isActive } ?: break
+            job.join()
         }
     }
 
@@ -4626,10 +4656,10 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** [goHome] for the paged note while a canvas takes its place on screen, with no stop at backstage between. */
     private fun leaveNoteInPlace() {
         setAutoScroll(false)
-        AudioRecording.stopFor(this)
-        AudioPlayback.closeFor(this)
         commitText()
         flowText.endSession()
+        AudioRecording.leave(this)
+        AudioPlayback.closeFor(this)
         saveViewState()
         flushAutosave()
         parkNote()
@@ -4648,9 +4678,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** [goHome] for the canvas while a paged note takes its place on screen. */
     private fun leaveCanvasInPlace() {
         val canvas = infinite
-        AudioRecording.stopFor(canvas)
-        AudioPlayback.closeFor(canvas)
         canvas.commitText()
+        AudioRecording.leave(canvas)
+        AudioPlayback.closeFor(canvas)
         flushCanvasAutosave()
         if (parkCanvas()) canvas.replaceDocument(com.xnotes.core.infinite.InfiniteDocument())
         val closed = canvasAutosaveUri
@@ -6442,6 +6472,10 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             com.xnotes.platform.PdfExports.moved(oldUri, newUri, newName ?: queryDisplayName(android.net.Uri.parse(newUri)).orEmpty())
             invalidateThumb(oldUri)
         }
+        AudioRecording.documentMoved(from, to, newName?.let(DocumentKind::stripSuffix)) { key ->
+            if (key == to) newUri
+            else browseRoot?.let { android.provider.DocumentsContract.buildDocumentUriUsingTree(android.net.Uri.parse(it), key.substringAfter('|')).toString() }
+        }
         val tree = browseRoot?.let { android.net.Uri.parse(it) } ?: return
         fun follow(uri: String): String? {
             val key = com.xnotes.core.util.DocKeys.moved(documentKey(uri), from, to) ?: return null
@@ -7024,6 +7058,10 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         message = appContext.getString(R.string.note_forked, com.xnotes.core.util.DocumentKind.stripSuffix(fork.name))
     }
 
+    /** The ink written during a recording went into [fork], so the recording follows it there. */
+    private fun recordingForked(uri: String, fork: Fork) =
+        AudioRecording.documentMoved(documentKey(uri), documentKey(fork.uri), DocumentKind.stripSuffix(fork.name)) { fork.uri }
+
     /** The canvas sibling of [adoptNoteFork]. Main thread. */
     private fun adoptCanvasFork(fork: Fork) {
         val canvas = infiniteOrNull ?: return
@@ -7427,6 +7465,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 // The note may have been closed or switched while the bytes were going out. The write
                 // still counts, but only the document it belongs to may have its flags touched.
                 if (state.document === doc) res.fork?.let { adoptNoteFork(it) }
+                res.fork?.let { recordingForked(uri, it) }
                 invalidateThumb(res.uri) // file changed on disk; drop the stale tile so the grid re-renders it
                 com.xnotes.platform.PdfExports.kick() // nothing to do while the note is on screen, which holds its file
             } else if (wasDirty && state.document === doc) {
@@ -8822,7 +8861,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     private fun replaceDocument(doc: Document) {
-        AudioRecording.stopFor(this) // closing the note places its recording
+        AudioRecording.leave(this)
         AudioPlayback.closeFor(this)
         endReadOnly()
         saveViewState() // remember the outgoing folder note's view before switching away
@@ -12325,7 +12364,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     fun newNote() {
-        AudioRecording.stopFor(this) // closing the note places its recording
+        AudioRecording.leave(this)
         AudioPlayback.closeFor(this)
         endReadOnly()
         saveViewState()
@@ -12450,15 +12489,19 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun goHome() {
         if (!noteOpen) return
         setAutoScroll(false)
-        // Closing the note places a recording still going, before the note is saved.
-        AudioRecording.stopFor(this)
-        infiniteOrNull?.let { AudioRecording.stopFor(it) }
+        if (canvasOpen) {
+            infinite.commitText() // an open label goes down with what was typed
+        } else {
+            commitText() // commit an open text box before leaving (also hides its keyboard)
+            flowText.endSession() // end any live flow caret (flushes typing, hides the keyboard)
+        }
+        AudioRecording.leave(this)
+        infiniteOrNull?.let { AudioRecording.leave(it) }
         AudioPlayback.closeFor(this)
         infiniteOrNull?.let { AudioPlayback.closeFor(it) }
         // A canvas has none of the paged note's text sessions, autosave binding or thumbnails yet,
         // so leaving one is just popping the layer.
         if (canvasOpen) {
-            infinite.commitText() // an open label goes down with what was typed
             val leaving = infinite.document
             flushCanvasThen(showOverlay = true) {
                 if (infinite.document === leaving && parkCanvas()) infinite.replaceDocument(com.xnotes.core.infinite.InfiniteDocument())
@@ -12470,8 +12513,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             }
             return
         }
-        commitText() // commit an open text box before leaving (also hides its keyboard)
-        flowText.endSession() // end any live flow caret (flushes typing, hides the keyboard)
         saveViewState() // remember this folder note's view before leaving
         val leaving = state.document
         flushThen(showOverlay = true) {
