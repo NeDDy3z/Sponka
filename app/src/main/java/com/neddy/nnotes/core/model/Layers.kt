@@ -10,6 +10,9 @@ data class Layer(val id: Int, val name: String = "", val visible: Boolean = true
     }
 }
 
+/** Tape and recordings are on no layer: always shown, never locked with one, and above them all. */
+val CanvasItem.layerless: Boolean get() = this is TapeItem || this is AudioItem
+
 /**
  * A document's layers, bottom first, and the one new content goes on. Items say which layer they
  * are on through [CanvasItem.layer]; the item lists stay single and flat, kept grouped in this
@@ -23,8 +26,14 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
             field = if (byId(value) != null) value else layers.last().id
         }
 
+    /** Whether the note's PDF is hidden. It is no layer, but shows under them in the list, as [PDF]. */
+    var pdfHidden = false
+
+    /** Set on a copy for an export of everything: nothing on it counts as hidden. */
+    var showsAll = false
+
     /** True for a note or canvas that never had layers touched: nothing to save. */
-    val isDefault: Boolean get() = layers.size == 1 && layers[0] == Layer(DEFAULT_ID)
+    val isDefault: Boolean get() = layers.size == 1 && layers[0] == Layer(DEFAULT_ID) && !pdfHidden
 
     fun byId(id: Int): Layer? = layers.firstOrNull { it.id == id }
 
@@ -37,63 +46,74 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
             ?: Layer(nextId(), key)
 
     /** Whether a tool kept to [key], or to the active layer without one, can draw: a layer still missing is made when the file [holdsLayers]. */
-    fun takes(key: String?, holdsLayers: Boolean): Boolean {
+    fun takes(key: String?, holdsLayers: Boolean, page: Page? = null): Boolean {
         val own = key?.let(::keyed)
-        return own == null && key != null && holdsLayers || open(own?.id ?: active)
+        return own == null && key != null && holdsLayers || open(own?.id ?: active, page)
     }
 
     /** Where [id] sits from the bottom; an id no layer has (a file edited by hand) counts as the bottom. */
     fun rank(id: Int): Int = layers.indexOfFirst { it.id == id }.coerceAtLeast(0)
 
+    private fun rank(item: CanvasItem): Int = if (item.layerless) Int.MAX_VALUE else rank(item.layer)
+
     fun nextId(): Int = (layers.maxOf { it.id }) + 1
 
-    /** The page's own scanned or imported picture belongs to the page, so hiding a layer leaves it. */
-    fun shows(item: CanvasItem): Boolean = isPaper(item) || byId(item.layer)?.visible ?: true
+    /** Whether [item], on [page] of a note, shows. The page's own scanned or imported picture belongs to the page, so hiding a layer leaves it. */
+    fun shows(item: CanvasItem, page: Page? = null): Boolean = showsAll || item.layerless || isPaper(item) || visible(item.layer, page)
 
-    /** Whether [layer] takes edits: it is there, shown and unlocked. */
-    fun open(layer: Int): Boolean = byId(layer)?.let { it.visible && !it.locked } == true
+    private fun visible(layer: Int, page: Page?): Boolean = byId(layer)?.visible ?: true && page?.hidesLayer(layer) != true
+
+    /** Whether the PDF page under [page] shows; its text can only be found, marked and followed while it does. */
+    fun showsPdf(page: Page): Boolean = showsAll || !pdfHidden && !page.hidesLayer(PDF)
+
+    /** Whether [layer] takes edits, on [page] of a note: it is there, shown and unlocked. */
+    fun open(layer: Int, page: Page? = null): Boolean = byId(layer)?.let { !it.locked && visible(layer, page) } == true
+
+    /** Whether the layer [item] is on lets it be edited; a lock of its own does not count. */
+    fun open(item: CanvasItem, page: Page? = null): Boolean =
+        item.layerless || visible(item.layer, page) && byId(item.layer)?.locked != true
 
     /** Can be picked, erased, filled against or moved: its layer is shown and unlocked, and it is not locked itself. */
-    fun editable(item: CanvasItem): Boolean {
-        if (item.locked) return false
-        val layer = byId(item.layer) ?: return true
-        return layer.visible && !layer.locked
-    }
+    fun editable(item: CanvasItem, page: Page? = null): Boolean = !item.locked && open(item, page)
 
-    /** [editable], and on the active layer unless [allLayers]. */
-    fun reaches(item: CanvasItem, allLayers: Boolean): Boolean = editable(item) && (allLayers || item.layer == active)
+    /** [editable], and unless [allLayers] on the active layer or on none. */
+    fun reaches(item: CanvasItem, allLayers: Boolean, page: Page? = null): Boolean =
+        editable(item, page) && (allLayers || item.layerless || item.layer == active)
 
-    /** The layer that takes what is inserted or pasted: the active one, or the topmost open one while that is hidden or locked. */
-    val landing: Int get() = if (open(active)) active else layers.lastOrNull { open(it.id) }?.id ?: active
+    /** The layer that takes what is inserted or pasted, on [page] of a note: the active one, or the topmost open one while that is hidden or locked. */
+    fun landing(page: Page? = null): Int = if (open(active, page)) active else layers.lastOrNull { open(it.id, page) }?.id ?: active
 
     /** The slot a new item on [layer] goes in: just above the topmost item at or below that layer. */
     fun insertIndex(items: List<CanvasItem>, layer: Int = active): Int {
         val r = rank(layer)
         val base = paperCount(items)
-        for (i in items.indices.reversed()) if (i >= base && rank(items[i].layer) <= r) return i + 1
+        for (i in items.indices.reversed()) if (i >= base && rank(items[i]) <= r) return i + 1
         return base
     }
+
+    /** The slot a new [item] goes in: on top of its layer, or of everything when it is on none. */
+    fun slotFor(items: List<CanvasItem>, item: CanvasItem): Int = if (item.layerless) items.size else insertIndex(items, item.layer)
 
     /** The slot at the very bottom of [layer]: just above every item on a lower layer. */
     fun bottomIndex(items: List<CanvasItem>, layer: Int = active): Int {
         val r = rank(layer)
-        for (i in paperCount(items) until items.size) if (rank(items[i].layer) >= r) return i
+        for (i in paperCount(items) until items.size) if (rank(items[i]) >= r) return i
         return items.size
     }
 
     /** The layer and slot for a dropped colour's fill: just over [above], or else at the bottom of the lowest open layer from there up. Null when none is open. */
-    fun fillSlot(items: List<CanvasItem>, above: CanvasItem?): Pair<Int, Int>? {
-        val at = above?.let { a -> items.indexOfFirst { it === a } } ?: -1
-        if (at >= 0 && open(above!!.layer)) return above.layer to at + 1
-        val layer = layers.drop(if (at >= 0) rank(above!!.layer) else 0).firstOrNull { open(it.id) }?.id ?: return null
+    fun fillSlot(items: List<CanvasItem>, above: CanvasItem?, page: Page? = null): Pair<Int, Int>? {
+        val at = above?.takeIf { !it.layerless }?.let { a -> items.indexOfFirst { it === a } } ?: -1
+        if (at >= 0 && open(above!!.layer, page)) return above.layer to at + 1
+        val layer = layers.drop(if (at >= 0) rank(above!!.layer) else 0).firstOrNull { open(it.id, page) }?.id ?: return null
         val slot = bottomIndex(items, layer)
         return layer to if (at < 0) maxOf(slot, minOf(PageLayers.underText(items), insertIndex(items, layer))) else slot
     }
 
     /** [items] regrouped into layer order, keeping their order within each layer. */
-    fun sorted(items: List<CanvasItem>): List<CanvasItem> = paperCount(items).let { n -> items.take(n) + items.drop(n).sortedBy { rank(it.layer) } }
+    fun sorted(items: List<CanvasItem>): List<CanvasItem> = paperCount(items).let { n -> items.take(n) + items.drop(n).sortedBy { rank(it) } }
 
-    fun inOrder(items: List<CanvasItem>): Boolean = items.asSequence().drop(paperCount(items)).zipWithNext().all { (a, b) -> rank(a.layer) <= rank(b.layer) }
+    fun inOrder(items: List<CanvasItem>): Boolean = items.asSequence().drop(paperCount(items)).zipWithNext().all { (a, b) -> rank(a) <= rank(b) }
 
     /** Makes [items], from another time or note, fit this stack: on layers it has, in its order. */
     fun fit(items: MutableList<CanvasItem>) {
@@ -114,7 +134,7 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
             val same = layers.firstOrNull { it.copy(id = theirs.id) == theirs && (it.name.isNotEmpty() || it.id == theirs.id) }
             theirs.id to when {
                 same != null -> same.id
-                single || !grow -> landing
+                single || !grow -> landing()
                 else -> theirs.copy(id = nextId()).also(layers::add).id
             }
         }
@@ -126,16 +146,37 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
         for (item in items) if (byId(item.layer) == null) item.layer = bottom
     }
 
-    fun copy(): LayerStack = LayerStack(layers.toList()).also { it.active = active }
+    /** Takes in [pages] of a note with the layers [from]: every item, and what each page hides, goes onto the matching layer here. */
+    fun receive(from: LayerStack, pages: List<Page>, grow: Boolean) {
+        val items = pages.flatMap { it.items }
+        val to = matching(from, items.filterNot { it.layerless }.mapTo(HashSet()) { it.layer }, grow)
+        for (item in items) item.layer = to[item.layer] ?: landing()
+        for (page in pages) {
+            fit(page.items)
+            page.hiddenLayers = if (!grow) emptySet() else buildSet {
+                page.hiddenLayers.mapNotNullTo(this) { to[it] }
+                if (!pdfHidden && page.pdfPage != null && !from.showsPdf(page)) add(PDF)
+            }
+        }
+    }
+
+    fun copy(): LayerStack = LayerStack(layers.toList()).also {
+        it.active = active
+        it.pdfHidden = pdfHidden
+    }
 
     fun restore(from: LayerStack) {
         layers.clear()
         layers.addAll(from.layers)
         active = from.active
+        pdfHidden = from.pdfHidden
     }
 
     companion object {
         const val DEFAULT_ID = 0
+
+        /** Stands for the note's PDF among [Page.hiddenLayers]. */
+        const val PDF = -1
 
         private fun isPaper(item: CanvasItem) = (item as? ImageItem)?.paper == true
 
@@ -144,19 +185,22 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
     }
 }
 
-/** [this] without the items on hidden layers: what every painter and export draws. */
-fun List<CanvasItem>.shownOn(stack: LayerStack): List<CanvasItem> = if (stack.layers.all { it.visible }) this else filter(stack::shows)
+/** [this], a canvas's items or those of [page], without the ones on hidden layers: what every painter and export draws. */
+fun List<CanvasItem>.shownOn(stack: LayerStack, page: Page? = null): List<CanvasItem> =
+    if (stack.layers.all { it.visible } && page?.hiddenLayers.isNullOrEmpty()) this else filter { stack.shows(it, page) }
+
+fun Page.hidesLayer(id: Int): Boolean = hiddenLayers.isNotEmpty() && id in hiddenLayers
 
 /** Puts [item] on [layer], above what that layer already holds on this page. */
-fun Page.addOnLayer(stack: LayerStack, item: CanvasItem, layer: Int = stack.landing) {
+fun Page.addOnLayer(stack: LayerStack, item: CanvasItem, layer: Int = stack.landing(this)) {
     item.layer = layer
-    items.add(stack.insertIndex(items, item.layer), item)
+    items.add(stack.slotFor(items, item), item)
 }
 
 /** [addOnLayer] for several items, kept in their order; with [keep], each on the layer it names while that is open. */
 fun Page.addAllOnLayer(stack: LayerStack, added: List<CanvasItem>, keep: Boolean = false) {
     for (item in added) {
-        if (!keep || !stack.open(item.layer)) item.layer = stack.landing
-        items.add(stack.insertIndex(items, item.layer), item)
+        if (!keep || !stack.open(item.layer, this)) item.layer = stack.landing(this)
+        items.add(stack.slotFor(items, item), item)
     }
 }

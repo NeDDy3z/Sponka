@@ -1076,6 +1076,8 @@
     <string name="draw_on">วาดบน</string>
     <string name="active_layer">เลเยอร์ที่ใช้งาน</string>
     <string name="new_layer">เลเยอร์ใหม่</string>
+    <string name="hide_on_page">ซ่อนในหน้านี้</string>
+    <string name="show_on_page">แสดงในหน้านี้</string>
     <string name="move_layer_up">ย้ายขึ้น</string>
     <string name="move_layer_down">ย้ายลง</string>
     <string name="move_selection_here">ย้ายสิ่งที่เลือกมาที่นี่</string>

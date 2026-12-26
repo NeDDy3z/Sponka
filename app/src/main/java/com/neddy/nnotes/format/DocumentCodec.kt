@@ -368,6 +368,11 @@ class DocumentCodec(
         page.pdfPage?.let { j.value(it) } ?: j.nullValue()
         if (page.pdfPage != null && page.pdfTurn != 0) j.name("pdf_turn").value(page.pdfTurn)
         if (page.cover) j.name("cover").value(true)
+        if (page.hiddenLayers.isNotEmpty()) {
+            j.name("hidden_layers").beginArray()
+            for (id in page.hiddenLayers.sorted()) j.value(id)
+            j.endArray()
+        }
         j.name("items").beginArray()
         // Ids only for what a connector on this page glues to; a page without connectors writes none.
         val ids = GlueIds.of(page.items)
@@ -1025,7 +1030,7 @@ class DocumentCodec(
         doc.margins = m.margins
         doc.newPageSize = m.newPageSize
         doc.newPageCopiesStyle = m.newPageCopiesStyle
-        doc.layers.restore(LayerStack(m.layers).also { s -> m.activeLayer?.let { s.active = it } })
+        doc.layers.restore(LayerStack(m.layers).also { s -> m.activeLayer?.let { s.active = it }; s.pdfHidden = m.pdfHidden })
 
         if (m.hasPdf) {
             doc.pdfFile = pdfFile
@@ -1107,6 +1112,7 @@ class DocumentCodec(
         var formatOk = false
         var layers: List<Layer> = emptyList()
         var activeLayer: Int? = null
+        var pdfHidden = false
         var writer = 0
         var created: Long? = null
         var dpi = PageSize.DEFAULT_DPI
@@ -1241,6 +1247,7 @@ class DocumentCodec(
                 "bookmarks" -> parseBookmarks(p, m.bookmarks)
                 "layers" -> m.layers = LayerJson.read(p)
                 "active_layer" -> m.activeLayer = LayerJson.activeOrNull(p)
+                "pdf_hidden" -> m.pdfHidden = boolOr(p, false)
                 "pages" -> parsePages(p, m)
                 else -> p.skipValue()
             }
@@ -1296,6 +1303,7 @@ class DocumentCodec(
             var pdfPage: Int? = null
             var pdfTurn = 0
             var cover = false
+            var hiddenLayers = emptySet<Int>()
             var deletedAt: Double? = null
             var deletedFrom = 0
             var deletedBookmarks = emptyList<String>()
@@ -1314,6 +1322,7 @@ class DocumentCodec(
                     "pdf_page" -> pdfPage = intOrNull(p)
                     "pdf_turn" -> pdfTurn = intOrNull(p) ?: 0
                     "cover" -> cover = boolOr(p, false)
+                    "hidden_layers" -> hiddenLayers = LayerJson.readIds(p)
                     "deleted" -> deletedAt = doubleOrNull(p)
                     "deleted_from" -> deletedFrom = intOr(p, 0)
                     "deleted_bookmarks" -> deletedBookmarks = parseLabels(p)
@@ -1336,7 +1345,7 @@ class DocumentCodec(
             val page = Page(
                 width = width, height = height, items = items, pdfPage = pdfPage, style = style, margins = margins,
                 pdfTurn = if (pdfPage == null) 0 else PageTurn.normalize(pdfTurn),
-                rooms = roomsWithin(rooms, width, height), textMargins = textMargins,
+                rooms = roomsWithin(rooms, width, height), textMargins = textMargins, hiddenLayers = hiddenLayers,
             )
             // Only the first page can be the cover, or have been it; a flag anywhere else is dropped.
             page.cover = cover && (deletedAt != null || m.pages.isEmpty())

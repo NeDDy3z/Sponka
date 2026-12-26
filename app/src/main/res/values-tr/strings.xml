@@ -1091,6 +1091,8 @@
     <string name="draw_on">Çizim yeri</string>
     <string name="active_layer">Etkin katman</string>
     <string name="new_layer">Yeni katman</string>
+    <string name="hide_on_page">Bu sayfada gizle</string>
+    <string name="show_on_page">Bu sayfada göster</string>
     <string name="move_layer_up">Yukarı taşı</string>
     <string name="move_layer_down">Aşağı taşı</string>
     <string name="move_selection_here">Seçimi buraya taşı</string>

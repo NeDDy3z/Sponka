@@ -1890,7 +1890,6 @@ class InfiniteInteraction(
     // --- tape ---
 
     private fun beginTape(vx: Double, vy: Double) {
-        if (layerBlocked(null)) return
         val at = viewport.viewportToContent(Pt(vx, vy))
         tapeStart = at
         tapeReach = 0.0

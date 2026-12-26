@@ -86,6 +86,49 @@ class SpknBundleTest {
         assertEquals(layered, fingerprints(encode(new)).doc)
     }
 
+    private fun layered(vararg layers: Layer) = note(3).apply { this.layers.restore(LayerStack(layers.toList())) }
+
+    @Test fun aLayerDeletedHereComesBackWhenTheOtherDeviceDrewOnIt() {
+        val base = encode(layered(Layer(0), Layer(1, "Harmony"), Layer(2)))
+        val baseF = fingerprints(base)
+        val deleted = encode(decode(base).apply { layers.restore(LayerStack(listOf(Layer(0), Layer(2)))) })
+        val drawn = encode(decode(base).apply { pages[2].items.add(stroke(50.0).also { it.layer = 1 }) })
+        for ((local, remote) in listOf(deleted to drawn, drawn to deleted)) {
+            val doc = decode(merge(baseF.pages, baseF.doc, local, remote)!!.bytes)
+            assertEquals(listOf(0, 1, 2), doc.layers.layers.map { it.id })
+            assertEquals("Harmony", doc.layers.byId(1)!!.name)
+            assertEquals(1, doc.pages[2].items.last().layer)
+        }
+    }
+
+    @Test fun layersDeletedOnOneDeviceStayGoneWhenNothingIsOnThem() {
+        val base = encode(layered(Layer(0), Layer(1)))
+        val baseF = fingerprints(base)
+        val local = decode(base).apply { layers.restore(LayerStack(listOf(Layer(0)))) }
+        val remote = decode(base).apply { pages[2].items.add(stroke(50.0)) }
+        val doc = decode(merge(baseF.pages, baseF.doc, encode(local), encode(remote))!!.bytes)
+        assertEquals(listOf(Layer(0)), doc.layers.layers.toList())
+        assertEquals(2, doc.pages[2].items.size)
+    }
+
+    @Test fun hidingALayerOnAPageMergesWithDrawingOnAnother() {
+        val base = encode(layered(Layer(0), Layer(1)))
+        val baseF = fingerprints(base)
+        val local = decode(base).apply { pages[0].hiddenLayers = setOf(1) }
+        val remote = decode(base).apply { pages[2].items.add(stroke(50.0).also { it.layer = 1 }) }
+        val doc = decode(merge(baseF.pages, baseF.doc, encode(local), encode(remote))!!.bytes)
+        assertEquals(setOf(1), doc.pages[0].hiddenLayers)
+        assertEquals(1, doc.pages[2].items.last().layer)
+    }
+
+    @Test fun layersChangedOnBothDevicesAreLeftToAConflictCopy() {
+        val base = encode(layered(Layer(0)))
+        val baseF = fingerprints(base)
+        val local = decode(base).apply { layers.restore(LayerStack(listOf(Layer(0), Layer(1, "Harmony")))) }
+        val remote = decode(base).apply { layers.restore(LayerStack(listOf(Layer(0), Layer(1, "Doublings")))) }
+        assertNull(merge(baseF.pages, baseF.doc, encode(local), encode(remote)))
+    }
+
     @Test fun anImageAddedEarlierDoesNotChangeLaterPages() {
         val doc = note(3)
         doc.pages[2].items.add(image(7, 7))

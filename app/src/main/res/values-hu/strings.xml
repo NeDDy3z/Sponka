@@ -1091,6 +1091,8 @@
     <string name="draw_on">Rajzolás ide</string>
     <string name="active_layer">Aktív réteg</string>
     <string name="new_layer">Új réteg</string>
+    <string name="hide_on_page">Elrejtés ezen az oldalon</string>
+    <string name="show_on_page">Megjelenítés ezen az oldalon</string>
     <string name="move_layer_up">Mozgatás fel</string>
     <string name="move_layer_down">Mozgatás le</string>
     <string name="move_selection_here">Kijelölés áthelyezése ide</string>

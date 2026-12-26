@@ -12,6 +12,7 @@ class EditLayers(
     private val onChange: (toggled: Set<Int>) -> Unit = {},
 ) : Command {
     private val toggled = before.layers.filter { l -> after.byId(l.id)?.let { it.visible != l.visible } == true }.mapTo(HashSet()) { it.id }
+        .also { if (before.pdfHidden != after.pdfHidden) it += LayerStack.PDF }
 
     override fun redo() {
         stack.restore(after)
@@ -27,14 +28,32 @@ class EditLayers(
     override fun touched(locate: (CanvasItem) -> Page?): List<Pair<Page, CanvasItem>>? = if (toggled.isEmpty()) emptyList() else null
 }
 
+/** What one page hides on its own changed. [onChange] is told which layers were shown or hidden there. */
+class HideOnPage(private val page: Page, private val after: Set<Int>, private val onChange: (toggled: Set<Int>) -> Unit = {}) : Command {
+    private val before = page.hiddenLayers
+    private val toggled = (before - after) + (after - before)
+
+    override fun redo() {
+        page.hiddenLayers = after
+        onChange(toggled)
+    }
+
+    override fun undo() {
+        page.hiddenLayers = before
+        onChange(toggled)
+    }
+
+    override fun touched(locate: (CanvasItem) -> Page?): List<Pair<Page, CanvasItem>> = page.items.filter { it.layer in toggled }.map { page to it }
+}
+
 /**
  * The layer a tool kept to [key] draws on, or without one the [LayerStack.landing] layer. One this
  * file has not got is made on top when it [holdsLayers]; the step that made it comes along.
  */
-fun LayerStack.layerFor(key: String?, holdsLayers: Boolean, onChange: (toggled: Set<Int>) -> Unit): Pair<Int, Command?> {
-    if (key == null) return landing to null
+fun LayerStack.layerFor(key: String?, holdsLayers: Boolean, page: Page? = null, onChange: (toggled: Set<Int>) -> Unit): Pair<Int, Command?> {
+    if (key == null) return landing(page) to null
     keyed(key)?.let { return it.id to null }
-    if (!holdsLayers) return landing to null
+    if (!holdsLayers) return landing(page) to null
     val made = blank(key)
     val after = copy().also { it.layers.add(made) }
     return made.id to EditLayers(this, copy(), after, onChange).also(Command::redo)

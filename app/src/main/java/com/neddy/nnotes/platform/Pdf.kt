@@ -326,7 +326,7 @@ object PdfExporter {
         // already-compressed page/image streams are copied straight through, never decoded and
         // re-encoded, and no second copy of the document is built. This is the case for "import a PDF
         // and draw on it", so the common big-PDF export is both fast and low-memory.
-        if (srcDoc != null && canAnnotateSourceInPlace(doc, srcDoc)) {
+        if (srcDoc != null && doc.pages.all(flow.layers::showsPdf) && canAnnotateSourceInPlace(doc, srcDoc)) {
             val ctx = PdfExportContext(srcDoc)
             val n = srcDoc.numberOfPages
             doc.pages.forEachIndexed { index, page ->
@@ -350,7 +350,7 @@ object PdfExporter {
             }
             if (isCancelled()) return
             ctx.finish()
-            PdfBands.moveDestinations(srcDoc, roomPages(doc, srcDoc, frames))
+            PdfBands.moveDestinations(srcDoc, roomPages(doc, srcDoc, frames, flow))
             PdfBookmarks.write(srcDoc, emptyList(), headingAnchors(doc, flow, ctx, frames, headingBookmarks, expand))
             note?.attachTo(srcDoc)
             // Page work is near-instant on this path, so all the time is in writing the PDF — one
@@ -374,7 +374,7 @@ object PdfExporter {
         try {
             doc.pages.forEachIndexed { index, page ->
                 if (isCancelled()) return
-                val srcIdx = page.pdfPage
+                val srcIdx = page.pdfPage?.takeIf { flow.layers.showsPdf(page) }
                 val ins = page.exportInsets(doc, expand)
                 frames[index] = if (srcIdx != null && srcDoc != null && srcIdx in 0 until srcDoc.numberOfPages) {
                     vectorImportedPage(ctx, srcDoc, srcIdx, page, ins, s, paperColor, paintRuling, flow)
@@ -395,7 +395,7 @@ object PdfExporter {
             // The source's bookmarks open on its pages as they were, so room inserted since moves them;
             // the headings' are placed where the page shows them already.
             PdfBookmarks.write(outDoc, sources, emptyList())
-            PdfBands.moveDestinations(outDoc, roomPages(doc, outDoc, frames))
+            PdfBands.moveDestinations(outDoc, roomPages(doc, outDoc, frames, flow))
             PdfBookmarks.write(outDoc, emptyList(), headingAnchors(doc, flow, ctx, frames, headingBookmarks, expand))
             note?.attachTo(outDoc)
             outDoc.save(out)
@@ -405,11 +405,11 @@ object PdfExporter {
     }
 
     /** The pages of [out], [doc]'s in order, that show a PDF page with room in it, by their dictionary, with where each was drawn. */
-    private fun roomPages(doc: Document, out: PDDocument, frames: Array<PageFrame?>): Map<com.tom_roush.pdfbox.cos.COSDictionary, Pair<Page, PageFrame>> {
+    private fun roomPages(doc: Document, out: PDDocument, frames: Array<PageFrame?>, flow: FlowExport): Map<com.tom_roush.pdfbox.cos.COSDictionary, Pair<Page, PageFrame>> {
         val map = HashMap<com.tom_roush.pdfbox.cos.COSDictionary, Pair<Page, PageFrame>>()
         doc.pages.forEachIndexed { i, page ->
             val frame = frames[i] ?: return@forEachIndexed
-            if (page.rooms.isEmpty() || page.pdfPage == null || i >= out.numberOfPages) return@forEachIndexed
+            if (page.rooms.isEmpty() || page.pdfPage == null || !flow.layers.showsPdf(page) || i >= out.numberOfPages) return@forEachIndexed
             map[out.getPage(i).cosObject] = page to frame
         }
         return map
@@ -541,7 +541,8 @@ object PdfExporter {
             if (ctx.tags != null) cs.endMarkedContent()
             paintItems(cs, ctx, pdfPage, page, frame, footprintOf(page, ins), paintRuling, flow)
         }
-        PdfMarkups.write(ctx, pdfPage, page.markups, frame)
+        // The marks on a hidden PDF page are hidden with it.
+        if (page.pdfPage == null) PdfMarkups.write(ctx, pdfPage, page.markups, frame)
         return frame
     }
 
@@ -555,7 +556,7 @@ object PdfExporter {
         if (paper != null) fillPaper(renderer, page, cover, paper)
         paintRuling(page, renderer) // page ruling sits behind the ink
         renderer.endMark()
-        PageLayers.paint(page.items.forExport().shownOn(flow.layers), {
+        PageLayers.paint(page.items.forExport().shownOn(flow.layers, page), {
             flow.paint(page, renderer, cover, tagged = ctx.tags != null)
             for (link in flow.links(page)) renderer.addFlowLink(link)
         }) { item ->
@@ -650,7 +651,7 @@ object PdfExporter {
                 canvas.translate(-cover.left.toFloat(), -cover.top.toFloat())
 
                 val renderer = AndroidRenderer(canvas)
-                val src = page.pdfKey
+                val src = page.pdfKey?.takeIf { flow.layers.showsPdf(page) }
                 // The page as it was, before any room, laid in bands round the room inserted since.
                 val sw = page.sourceWidth
                 val sh = page.sourceHeight
@@ -662,11 +663,11 @@ object PdfExporter {
                         com.neddy.nnotes.core.model.Rooms.drawBanded(renderer, bg, Rect(0.0, 0.0, sw, sh), page.rooms, sw, sh)
                     }
                     bg.recycle()
-                } else {
+                } else if (page.pdfPage == null || flow.layers.showsPdf(page)) {
                     MarkupPainter.paint(renderer, page.markups, doc.dpi / 72.0) // on bare paper, beneath the ruling
                 }
                 paintRuling(page, renderer) // ruling behind ink
-                PageLayers.paint(page.items.forExport().shownOn(doc.layers), { flow.paint(page, renderer, cover) }) { it.paint(renderer) }
+                PageLayers.paint(page.items.forExport().shownOn(flow.layers, page), { flow.paint(page, renderer, cover) }) { it.paint(renderer) }
                 pdf.finishPage(pdfPage)
                 PdfItemRaster.releaseInkGeometry(page.items)
                 onProgress(index + 1, total)

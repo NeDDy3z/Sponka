@@ -64,7 +64,7 @@ fun List<CanvasItem>.deepCopyAll(measurer: TextMeasurer): List<CanvasItem> {
 
 /** A deep copy of a page — its items cloned ([deepCopyAll]) — keeping the size, PDF link, style, margins, markups, room and text margins. */
 fun Page.deepCopy(measurer: TextMeasurer): Page =
-    Page(width, height, items.deepCopyAll(measurer).toMutableList(), pdfPage, style, margins, markups, pdfTurn, rooms, textMargins)
+    Page(width, height, items.deepCopyAll(measurer).toMutableList(), pdfPage, style, margins, markups, pdfTurn, rooms, textMargins, hiddenLayers)
 
 /**
  * A deep copy of a document: pages cloned, bookmarks copied, the source PDF file and styles shared
@@ -126,4 +126,4 @@ fun Document.snapshot(): Document = Document(
 ).also { it.layers.restore(layers) }
 
 private fun Page.snapshot(): Page =
-    Page(width, height, ArrayList(items), pdfPage, style, margins, markups, pdfTurn, rooms, textMargins).also { it.cover = cover }
+    Page(width, height, ArrayList(items), pdfPage, style, margins, markups, pdfTurn, rooms, textMargins, hiddenLayers).also { it.cover = cover }

@@ -51,6 +51,19 @@ class PageCargoTest {
         assertTrue(blank.all { it.pdfPage == null })
     }
 
+    @Test fun aPageKeepsWhatItHidesInItsNoteAndInAnother() {
+        val hiding = Page(100.0, 100.0, mutableListOf(stroke(Pt(1.0, 1.0)).also { it.layer = 1 }), pdfPage = 0, hiddenLayers = setOf(1, LayerStack.PDF))
+        val src = note(hiding)
+        src.layers.restore(LayerStack(listOf(Layer(0), Layer(1, "Harmony"))))
+        val cargo = PageCargo.pack(src, listOf(0), measurer)
+        assertEquals(hiding.hiddenLayers, cargo.unpackHome(src, measurer).single().hiddenLayers)
+        val target = note(Page(10.0, 10.0))
+        target.layers.restore(LayerStack(listOf(Layer(0), Layer(1), Layer(4, "Harmony"))))
+        assertEquals(setOf(4, LayerStack.PDF), cargo.unpack(target, pdfBase = 0, measurer = measurer).single().hiddenLayers)
+        // An old file has no layers to hide.
+        assertTrue(cargo.unpack(note(Page(10.0, 10.0)).also { it.displayName = "a.xnote" }, 0, measurer).single().hiddenLayers.isEmpty())
+    }
+
     @Test fun bookmarksAndTheCoverAreCarried() {
         val cover = Page(100.0, 100.0).also { it.cover = true }
         val src = note(cover, Page(100.0, 100.0), Page(100.0, 100.0))
@@ -72,8 +85,8 @@ class PageCargoTest {
         val items = landed.single().items
         val newPill = items.filterIsInstance<AudioItem>().single()
         assertTrue(newPill.rid != 2)
-        assertEquals(newPill.rid, items[1].sync?.rid)
-        assertNull(items[2].sync)
+        assertEquals(newPill.rid, items[0].sync?.rid)
+        assertNull(items[1].sync)
     }
 
     @Test fun aPastedRecordingKeepsClearOfOnesInTheTrash() {

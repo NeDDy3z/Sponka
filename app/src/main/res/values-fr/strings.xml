@@ -1016,6 +1016,8 @@
     <string name="draw_on">Dessiner sur</string>
     <string name="active_layer">Calque actif</string>
     <string name="new_layer">Nouveau calque</string>
+    <string name="hide_on_page">Masquer sur cette page</string>
+    <string name="show_on_page">Afficher sur cette page</string>
     <string name="move_layer_up">Monter</string>
     <string name="move_layer_down">Descendre</string>
     <string name="move_selection_here">Déplacer la sélection ici</string>

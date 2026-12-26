@@ -53,10 +53,7 @@ class PageCargo private constructor(
             }
         }
         val items = copies.flatMap { it.items }
-        val used = items.mapTo(HashSet()) { it.layer }
-        val to = target.layers.matching(layers, used, grow = !DocumentKind.savesOldFormat(target.displayName))
-        for (item in items) item.layer = to[item.layer] ?: target.layers.landing
-        for (page in copies) target.layers.fit(page.items)
+        target.layers.receive(layers, copies, grow = !DocumentKind.savesOldFormat(target.displayName))
         val rids = items.filterIsInstance<AudioItem>().mapTo(HashSet()) { it.rid }
         for (item in items) if (item.sync?.rid?.let { it !in rids } == true) item.sync = null
         RecordingIds.adopt(items, target.storedPages.flatMap { it.items }, moves = true)

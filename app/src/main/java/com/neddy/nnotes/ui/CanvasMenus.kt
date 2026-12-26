@@ -555,7 +555,7 @@ val SelectionAction.icon: ImageVector
         SelectionAction.COPY -> NnotesIcons.copy
         SelectionAction.DUPLICATE -> NnotesIcons.duplicate
         SelectionAction.ARRANGE -> NnotesIcons.front
-        SelectionAction.LAYER -> NnotesIcons.layers
+        SelectionAction.LAYER -> NnotesIcons.toLayer
         SelectionAction.LOCK -> NnotesIcons.lock
         SelectionAction.PLAY -> NnotesIcons.play
         SelectionAction.CROP -> NnotesIcons.crop

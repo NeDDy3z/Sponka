@@ -133,8 +133,8 @@ class InfiniteDocument(
     /** [addOnLayer] for several items, kept in their order; with [keep], each on the layer it names while that is open. */
     fun addAllOnLayer(newItems: List<CanvasItem>, keep: Boolean = false) {
         for (item in newItems) {
-            if (!keep || !layers.open(item.layer)) item.layer = layers.landing
-            add(layers.insertIndex(backing, item.layer), item)
+            if (!keep || !layers.open(item.layer)) item.layer = layers.landing()
+            add(layers.slotFor(backing, item), item)
         }
     }
 

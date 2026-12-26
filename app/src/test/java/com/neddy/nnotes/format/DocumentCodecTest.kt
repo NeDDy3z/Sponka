@@ -189,13 +189,16 @@ class DocumentCodecTest {
 
     @Test fun layersAndTheirItemsSurviveARoundTrip() {
         val doc = Document.blank(count = 1)
-        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(3, "Sketch", visible = false), Layer(5, locked = true))).also { it.active = 3 })
+        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(3, "Sketch", visible = false), Layer(5, locked = true))).also { it.active = 3; it.pdfHidden = true })
+        doc.pages[0].hiddenLayers = setOf(5, LayerStack.PDF)
         val bottom = Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0)))
         val sketch = Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(3.0, 4.0, 1.0))).also { it.layer = 3 }
         doc.pages[0].items.addAll(listOf(bottom, sketch))
         val back = roundTrip(doc)
         assertEquals(doc.layers.layers, back.layers.layers)
         assertEquals(3, back.layers.active)
+        assertTrue(back.layers.pdfHidden)
+        assertEquals(setOf(5, LayerStack.PDF), back.pages[0].hiddenLayers)
         assertEquals(listOf(0, 3), back.pages[0].items.map { it.layer })
     }
 
@@ -1370,8 +1373,8 @@ class DocumentCodecTest {
 
         val items = roundTrip(doc).pages[0].items
         assertTrue(items[0] is Stroke)
-        val back = items[1] as AudioItem
-        assertTrue(items[2] is TextItem)
+        assertTrue(items[1] is TextItem)
+        val back = items[2] as AudioItem // above every layer
         assertArrayEquals(byteArrayOf(9, 8, 7, 6, 5), back.audio.file.readBytes())
         assertEquals("mp3", back.audio.ext)
         assertEquals(125_000, back.audio.durationMs)

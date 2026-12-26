@@ -1106,6 +1106,8 @@
     <string name="draw_on">Desenhar em</string>
     <string name="active_layer">Camada ativa</string>
     <string name="new_layer">Nova camada</string>
+    <string name="hide_on_page">Ocultar nesta página</string>
+    <string name="show_on_page">Mostrar nesta página</string>
     <string name="move_layer_up">Mover para cima</string>
     <string name="move_layer_down">Mover para baixo</string>
     <string name="move_selection_here">Mover seleção para cá</string>

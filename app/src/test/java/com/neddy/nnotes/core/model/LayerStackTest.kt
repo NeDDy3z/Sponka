@@ -2,7 +2,9 @@ package com.neddy.nnotes.core.model
 
 import com.neddy.nnotes.core.history.EditLayers
 import com.neddy.nnotes.core.history.SetItemLayer
+import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.stroke.Sample
+import com.neddy.nnotes.core.tape.TapeGeometry
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolDefaults
 import org.junit.Assert.assertEquals
@@ -15,6 +17,38 @@ class LayerStackTest {
     private fun ink(layer: Int) = Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0))).also { it.layer = layer }
 
     private val stack = LayerStack(listOf(Layer(0), Layer(1), Layer(2)))
+
+    private fun tape(layer: Int) =
+        TapeItem(TapeGeometry.laid(TapeMode.STRAIGHT, Pt(0.0, 0.0), Pt(50.0, 0.0), emptyList(), 10.0), Rgba(1, 2, 3), TapePattern.STRIPES).also { it.layer = layer }
+
+    @Test fun tapeCoversEveryLayerAlsoWhatIsDrawnLater() {
+        val stack = LayerStack(listOf(Layer(0), Layer(1)))
+        val page = Page(100.0, 100.0)
+        val tape = tape(0)
+        val later = ink(1)
+        page.addOnLayer(stack, ink(0), 0)
+        page.addOnLayer(stack, tape)
+        page.addOnLayer(stack, later, 1)
+        page.addOnLayer(stack, ink(0), 0)
+        assertEquals(tape, page.items.last())
+        assertEquals(listOf(0, 0, 1), page.items.dropLast(1).map { it.layer })
+        assertTrue(stack.inOrder(page.items))
+        assertEquals(listOf(later, tape), stack.sorted(listOf(tape, later)))
+    }
+
+    @Test fun tapeStaysWhateverHappensToTheLayerItWasLaidOn() {
+        val stack = LayerStack(listOf(Layer(0), Layer(1, visible = false, locked = true)))
+        assertTrue(stack.shows(tape(1)))
+        assertTrue(stack.reaches(tape(1), allLayers = false))
+        assertFalse(stack.editable(tape(1).also { it.locked = true }))
+    }
+
+    @Test fun everythingShowsInAnExportOfAllLayers() {
+        val stack = LayerStack(listOf(Layer(0, visible = false), Layer(1))).also { it.pdfHidden = true; it.showsAll = true }
+        val page = Page(100.0, 100.0, mutableListOf(ink(0), ink(1)), pdfPage = 0, hiddenLayers = setOf(1))
+        assertEquals(page.items, page.items.shownOn(stack, page))
+        assertTrue(stack.showsPdf(page))
+    }
 
     @Test fun aNewItemGoesOnTopOfItsLayerNotOnTopOfThePage() {
         val items = listOf(ink(0), ink(0), ink(2))

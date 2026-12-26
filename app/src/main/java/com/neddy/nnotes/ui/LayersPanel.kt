@@ -43,10 +43,14 @@ import com.neddy.nnotes.canvas.ItemClipboard
 import com.neddy.nnotes.core.history.Command
 import com.neddy.nnotes.core.history.CompositeCommand
 import com.neddy.nnotes.core.history.EditLayers
+import com.neddy.nnotes.core.history.HideOnPage
 import com.neddy.nnotes.core.model.CanvasItem
 import com.neddy.nnotes.core.model.Layer
 import com.neddy.nnotes.core.model.LayerStack
+import com.neddy.nnotes.core.model.Page
 import com.neddy.nnotes.core.model.deepCopyAll
+import com.neddy.nnotes.core.model.hidesLayer
+import com.neddy.nnotes.core.model.layerless
 import com.neddy.nnotes.core.pal.TextMeasurer
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
@@ -78,6 +82,13 @@ abstract class LayerActions {
     /** The document the layers belong to, its dpi, and whether it has pages. */
     protected abstract val home: Any
     protected abstract val dpi: Int
+
+    /** The note's page in view and all its pages; a canvas has none. */
+    open val page: Page? get() = null
+    protected open val pages: List<Page> get() = emptyList()
+
+    /** Whether [page] has a PDF, which the list then shows under the layers. */
+    open val hasPdf: Boolean get() = false
     protected abstract val paged: Boolean
     protected abstract val measurer: TextMeasurer
 
@@ -145,6 +156,19 @@ abstract class LayerActions {
         }
     }
 
+    fun setPdfVisible(visible: Boolean) = commit { edit { it.pdfHidden = !visible } }
+
+    /** Hides layer [id], or the PDF as [LayerStack.PDF], on the page in view alone, or shows it there again. */
+    fun setHiddenHere(id: Int, hidden: Boolean) {
+        val page = page ?: return
+        commit { hide(page, if (hidden) page.hiddenLayers + id else page.hiddenLayers - id) }
+    }
+
+    private fun hide(page: Page, layers: Set<Int>): Command = HideOnPage(page, layers, ::changed).also(Command::redo)
+
+    /** Clears [id] off the pages that hide it, so a layer that gets its number later is not hidden there. */
+    private fun unhide(id: Int): List<Command> = pages.filter { it.hidesLayer(id) }.map { hide(it, it.hiddenLayers - id) }
+
     fun setLocked(id: Int, locked: Boolean) = commit {
         edit { s ->
             s.update(id) { it.copy(locked = locked) }
@@ -187,8 +211,9 @@ abstract class LayerActions {
                 s.layers.add(i + 1, s.layers[i].copy(id = copy, locked = false))
                 if (s.open(copy)) s.active = copy
             }
+            val hides = pages.filter { it.hidesLayer(id) }.map { hide(it, it.hiddenLayers + copy) }
             val pages = pagesOf(id)
-            CompositeCommand(listOf(e) + put(split(pages.flatten().deepCopyAll(measurer), pages.map { it.size }), copy, moves = false))
+            CompositeCommand(listOf(e) + hides + put(split(pages.flatten().deepCopyAll(measurer), pages.map { it.size }), copy, moves = false))
         }
     }
 
@@ -196,7 +221,7 @@ abstract class LayerActions {
     fun canMerge(from: Int, into: Int): Boolean {
         val a = stack.byId(from) ?: return false
         val b = stack.byId(into) ?: return false
-        return a != b && a.visible == b.visible && !a.locked && !b.locked
+        return a != b && a.visible == b.visible && !a.locked && !b.locked && pages.all { it.hidesLayer(from) == it.hidesLayer(into) }
     }
 
     /** Puts everything on layer [from] on [into], over or under what is there as it was before, and takes [from] away. */
@@ -208,7 +233,7 @@ abstract class LayerActions {
                 s.layers.removeAll { it.id == from }
                 if (s.active == from) s.active = into
             }
-            CompositeCommand(listOfNotNull(moved, e) + regroup())
+            CompositeCommand(listOfNotNull(moved, e) + unhide(from) + regroup())
         }
     }
 
@@ -257,17 +282,17 @@ abstract class LayerActions {
                 s.layers.removeAll { it.id == id }
                 if (s.active == id) s.active = s.layers.last().id
             }
-            CompositeCommand(listOfNotNull(erase, e))
+            CompositeCommand(listOfNotNull(erase, e) + unhide(id))
         }
     }
 
-    val canMoveSelection: Boolean get() = selected().isNotEmpty()
+    val canMoveSelection: Boolean get() = selected().any { !it.layerless }
 
     /** Whether the selection can go onto layer [id]: shown, unlocked, and not where all of it is already. */
-    fun canTakeSelection(id: Int): Boolean = stack.open(id) && selected().any { it.layer != id }
+    fun canTakeSelection(id: Int): Boolean = stack.open(id, page) && selected().any { it.layer != id && !it.layerless }
 
     fun moveSelection(id: Int) {
-        val items = selected()
+        val items = selected().filterNot { it.layerless }
         if (items.isEmpty()) return
         commit { CompositeCommand(listOf(relayer(items, id)) + regroup(onTop = items.toSet())) }
     }
@@ -328,7 +353,9 @@ internal fun LayersPane(owner: Editor, actions: LayerActions, key: Any?) {
 }
 
 /** What the panel shows: the list, or [layer]'s options, or while [merging] the layers it can go into. */
-private data class LayersPage(val layer: Int? = null, val merging: Boolean = false)
+private data class LayersPage(val layer: Int? = null, val merging: Boolean = false) {
+    val pdf: Boolean get() = layer == LayerStack.PDF
+}
 
 /** The layer list, top layer first, built like the tabs menu: a row's options open in place of the list. */
 @Composable
@@ -339,10 +366,15 @@ private fun LayersList(actions: LayerActions, key: Any? = null) {
     var page by remember { mutableStateOf(LayersPage()) }
     var renaming by remember { mutableStateOf<Int?>(null) }
     val order = remember { TabDrag(vertical = true) }
-    PanelPages(page.takeIf { p -> layers.any { it.id == p.layer } } ?: LayersPage(), depth = { if (it.layer == null) 0 else if (it.merging) 2 else 1 }) { p ->
+    PanelPages(page.takeIf { p -> layers.any { it.id == p.layer } || p.pdf && actions.hasPdf } ?: LayersPage(), depth = { if (it.layer == null) 0 else if (it.merging) 2 else 1 }) { p ->
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val shown = layers.firstOrNull { it.id == p.layer }
             val back = { page = LayersPage() }
+            if (p.pdf) {
+                MenuBack(stringResource(R.string.pdf_layer), back)
+                HideHereRow(actions, LayerStack.PDF, enabled = !actions.stack.pdfHidden, back)
+                return@Column
+            }
             if (shown != null) {
                 if (p.merging) MergeTargets(actions, layers, shown, back)
                 else LayerOptions(actions, layers, shown, onRename = { renaming = shown.id }, onMerge = { page = LayersPage(shown.id, merging = true) }, onBack = back)
@@ -370,7 +402,43 @@ private fun LayersList(actions: LayerActions, key: Any? = null) {
                 }
             }
             if (caret == layers.size) DropLine(vertical = true)
+            if (actions.hasPdf) PdfRow(actions) { page = LayersPage(LayerStack.PDF) }
         }
+    }
+}
+
+/** The note's PDF under its layers: it can be hidden, but not drawn on, moved or taken away. */
+@Composable
+private fun PdfRow(actions: LayerActions, onMore: () -> Unit) {
+    val palette = LocalPalette.current
+    val hidden = actions.stack.pdfHidden
+    Row(
+        Modifier.fillMaxWidth().height(44.dp).clip(MaterialTheme.shapes.medium).background(panelColors().card).padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.pdf_layer), color = (if (hidden) palette.textDim else palette.text).toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Box(Modifier.width(30.dp), contentAlignment = Alignment.Center) { Icon(NnotesIcons.lock, null, tint = palette.disabled.toComposeColor(), modifier = Modifier.size(18.dp)) }
+        EyeButton(actions, LayerStack.PDF, !hidden, onActive = false) { actions.setPdfVisible(hidden) }
+        RowButton(NnotesIcons.more, stringResource(R.string.layer_options), onActive = false, onClick = onMore)
+    }
+}
+
+/** Hides or shows [layer], by [onToggle]; hidden on the page in view alone, it looks different and a tap shows it there again. */
+@Composable
+private fun EyeButton(actions: LayerActions, layer: Int, visible: Boolean, onActive: Boolean, onToggle: () -> Unit) {
+    if (visible && actions.page?.hidesLayer(layer) == true) {
+        return RowButton(NnotesIcons.eyeClosed, stringResource(R.string.show_on_page), onActive) { actions.setHiddenHere(layer, false) }
+    }
+    RowButton(if (visible) NnotesIcons.eye else NnotesIcons.eyeOff, stringResource(if (visible) R.string.hide_layer else R.string.show_layer), onActive, onClick = onToggle)
+}
+
+/** Hides [layer] on the page in view alone; a canvas has no pages, so no such row. */
+@Composable
+private fun HideHereRow(actions: LayerActions, layer: Int, enabled: Boolean, onBack: () -> Unit) {
+    val hidden = (actions.page ?: return).hidesLayer(layer)
+    ListRow(if (hidden) NnotesIcons.eye else NnotesIcons.eyeClosed, stringResource(if (hidden) R.string.show_on_page else R.string.hide_on_page), enabled = enabled) {
+        onBack()
+        actions.setHiddenHere(layer, !hidden)
     }
 }
 
@@ -414,18 +482,14 @@ private fun LayerRow(
         }
         Text(
             name,
-            color = (if (active) palette.selectionForeground else if (!layer.visible) palette.textDim else palette.text).toComposeColor(),
+            color = (if (active) palette.selectionForeground else if (!layer.visible || actions.page?.hidesLayer(layer.id) == true) palette.textDim else palette.text).toComposeColor(),
             fontSize = 14.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         if (layer.locked) RowButton(NnotesIcons.lock, stringResource(R.string.unlock_layer), active) { actions.setLocked(layer.id, false) }
-        RowButton(
-            if (layer.visible) NnotesIcons.eye else NnotesIcons.eyeOff,
-            stringResource(if (layer.visible) R.string.hide_layer else R.string.show_layer),
-            active,
-        ) { actions.setVisible(layer.id, !layer.visible) }
+        EyeButton(actions, layer.id, layer.visible, active) { actions.setVisible(layer.id, !layer.visible) }
         RowButton(NnotesIcons.arrowUp, stringResource(R.string.move_layer_up), active, canUp) { actions.move(layer.id, up = true) }
         RowButton(NnotesIcons.arrowDown, stringResource(R.string.move_layer_down), active, canDown) { actions.move(layer.id, up = false) }
         RowButton(NnotesIcons.more, stringResource(R.string.layer_options), active, onClick = onMore)
@@ -471,6 +535,7 @@ private fun LayerOptions(actions: LayerActions, layers: List<Layer>, layer: Laye
         if (layer.locked) NnotesIcons.unlock else NnotesIcons.lock,
         stringResource(if (layer.locked) R.string.unlock_layer else R.string.lock_layer),
     ) { onBack(); actions.setLocked(id, !layer.locked) }
+    HideHereRow(actions, id, enabled = layer.visible, onBack)
     MenuDivider()
     ListRow(NnotesIcons.cut, stringResource(R.string.cut), enabled = layers.size > 1) { onBack(); actions.copyLayer(id, cut = true) }
     ListRow(NnotesIcons.copy, stringResource(R.string.copy)) { onBack(); actions.copyLayer(id) }
@@ -478,7 +543,7 @@ private fun LayerOptions(actions: LayerActions, layers: List<Layer>, layer: Laye
     ListRow(NnotesIcons.duplicate, stringResource(R.string.duplicate)) { onBack(); actions.duplicate(id) }
     MenuDivider()
     ListRow(NnotesIcons.arrowDownToLine, stringResource(R.string.merge_with), enabled = layers.any { actions.canMerge(id, it.id) }, next = true, onClick = onMerge)
-    if (actions.canMoveSelection) ListRow(NnotesIcons.layers, stringResource(R.string.move_selection_here), enabled = actions.canTakeSelection(id)) { onBack(); actions.moveSelection(id) }
+    if (actions.canMoveSelection) ListRow(NnotesIcons.toLayer, stringResource(R.string.move_selection_here), enabled = actions.canTakeSelection(id)) { onBack(); actions.moveSelection(id) }
     MenuDivider()
     ListRow(NnotesIcons.trash, stringResource(R.string.delete), danger = true, enabled = layers.size > 1) { onBack(); actions.delete(id) }
 }

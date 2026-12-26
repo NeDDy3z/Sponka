@@ -668,6 +668,8 @@
     <string name="draw_on">绘制到</string>
     <string name="active_layer">当前图层</string>
     <string name="new_layer">新建图层</string>
+    <string name="hide_on_page">在此页隐藏</string>
+    <string name="show_on_page">在此页显示</string>
     <string name="move_layer_up">上移</string>
     <string name="move_layer_down">下移</string>
     <string name="move_selection_here">将所选内容移到此处</string>

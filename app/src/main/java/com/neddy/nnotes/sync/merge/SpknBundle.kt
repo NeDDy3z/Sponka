@@ -3,6 +3,7 @@ package com.neddy.nnotes.sync.merge
 import com.neddy.nnotes.format.ZipTail
 import com.neddy.nnotes.sync.SyncConflict
 import com.neddy.nnotes.sync.SyncConflict.Reason
+import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -80,14 +81,37 @@ class SpknBundle private constructor(
                 if (isPageAsset(entry.name) || entry.name == MANIFEST) continue
                 zos.put(docFrom, entry, entry.name)
             }
-            val manifest = (docFrom.head + newPages.joinToString(",") + docFrom.tail).toByteArray(Charsets.UTF_8)
+            val manifest = (docFrom.head + newPages.joinToString(",") + keepLayersOf(newPages, docFrom, if (docFrom === this) remote else this)).toByteArray(Charsets.UTF_8)
             zos.putNextEntry(ZipEntry(MANIFEST).apply { method = ZipEntry.DEFLATED })
             zos.write(manifest)
             zos.closeEntry()
         }
     }
 
+    /** [docFrom]'s end of the manifest, with each layer it deleted put back from [other] when one of [pages] still has something on it. */
+    private fun keepLayersOf(pages: List<String>, docFrom: SpknBundle, other: SpknBundle): String {
+        val (open, kept, close) = layersIn(docFrom.tail) ?: return docFrom.tail
+        val ids = kept.mapTo(HashSet()) { JSONObject(it).getInt("id") }
+        val used = pages.flatMapTo(HashSet()) { page -> ITEM_LAYER.findAll(page).map { it.groupValues[1].toInt() } }
+        val merged = ArrayList(kept)
+        val theirs = layersIn(other.tail)?.second.orEmpty()
+        theirs.forEachIndexed { i, layer ->
+            val id = JSONObject(layer).getInt("id")
+            if (id in ids || id !in used) return@forEachIndexed
+            // Back over the layer it was over there.
+            merged.add(if (i == 0) 0 else merged.indexOf(theirs[i - 1]).let { if (it < 0) merged.size else it + 1 }, layer)
+        }
+        return docFrom.tail.substring(0, open + 1) + merged.joinToString(",") + docFrom.tail.substring(close)
+    }
+
     companion object {
+        private const val LAYERS = ",\"layers\":"
+        private val ITEM_LAYER = Regex("\"layer\":(\\d+)")
+
+        /** The "layers" array of a manifest's end, split like [splitPages]. A quote inside a string is escaped, so the key can only match as a key. */
+        private fun layersIn(tail: String): Triple<Int, List<String>, Int>? =
+            tail.indexOf(LAYERS).takeIf { it >= 0 }?.let { splitArray(tail, it + LAYERS.length) }
+
         private const val MANIFEST = "manifest.json"
         private const val FLOW = "flow.xml"
         private const val MARKUPS = "markups.xfdf"

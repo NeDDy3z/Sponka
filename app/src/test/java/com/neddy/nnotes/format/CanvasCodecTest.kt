@@ -1055,7 +1055,7 @@ class CanvasCodecTest {
         val back = roundTrip(doc)
         assertEquals(3, back.itemCount)
         assertEquals(SyncMark(2, 61_000), back.items[0].sync)
-        val audio = back.items[1] as AudioItem
+        val audio = back.items[2] as AudioItem // above every layer
         assertEquals("ogg", audio.audio.ext)
         assertEquals(90_000, audio.audio.durationMs)
         assertArrayEquals(byteArrayOf(5, 5, 5), audio.audio.file.readBytes())
@@ -1063,7 +1063,7 @@ class CanvasCodecTest {
         assertEquals(Rect(-500.0, 9000.0, 120.0, 26.0), audio.rect)
         assertEquals("Kickoff", audio.name)
         assertEquals(2, audio.rid)
-        assertNull(back.items[2].sync)
+        assertNull(back.items[1].sync)
         assertTrue(manifestText(back).contains("\"rec\":2,\"rec_ms\":61000"))
     }
 

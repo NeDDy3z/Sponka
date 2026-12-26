@@ -452,7 +452,7 @@ class CanvasState(
         }
         return Page(
             page.width + if (v.sideways) v.shift else 0.0, page.height + if (v.sideways) 0.0 else v.shift,
-            pdfPage = page.pdfPage, style = page.style, margins = page.margins, pdfTurn = page.pdfTurn, rooms = rooms,
+            pdfPage = page.pdfPage, style = page.style, margins = page.margins, pdfTurn = page.pdfTurn, rooms = rooms, hiddenLayers = page.hiddenLayers,
         ).also { it.cover = page.cover }
     }
 
@@ -1615,8 +1615,8 @@ class CanvasState(
     @Volatile
     var fade: InkFade? = null
 
-    /** True for an item on a hidden layer: no painter of the page draws it. */
-    fun hides(item: CanvasItem): Boolean = !document.layers.shows(item)
+    /** True for an item of [page] on a layer hidden there or everywhere: no painter of the page draws it. */
+    fun hides(item: CanvasItem, page: Page): Boolean = !document.layers.shows(item, page)
 
     /** Paint one item, faint if the playback fades it. */
     fun paintItem(item: CanvasItem, r: Renderer) {
@@ -1634,8 +1634,8 @@ class CanvasState(
      */
     private fun cacheItems(page: Page): InkItems {
         val n = PageLayers.underText(page.items)
-        val under = if (flowLifted) emptyList() else page.items.subList(0, n).filter { !isLiftedItem(it) && !hides(it) }
-        val over = page.items.subList(n, page.items.size).filter { !isLiftedItem(it) && !hides(it) && !it.isHighlighterInk() }
+        val under = if (flowLifted) emptyList() else page.items.subList(0, n).filter { !isLiftedItem(it) && !hides(it, page) }
+        val over = page.items.subList(n, page.items.size).filter { !isLiftedItem(it) && !hides(it, page) && !it.isHighlighterInk() }
         return InkItems(under, over)
     }
 
@@ -1890,7 +1890,7 @@ class CanvasState(
         if (at < PageLayers.underText(page.items)) return true
         for (i in at + 1 until page.items.size) {
             val over = page.items[i]
-            if (!over.isHighlighterInk() && !hides(over) && over.paintBounds().intersects(bounds)) return true
+            if (!over.isHighlighterInk() && !hides(over, page) && over.paintBounds().intersects(bounds)) return true
         }
         return false
     }
@@ -1958,11 +1958,11 @@ class CanvasState(
         val n = PageLayers.underText(page.items)
         val f = fade
         if (!flowLifted) {
-            InkFade.paint(page.items.subList(0, n), r, f, { !isLiftedItem(it) && !hides(it) && it.paintBounds().intersects(region) }) { it.paint(r) }
+            InkFade.paint(page.items.subList(0, n), r, f, { !isLiftedItem(it) && !hides(it, page) && it.paintBounds().intersects(region) }) { it.paint(r) }
             paintFlow?.invoke(page, r, region)
         }
         InkFade.paint(page.items.subList(n, page.items.size), r, f, {
-            !isLiftedItem(it) && !hides(it) && !it.isHighlighterInk() && it.paintBounds().intersects(region)
+            !isLiftedItem(it) && !hides(it, page) && !it.isHighlighterInk() && it.paintBounds().intersects(region)
         }) { it.paint(r) }
     }
 
@@ -1973,7 +1973,7 @@ class CanvasState(
     fun paintUnderText(page: Page, r: Renderer, region: Rect) {
         if (!flowLifted) return
         val n = PageLayers.underText(page.items)
-        InkFade.paint(page.items.subList(0, n), r, fade, { !isLiftedItem(it) && !hides(it) && it.paintBounds().intersects(region) }) { it.paint(r) }
+        InkFade.paint(page.items.subList(0, n), r, fade, { !isLiftedItem(it) && !hides(it, page) && it.paintBounds().intersects(region) }) { it.paint(r) }
     }
 
     /** True when [item] is one of the fills under [page]'s typed text. */

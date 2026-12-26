@@ -1091,6 +1091,8 @@
     <string name="draw_on">අඳින ස්ථානය</string>
     <string name="active_layer">සක්‍රිය ස්තරය</string>
     <string name="new_layer">නව ස්තරය</string>
+    <string name="hide_on_page">මෙම පිටුවේ සඟවන්න</string>
+    <string name="show_on_page">මෙම පිටුවේ පෙන්වන්න</string>
     <string name="move_layer_up">ඉහළට ගෙනයන්න</string>
     <string name="move_layer_down">පහළට ගෙනයන්න</string>
     <string name="move_selection_here">තේරීම මෙතැනට ගෙනෙන්න</string>

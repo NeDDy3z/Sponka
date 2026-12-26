@@ -205,7 +205,7 @@ class TransferItems(private val transfers: List<Transfer>, private val layers: L
         for (t in transfers) {
             if (!t.from.items.removeRef(t.item)) continue
             t.item.translate(t.dx, t.dy)
-            if (!t.to.items.containsRef(t.item)) t.to.items.add(layers.insertIndex(t.to.items, t.item.layer), t.item)
+            if (!t.to.items.containsRef(t.item)) t.to.items.add(layers.slotFor(t.to.items, t.item), t.item)
         }
     }
 

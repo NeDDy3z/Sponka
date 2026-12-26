@@ -234,6 +234,10 @@ object NnotesIcons {
         "M3 3l18 18", "M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4",
         "M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 4.4-1", "M9.9 9.9a3 3 0 0 0 4.2 4.2",
     )
+    /** Hidden here only (Lucide "eye-closed"). */
+    val eyeClosed = icon("M15 18l-.72-3.25", "M2 8a10.65 10.65 0 0 0 20 0", "M20 15l-1.73-2.05", "M4 15l1.73-2.05", "M9 18l.72-3.25")
+    /** A layer with an arrow going onto it. */
+    val toLayer = icon("M12 2v8.5", "M15.5 7 12 10.5 8.5 7", "M6 11.4 2.6 13a1 1 0 0 0 0 1.83l8.58 3.9a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83L18 11.4")
     // A 3D roll seen at a diagonal (turned 50 degrees, looked down on at 25), its torn tape lying out towards you.
     val tape = icon(
         "M13.48 14C13.48 10.31 10.95 6.43 7.84 5.33C4.72 4.22 2.2 6.31 2.2 10C2.2 13.68 4.72 17.56 7.84 18.67C10.95 19.77 13.48 17.68 13.48 14Z",

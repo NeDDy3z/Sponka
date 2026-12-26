@@ -24,6 +24,8 @@ class Page(
     @Volatile var rooms: List<Room> = emptyList(),
     /** This page's own text margins, or null to follow the note's ([com.neddy.nnotes.core.text.TextFlow.margins]). */
     var textMargins: FlowMargins? = null,
+    /** The layers, by id, hidden on just this page, with [LayerStack.PDF] for its PDF. Replaced whole, never mutated, so any thread can read it. */
+    @Volatile var hiddenLayers: Set<Int> = emptySet(),
 ) {
     /**
      * A process-unique, stable id (not persisted). Pages compare by identity, but Compose list keys

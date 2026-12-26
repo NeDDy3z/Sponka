@@ -11,6 +11,7 @@ import com.neddy.nnotes.canvas.InteractionController
 import com.neddy.nnotes.canvas.ItemClipboard
 import com.neddy.nnotes.canvas.isBehindHighlighter
 import com.neddy.nnotes.core.history.layerFor
+import com.neddy.nnotes.core.model.layerless
 import com.neddy.nnotes.core.history.withLayer
 import com.neddy.nnotes.core.fill.ColorDrop
 import com.neddy.nnotes.core.fill.DropAction
@@ -144,8 +145,8 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         selection = { selection },
         itemsIn = { rect -> document.itemsIn(rect).filter(document.layers::editable) },
         shownIn = { rect -> document.itemsIn(rect).shownOn(document.layers) },
-        onOpenLayer = { document.layers.open(it.layer) },
-        onActiveLayer = { it.layer == document.layers.active },
+        onOpenLayer = { document.layers.open(it) },
+        onActiveLayer = { it.layerless || it.layer == document.layers.active },
         layerBlocked = { layerBlocked(it) },
         onSelectionChanged = { publishOverlay() },
         onCommitSelection = { commitSelection(it) },
@@ -619,7 +620,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
 
         override fun selected() = selection.items.toList()
 
-        override fun itemsOn(layer: Int) = document.items.filter { it.layer == layer }
+        override fun itemsOn(layer: Int) = document.items.filter { it.layer == layer && !it.layerless }
 
         override val home get() = document
         override val holdsLayers get() = !com.neddy.nnotes.core.util.DocumentKind.isLegacy(document.displayName.orEmpty())
@@ -650,7 +651,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         }
 
         override fun removeItemsOn(layer: Int): Command? =
-            document.items.filter { it.layer == layer }.takeIf { it.isNotEmpty() }?.let { gone ->
+            itemsOn(layer).takeIf { it.isNotEmpty() }?.let { gone ->
                 EraseCanvasItems.capture(document, gone).also { document.removeAll(gone) }
             }
 
@@ -666,7 +667,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         }
 
         override fun repaint(toggled: Set<Int>) {
-            scene.batch { for (item in document.items) if (item.layer in toggled) pushItem(item) }
+            scene.batch { for (item in document.items) if (item.layer in toggled && !item.layerless) pushItem(item) }
             scene.setOrder(document.items)
             view.publish()
         }
@@ -1223,7 +1224,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
                 }
             }
         }
-        for (piece in pieces) document.add(document.layers.insertIndex(document.items, piece.layer), piece)
+        for (piece in pieces) document.add(document.layers.slotFor(document.items, piece), piece)
         follow.follow(com.neddy.nnotes.core.geometry.Affine.IDENTITY)
         val changed = touched + follow.items
         document.itemsChanged(changed)
@@ -2254,9 +2255,9 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         // A highlighter kept behind goes under everything already drawn on its layer.
         val behind = item.isBehindHighlighter()
         val layers = document.layers
-        val (layer, made) = layers.layerFor(key, layerActions.holdsLayers, layerActions::changed)
+        val (layer, made) = layers.layerFor(key, layerActions.holdsLayers, onChange = layerActions::changed)
         item.layer = layer
-        val at = if (behind) layers.bottomIndex(document.items, item.layer) else layers.insertIndex(document.items, item.layer)
+        val at = if (behind) layers.bottomIndex(document.items, item.layer) else layers.slotFor(document.items, item)
         committingWetStroke = true
         try {
             document.add(at, item)

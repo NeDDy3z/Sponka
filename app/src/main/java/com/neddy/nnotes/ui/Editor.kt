@@ -6,6 +6,7 @@ import com.neddy.nnotes.ui.theme.audioLook
 import com.neddy.nnotes.core.model.forExport
 import com.neddy.nnotes.core.model.shownOn
 import com.neddy.nnotes.core.model.addOnLayer
+import com.neddy.nnotes.core.model.layerless
 import android.content.Context
 import android.util.LruCache
 import androidx.compose.runtime.Stable
@@ -1459,7 +1460,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** The PDF text of note pages, read through the open PDF's text cache. */
     private val pdfTexts = object : com.neddy.nnotes.canvas.PdfTextSource {
-        private fun pdfPageOf(page: Int): Int? = state.document.pages.getOrNull(page)?.pdfKey
+        private fun pdfPageOf(page: Int): Int? = state.document.pages.getOrNull(page)?.let(state.document::shownPdf)
 
         override fun peek(page: Int) = pdfPageOf(page)?.let { pdfSource?.text?.peek(it) }
 
@@ -2129,7 +2130,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         controller.onItemLinkTap = onItemLinkTap@{ pageIndex, pageLocal ->
             val page = state.document.pages.getOrNull(pageIndex) ?: return@onItemLinkTap false
             // A canvas item with a hyperlink wins over everything under the same point (it sits on top).
-            page.items.lastOrNull { it.link != null && !state.hides(it) && it.contains(pageLocal) }
+            page.items.lastOrNull { it.link != null && !state.hides(it, page) && it.contains(pageLocal) }
                 ?.link?.let { openUrl(it); return@onItemLinkTap true }
             false
         }
@@ -2146,7 +2147,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             }
             val src = pdfSource ?: return@onLinkTap false
             val page = state.document.pages.getOrNull(pageIndex) ?: return@onLinkTap false
-            val pdfIdx = page.pdfKey ?: return@onLinkTap false
+            val pdfIdx = state.document.shownPdf(page) ?: return@onLinkTap false
             if (page.width <= 0.0 || page.height <= 0.0) return@onLinkTap false
             // Links lie on the page as it was before room was inserted, and room holds none.
             val at = page.sourcePoint(pageLocal) ?: return@onLinkTap false
@@ -2260,14 +2261,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      */
     private fun tapAudio(pageIndex: Int, local: com.neddy.nnotes.core.geometry.Pt): Boolean {
         val page = state.document.pages.getOrNull(pageIndex) ?: return false
-        val item = page.items.lastOrNull { it is com.neddy.nnotes.core.model.AudioItem && !state.hides(it) && it.contains(local) } as? com.neddy.nnotes.core.model.AudioItem
+        val item = page.items.lastOrNull { it is com.neddy.nnotes.core.model.AudioItem && it.contains(local) } as? com.neddy.nnotes.core.model.AudioItem
         if (item != null) {
             AudioPlayback.tap(this, item, local)
             return true
         }
         val s = AudioPlayback.session?.takeIf { it.owner === this } ?: return false
         val reach = INK_TAP_DP * state.devicePxPerDp / state.zoom
-        val ink = page.items.lastOrNull { it.sync?.rid == s.item.rid && !state.hides(it) && (it.contains(local) || it.intersectsCircle(local.x, local.y, reach)) }
+        val ink = page.items.lastOrNull { it.sync?.rid == s.item.rid && !state.hides(it, page) && (it.contains(local) || it.intersectsCircle(local.x, local.y, reach)) }
             ?: return false
         AudioPlayback.playFromMoment(ink.sync!!.ms)
         return true
@@ -2611,7 +2612,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                     }
                 }
                 val showFlow = only == null && local.w > 0.0 && local.h > 0.0
-                val items = itemsSnapshot(page).forExport().shownOn(state.document.layers).let { all -> if (only == null) all else all.filter { it in only } }
+                val items = itemsSnapshot(page).forExport().shownOn(state.document.layers, page).let { all -> if (only == null) all else all.filter { it in only } }
                 PageLayers.paint(items, { if (showFlow) state.paintFlow?.invoke(page, r, local) }) { it.paint(r) }
             }
         }
@@ -2747,7 +2748,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** The open note's page background over [region] at [res]; [minLine] is the template's thinnest line in content px. */
     private fun paintBackground(page: Page, renderer: Renderer, res: Double, region: Rect, minLine: Double = 0.0) {
         val src = pdfSource
-        val pi = page.pdfKey
+        val pi = state.document.shownPdf(page)
         val markups = page.markups
         if (src != null && pi != null) {
             // The raster covers the page's content box only; a margin is paper beside it. With room
@@ -2783,7 +2784,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         // A template covers a blank note page whole; on an imported PDF page it rules the
         // margins only, so the page itself is never drawn over.
         TemplateLibrary.paint(renderer, state.document, page, state.footprint(page), region, minLine)
-        if (pi == null) MarkupPainter.paint(renderer, markups, state.document.dpi / 72.0)
+        if (page.pdfPage == null) MarkupPainter.paint(renderer, markups, state.document.dpi / 72.0)
     }
 
     /** [region] cropped to a [w] by [h] content box, a page's own size before any room, or null when it misses it. */
@@ -3019,7 +3020,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val slop = AUTO_LINK_SLOP_DP * state.devicePxPerDp / state.zoom
         val page = state.document.pages.getOrNull(pageIndex) ?: return null
         // A text box lies over the note's own text, and its links are its own.
-        (page.items.lastOrNull { it is TextItem && !state.hides(it) && it.contains(pageLocal) } as? TextItem)?.let { box ->
+        (page.items.lastOrNull { it is TextItem && !state.hides(it, page) && it.contains(pageLocal) } as? TextItem)?.let { box ->
             box.content.frame.linkAt(0, Pt(pageLocal.x - box.pos.x, pageLocal.y - box.pos.y), slop)?.let { return it }
         }
         val pf = publishedFlow ?: return null
@@ -4360,7 +4361,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** What a search of this note reads: [src] for the PDF, the live model for the rest. */
     private fun searchCorpus(src: com.neddy.nnotes.platform.PdfSource?) = object : SearchCorpus {
-        override fun pdfPages(): IntArray = state.document.pages.let { ps -> IntArray(ps.size) { ps[it].pdfKey ?: -1 } }
+        override fun pdfPages(): IntArray = state.document.pages.let { ps -> IntArray(ps.size) { state.document.shownPdf(ps[it]) ?: -1 } }
 
         override fun typedTexts(): List<TypedText> {
             republishFlowIfStale()
@@ -4505,7 +4506,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         com.neddy.nnotes.platform.PdfSource.withPriority(com.neddy.nnotes.platform.PdfPriority.THUMBNAIL) {
             paintBackground(page, r, scale, cover, lineFloor / scale)
         }
-        val items = itemsSnapshot(page).shownOn(state.document.layers).let { if (forExport) it.forExport() else it }
+        val items = itemsSnapshot(page).shownOn(state.document.layers, page).let { if (forExport) it.forExport() else it }
         val under = PageLayers.underText(items)
         for (i in 0 until under) items[i].paint(r)
         state.paintFlow?.invoke(page, r, cover)
@@ -4608,15 +4609,23 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             com.neddy.nnotes.core.history.ReorderItems(page, old, new)
         }
 
-        override fun itemsOn(layer: Int) = state.document.pages.flatMap { p -> p.items.filter { it.layer == layer } }
+        override fun itemsOn(layer: Int) = state.document.pages.flatMap { p -> p.items.filter { it.layer == layer && !it.layerless } }
 
         override val home get() = state.document
+        override val page get() = state.document.pages.getOrNull(pageIndex)
+        override val pages get() = state.document.pages
+        override val hasPdf get() = page?.pdfPage != null
+
+        override fun repaint(toggled: Set<Int>) {
+            if (com.neddy.nnotes.core.model.LayerStack.PDF in toggled) state.invalidateAllBackgrounds()
+        }
+
         override val holdsLayers get() = controller.holdsLayers
         override val dpi get() = state.document.dpi
         override val paged get() = true
         override val measurer get() = textMeasurer
 
-        override fun pagesOf(layer: Int) = state.document.pages.map { p -> p.items.filter { it.layer == layer && (it as? ImageItem)?.paper != true } }
+        override fun pagesOf(layer: Int) = state.document.pages.map { p -> p.items.filter { it.layer == layer && !it.layerless && (it as? ImageItem)?.paper != true } }
 
         override fun put(pages: List<List<CanvasItem>>, to: Int, moves: Boolean): List<Command> {
             val all = state.document.pages.flatMap { it.items }
@@ -4632,7 +4641,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
 
         override fun removeItemsOn(layer: Int): Command? =
-            state.document.pages.flatMap { p -> p.items.filter { it.layer == layer && (it as? ImageItem)?.paper != true }.map { p to it } }
+            state.document.pages.flatMap { p -> p.items.filter { it.layer == layer && !it.layerless && (it as? ImageItem)?.paper != true }.map { p to it } }
                 .takeIf { it.isNotEmpty() }?.let { EraseItems(it).also(Command::redo) }
 
         override fun relayer(items: List<CanvasItem>, layer: Int): Command =
@@ -5321,7 +5330,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         doc.pdfFile?.let { file ->
             runCatching {
                 com.neddy.nnotes.platform.PdfSource.create(file)?.let { src ->
-                    page.pdfKey?.let { pi ->
+                    doc.shownPdf(page)?.let { pi ->
                         // The page as it was, before any room: drawn in bands through the room inserted since.
                         val sw = page.sourceWidth
                         val sh = page.sourceHeight
@@ -5341,7 +5350,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (page.pdfPage == null) MarkupPainter.paint(r, page.markups, doc.dpi / 72.0)
         // A closed note's flow is laid out locally (the published snapshot serves the open note only),
         // and only as far as this page, so a tile never sets the formulas further on.
-        PageLayers.paint(itemsSnapshot(page).shownOn(doc.layers), {
+        PageLayers.paint(itemsSnapshot(page).shownOn(doc.layers, page), {
             if (!doc.flow.isEmpty) {
                 val frame = themedFlowLayout(doc)
                     .layout(doc.flow, doc.pages.map { PageBox(it.sourceWidth, it.sourceHeight, it.textMargins) }, doc.dpi, throughPage = index, firstPage = flowStart(doc))
@@ -9487,13 +9496,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val ptPerPx = 72.0 / state.document.dpi
             // Markups lie on the page as it was before room was inserted, and room holds none.
             val source = page.sourcePoint(at)
-            val markup = if (source == null || page.markups.isEmpty()) null
+            val markup = if (source == null || page.markups.isEmpty() || state.document.hidesPdf(page)) null
             else MarkupPainter.markupAt(page.markups, source.x * ptPerPx, source.y * ptPerPx, reach * ptPerPx)
             return DropSpot(
                 frame = pi,
                 key = page,
                 at = at,
-                items = page.items.filter { state.document.layers.shows(it) }, // a hidden layer bounds nothing
+                items = page.items.filter { state.document.layers.shows(it, page) }, // a hidden layer bounds nothing
                 grid = grid,
                 reach = reach,
                 smallHole = (dropSmallHolePx() / state.zoom * grid.scale).toInt(),
@@ -9565,7 +9574,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             RestyleItems(entries.ifEmpty { return })
         } else when (action) {
             is DropAction.Recolour -> {
-                val item = action.item.takeIf(::onPage)?.takeIf(state.document.layers::editable) ?: return
+                val item = action.item.takeIf(::onPage)?.takeIf { state.document.layers.editable(it, page) } ?: return
                 if (item is TextItem) {
                     // A colour dropped on a box becomes its base text colour, which undo hands back as it was.
                     val before = com.neddy.nnotes.core.history.BoxBase.of(item)
@@ -9575,12 +9584,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                     RestyleItems(listOf(RestyleItems.Entry(item, before, before.copy(color = color))))
                 }
             }
-            is DropAction.FillShape -> RefillShapes(listOf(ColorDrop.refill(action.shape.takeIf(::onPage)?.takeIf(state.document.layers::editable) ?: return, color)))
-            is DropAction.Refill -> RefillShapes(listOf(ColorDrop.refill(action.fill.takeIf(::onPage)?.takeIf(state.document.layers::editable) ?: return, color)))
+            is DropAction.FillShape -> RefillShapes(listOf(ColorDrop.refill(action.shape.takeIf(::onPage)?.takeIf { state.document.layers.editable(it, page) } ?: return, color)))
+            is DropAction.Refill -> RefillShapes(listOf(ColorDrop.refill(action.fill.takeIf(::onPage)?.takeIf { state.document.layers.editable(it, page) } ?: return, color)))
             is DropAction.AddFill -> {
-                val gone = action.replaced.filter { onPage(it) && state.document.layers.editable(it) }
+                val gone = action.replaced.filter { onPage(it) && state.document.layers.editable(it, page) }
                 val after = page.items.filter { item -> gone.none { it === item } }
-                val (layer, at) = state.document.layers.fillSlot(after, action.above) ?: return say(appContext.getString(R.string.layer_blocked))
+                val (layer, at) = state.document.layers.fillSlot(after, action.above, page) ?: return say(appContext.getString(R.string.layer_blocked))
                 action.fill.layer = layer
                 val insert = InsertItem(page, action.fill, at)
                 if (gone.isEmpty()) insert else CompositeCommand(listOf(EraseItems(gone.map { page to it }), insert))

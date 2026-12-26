@@ -1106,6 +1106,8 @@
     <string name="draw_on">Disegna su</string>
     <string name="active_layer">Livello attivo</string>
     <string name="new_layer">Nuovo livello</string>
+    <string name="hide_on_page">Nascondi in questa pagina</string>
+    <string name="show_on_page">Mostra in questa pagina</string>
     <string name="move_layer_up">Sposta su</string>
     <string name="move_layer_down">Sposta giù</string>
     <string name="move_selection_here">Sposta qui la selezione</string>

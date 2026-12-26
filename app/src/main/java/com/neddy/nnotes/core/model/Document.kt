@@ -68,6 +68,12 @@ class Document(
     /** The user's layers, shared by every page; items name theirs through [CanvasItem.layer]. */
     val layers = LayerStack()
 
+    /** Whether [page] shows a PDF page the user has hidden, there or in the whole note, along with the marks on its text. */
+    fun hidesPdf(page: Page): Boolean = page.pdfPage != null && !layers.showsPdf(page)
+
+    /** The [Page.pdfKey] of the PDF page [page] shows, or null without one or while it is hidden. */
+    fun shownPdf(page: Page): Int? = page.pdfKey?.takeUnless { hidesPdf(page) }
+
     /** Transient: set by the codec when legacy ink was compacted at load (debug overlay readout). */
     var compactedOnLoad = false
 

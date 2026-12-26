@@ -3,7 +3,7 @@ package com.neddy.nnotes.format
 import com.neddy.nnotes.core.model.Layer
 import com.neddy.nnotes.core.model.LayerStack
 
-/** The manifest's "layers" and "active_layer" keys, shared by notes and canvases. Written only once layers were used. */
+/** The manifest's "layers", "active_layer" and "pdf_hidden" keys, shared by notes and canvases. Written only once layers were used. */
 internal object LayerJson {
     fun write(j: JsonWrite, stack: LayerStack) {
         if (stack.isDefault) return
@@ -18,6 +18,7 @@ internal object LayerJson {
         }
         j.endArray()
         j.name("active_layer").value(stack.active)
+        if (stack.pdfHidden) j.name("pdf_hidden").value(true)
     }
 
     /** Reads the "layers" array; a malformed entry is skipped rather than failing the whole file. */
@@ -50,6 +51,19 @@ internal object LayerJson {
             p.endObject()
             if (id != null && out.none { it.id == id }) out.add(Layer(id, name, visible, locked))
         }
+        p.endArray()
+        return out
+    }
+
+    /** A page's "hidden_layers": the ids of the layers hidden on it alone. */
+    fun readIds(p: JsonPull): Set<Int> {
+        if (p.peek() != JsonPull.Token.BEGIN_ARRAY) {
+            p.skipValue()
+            return emptySet()
+        }
+        val out = HashSet<Int>()
+        p.beginArray()
+        while (p.hasNext()) if (p.peek() == JsonPull.Token.NUMBER) out.add(p.nextInt()) else p.skipValue()
         p.endArray()
         return out
     }

@@ -1106,6 +1106,8 @@
     <string name="draw_on">ציור על</string>
     <string name="active_layer">השכבה הפעילה</string>
     <string name="new_layer">שכבה חדשה</string>
+    <string name="hide_on_page">הסתרה בעמוד הזה</string>
+    <string name="show_on_page">הצגה בעמוד הזה</string>
     <string name="move_layer_up">הזזה למעלה</string>
     <string name="move_layer_down">הזזה למטה</string>
     <string name="move_selection_here">העברת הבחירה לכאן</string>

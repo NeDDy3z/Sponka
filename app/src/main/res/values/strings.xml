@@ -1092,6 +1092,9 @@
     <string name="draw_on">Draw on</string>
     <string name="active_layer">Active layer</string>
     <string name="new_layer">New layer</string>
+    <string name="hide_on_page">Hide on this page</string>
+    <string name="show_on_page">Show on this page</string>
+    <string name="pdf_layer" translatable="false">PDF</string>
     <string name="move_layer_up">Move up</string>
     <string name="move_layer_down">Move down</string>
     <string name="move_selection_here">Move selection here</string>

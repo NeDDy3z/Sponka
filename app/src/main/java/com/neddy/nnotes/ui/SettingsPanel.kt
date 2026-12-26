@@ -112,8 +112,8 @@ internal fun SettingsButton(
         if (mark != null) Text(
             mark,
             color = LocalPalette.current.let { if (open || lit) it.selectionForeground else it.textDim }.toComposeColor(),
-            fontSize = 9.sp,
-            lineHeight = 9.sp,
+            fontSize = 10.sp,
+            lineHeight = 10.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 7.dp, bottom = 5.dp).clearAndSetSemantics {},
         )

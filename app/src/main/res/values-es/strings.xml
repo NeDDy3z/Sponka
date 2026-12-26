@@ -1030,6 +1030,8 @@
     <string name="draw_on">Dibujar en</string>
     <string name="active_layer">Capa activa</string>
     <string name="new_layer">Nueva capa</string>
+    <string name="hide_on_page">Ocultar en esta página</string>
+    <string name="show_on_page">Mostrar en esta página</string>
     <string name="move_layer_up">Subir</string>
     <string name="move_layer_down">Bajar</string>
     <string name="move_selection_here">Mover la selección aquí</string>
