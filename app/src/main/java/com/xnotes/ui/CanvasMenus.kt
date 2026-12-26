@@ -814,8 +814,8 @@ private fun formatBound(v: Double): String {
     return v.toString().removeSuffix(".0")
 }
 
-/** Add or edit a hyperlink. A blank field clears it, as does Remove. Only http, https and mailto
- * open on tap, so no scheme check is done here. */
+/** Add or edit a hyperlink. A blank field clears it, as does Remove. Only http, https,
+ * mailto and tel open on tap, so no scheme check is done here. */
 @Composable
 private fun LinkDialog(initial: String, onConfirm: (String) -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(initial) }
