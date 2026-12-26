@@ -95,6 +95,9 @@ class InfiniteDocument(
     private var cachedContentBounds: Rect? = null
     private var contentBoundsValid = false
 
+    /** The layers [cachedContentBounds] was measured under. */
+    private var boundsLayers: List<com.neddy.nnotes.core.model.Layer>? = null
+
     val isEmpty: Boolean get() = backing.isEmpty()
 
     val itemCount: Int get() = backing.size
@@ -124,16 +127,13 @@ class InfiniteDocument(
 
     // --- structural mutation ---
 
-    /** Puts [item] on the active layer, above what that layer already holds. */
-    fun addOnLayer(item: CanvasItem) {
-        item.layer = layers.active
-        add(layers.insertIndex(backing, item.layer), item)
-    }
+    /** Puts [item] on the [com.neddy.nnotes.core.model.LayerStack.landing] layer, above what that layer already holds. */
+    fun addOnLayer(item: CanvasItem) = addAllOnLayer(listOf(item))
 
-    /** [addOnLayer] for several items, kept in their order. */
-    fun addAllOnLayer(newItems: List<CanvasItem>) {
+    /** [addOnLayer] for several items, kept in their order; with [keep], each on the layer it names while that is open. */
+    fun addAllOnLayer(newItems: List<CanvasItem>, keep: Boolean = false) {
         for (item in newItems) {
-            item.layer = layers.active
+            if (!keep || !layers.open(item.layer)) item.layer = layers.landing
             add(layers.insertIndex(backing, item.layer), item)
         }
     }
@@ -298,16 +298,18 @@ class InfiniteDocument(
         return out
     }
 
-    /** Union of every item's paint bounds, or null on an empty canvas. Cached between edits. */
+    /** Union of every shown item's paint bounds, or null when there are none. Cached between edits. */
     fun contentBounds(): Rect? {
-        if (contentBoundsValid) return cachedContentBounds
+        if (contentBoundsValid && boundsLayers == layers.layers) return cachedContentBounds
         var acc: Rect? = null
         for (item in backing) {
+            if (!layers.shows(item)) continue
             val b = item.paintBounds()
             if (!b.isFinite()) continue
             acc = acc?.union(b) ?: b
         }
         cachedContentBounds = acc
+        boundsLayers = layers.layers.toList()
         contentBoundsValid = true
         return acc
     }

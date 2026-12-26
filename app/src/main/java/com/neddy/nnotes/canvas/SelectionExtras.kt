@@ -21,7 +21,7 @@ import com.neddy.nnotes.core.shapes.ShapeKind
 import com.neddy.nnotes.core.stroke.Sample
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConfig
-import com.neddy.nnotes.core.model.addOnLayer
+import com.neddy.nnotes.core.model.addAllOnLayer
 
 /** Select just [item] on [pageIndex] (used right after inserting a table). */
 fun InteractionController.selectSingle(pageIndex: Int, item: CanvasItem) = setSelection(listOf(Selected(pageIndex, item)))
@@ -162,9 +162,10 @@ fun InteractionController.replaceInkWithMath(sel: InkSelection, latex: String, o
 
 private fun InteractionController.swapInk(page: Page, strokes: List<CanvasItem>, box: TextItem) {
     val removals = strokes.map { page to (it as CanvasItem) }
-    for (s in strokes) page.items.remove(s)
-    page.addOnLayer(state.document.layers, box)
-    history.push(CompositeCommand(listOf(EraseItems(removals), AddItem(page, box))))
+    val erase = EraseItems(removals).also { it.redo() }
+    box.layer = strokes.last().layer
+    page.addAllOnLayer(state.document.layers, listOf(box), keep = true)
+    history.push(CompositeCommand(listOf(erase, AddItem(page, box))))
     state.document.dirty = true
     clearSelection()
     state.invalidatePage(page)

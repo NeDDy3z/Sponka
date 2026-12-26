@@ -26,7 +26,11 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
 
     fun nextId(): Int = (layers.maxOf { it.id }) + 1
 
-    fun shows(item: CanvasItem): Boolean = byId(item.layer)?.visible ?: true
+    /** The page's own scanned or imported picture belongs to the page, so hiding a layer leaves it. */
+    fun shows(item: CanvasItem): Boolean = isPaper(item) || byId(item.layer)?.visible ?: true
+
+    /** Whether [layer] takes edits: it is there, shown and unlocked. */
+    fun open(layer: Int): Boolean = byId(layer)?.let { it.visible && !it.locked } == true
 
     /** Can be picked, erased, filled against or moved: its layer is shown and unlocked, and it is not locked itself. */
     fun editable(item: CanvasItem): Boolean {
@@ -35,25 +39,62 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
         return layer.visible && !layer.locked
     }
 
-    val activeEditable: Boolean get() = byId(active)?.let { it.visible && !it.locked } ?: true
+    /** The layer that takes what is inserted or pasted: the active one, or the topmost open one while that is hidden or locked. */
+    val landing: Int get() = if (open(active)) active else layers.lastOrNull { open(it.id) }?.id ?: active
 
     /** The slot a new item on [layer] goes in: just above the topmost item at or below that layer. */
     fun insertIndex(items: List<CanvasItem>, layer: Int = active): Int {
         val r = rank(layer)
-        for (i in items.indices.reversed()) if (rank(items[i].layer) <= r) return i + 1
-        return 0
+        val base = paperCount(items)
+        for (i in items.indices.reversed()) if (i >= base && rank(items[i].layer) <= r) return i + 1
+        return base
     }
 
     /** The slot at the very bottom of [layer]: just above every item on a lower layer. */
     fun bottomIndex(items: List<CanvasItem>, layer: Int = active): Int {
         val r = rank(layer)
-        return items.indexOfFirst { rank(it.layer) >= r }.let { if (it < 0) items.size else it }
+        for (i in paperCount(items) until items.size) if (rank(items[i].layer) >= r) return i
+        return items.size
+    }
+
+    /** The layer and slot for a dropped colour's fill: just over [above], or else at the bottom of the lowest open layer from there up. Null when none is open. */
+    fun fillSlot(items: List<CanvasItem>, above: CanvasItem?): Pair<Int, Int>? {
+        val at = above?.let { a -> items.indexOfFirst { it === a } } ?: -1
+        if (at >= 0 && open(above!!.layer)) return above.layer to at + 1
+        val layer = layers.drop(if (at >= 0) rank(above!!.layer) else 0).firstOrNull { open(it.id) }?.id ?: return null
+        val slot = bottomIndex(items, layer)
+        return layer to if (at < 0) maxOf(slot, minOf(PageLayers.underText(items), insertIndex(items, layer))) else slot
     }
 
     /** [items] regrouped into layer order, keeping their order within each layer. */
-    fun sorted(items: List<CanvasItem>): List<CanvasItem> = items.sortedBy { rank(it.layer) }
+    fun sorted(items: List<CanvasItem>): List<CanvasItem> = paperCount(items).let { n -> items.take(n) + items.drop(n).sortedBy { rank(it.layer) } }
 
-    fun inOrder(items: List<CanvasItem>): Boolean = items.zipWithNext().all { (a, b) -> rank(a.layer) <= rank(b.layer) }
+    fun inOrder(items: List<CanvasItem>): Boolean = items.asSequence().drop(paperCount(items)).zipWithNext().all { (a, b) -> rank(a.layer) <= rank(b.layer) }
+
+    /** Makes [items], from another time or note, fit this stack: on layers it has, in its order. */
+    fun fit(items: MutableList<CanvasItem>) {
+        adopt(items)
+        if (inOrder(items)) return
+        val new = sorted(items)
+        items.clear()
+        items.addAll(new)
+    }
+
+    /**
+     * Where the content of each layer in [from] goes when it joins this document: onto the same
+     * layer here, else onto a copy of it when [grow] allows one, else [landing].
+     */
+    fun matching(from: LayerStack, used: Set<Int>, grow: Boolean): Map<Int, Int> {
+        val single = from.layers.size == 1
+        return from.layers.filter { it.id in used }.associate { theirs ->
+            val same = layers.firstOrNull { it.copy(id = theirs.id) == theirs && (it.name.isNotEmpty() || it.id == theirs.id) }
+            theirs.id to when {
+                same != null -> same.id
+                single || !grow -> landing
+                else -> theirs.copy(id = nextId()).also(layers::add).id
+            }
+        }
+    }
 
     /** Puts every item that names a layer this stack has not got onto the bottom layer. */
     fun adopt(items: Iterable<CanvasItem>) {
@@ -71,20 +112,27 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
 
     companion object {
         const val DEFAULT_ID = 0
+
+        private fun isPaper(item: CanvasItem) = (item as? ImageItem)?.paper == true
+
+        /** How many of [items] are the page's own pictures at the very bottom, which lie under every layer. */
+        private fun paperCount(items: List<CanvasItem>): Int = items.indexOfFirst { !isPaper(it) }.let { if (it < 0) items.size else it }
     }
 }
 
 /** [this] without the items on hidden layers: what every painter and export draws. */
-fun List<CanvasItem>.shownOn(stack: LayerStack): List<CanvasItem> = if (all(stack::shows)) this else filter(stack::shows)
+fun List<CanvasItem>.shownOn(stack: LayerStack): List<CanvasItem> = if (stack.layers.all { it.visible }) this else filter(stack::shows)
 
-/** Puts [item] on [stack]'s active layer, above what that layer already holds on this page. */
+/** Puts [item] on [stack]'s [LayerStack.landing] layer, above what that layer already holds on this page. */
 fun Page.addOnLayer(stack: LayerStack, item: CanvasItem) {
-    item.layer = stack.active
+    item.layer = stack.landing
     items.add(stack.insertIndex(items, item.layer), item)
 }
 
-/** [addOnLayer] for several items, kept in their order. */
-fun Page.addAllOnLayer(stack: LayerStack, added: List<CanvasItem>) {
-    for (item in added) item.layer = stack.active
-    items.addAll(stack.insertIndex(items, stack.active), added)
+/** [addOnLayer] for several items, kept in their order; with [keep], each on the layer it names while that is open. */
+fun Page.addAllOnLayer(stack: LayerStack, added: List<CanvasItem>, keep: Boolean = false) {
+    for (item in added) {
+        if (!keep || !stack.open(item.layer)) item.layer = stack.landing
+        items.add(stack.insertIndex(items, item.layer), item)
+    }
 }

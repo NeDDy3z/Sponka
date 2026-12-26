@@ -2128,11 +2128,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         controller.onItemLinkTap = onItemLinkTap@{ pageIndex, pageLocal ->
             val page = state.document.pages.getOrNull(pageIndex) ?: return@onItemLinkTap false
             // A canvas item with a hyperlink wins over everything under the same point (it sits on top).
-            page.items.lastOrNull { it.link != null && it.contains(pageLocal) }
+            page.items.lastOrNull { it.link != null && !state.hides(it) && it.contains(pageLocal) }
                 ?.link?.let { openUrl(it); return@onItemLinkTap true }
             false
         }
         controller.onAudioTap = { pageIndex, local -> tapAudio(pageIndex, local) }
+        controller.onLayerBlocked = { say(appContext.getString(R.string.layer_blocked)) }
         controller.onUserMovedView = { AudioPlayback.userMoved(this) }
         // Whatever is added while this note records takes the recording's moment.
         history.onPush = { command -> AudioRecording.stamp(this, command.added()) }
@@ -2257,14 +2258,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      */
     private fun tapAudio(pageIndex: Int, local: com.neddy.nnotes.core.geometry.Pt): Boolean {
         val page = state.document.pages.getOrNull(pageIndex) ?: return false
-        val item = page.items.lastOrNull { it is com.neddy.nnotes.core.model.AudioItem && it.contains(local) } as? com.neddy.nnotes.core.model.AudioItem
+        val item = page.items.lastOrNull { it is com.neddy.nnotes.core.model.AudioItem && !state.hides(it) && it.contains(local) } as? com.neddy.nnotes.core.model.AudioItem
         if (item != null) {
             AudioPlayback.tap(this, item, local)
             return true
         }
         val s = AudioPlayback.session?.takeIf { it.owner === this } ?: return false
         val reach = INK_TAP_DP * state.devicePxPerDp / state.zoom
-        val ink = page.items.lastOrNull { it.sync?.rid == s.item.rid && (it.contains(local) || it.intersectsCircle(local.x, local.y, reach)) }
+        val ink = page.items.lastOrNull { it.sync?.rid == s.item.rid && !state.hides(it) && (it.contains(local) || it.intersectsCircle(local.x, local.y, reach)) }
             ?: return false
         AudioPlayback.playFromMoment(ink.sync!!.ms)
         return true
@@ -3016,7 +3017,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val slop = AUTO_LINK_SLOP_DP * state.devicePxPerDp / state.zoom
         val page = state.document.pages.getOrNull(pageIndex) ?: return null
         // A text box lies over the note's own text, and its links are its own.
-        (page.items.lastOrNull { it is TextItem && it.contains(pageLocal) } as? TextItem)?.let { box ->
+        (page.items.lastOrNull { it is TextItem && !state.hides(it) && it.contains(pageLocal) } as? TextItem)?.let { box ->
             box.content.frame.linkAt(0, Pt(pageLocal.x - box.pos.x, pageLocal.y - box.pos.y), slop)?.let { return it }
         }
         val pf = publishedFlow ?: return null
@@ -4358,7 +4359,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
         override fun typedTexts(): List<TypedText> {
             republishFlowIfStale()
-            return TypedTexts.of(state.document.pages, state.document.flow, publishedFlow?.frame)
+            return TypedTexts.of(state.document.pages, state.document.flow, publishedFlow?.frame, state.document.layers)
         }
 
         override fun pdfText(index: Int): SearchText? = src?.searchText(index)
@@ -4603,7 +4604,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
 
         override fun removeItemsOn(layer: Int): Command? =
-            state.document.pages.flatMap { p -> p.items.filter { it.layer == layer }.map { p to it } }
+            state.document.pages.flatMap { p -> p.items.filter { it.layer == layer && (it as? ImageItem)?.paper != true }.map { p to it } }
                 .takeIf { it.isNotEmpty() }?.let { EraseItems(it).also(Command::redo) }
 
         override fun relayer(items: List<CanvasItem>, layer: Int): Command =
@@ -9549,11 +9550,10 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             is DropAction.FillShape -> RefillShapes(listOf(ColorDrop.refill(action.shape.takeIf(::onPage)?.takeIf(state.document.layers::editable) ?: return, color)))
             is DropAction.Refill -> RefillShapes(listOf(ColorDrop.refill(action.fill.takeIf(::onPage)?.takeIf(state.document.layers::editable) ?: return, color)))
             is DropAction.AddFill -> {
-                val gone = action.replaced.filter(::onPage)
+                val gone = action.replaced.filter { onPage(it) && state.document.layers.editable(it) }
                 val after = page.items.filter { item -> gone.none { it === item } }
-                val at = action.above?.let { a -> after.indexOfFirst { it === a } + 1 }?.takeIf { it > 0 } ?: PageLayers.underText(after)
-                // On the layer of what it sits just above, or the bottom one under everything, so layers stay in order.
-                action.fill.layer = action.above?.layer ?: state.document.layers.layers.first().id
+                val (layer, at) = state.document.layers.fillSlot(after, action.above) ?: return say(appContext.getString(R.string.layer_blocked))
+                action.fill.layer = layer
                 val insert = InsertItem(page, action.fill, at)
                 if (gone.isEmpty()) insert else CompositeCommand(listOf(EraseItems(gone.map { page to it }), insert))
             }
@@ -10135,11 +10135,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             message = appContext.getString(if (pages.size > 1) R.string.pages_already_empty else R.string.page_already_empty)
             return
         }
-        for (page in pages) {
-            page.items.clear()
-            state.invalidatePage(page)
-        }
-        history.push(EraseItems(removals))
+        val erase = EraseItems(removals).also { it.redo() }
+        for (page in pages) state.invalidatePage(page)
+        history.push(erase)
         afterPageEdit()
     }
 
@@ -10233,6 +10231,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val cmds = pages.mapIndexed { n, page -> AddPage(doc, page, firstAt + n).also { it.redo() } }
         for (b in marks) doc.bookmarks.add(Bookmark(firstAt + b.page, b.label))
         history.push(CompositeCommand(cmds))
+        layerActions.changed() // the pages may have brought layers along
         afterPageEdit()
         goToPage(firstAt)
     }
@@ -10664,6 +10663,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val live = doc.pages.flatMap { it.items }
             com.neddy.nnotes.core.model.Groups.refresh(deleted.page.items, live)
             com.neddy.nnotes.core.audio.RecordingIds.adopt(deleted.page.items, live, moves = true)
+            doc.layers.fit(deleted.page.items)
             RestorePage(doc, deleted).also { it.redo() }
         }
         history.push(CompositeCommand(cmds))

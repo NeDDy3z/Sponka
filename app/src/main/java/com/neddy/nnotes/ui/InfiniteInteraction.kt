@@ -109,6 +109,11 @@ class InfiniteInteraction(
     private val selection: () -> CanvasSelection? = { null },
     /** Items the selection may be drawn from, culled to a rect. */
     private val itemsIn: (Rect) -> List<CanvasItem> = { emptyList() },
+    /** Like [itemsIn], but with what is locked too: what shows. */
+    private val shownIn: (Rect) -> List<CanvasItem>,
+    private val onOpenLayer: (CanvasItem) -> Boolean,
+    /** Asked before drawing; true, having told the user, while the active layer is hidden or locked. */
+    private val layerBlocked: () -> Boolean,
     /** The selection or its overlay changed: rebuild the chrome geometry. */
     private val onSelectionChanged: () -> Unit = {},
     /** A finished selection drag: push its single undo command. */
@@ -946,6 +951,7 @@ class InfiniteInteraction(
     // --- drawing ---
 
     private fun beginDraw(vx: Double, vy: Double, drawTool: Tool, e: MotionEvent) {
+        if (layerBlocked()) return
         val base = configFor(drawTool)
         // SCALE off: divide the width by the draw-time zoom so the stroke keeps a constant
         // on-screen thickness whatever zoom it was drawn at. Baked in, so it is ordinary ink after.
@@ -1334,7 +1340,7 @@ class InfiniteInteraction(
         val pad = maxOf(TAP_SLOP_PX / viewport.zoom, reach)
         val near = Rect(content.x - pad, content.y - pad, pad * 2, pad * 2)
         // The index comes back in z-order, so the topmost item is the one picked.
-        return SelectionMath.pick(itemsIn(near), content, reach)
+        return SelectionMath.pick(shownIn(near).filter(onOpenLayer), content, reach)
     }
 
     /** [itemAt] but skipping anything pinned, which is what a tap or a drag may actually grab. */
@@ -1660,11 +1666,11 @@ class InfiniteInteraction(
         val c = edit.connector
         val area = Glue.routeArea(c.start.at, c.end.at, margin).union(Glue.routeArea(at, at, margin))
         val pivot = ConnectorEdit.pivot(c, edit.grab, edit.index)
-        edit.drag(at, itemsIn(area), reach, margin)
+        edit.drag(at, shownIn(area), reach, margin)
         // A straight run snaps to angle steps about its neighbour, unless an end is gluing.
         if (pivot != null && edit.hot == null) {
             val snapped = ResizeMath.snapAbout(pivot, at)
-            if (snapped != at) edit.drag(snapped, itemsIn(area), reach, margin)
+            if (snapped != at) edit.drag(snapped, shownIn(area), reach, margin)
         }
         showConnectorAngle(pivot, handleAt(edit))
         jointFollow.follow(Affine.IDENTITY)
@@ -1758,6 +1764,7 @@ class InfiniteInteraction(
 
     /** A press with the Free polygon chip: the first starts a draft, each one puts down a corner on release. */
     private fun beginPolygonTap(vx: Double, vy: Double) {
+        if (layerBlocked()) return
         cancelLongPress()
         if (polygonDraft == null) polygonDraft = com.neddy.nnotes.core.shapes.PolygonDraft()
         mode = CanvasPointerMode.POLYGON
@@ -1819,6 +1826,7 @@ class InfiniteInteraction(
     }
 
     private fun beginShape(vx: Double, vy: Double) {
+        if (layerBlocked()) return
         val cfg = shapeConfig().atZoom(viewport.zoom)
         val at = viewport.viewportToContent(Pt(vx, vy))
         pendingShape = cfg.startShape(at, inkColor(), cfg.strokeWidth)
@@ -1876,6 +1884,7 @@ class InfiniteInteraction(
     // --- tape ---
 
     private fun beginTape(vx: Double, vy: Double) {
+        if (layerBlocked()) return
         val at = viewport.viewportToContent(Pt(vx, vy))
         tapeStart = at
         tapeReach = 0.0
@@ -1927,7 +1936,7 @@ class InfiniteInteraction(
     /** The topmost tape at [at], within a fingertip of its edge, or null. */
     private fun tapeAt(at: Pt): TapeItem? {
         val reach = InteractionController.TAPE_TAP_REACH * devicePxPerDp() / viewport.zoom
-        return itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+        return shownIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
             .lastOrNull { it is TapeItem && it.under(at, reach) } as? TapeItem
     }
 
@@ -1935,9 +1944,9 @@ class InfiniteInteraction(
     private fun tapeOnTopAt(at: Pt): Boolean {
         val tape = tapeAt(at) ?: return false
         val reach = InteractionController.OUTLINE_GRAB / viewport.zoom
-        val near = itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+        val near = shownIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
         val above = near.subList(near.indexOf(tape) + 1, near.size)
-        return above.none { !it.locked && ((it is ShapeItem && it.touches(at, reach)) || (it is ConnectorItem && it.touches(at, reach))) }
+        return above.none { !it.locked && onOpenLayer(it) && ((it is ShapeItem && it.touches(at, reach)) || (it is ConnectorItem && it.touches(at, reach))) }
     }
 
     /** Peel back the tape at [at], or cover it again; false when there is none. */
@@ -1967,7 +1976,7 @@ class InfiniteInteraction(
 
     /** The glue targets near [at], for a pen within [reach] of their points. */
     private fun glueTargetsNear(at: Pt, reach: Double): List<CanvasItem> =
-        itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+        shownIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
 
     /** The connection point within reach of [at], if a connector would glue there. */
     private fun glueHitAt(at: Pt): Glue.Hit? {
@@ -1986,7 +1995,7 @@ class InfiniteInteraction(
         if (!marking) return emptyList()
         val out = ArrayList<Pt>()
         val drawing = connectorDraft?.connector ?: jointEdit?.connector
-        for (item in itemsIn(viewport.visibleContentRect())) {
+        for (item in shownIn(viewport.visibleContentRect())) {
             if (item === drawing) continue
             for (cp in Glue.points(item)) out += cp.at
             if (out.size > MAX_MARKS) return emptyList()
@@ -2007,6 +2016,7 @@ class InfiniteInteraction(
 
     /** A press with a connector chip: the connector sets off, glued to the point under the pen if there is one. */
     private fun beginConnector(vx: Double, vy: Double) {
+        if (layerBlocked()) return
         val cfg = shapeConfig().atZoom(viewport.zoom)
         val at = viewport.viewportToContent(Pt(vx, vy))
         val reach = OverlayTessellator.DOT_TOUCH_PX / viewport.zoom
@@ -2028,10 +2038,10 @@ class InfiniteInteraction(
         val margin = routeMargin()
         val area = Glue.routeArea(draft.connector.start.at, at, margin).union(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
         val pivot = ConnectorEdit.pivot(draft.connector, ConnectorEdit.Grab.END, 0)
-        draft.drag(at, itemsIn(area), reach, margin)
+        draft.drag(at, shownIn(area), reach, margin)
         if (pivot != null && draft.hot == null) {
             val snapped = ResizeMath.snapAbout(pivot, at)
-            if (snapped != at) draft.drag(snapped, itemsIn(area), reach, margin)
+            if (snapped != at) draft.drag(snapped, shownIn(area), reach, margin)
         }
         showConnectorAngle(pivot, draft.connector.end.at)
         connectHot = listOfNotNull(draft.connector.start.takeIf { it.glued }?.at, draft.hot?.point?.at)
