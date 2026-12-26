@@ -1117,6 +1117,8 @@
     <string name="indent">ඇතුළට තල්ලු කරන්න</string>
     <string name="outdent">පිටතට තල්ලු කරන්න</string>
     <string name="code_block">කේත කොටස</string>
+    <string name="inline_code">පේළිගත කේතය</string>
+    <string name="remove_formatting">හැඩතල ගැන්වීම ඉවත් කරන්න</string>
     <string name="heading">ශීර්ෂය</string>
     <string name="body_text">ප්‍රධාන පෙළ</string>
     <string name="heading_n">ශීර්ෂය %1$d</string>

@@ -1097,6 +1097,8 @@
     <string name="indent">Збільшити відступ</string>
     <string name="outdent">Зменшити відступ</string>
     <string name="code_block">Блок коду</string>
+    <string name="inline_code">Код у рядку</string>
+    <string name="remove_formatting">Вилучити форматування</string>
     <string name="heading">Заголовок</string>
     <string name="body_text">Основний текст</string>
     <string name="heading_n">Заголовок %1$d</string>

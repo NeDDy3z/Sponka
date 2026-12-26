@@ -1117,6 +1117,8 @@
     <string name="indent">Einrücken</string>
     <string name="outdent">Ausrücken</string>
     <string name="code_block">Codeblock</string>
+    <string name="inline_code">Inline-Code</string>
+    <string name="remove_formatting">Formatierung entfernen</string>
     <string name="heading">Überschrift</string>
     <string name="body_text">Fließtext</string>
     <string name="heading_n">Überschrift %1$d</string>

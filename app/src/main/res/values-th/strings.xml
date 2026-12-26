@@ -1101,6 +1101,8 @@
     <string name="indent">เพิ่มการเยื้อง</string>
     <string name="outdent">ลดการเยื้อง</string>
     <string name="code_block">บล็อกโค้ด</string>
+    <string name="inline_code">โค้ดในบรรทัด</string>
+    <string name="remove_formatting">ล้างการจัดรูปแบบ</string>
     <string name="heading">หัวเรื่อง</string>
     <string name="body_text">เนื้อความ</string>
     <string name="heading_n">หัวเรื่อง %1$d</string>

@@ -1117,6 +1117,8 @@
     <string name="indent">Öka indrag</string>
     <string name="outdent">Minska indrag</string>
     <string name="code_block">Kodblock</string>
+    <string name="inline_code">Infogad kod</string>
+    <string name="remove_formatting">Ta bort formatering</string>
     <string name="heading">Rubrik</string>
     <string name="body_text">Brödtext</string>
     <string name="heading_n">Rubrik %1$d</string>

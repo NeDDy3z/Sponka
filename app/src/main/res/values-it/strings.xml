@@ -1133,6 +1133,8 @@
     <string name="indent">Aumenta rientro</string>
     <string name="outdent">Riduci rientro</string>
     <string name="code_block">Blocco di codice</string>
+    <string name="inline_code">Codice in linea</string>
+    <string name="remove_formatting">Rimuovi formattazione</string>
     <string name="heading">Titolo</string>
     <string name="body_text">Corpo del testo</string>
     <string name="heading_n">Titolo %1$d</string>

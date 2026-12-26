@@ -1117,6 +1117,8 @@
     <string name="indent">Girintiyi artır</string>
     <string name="outdent">Girintiyi azalt</string>
     <string name="code_block">Kod bloğu</string>
+    <string name="inline_code">Satır içi kod</string>
+    <string name="remove_formatting">Biçimlendirmeyi kaldır</string>
     <string name="heading">Başlık</string>
     <string name="body_text">Gövde metni</string>
     <string name="heading_n">Başlık %1$d</string>

@@ -72,6 +72,26 @@ data class CharStyle(
     /** The address this text links to; it draws in the link look and a finger tap opens it. */
     val link: String? = null,
 ) {
+    /** This style without its formatting; a link and a formula are content, so they stay. */
+    fun cleared(heading: Boolean): CharStyle =
+        (if (heading) Paragraph.HEADING_STYLE else DEFAULT).copy(math = math, mathDisplay = mathDisplay, link = link)
+
+    /** This style laid over [base], the text it is pasted into; inside a formula there is only LaTeX. */
+    fun over(base: CharStyle): CharStyle = if (base.math) base else CharStyle(
+        bold = bold || base.bold,
+        italic = italic || base.italic,
+        underline = underline || base.underline,
+        strike = strike || base.strike,
+        code = code,
+        color = color ?: base.color,
+        highlight = highlight ?: base.highlight,
+        sizePt = sizePt ?: base.sizePt,
+        face = face ?: base.face,
+        math = math,
+        mathDisplay = mathDisplay,
+        link = link ?: base.link,
+    )
+
     companion object {
         val DEFAULT = CharStyle()
 

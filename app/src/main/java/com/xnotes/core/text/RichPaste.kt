@@ -10,6 +10,9 @@ object RichPaste {
     private val MATH_ELEMENT = Regex("<math\\b([^>]*)>([\\s\\S]*?)</math>", RegexOption.IGNORE_CASE)
     private val TEX_ANNOTATION = Regex("<annotation[^>]*application/x-tex[^>]*>([\\s\\S]*?)</annotation>", RegexOption.IGNORE_CASE)
     private val MATH_TEXT = Regex("\\$\\$[\\s\\S]+?\\$\\$|\\\\\\[[\\s\\S]+?\\\\]|\\\\\\([\\s\\S]+?\\\\\\)|(?<![\\w$])\\$[^\\s$](?:[^$\\n]*[^\\s$])?\\$(?![\\w$])")
+    private val INLINE_CODE = Regex("(?<![\\w`\\\\])`[^\\s`](?:[^`\\n]*[^\\s`])?`(?![\\w`])")
+    private val CODE_OR_MATH = Regex("${INLINE_CODE.pattern}|${MATH_TEXT.pattern}")
+    private val SOURCE_LINE = Regex("(?m)[;{}][ \\t\\r]*$")
     private val MARKDOWN_HINT = Regex("(?m)^#{1,6}[ \\t]+\\S|\\*\\*[^*\\s][^*\\n]*\\*\\*|^[ \\t]*```|\\[[^\\]\\n]+]\\((https?://|mailto:)")
     private val PLAIN_BULLET = Regex("([ \\t]*)([•◦▪▫‣●○■□·–*+-]|\\d{1,3}[.)])[ \\t]+(\\S.*)")
     private val CHAR_BULLET = Regex("^[•◦▪▫‣●○■□·][\\s\u00a0]+")
@@ -25,13 +28,23 @@ object RichPaste {
     )
     private const val MATH_MARK = '\u0000'
 
+    /** Whether a paste at [para] goes in as typed: a text box and a code block hold no pasted structure. */
+    fun isVerbatimAt(para: Paragraph?, inBox: Boolean): Boolean = inBox || para?.codeLang != null
+
+    /** The runs of [paras] when they are one line of plain body text, which joins the line at the caret; else null. */
+    fun inlineRuns(paras: List<Paragraph>): List<Run>? = paras.singleOrNull()
+        ?.takeIf { it.isDefaultStyle() && it.length > 0 && '\n' !in it.plainText() && it.runs.none { run -> run.style.mathDisplay } }
+        ?.runs
+
     /** Whether plain [text] is raw markdown (heading, bold, code fence or link), to read whole. */
     fun looksLikeMarkdown(text: String): Boolean = MARKDOWN_HINT.containsMatchIn(text)
 
-    /** Markdown chunks for plain [text] that holds TeX maths or bullet lines, or null when it holds neither. */
+    /** Markdown chunks for plain [text] that holds TeX maths, `inline code` or bullet lines, or null when it holds none.
+     * Backticks stay as they are in what looks like source code. */
     fun fromPlain(text: String): List<String>? {
-        val lines = MATH_TEXT.replace(text) { it.value.replace('\n', ' ') }.split('\n').map { it.trimEnd() }
-        if (!MATH_TEXT.containsMatchIn(text) && lines.none(PLAIN_BULLET::matches)) return null
+        val kept = if (SOURCE_LINE.containsMatchIn(text)) MATH_TEXT else CODE_OR_MATH
+        val lines = kept.replace(text) { it.value.replace('\n', ' ') }.split('\n').map { it.trimEnd() }
+        if (!kept.containsMatchIn(text) && lines.none(PLAIN_BULLET::matches)) return null
         val chunks = mutableListOf<String>()
         val items = mutableListOf<String>()
         val indents = mutableListOf<Int>()
@@ -44,7 +57,9 @@ object RichPaste {
             val m = PLAIN_BULLET.matchEntire(line)
             if (m == null) {
                 endList()
-                chunks += escapeText(line)
+                // Four leading spaces would read as a code block, so the indent goes as entities.
+                val body = line.trimStart()
+                chunks += line.dropLast(body.length).map { "&#${it.code};" }.joinToString("") + escapeText(body, kept)
                 continue
             }
             val indent = m.groupValues[1].replace("\t", "    ").length
@@ -52,7 +67,7 @@ object RichPaste {
             if (indents.isEmpty() || indent > indents.last()) indents += indent
             val mark = m.groupValues[2]
             val marker = if (mark[0].isDigit()) mark.dropLast(1) + ". " else "- "
-            items += "    ".repeat(indents.size - 1) + marker + escapeText(m.groupValues[3])
+            items += "    ".repeat(indents.size - 1) + marker + escapeText(m.groupValues[3], kept)
         }
         endList()
         return chunks
@@ -312,8 +327,8 @@ object RichPaste {
         } ?: m.value
     }
 
-    /** [text] with markdown's marks taken literally, except the TeX maths in it. */
-    private fun escapeText(text: String): String {
+    /** [text] with markdown's marks taken literally, except what [kept] matches in it. */
+    private fun escapeText(text: String, kept: Regex = MATH_TEXT): String {
         val out = StringBuilder()
         var last = 0
         fun plain(s: String) {
@@ -327,7 +342,7 @@ object RichPaste {
                 }
             }
         }
-        for (m in MATH_TEXT.findAll(text)) {
+        for (m in kept.findAll(text)) {
             plain(text.substring(last, m.range.first))
             out.append(m.value.replace('\n', ' '))
             last = m.range.last + 1

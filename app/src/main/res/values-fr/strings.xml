@@ -1043,6 +1043,8 @@
     <string name="indent">Augmenter le retrait</string>
     <string name="outdent">Diminuer le retrait</string>
     <string name="code_block">Bloc de code</string>
+    <string name="inline_code">Code en ligne</string>
+    <string name="remove_formatting">Supprimer la mise en forme</string>
     <string name="heading">Titre</string>
     <string name="body_text">Corps de texte</string>
     <string name="heading_n">Titre %1$d</string>

@@ -108,4 +108,38 @@ class RichPasteTest {
         assertEquals(listOf("Euler: \$e^{i\\pi}+1=0\$ \\*", "\$\$a_1\$\$"), RichPaste.fromPlain("Euler: \$e^{i\\pi}+1=0\$ *\n\$\$a_1\$\$"))
         assertEquals(listOf("\\[x^2\\]"), RichPaste.fromPlain("\\[x^2\\]"))
     }
+
+    @Test fun plainTextKeepsItsLinesAroundInlineCode() {
+        val p = RichPaste.fromPlain("Run `a*b \$x\$` *now*\n    then `c`\n- `d` e")!!.flatMap { MarkdownParser.parse(it) }
+        assertEquals(listOf("Run a*b \$x\$ *now*", "    then c", "d e"), p.map { it.plainText() })
+        assertEquals(listOf("a*b \$x\$", "c", "d"), p.map { para -> para.runs.single { it.style.code }.text })
+        assertTrue(p.all { it.codeLang == null })
+        assertEquals(ListKind.BULLET, p[2].list)
+    }
+
+    @Test fun strayBackticksAreNotInlineCode() {
+        for (s in listOf("a ` b", "Bob`s and Ann`s", "` a `", "``", "`a\nb`")) assertNull(s, RichPaste.fromPlain(s))
+    }
+
+    @Test fun sourceCodeKeepsItsBackticks() {
+        val js = "const url = `/api/users`;\nfetch(url)"
+        assertNull(RichPaste.fromPlain(js))
+        assertNull(RichPaste.fromPlain(js.replace("\n", "\r\n")))
+        val bullets = RichPaste.fromPlain("- say `hi` {\n- \$x^2\$")!!.flatMap { MarkdownParser.parse(it) }
+        assertEquals(listOf("say `hi` {", "x^2"), bullets.map { it.plainText() })
+        assertTrue(bullets[1].runs.single().style.math)
+    }
+
+    @Test fun boxesAndCodeBlocksTakeTextAsItIs() {
+        assertTrue(RichPaste.isVerbatimAt(Paragraph(), inBox = true))
+        assertTrue(RichPaste.isVerbatimAt(Paragraph(codeLang = ""), inBox = false))
+        assertTrue(!RichPaste.isVerbatimAt(Paragraph(), inBox = false))
+        assertTrue(!RichPaste.isVerbatimAt(null, inBox = false))
+    }
+
+    @Test fun onlyOnePlainLineJoinsTheLineAtTheCaret() {
+        assertEquals("run ls", RichPaste.inlineRuns(MarkdownParser.parse("run `ls`"))!!.joinToString("") { it.text })
+        for (s in listOf("# a", "- a", "> a", "a\n\nb", "```\na\n```", "---", "\$\$x^2\$\$")) assertNull(s, RichPaste.inlineRuns(MarkdownParser.parse(s)))
+        assertNull(RichPaste.inlineRuns(listOf(Paragraph())))
+    }
 }

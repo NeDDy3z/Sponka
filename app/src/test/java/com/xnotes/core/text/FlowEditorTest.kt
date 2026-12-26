@@ -108,6 +108,61 @@ class FlowEditorTest {
     }
 
     @Test
+    fun pastedRunsJoinTheLineInItsOwnStyle() {
+        val flow = TextFlow().apply {
+            paragraphs.add(para("Run now", Paragraph.HEADING_STYLE).apply { headingLevel = 2; list = ListKind.BULLET })
+        }
+        val runs = listOf(Run("a "), Run("ls", CharStyle(code = true)), Run(" b", CharStyle(italic = true)))
+        val (cmd, caret) = FlowEditor(flow).replaceWithRuns(FlowRange(FlowPos(0, 4), FlowPos(0, 5)), runs, Paragraph.HEADING_STYLE)
+        val p = flow.paragraphs.single()
+        assertEquals("Run a ls bow", p.plainText())
+        assertEquals(FlowPos(0, 10), caret)
+        assertEquals(2, p.headingLevel)
+        assertEquals(ListKind.BULLET, p.list)
+        assertTrue(p.runs.all { it.style.bold && it.style.sizePt == null })
+        assertEquals("ls", p.runs.single { it.style.code }.text)
+        assertEquals(" b", p.runs.single { it.style.italic }.text)
+        cmd!!.undo()
+        assertEquals("Run now", p.plainText())
+        assertEquals(Paragraph.HEADING_STYLE, p.runs.single().style)
+    }
+
+    @Test
+    fun runsPastedInsideAFormulaStayPartOfIt() {
+        val math = CharStyle(math = true)
+        val flow = TextFlow().apply { paragraphs.add(para("x+y", math)) }
+        FlowEditor(flow).replaceWithRuns(FlowRange.caret(FlowPos(0, 2)), listOf(Run("ls", CharStyle(code = true))), math)
+        assertEquals("x+lsy", flow.plainText())
+        assertEquals(math, flow.paragraphs.single().runs.single().style)
+    }
+
+    @Test
+    fun clearingFormattingKeepsHeadingsLinksAndFormulas() {
+        val styled = CharStyle(bold = true, italic = true, code = true, highlight = CharStyle.DEFAULT_HIGHLIGHT, sizePt = 9.0)
+        val body = Paragraph(
+            mutableListOf(
+                Run("code", styled),
+                Run("site", styled.copy(link = "https://example.com")),
+                Run("x^2", CharStyle(bold = true, math = true, mathDisplay = true)),
+            ),
+        )
+        val flow = TextFlow().apply {
+            paragraphs.add(para("Title", Paragraph.HEADING_STYLE.copy(code = true)).apply { headingLevel = 1 })
+            paragraphs.add(body)
+        }
+        val before = flow.paragraphs.map { p -> p.runs.map { it.style } }
+        val cmd = FlowEditor(flow).clearCharStyle(FlowRange(FlowPos.START, flow.endPos()))
+        assertEquals(1, flow.paragraphs[0].headingLevel)
+        assertEquals(Paragraph.HEADING_STYLE, flow.paragraphs[0].runs.single().style)
+        assertEquals(
+            listOf(CharStyle.DEFAULT, CharStyle(link = "https://example.com"), CharStyle(math = true, mathDisplay = true)),
+            body.runs.map { it.style },
+        )
+        cmd!!.undo()
+        assertEquals(before, flow.paragraphs.map { p -> p.runs.map { it.style } })
+    }
+
+    @Test
     fun replaceRangeSpansLinesAndPlacesTheCaret() {
         val flow = TextFlow().apply { paragraphs.add(para("abcd")) }
         val (cmd, caret) = FlowEditor(flow)

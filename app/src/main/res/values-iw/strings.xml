@@ -1133,6 +1133,8 @@
     <string name="indent">הגדלת הכניסה</string>
     <string name="outdent">הקטנת הכניסה</string>
     <string name="code_block">קטע קוד</string>
+    <string name="inline_code">קוד בתוך השורה</string>
+    <string name="remove_formatting">הסרת עיצוב</string>
     <string name="heading">כותרת</string>
     <string name="body_text">טקסט גוף</string>
     <string name="heading_n">כותרת %1$d</string>

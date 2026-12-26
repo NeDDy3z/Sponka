@@ -958,6 +958,8 @@
     <string name="indent">增加缩进</string>
     <string name="outdent">减少缩进</string>
     <string name="code_block">代码块</string>
+    <string name="inline_code">行内代码</string>
+    <string name="remove_formatting">清除格式</string>
     <string name="heading">标题</string>
     <string name="body_text">正文</string>
     <string name="heading_n">标题 %1$d</string>
