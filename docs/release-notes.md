@@ -6,3 +6,4 @@
 - Ground, impedance and source circuit symbols
 - Sort templates by name or usage
 - Fixed template import from PDFs and pictures
+- Fixed connector arrowheads and routes
