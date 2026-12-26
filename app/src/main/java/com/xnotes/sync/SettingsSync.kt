@@ -36,6 +36,9 @@ object SettingsSync {
             (if (toolbars) emptySet() else TOOLBAR_KEYS) +
             (if (preferences) emptySet() else all - TOOLBAR_KEYS - RECENT_DOCS)
 
+    /** In the base file only: the keys that were left out of sync when it was written. */
+    private const val HELD = "held"
+
     private const val RECENT_DOCS = "recent_docs"
     private const val RECENT_PATHS = "recent_paths"
     /** As many as the explorer's Recent keeps. */
@@ -67,7 +70,7 @@ object SettingsSync {
             val bytes = portable.toString().toByteArray()
             val sent = storage.upload(folderUuid, REMOTE_FILE, bytes, localMod)
             state.put(STATE_PATH, SyncState.Entry(sent.id, sent.lastModified, localMod, bytes.size.toLong()))
-            baseFile.writeText(withoutRecents(portable).toString())
+            baseFile.writeText(withoutRecents(portable).also { keepHeld(it, null, live.toJson(), held) }.toString())
             return false
         }
 
@@ -75,7 +78,7 @@ object SettingsSync {
         val remoteChanged = st == null || remote.lastModified != st.remoteLastModified
         if (!localChanged && !remoteChanged) return false
         val base = runCatching { JSONObject(baseFile.readText()) }.getOrNull()
-        val incoming = if (remoteChanged) JSONObject(String(storage.download(remote))) else null
+        val incoming = if (remoteChanged || switchedOn(base, held)) JSONObject(String(storage.download(remote))) else null
         // The live settings, not the file, read right before they are replaced: a change the editor made since must not be lost.
         val local = LiveSettings.get(com.xnotes.settings.SettingsRepository(context)).toJson()
         val localPortable = withoutRecents(portableOf(local))
@@ -99,11 +102,23 @@ object SettingsSync {
         } else {
             state.put(STATE_PATH, SyncState.Entry(remote.id, remote.lastModified, newMod, remote.size))
         }
-        // Kinds left out keep their last agreed values, so changes made here meanwhile still win when switched back on.
-        held.forEach { k -> base?.opt(k)?.let { merged.put(k, it) } }
+        keepHeld(merged, base, local, held)
         baseFile.writeText(merged.toString())
         return replaced
     }
+
+    /**
+     * Kinds left out keep their last agreed values in [next], the new base, so changes made here meanwhile
+     * still win when switched back on. One never agreed on takes the [local] value, so there the cloud wins.
+     */
+    internal fun keepHeld(next: JSONObject, base: JSONObject?, local: JSONObject, held: Set<String>) {
+        held.forEach { k -> (base?.opt(k) ?: local.opt(k))?.let { next.put(k, it) } }
+        next.put(HELD, JSONArray(held))
+    }
+
+    /** Whether a kind left out when [base] was written syncs now, so its cloud copy must be read before it is written over. */
+    internal fun switchedOn(base: JSONObject?, held: Set<String>): Boolean =
+        base?.optJSONArray(HELD)?.let { a -> (0 until a.length()).any { a.optString(it) !in held } } == true
 
     /** Puts [held] keys of [out] back as [cloud] has them, so this device never changes what it does not sync. */
     internal fun restoreHeld(out: JSONObject, cloud: JSONObject, held: Set<String>) =

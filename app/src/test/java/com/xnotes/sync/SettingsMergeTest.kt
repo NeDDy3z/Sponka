@@ -44,6 +44,25 @@ class SettingsMergeTest {
         assertEquals(setOf("browse_root", "open_tabs", "template_usage", "prefs", "theme"), SettingsSync.keptTopKeys(all, preferences = false, toolbars = true))
     }
 
+    @Test fun aKindSwitchedOnLaterTakesTheCloudUnlessChangedHere() {
+        val toolbars = setOf("toolbar_layout")
+        val cloud = j("""{"toolbar_layout":"cloud"}""")
+        val local = j("""{"toolbar_layout":"default"}""")
+        val base = j("{}").also { SettingsSync.keepHeld(it, null, local, toolbars) }
+        assertEquals("cloud", SettingsSync.mergeSettings(base, local, cloud).getString("toolbar_layout"))
+        assertEquals("mine", SettingsSync.mergeSettings(base, j("""{"toolbar_layout":"mine"}"""), cloud).getString("toolbar_layout"))
+        val agreed = j("{}").also { SettingsSync.keepHeld(it, j("""{"toolbar_layout":"old"}"""), local, toolbars) }
+        assertEquals("old", agreed.getString("toolbar_layout"))
+    }
+
+    @Test fun aKindJustSwitchedOnReadsTheCloudFirst() {
+        val toolbars = setOf("toolbar_layout")
+        val base = j("{}").also { SettingsSync.keepHeld(it, null, j("{}"), toolbars) }
+        assertEquals(true, SettingsSync.switchedOn(base, emptySet()))
+        assertEquals(false, SettingsSync.switchedOn(base, toolbars))
+        assertEquals(false, SettingsSync.switchedOn(null, emptySet()))
+    }
+
     @Test fun keysNotSyncedHereKeepTheirCloudValues() {
         val out = j("""{"theme":"dark","pencilcase":[1]}""")
         SettingsSync.restoreHeld(out, j("""{"toolbar_layout":"cloud"}"""), setOf("toolbar_layout", "pencilcase"))
