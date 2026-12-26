@@ -170,11 +170,11 @@ class SyncEngine(
                     state.move(old, new)
                 }
                 here == null && local[new] != null && remote[new] != null -> {
-                    if (was == null && state.get(new) == null) continue
+                    val known = was ?: state.get(new) ?: continue
                     if (oldRemote != null) {
                         remote.remove(old)
-                        // Unchanged since it was converted here: only its removal was cut short.
-                        if (was != null && !remoteChanged(oldRemote, was)) {
+                        // The version already known here: only its removal was cut short, or another device converted it first.
+                        if (!remoteChanged(oldRemote, known)) {
                             if (up) runCatching { storage.trashFile(oldRemote.id) }.onSuccess { trashedRemote.add(old) }
                         } else returned[old] = oldRemote
                     }
@@ -365,7 +365,10 @@ class SyncEngine(
 
     private fun doUpload(path: String, loc: LocalNoteStore.LocalEntry, old: CloudStorage.RemoteFile?, state: SyncState, summary: Summary) = Temps(tmpDir).use { t ->
         val file = localCopy(loc, t)
-        val sent = storage.upload(remoteParent(path), path.substringAfterLast('/'), file, loc.modified, replacing = old, onlyIfNew = old == null)
+        val name = path.substringAfterLast('/')
+        // A converted note goes up under a name of its own, which another device may have taken since the listing.
+        val fresh = old == null || DocumentKind.converted(LocalNoteStore.nfc(old.name)) == name
+        val sent = storage.upload(remoteParent(path), name, file, loc.modified, replacing = old, onlyIfNew = fresh)
         old?.let { runCatching { storage.trashFile(it.id) } }
         state.put(path, withFingerprints(path, file, SyncState.Entry(sent.id, sent.lastModified, loc.modified, loc.size)))
         summary.uploaded++

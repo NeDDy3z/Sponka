@@ -34,7 +34,7 @@ class DriveStorage(private val api: DriveApi) : CloudStorage {
         if (replacing != null || onlyIfNew) {
             val files = api.list(parentId).filter { !it.isFolder }
             val gone = replacing != null && files.none { it.id == replacing.id }
-            val taken = replacing == null && files.any { LocalNoteStore.nfc(it.name) == LocalNoteStore.nfc(name) }
+            val taken = onlyIfNew && files.any { LocalNoteStore.nfc(it.name) == LocalNoteStore.nfc(name) }
             if (gone || taken) throw IOException(CHANGED)
         }
         return api.upload(parentId, name, file, lastModified).let { CloudStorage.Uploaded(it.id, it.modified) }

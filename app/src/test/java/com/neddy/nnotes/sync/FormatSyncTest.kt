@@ -31,6 +31,7 @@ class FormatSyncTest {
         val files = LinkedHashMap<String, Item>()
         var failUploads = false
         var failTrash = false
+        var beforeUpload: () -> Unit = {}
         private var next = 0
 
         fun put(name: String, bytes: ByteArray) {
@@ -48,6 +49,7 @@ class FormatSyncTest {
         override fun upload(parentId: String, name: String, file: File, lastModified: Long, replacing: CloudStorage.RemoteFile?, onlyIfNew: Boolean): CloudStorage.Uploaded {
             if (failUploads) throw IOException("offline")
             if (parentId != "root") return CloudStorage.Uploaded("side", 0)
+            beforeUpload()
             if (onlyIfNew && files.values.any { it.name == name }) throw IOException("changed")
             if (replacing != null && replacing.id !in files) throw IOException("changed")
             put(name, file.readBytes())
@@ -295,6 +297,18 @@ class FormatSyncTest {
         b.sync()
         a.convert("a.xnote")
         settled("a.spkn", "other.spkn")
+    }
+
+    @Test fun aConversionThatLandsFirstIsNotOverwritten() {
+        shared()
+        a.convert("a.xnote")
+        a.save("a.spkn", note(8.0, 2.0, name = "a.spkn"))
+        val theirs = note(1.0, 9.0, name = "a.spkn")
+        cloud.beforeUpload = { cloud.beforeUpload = {}; cloud.put("a.spkn", theirs) }
+        a.sync()
+        assertArrayEquals(theirs, cloud.bytes("a.spkn"))
+        settled("a.spkn")
+        assertEquals(pages(note(8.0, 9.0)), pages(cloud.bytes("a.spkn")))
     }
 
     @Test fun canvasesArePairedToo() {
