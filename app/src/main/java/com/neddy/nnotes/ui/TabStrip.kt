@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
@@ -62,6 +63,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -622,7 +624,7 @@ private fun SplitTab(
 /** What the x of a split tab and the room around it take at its end. */
 private val SPLIT_CLOSE_ROOM = 28.dp
 
-/** A split tab's own actions, in its menu and on its page of the tabs list. */
+/** A split tab's own actions, in its menu. */
 @Composable
 private fun SplitActions(
     first: Boolean,
@@ -630,8 +632,8 @@ private fun SplitActions(
     onSwap: () -> Unit,
     onColours: () -> Unit,
     onUnsplit: () -> Unit,
-    shareBar: Boolean? = null,
-    onShareBar: (Boolean) -> Unit = {},
+    shareBar: Boolean?,
+    onShareBar: (Boolean) -> Unit,
 ) {
     if (!first) ListRow(NnotesIcons.arrowUp, stringResource(R.string.move_to_first), onClick = onMoveFirst)
     ListRow(NnotesIcons.flipHorizontal, stringResource(R.string.swap_sides), onClick = onSwap)
@@ -681,9 +683,8 @@ private fun TabCounter(
 ) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
-    // The tab whose own actions the list shows in place of the tabs, and whether that is its colours.
+    // The tab whose three-dot menu is open over the list.
     var acting by remember { mutableStateOf<String?>(null) }
-    var colours by remember { mutableStateOf(false) }
     var tools by remember { mutableStateOf(false) }
     var preferences by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
@@ -702,13 +703,15 @@ private fun TabCounter(
             },
         )
     }
-    LaunchedEffect(open) { if (!open) { acting = null; colours = false; tools = false; preferences = false; settings = false; creating = false } }
+    LaunchedEffect(open) { if (!open) { acting = null; tools = false; preferences = false; settings = false; creating = false } }
     // The list follows the tabs' width when asked: whole names, or the fixed width and the row's icon and button.
     val listWidth = when {
         !prefs.tabListWidth || prefs.tabWidth == 0 -> Modifier.width(LIST_WIDTH)
         prefs.tabWidth == TAB_FULL_NAME -> Modifier.width(IntrinsicSize.Max).widthIn(min = LIST_WIDTH)
         else -> Modifier.width(prefs.tabWidth.dp + LIST_CHROME)
     }
+    // Short of the window, so only the tabs scroll and the rows above them stay put; on a low window the whole menu scrolls.
+    val listHeight = (with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } - 112.dp).coerceAtLeast(440.dp)
     val order = remember { TabDrag(vertical = true) }
     val toolOrder = remember { TabDrag(vertical = true) }
     val text = palette.text.toComposeColor()
@@ -745,22 +748,15 @@ private fun TabCounter(
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.large, containerColor = panelColors().sheet) {
             val page = when {
-                tools -> CounterPage(CounterPage.TOOLS)
-                settings -> CounterPage(CounterPage.SETTINGS)
-                preferences -> CounterPage(CounterPage.PREFERENCES)
-                creating -> CounterPage(CounterPage.NEW)
-                // A tab closed while its page is open drops back to the list.
-                acting == null || tabs.none { it.uri == acting } -> CounterPage(CounterPage.LIST)
-                colours -> CounterPage(CounterPage.COLOURS, acting)
-                else -> CounterPage(CounterPage.TAB, acting)
+                tools -> CounterPage.TOOLS
+                settings -> CounterPage.SETTINGS
+                preferences -> CounterPage.PREFERENCES
+                creating -> CounterPage.NEW
+                else -> CounterPage.LIST
             }
             PanelPages(page, depth = CounterPage::depth) { p ->
-                // The page drawn, not the flags, says which tab: an outgoing page keeps its own while it slides away.
-                val tab = p.uri?.let { uri -> tabs.firstOrNull { it.uri == uri } }
-                // A split tab is acted on as one: its colour goes to both halves.
-                val partner = tab?.let { t -> slots.firstOrNull { it.count() == 2 && it.first == tabs.indexOf(t) }?.let { tabs[it.last] } }
-                when {
-                    p.kind == CounterPage.TOOLS -> ListPage {
+                when (p) {
+                    CounterPage.TOOLS -> ListPage {
                         MenuBack(stringResource(R.string.tools)) { tools = false }
                         val items = tray.ordered
                         val caret = toolOrder.caret(items.size)
@@ -775,73 +771,71 @@ private fun TabCounter(
                         }
                         if (caret == items.size) DropLine(vertical = true)
                     }
-                    p.kind == CounterPage.NEW -> ListPage {
+                    CounterPage.NEW -> ListPage {
                         MenuBack(stringResource(R.string.create_new)) { creating = false }
                         ListRow(NnotesIcons.edit, stringResource(R.string.new_note_menu)) { open = false; onCreate(CreateMode.FILE) }
                         ListRow(NnotesIcons.canvas, stringResource(R.string.new_canvas_menu)) { open = false; onCreate(CreateMode.CANVAS) }
                         ListRow(NnotesIcons.pages, stringResource(R.string.use_template)) { open = false; onCreate(CreateMode.TEMPLATE) }
                         ListRow(NnotesIcons.importDoc, stringResource(R.string.import_file)) { open = false; onImport() }
                     }
-                    p.kind == CounterPage.PREFERENCES -> ListPage {
+                    CounterPage.PREFERENCES -> ListPage {
                         MenuBack(stringResource(R.string.preferences)) { preferences = false }
                         ListRow(NnotesIcons.tabs, stringResource(R.string.tabs_settings), next = true) { settings = true }
                         ListRow(NnotesIcons.sliders, stringResource(R.string.app_preferences)) { open = false; onOpenPreferences() }
                     }
-                    p.kind == CounterPage.SETTINGS -> ListPage {
+                    CounterPage.SETTINGS -> ListPage {
                         MenuBack(stringResource(R.string.tabs_settings)) { settings = false }
                         TabWidthSettings(prefs, onPrefs)
                     }
-                    tab != null && p.kind == CounterPage.COLOURS -> ListPage {
-                        ColorCodeMenuContent({ colours = false }) { c ->
-                            open = false
-                            onColor(tab, c)
-                            partner?.let { onColor(it, c) }
-                        }
-                    }
-                    tab != null && partner != null -> ListPage {
-                        MenuBack(splitName(tab, partner)) { acting = null }
-                        SplitActions(tabs.firstOrNull() == tab, { open = false; onMoveFirst(tab) }, { onSwap(tab) }, { colours = true }, { open = false; onUnsplit(tab) })
-                    }
-                    tab != null -> ListPage {
-                        MenuBack(DocumentKind.stripSuffix(tab.name)) { acting = null }
-                        if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) ListRow(NnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { open = false; onMoveFirst(tab) }
-                        ListRow(NnotesIcons.split, stringResource(R.string.open_in_split), enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
-                        ListRow(NnotesIcons.edit, stringResource(R.string.rename)) { open = false; onRename(tab) }
-                        ListRow(NnotesIcons.pin, stringResource(if (tab.pinned) R.string.unpin_tab else R.string.pin_tab)) { open = false; onPin(tab) }
-                        ListRow(NnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }
-                        ListRow(NnotesIcons.close, stringResource(R.string.close_tab), danger = true) { open = false; onClose(tab) }
-                    }
-                    else -> ListPage(listWidth) {
+                    CounterPage.LIST -> ListPage(listWidth.heightIn(max = listHeight)) {
                         ListRow(NnotesIcons.plus, stringResource(R.string.create_new), next = true) { creating = true }
                         ListRow(NnotesIcons.folder, stringResource(R.string.open_note)) { open = false; onOpenNote() }
                         ListRow(NnotesIcons.close, stringResource(R.string.close_all_tabs), danger = true) { open = false; confirmClose = true }
+                        MenuDivider()
                         ListRow(NnotesIcons.wrench, stringResource(R.string.tools), next = true) { tools = true }
                         ListRow(NnotesIcons.settings, stringResource(R.string.preferences), next = true) { preferences = true }
                         if (onCloseSplit != null) ListRow(NnotesIcons.split, stringResource(R.string.close_split)) { open = false; onCloseSplit() }
                         if (shareBar != null) ListSwitch(NnotesIcons.toolbar, stringResource(R.string.split_one_toolbar), shareBar, onShareBar)
                         MenuDivider()
-                        val caret = order.caret(slots.size)
-                        val card = panelColors().card
-                        slots.forEachIndexed { s, range ->
-                            if (caret == s) DropLine(vertical = true)
-                            ReorderItem(order, s, tabs[range.first].uri, slots.size, card, { from, to -> onMove(tabs[slots[from].first], landing(slots, from, to)) }) {
-                                // A split tab is one row under the split screen's icon, its names in the panes' order.
-                                val t = tabs[range.first]
-                                val label = when {
-                                    range.count() == 1 -> DocumentKind.stripSuffix(t.name)
-                                    t.swapped -> splitName(tabs[range.last], t)
-                                    else -> splitName(t, tabs[range.last])
+                        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val caret = order.caret(slots.size)
+                            val card = panelColors().card
+                            slots.forEachIndexed { s, range ->
+                                if (caret == s) DropLine(vertical = true)
+                                ReorderItem(order, s, tabs[range.first].uri, slots.size, card, { from, to -> onMove(tabs[slots[from].first], landing(slots, from, to)) }) {
+                                    // A split tab is one row under the split screen's icon, its names in the panes' order.
+                                    val t = tabs[range.first]
+                                    val label = when {
+                                        range.count() == 1 -> DocumentKind.stripSuffix(t.name)
+                                        t.swapped -> splitName(tabs[range.last], t)
+                                        else -> splitName(t, tabs[range.last])
+                                    }
+                                    ListRow(
+                                        if (range.count() == 2) NnotesIcons.split else kindIcon(t.name),
+                                        label,
+                                        tint = t.color?.toComposeColor(),
+                                        selected = range.any { it == shown || it in onScreen },
+                                        onMore = { acting = t.uri },
+                                        menu = {
+                                            fun hide() { acting = null }
+                                            fun leave() { open = false }
+                                            CounterTabMenu(
+                                                t, first = s == 0, expanded = acting == t.uri, onDismiss = ::hide,
+                                                onMoveFirst = { hide(); onMoveFirst(t) },
+                                                onColor = { c -> hide(); range.forEach { onColor(tabs[it], c) } },
+                                                onClose = { leave(); onClose(t) },
+                                                onSplit = { leave(); onSplit(t) }.takeIf { canSplit && range.first !in onScreen },
+                                                onRename = { leave(); onRename(t) },
+                                                onPin = { hide(); onPin(t) },
+                                                onSwap = { hide(); onSwap(t) },
+                                                onUnsplit = { leave(); onUnsplit(t) }.takeIf { range.count() == 2 },
+                                            )
+                                        },
+                                    ) { open = false; onSelect(t) }
                                 }
-                                ListRow(
-                                    if (range.count() == 2) NnotesIcons.split else kindIcon(t.name),
-                                    label,
-                                    tint = t.color?.toComposeColor(),
-                                    selected = range.any { it == shown || it in onScreen },
-                                    onMore = { acting = t.uri },
-                                ) { open = false; onSelect(t) }
                             }
+                            if (caret == slots.size) DropLine(vertical = true)
                         }
-                        if (caret == slots.size) DropLine(vertical = true)
                     }
                 }
             }
@@ -849,18 +843,46 @@ private fun TabCounter(
     }
 }
 
-/** Which page of the tabs menu shows, and for which tab ([uri]). */
-private data class CounterPage(val kind: Int, val uri: String? = null) {
-    companion object {
-        const val LIST = 0
-        const val TOOLS = 1
-        const val SETTINGS = 2
-        const val TAB = 3
-        const val COLOURS = 4
-        const val NEW = 5
-        const val PREFERENCES = 6
+/** Which page of the tabs menu shows, and how deep it is. */
+private enum class CounterPage(val depth: Int) { LIST(0), NEW(1), TOOLS(1), PREFERENCES(1), SETTINGS(2) }
 
-        fun depth(p: CounterPage) = when (p.kind) { LIST -> 0; COLOURS, SETTINGS -> 2; else -> 1 }
+/** A tab's three-dot menu in the tabs list; a split tab ([onUnsplit]) is acted on as one. */
+@Composable
+private fun CounterTabMenu(
+    tab: OpenTab,
+    first: Boolean,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onMoveFirst: () -> Unit,
+    onColor: (com.neddy.nnotes.core.model.Rgba?) -> Unit,
+    onClose: () -> Unit,
+    onSplit: (() -> Unit)?,
+    onRename: () -> Unit,
+    onPin: () -> Unit,
+    onSwap: () -> Unit,
+    onUnsplit: (() -> Unit)?,
+) {
+    var colours by remember { mutableStateOf(false) }
+    LaunchedEffect(expanded) { if (!expanded) colours = false }
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        if (colours) {
+            ColorCodeMenuContent({ colours = false }, onColor)
+            return@DropdownMenu
+        }
+        if (!first) MenuItem(stringResource(R.string.move_to_first), NnotesIcons.arrowUp, onClick = onMoveFirst)
+        if (onUnsplit != null) {
+            MenuItem(stringResource(R.string.swap_sides), NnotesIcons.flipHorizontal, onClick = onSwap)
+            MenuItem(stringResource(R.string.unsplit_tab), NnotesIcons.split, onClick = onUnsplit)
+        } else {
+            MenuItem(stringResource(R.string.open_in_split), NnotesIcons.split, enabled = onSplit != null, onClick = { onSplit?.invoke() })
+            MenuItem(stringResource(R.string.rename), NnotesIcons.edit, onClick = onRename)
+            MenuItem(stringResource(if (tab.pinned) R.string.unpin_tab else R.string.pin_tab), NnotesIcons.pin, onClick = onPin)
+        }
+        MenuItem(stringResource(R.string.colour_code), NnotesIcons.palette, more = true, onClick = { colours = true })
+        if (onUnsplit == null) {
+            MenuDivider()
+            MenuItem(stringResource(R.string.close_tab), NnotesIcons.close, danger = true, onClick = onClose)
+        }
     }
 }
 
@@ -980,6 +1002,7 @@ private fun ListRow(
     next: Boolean = false,
     grip: Boolean = false,
     onMore: (() -> Unit)? = null,
+    menu: @Composable () -> Unit = {},
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -1010,6 +1033,7 @@ private fun ListRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(NnotesIcons.more, contentDescription = stringResource(R.string.tab_options), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
+                menu()
             }
         }
     }
