@@ -25,10 +25,10 @@ enum class ImportKind {
     companion object {
         /** The document extensions the "Import file" action understands (for the picker + UI hint). */
         val IMPORT_EXTENSIONS = listOf("pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp", "svg",
-            "tex", "txt", "md", "markdown", "csv", "rtf", "html", "htm", "xml", "epub", "fb2", "mobi", "azw", "azw3", "prc", "docx", "xlsx", "pptx", "ppt", "odt")
+            "tex", "txt", "md", "markdown", "csv", "rtf", "html", "htm", "xml", "epub", "fb2", "mobi", "azw", "azw3", "prc", "docx", "xlsx", "pptx", "ppt", "doc", "xls", "odt")
 
         private val IMAGE_EXT = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "svg", "heic", "heif")
-        private val TEXT_EXT = setOf("tex", "txt", "md", "markdown", "csv", "rtf", "html", "htm", "xml", "docx", "xlsx", "pptx", "ppt", "odt")
+        private val TEXT_EXT = setOf("tex", "txt", "md", "markdown", "csv", "rtf", "html", "htm", "xml", "docx", "xlsx", "pptx", "ppt", "doc", "xls", "odt")
 
         /** Classify a picked file by extension (then mime) into the importer that should handle it. */
         fun classify(name: String, mime: String?): ImportKind {

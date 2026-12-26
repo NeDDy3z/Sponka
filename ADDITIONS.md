@@ -8,8 +8,8 @@
 - **Handwriting to math**: turn handwritten formulas into LaTeX with an on-device model or your own LLM API.
 - **Math training**: teach the math model your handwriting, and it learns from your fixes too.
 - **Equation detection**: turn automatic equation detection and display equations on or off.
-- **File reader**: open docx, odt, rtf, txt, xml, tex, html, pptx, ppt, odp, xlsx, csv, epub, fb2, mobi, azw and images as they are, with contents, bookmarks, search, themes and autoscroll. Books show their cover in the explorer.
-- **File import**: turn images, docx, odt, pptx, xlsx, csv, txt, rtf, html, xml and tex into notes.
+- **File reader**: open docx, odt, rtf, txt, xml, tex, html, pptx, ppt, odp, xlsx, doc, xls, csv, epub, fb2, mobi, azw and images as they are, with contents, bookmarks, search, themes and autoscroll. Books show their cover in the explorer.
+- **File import**: turn images, docx, doc, odt, pptx, xlsx, xls, csv, txt, rtf, html, xml and tex into notes.
 - **Import into a note**: add a file to an existing note.
 - **Images in notes**: add images or photos as pages, import many at once, or drop them in from other apps.
 - **Animated GIFs**: GIFs play on the page.

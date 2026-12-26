@@ -12,11 +12,14 @@ import com.xnotes.platform.ReaderHtml.styled
 import com.xnotes.platform.ReaderHtml.walk
 import org.xmlpull.v1.XmlPullParser
 
-/** The reader's Excel workbooks (XLSX) as HTML tables. */
+/** The reader's Excel workbooks as HTML tables: XLSX read here, old XLS by [LegacyExcel]. */
 internal object ReaderSheets {
 
     private const val MAX_SHEET_ROWS = 2000
     private const val MAX_SHEET_COLS = 100
+
+    /** The day past the last one Excel can show, 9999-12-31. */
+    private const val MAX_DATE = 2958466.0
 
     fun xlsx(zip: ZipRead, newParser: () -> XmlPullParser, labels: Labels = Labels()): String {
         val workbook = zip.read("xl/workbook.xml") ?: throw IllegalArgumentException("not an Excel workbook")
@@ -27,29 +30,44 @@ internal object ReaderSheets {
                 p.relId()?.let { rels[it] }?.let { sheets.add(p.attr("name").orEmpty() to it.target) }
             }
         })
-        if (sheets.isEmpty()) return "<p class=\"missing\">${esc(labels.empty)}</p>"
         val shared = sharedStrings(newParser, zip.read("xl/sharedStrings.xml"))
         val styles = cellStyles(newParser, zip.read("xl/styles.xml"), themeColors(newParser, zip.read("xl/theme/theme1.xml")))
+        return workbook(sheets.map { it.first }, labels) { i -> zip.read(sheets[i].second)?.let { readSheet(it, shared, styles, newParser) } }
+    }
+
+    /** The sheets called [names] one after another, each read by [sheet] only when its turn comes; one that will not read is left out. */
+    internal fun workbook(names: List<String>, labels: Labels, sheet: (Int) -> Sheet?): String {
+        if (names.isEmpty()) return "<p class=\"missing\">${esc(labels.empty)}</p>"
         val out = StringBuilder()
         // Several sheets get a row of links to each, as Excel's tabs.
-        if (sheets.size > 1) {
+        if (names.size > 1) {
             out.append("<p class=\"sheets\">")
-            sheets.forEachIndexed { i, (name, _) -> out.append("<a href=\"#sheet$i\">").append(esc(name)).append("</a>") }
+            names.forEachIndexed { i, name -> out.append("<a href=\"#sheet$i\">").append(esc(name)).append("</a>") }
             out.append("</p>")
         }
-        sheets.forEachIndexed { i, (name, path) ->
-            val bytes = zip.read(path) ?: return@forEachIndexed
+        names.forEachIndexed { i, name ->
+            val read = sheet(i) ?: return@forEachIndexed
             // Each sheet its own section, so a workbook is loaded a few sheets at a time rather than all as one part.
             // Not "chapter": a chapter starts a new page, and sheets flow on one after another.
             out.append("<section class=\"sheet\">")
-            if (sheets.size > 1) out.append("<h2 id=\"sheet$i\">").append(esc(name)).append("</h2>")
-            out.append(sheetTable(bytes, shared, styles, newParser, labels)).append("</section>")
+            if (names.size > 1) out.append("<h2 id=\"sheet$i\">").append(esc(name)).append("</h2>")
+            out.append(read.html(labels)).append("</section>")
         }
         return out.toString()
     }
 
     /** A cell style (cellXfs entry): how its number reads, and its font, fill and alignment as CSS. */
-    internal class CellStyle(val date: Boolean, val format: NumberFormat?, val css: String)
+    internal class CellStyle(val date: Boolean, val format: NumberFormat?, val css: String) {
+        companion object {
+            /** The style of the number format [id], looked up in the workbook's own [custom] codes first. */
+            fun of(id: Int, custom: Map<Int, String>, css: String): CellStyle {
+                val code = custom[id].orEmpty().replace(Regex("\"[^\"]*\"|\\[[^\\]]*]|[_*\\\\]."), "").lowercase()
+                val date = id in builtInDateFormats ||
+                    (id in custom && (code.any { it == 'y' || it == 'd' || it == 'h' } || (code.contains('m') && !code.contains('0'))))
+                return CellStyle(date, if (date) null else NumberFormat.of(id, custom), css)
+            }
+        }
+    }
 
     /** The part of an Excel number format the reader honours: decimals, thousands grouping, percent and the text around the number. */
     internal class NumberFormat(val decimals: Int, val grouping: Boolean, val percent: Boolean, val prefix: String, val suffix: String) {
@@ -152,9 +170,6 @@ internal object ReaderSheets {
                 "font" -> if (section == "fonts") fonts.add(Font(bold, italic, underline, strike, color))
                 "fill" -> if (section == "fills") fills.add(if (solid) fill else null)
                 "xf" -> if (section == "cellXfs") {
-                    val code = customCodes[xfFormat].orEmpty().replace(Regex("\"[^\"]*\"|\\[[^\\]]*]"), "").lowercase()
-                    val date = xfFormat in builtInDateFormats ||
-                        (xfFormat in customCodes && (code.any { it == 'y' || it == 'd' || it == 'h' } || (code.contains('m') && !code.contains('0'))))
                     val font = fonts.getOrNull(xfFont)
                     // White is what a sheet looks like unfilled; on a dark reader it would only glare.
                     val background = fills.getOrNull(xfFill)?.takeIf { it != "#ffffff" }
@@ -169,24 +184,95 @@ internal object ReaderSheets {
                     else if (ink != null && ink != "#ffffff") css.append("color:").append(ink).append(';')
                     when (align) { "center", "centerContinuous" -> "center"; "right" -> "right"; "left" -> "left"; else -> null }?.let { css.append("text-align:").append(it).append(';') }
                     if (wrap) css.append("white-space:pre-wrap;")
-                    out.add(CellStyle(date, if (date) null else NumberFormat.of(xfFormat, customCodes), css.toString()))
+                    out.add(CellStyle.of(xfFormat, customCodes, css.toString()))
                 }
             }
         })
         return out
     }
 
-    /** One worksheet as a table headed by column letters, each row led by its number, styled and merged as in Excel. */
-    private fun sheetTable(bytes: ByteArray, shared: List<String>, styles: List<CellStyle>, newParser: () -> XmlPullParser, labels: Labels): String {
-        class Cell(val text: String, val style: CellStyle?)
-        val rows = java.util.TreeMap<Int, HashMap<Int, Cell>>()
+    /** What the reader shows of one worksheet: rows counted from 1 and columns from 0. */
+    internal class Sheet {
+        private class Cell(val text: String, val style: CellStyle?)
+        private val rows = java.util.TreeMap<Int, HashMap<Int, Cell>>()
         val hiddenRows = HashSet<Int>()
-        val hiddenCols = HashSet<Int>()
-        val widths = HashMap<Int, Double>()
-        val merges = HashMap<Pair<Int, Int>, Pair<Int, Int>>() // top-left (row, col) -> (rows, cols)
-        val covered = HashSet<Pair<Int, Int>>()
-        var maxCol = -1
-        var truncated = false
+        private val hiddenCols = HashSet<Int>()
+        private val widths = HashMap<Int, Double>()
+        private val merges = HashMap<Pair<Int, Int>, Pair<Int, Int>>() // top-left (row, col) -> (rows, cols)
+        private val covered = HashSet<Pair<Int, Int>>()
+        private var mergedCells = 0
+        private var maxCol = -1
+        private var truncated = false
+
+        /** The columns [first]..[last], [width] characters wide. */
+        fun columns(first: Int, last: Int, width: Double?, hidden: Boolean) {
+            for (c in first..last.coerceAtMost(MAX_SHEET_COLS)) {
+                if (hidden) hiddenCols.add(c)
+                if (width != null) widths[c] = width
+            }
+        }
+
+        fun merge(r0: Int, lastRow: Int, c0: Int, lastCol: Int) {
+            // Clamped to what the sheet shows, so a merge over the whole sheet stays cheap.
+            val r1 = lastRow.coerceAtMost(MAX_SHEET_ROWS)
+            val c1 = lastCol.coerceAtMost(MAX_SHEET_COLS - 1)
+            if (r1 < r0 || c1 < c0) return
+            // Merges never overlap, so only a damaged file has more merged cells than cells.
+            mergedCells += (r1 - r0 + 1) * (c1 - c0 + 1)
+            if (mergedCells > MAX_SHEET_ROWS * MAX_SHEET_COLS) { mergedCells = MAX_SHEET_ROWS * MAX_SHEET_COLS; return }
+            merges[r0 to c0] = (r1 - r0 + 1) to (c1 - c0 + 1)
+            for (r in r0..r1) for (c in c0..c1) if (r != r0 || c != c0) covered.add(r to c)
+        }
+
+        fun put(row: Int, col: Int, style: CellStyle?, hasValue: Boolean, text: () -> String) {
+            // A cell past what the sheet shows is only noted, not formatted: a big sheet has far more of those.
+            if (row > MAX_SHEET_ROWS || col >= MAX_SHEET_COLS) { truncated = truncated || hasValue; return }
+            val shown = text()
+            if (shown.isNotEmpty() || style?.css?.contains("background") == true) {
+                rows.getOrPut(row) { HashMap() }[col] = Cell(shown, style)
+                if (shown.isNotEmpty()) maxCol = maxOf(maxCol, col)
+            }
+        }
+
+        /** The sheet as a table headed by column letters, each row led by its number, styled and merged as in Excel. */
+        fun html(labels: Labels): String {
+            // A merge reaches as far right as its last column.
+            for ((at, span) in merges) if (rows[at.first]?.get(at.second)?.text?.isNotEmpty() == true) maxCol = maxOf(maxCol, (at.second + span.second - 1).coerceAtMost(MAX_SHEET_COLS - 1))
+            if (maxCol < 0) return "<p class=\"missing\">${esc(labels.empty)}</p>"
+            val cols = (0..maxCol).filter { it !in hiddenCols }
+            val sb = StringBuilder("<table class=\"csv sheet\"><thead><tr><th></th>")
+            for (c in cols) {
+                val w = widths[c]?.let { (it * 7 + 5).toInt() }
+                sb.append(if (w != null) "<th style=\"min-width:${w}px\">" else "<th>").append(columnName(c)).append("</th>")
+            }
+            sb.append("</tr></thead><tbody>")
+            for ((r, cells) in rows) {
+                if (r in hiddenRows || cells.values.none { it.text.isNotEmpty() || it.style != null } ) continue
+                sb.append("<tr><th>").append(r).append("</th>")
+                for (c in cols) {
+                    if ((r to c) in covered) continue
+                    val cell = cells[c]
+                    val v = cell?.text.orEmpty()
+                    val attrs = StringBuilder()
+                    if (numeric.matches(v) || cell?.style?.format != null && v.isNotEmpty()) attrs.append(" class=\"num\"")
+                    merges[r to c]?.let { (rs, cs) ->
+                        if (rs > 1) attrs.append(" rowspan=\"").append(rs).append('"')
+                        val shownCols = (c until c + cs).count { it in cols }
+                        if (shownCols > 1) attrs.append(" colspan=\"").append(shownCols).append('"')
+                    }
+                    cell?.style?.css?.takeIf { it.isNotEmpty() }?.let { attrs.append(" style=\"").append(it).append('"') }
+                    sb.append("<td").append(attrs).append('>').append(esc(v)).append("</td>")
+                }
+                sb.append("</tr>")
+            }
+            sb.append("</tbody></table>")
+            if (truncated) sb.append("<p class=\"note\">").append(esc(labels.truncatedCells(MAX_SHEET_ROWS, MAX_SHEET_COLS))).append("</p>")
+            return sb.toString()
+        }
+    }
+
+    private fun readSheet(bytes: ByteArray, shared: List<String>, styles: List<CellStyle>, newParser: () -> XmlPullParser): Sheet {
+        val sheet = Sheet()
         var rowNo = 0
         var col = -1
         var type: String? = null
@@ -198,15 +284,12 @@ internal object ReaderSheets {
             when (name) {
                 "col" -> {
                     val min = ((p.attr("min")?.toIntOrNull() ?: 1) - 1).coerceAtLeast(0)
-                    val max = ((p.attr("max")?.toIntOrNull() ?: 1) - 1).coerceAtMost(MAX_SHEET_COLS)
-                    for (c in min..max) {
-                        if (p.attr("hidden") == "1") hiddenCols.add(c)
-                        p.attr("width")?.toDoubleOrNull()?.let { widths[c] = it }
-                    }
+                    val max = (p.attr("max")?.toIntOrNull() ?: 1) - 1
+                    sheet.columns(min, max, p.attr("width")?.toDoubleOrNull(), hidden = p.attr("hidden") == "1")
                 }
                 "row" -> {
                     rowNo = p.attr("r")?.toIntOrNull() ?: (rowNo + 1); col = -1
-                    if (p.attr("hidden") == "1") hiddenRows.add(rowNo)
+                    if (p.attr("hidden") == "1") sheet.hiddenRows.add(rowNo)
                 }
                 "c" -> {
                     col = p.attr("r")?.let { columnIndex(it) } ?: (col + 1)
@@ -219,12 +302,8 @@ internal object ReaderSheets {
                 "t" -> if (inInline) inValue = true
                 "mergeCell" -> p.attr("ref")?.split(':')?.takeIf { it.size == 2 }?.let { (a, b) ->
                     val r0 = a.filter(Char::isDigit).toIntOrNull() ?: return@let
-                    // Clamped to what the sheet shows, so a merge over the whole sheet stays cheap.
-                    val r1 = b.filter(Char::isDigit).toIntOrNull()?.coerceAtMost(MAX_SHEET_ROWS) ?: return@let
-                    val c0 = columnIndex(a).coerceAtLeast(0)
-                    val c1 = columnIndex(b).coerceAtMost(MAX_SHEET_COLS - 1)
-                    merges[r0 to c0] = (r1 - r0 + 1) to (c1 - c0 + 1)
-                    for (r in r0..r1) for (c in c0..c1) if (r != r0 || c != c0) covered.add(r to c)
+                    val r1 = b.filter(Char::isDigit).toIntOrNull() ?: return@let
+                    sheet.merge(r0, r1, columnIndex(a).coerceAtLeast(0), columnIndex(b))
                 }
             }
         }, onText = { if (inValue) value.append(it) }, onEnd = { name ->
@@ -232,51 +311,12 @@ internal object ReaderSheets {
                 "v", "t" -> inValue = false
                 "is" -> inInline = false
                 "c" -> {
-                    // A cell past what the sheet shows is only noted, not formatted: a big sheet has far more of those.
-                    if (rowNo > MAX_SHEET_ROWS || col >= MAX_SHEET_COLS) truncated = truncated || value.isNotBlank()
-                    else {
-                        val cs = styles.getOrNull(style)
-                        val shown = cellText(value.toString(), type, cs, shared)
-                        if (shown.isNotEmpty() || cs?.css?.contains("background") == true) {
-                            rows.getOrPut(rowNo) { HashMap() }[col] = Cell(shown, cs)
-                            if (shown.isNotEmpty()) maxCol = maxOf(maxCol, col)
-                        }
-                    }
+                    val cs = styles.getOrNull(style)
+                    sheet.put(rowNo, col, cs, value.isNotBlank()) { cellText(value.toString(), type, cs, shared) }
                 }
             }
         })
-        // A merge reaches as far right as its last column.
-        for ((at, span) in merges) if (rows[at.first]?.get(at.second)?.text?.isNotEmpty() == true) maxCol = maxOf(maxCol, (at.second + span.second - 1).coerceAtMost(MAX_SHEET_COLS - 1))
-        if (maxCol < 0) return "<p class=\"missing\">${esc(labels.empty)}</p>"
-        val cols = (0..maxCol).filter { it !in hiddenCols }
-        val sb = StringBuilder("<table class=\"csv sheet\"><thead><tr><th></th>")
-        for (c in cols) {
-            val w = widths[c]?.let { (it * 7 + 5).toInt() }
-            sb.append(if (w != null) "<th style=\"min-width:${w}px\">" else "<th>").append(columnName(c)).append("</th>")
-        }
-        sb.append("</tr></thead><tbody>")
-        for ((r, cells) in rows) {
-            if (r in hiddenRows || cells.values.none { it.text.isNotEmpty() || it.style != null } ) continue
-            sb.append("<tr><th>").append(r).append("</th>")
-            for (c in cols) {
-                if ((r to c) in covered) continue
-                val cell = cells[c]
-                val v = cell?.text.orEmpty()
-                val attrs = StringBuilder()
-                if (numeric.matches(v) || cell?.style?.format != null && v.isNotEmpty()) attrs.append(" class=\"num\"")
-                merges[r to c]?.let { (rs, cs) ->
-                    if (rs > 1) attrs.append(" rowspan=\"").append(rs).append('"')
-                    val shownCols = (c until c + cs).count { it in cols }
-                    if (shownCols > 1) attrs.append(" colspan=\"").append(shownCols).append('"')
-                }
-                cell?.style?.css?.takeIf { it.isNotEmpty() }?.let { attrs.append(" style=\"").append(it).append('"') }
-                sb.append("<td").append(attrs).append('>').append(esc(v)).append("</td>")
-            }
-            sb.append("</tr>")
-        }
-        sb.append("</tbody></table>")
-        if (truncated) sb.append("<p class=\"note\">").append(esc(labels.truncatedCells(MAX_SHEET_ROWS, MAX_SHEET_COLS))).append("</p>")
-        return sb.toString()
+        return sheet
     }
 
     private fun cellText(raw: String, type: String?, style: CellStyle?, shared: List<String>): String = when (type) {
@@ -285,13 +325,16 @@ internal object ReaderSheets {
         "str", "inlineStr", "e" -> raw
         else -> {
             val d = raw.trim().toDoubleOrNull()
-            when {
-                d == null -> raw
-                style?.date == true -> excelDate(d)
-                style?.format != null -> style.format.format(d)
-                else -> java.math.BigDecimal(d).round(java.math.MathContext(12)).stripTrailingZeros().toPlainString()
-            }
+            if (d == null) raw else numberText(d, style)
         }
+    }
+
+    /** The number [d] as its cell's [style] shows it; empty when a damaged file holds none. */
+    internal fun numberText(d: Double, style: CellStyle?): String = when {
+        d.isNaN() || d.isInfinite() -> ""
+        style?.date == true && kotlin.math.abs(d) < MAX_DATE -> excelDate(d)
+        style?.format != null -> style.format.format(d)
+        else -> java.math.BigDecimal(d).round(java.math.MathContext(12)).stripTrailingZeros().toPlainString()
     }
 
     /** An Excel date serial (days since 1899-12-30) as ISO date, with the time when it has one. */

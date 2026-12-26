@@ -8,3 +8,4 @@
 - Fixed template import from PDFs and pictures
 - Fixed connector arrowheads and routes
 - Many more LaTeX commands
+- Read and import old .doc and .xls files

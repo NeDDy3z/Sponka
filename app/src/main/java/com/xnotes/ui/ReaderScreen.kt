@@ -89,7 +89,7 @@ internal fun ReaderScreen(
     // A book fills the screen as an e-reader's page, at its own size.
     val book = ReaderKind.isBook(file.name)
     // A workbook shows one sheet at a time, picked from tabs at the bottom.
-    val workbook = ReaderKind.ofName(file.name) == ReaderKind.XLSX
+    val workbook = ReaderKind.ofName(file.name).let { it == ReaderKind.XLSX || it == ReaderKind.XLS }
     // The page script is the only one the page lets run, by this key.
     val nonce = remember(file.uri) { java.util.UUID.randomUUID().toString().replace("-", "") }
     val (colors, look) = remember(prefs.readerTheme, prefs.readerCustomPaper, prefs.readerCustomText, prefs.readerPaperLook, appPalette) {
@@ -104,15 +104,17 @@ internal fun ReaderScreen(
         // The book's zip is closed however this ends, even when the reader is left while it still loads.
         try {
             value = withContext(Dispatchers.IO) {
-                val c = runCatching { cachedReaderHtmlBody(context, editor, file, readerLabels(context), serveImages = true) }.getOrNull() ?: ReaderContent.Failed
-                read = c
-                c to ((c as? ReaderContent.Html)?.let {
-                    when {
-                        book -> ReaderHtml.pageChunks(it.body, BOOK_PART, longest = 100_000)
-                        workbook -> ReaderHtml.sheetParts(it.body)
-                        else -> ReaderHtml.pageChunks(it.body)
+                // Cutting a huge file into parts can run out of memory as reading it can.
+                runCatching {
+                    cachedReaderHtmlBody(context, editor, file, readerLabels(context), serveImages = true)?.let {
+                        read = it
+                        it to when {
+                            book -> ReaderHtml.pageChunks(it.body, BOOK_PART, longest = 100_000)
+                            workbook -> ReaderHtml.sheetParts(it.body)
+                            else -> ReaderHtml.pageChunks(it.body)
+                        }
                     }
-                } ?: listOf(""))
+                }.getOrNull() ?: (ReaderContent.Failed to listOf(""))
             }
             awaitCancellation()
         } finally { (read as? ReaderContent.Html)?.zip?.close() }
