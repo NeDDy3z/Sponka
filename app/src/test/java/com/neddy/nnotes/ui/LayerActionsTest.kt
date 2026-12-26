@@ -12,12 +12,13 @@ import com.neddy.nnotes.core.model.Layer
 import com.neddy.nnotes.core.model.LayerStack
 import com.neddy.nnotes.core.model.Page
 import com.neddy.nnotes.core.model.Stroke
-import com.neddy.nnotes.core.model.deepCopyAll
 import com.neddy.nnotes.core.stroke.Sample
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolDefaults
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LayerActionsTest {
@@ -38,10 +39,15 @@ class LayerActionsTest {
         }
         override fun removeItemsOn(layer: Int) = itemsOn(layer).takeIf { it.isNotEmpty() }?.let { gone -> EraseItems(gone.map { page to it }).also { it.redo() } }
         override fun relayer(items: List<CanvasItem>, layer: Int) = SetItemLayer(items, layer).also { it.redo() }
-        override fun copyItems(from: Int, to: Int): List<Command> {
-            val copies = itemsOn(from).deepCopyAll(FakeTextMeasurer()).onEach { it.layer = to }
-            page.items.addAll(stack.insertIndex(page.items, to), copies)
-            return listOf(AddItems(page, copies))
+        override val home = page
+        override val dpi = 72
+        override val paged = true
+        override val measurer = FakeTextMeasurer()
+        override fun pagesOf(layer: Int) = listOf(itemsOn(layer))
+        override fun put(pages: List<List<CanvasItem>>, to: Int, moves: Boolean): List<Command> {
+            val items = pages.flatten().onEach { it.layer = to }
+            page.items.addAll(stack.insertIndex(page.items, to), items)
+            return listOf(AddItems(page, items))
         }
         override fun commit(build: () -> Command?) { last = build()?.also(history::push) }
         override fun repaint(toggled: Set<Int>) { repainted += toggled }
@@ -63,20 +69,49 @@ class LayerActionsTest {
         assertEquals(true, stack.inOrder(page.items))
     }
 
-    @Test fun mergingDownPutsTheLayerOverTheOneBelow() {
+    @Test fun mergingKeepsWhatWasAboveAbove() {
         stack.active = 2
-        actions.mergeDown(2)
-        assertEquals(listOf(0, 1, 1, 1), page.items.map { it.layer })
-        assertEquals(items, page.items)
-        assertEquals(1, stack.active)
+        actions.merge(2, 0)
+        assertEquals(listOf(items[0], items[3], items[1], items[2]), page.items)
+        assertEquals(listOf(0, 0, 1, 1), page.items.map { it.layer })
+        assertEquals(0, stack.active)
         undoesCleanly(listOf(0, 1))
     }
 
+    @Test fun mergingUpwardsGoesUnderWhatIsThere() {
+        actions.merge(0, 2)
+        assertEquals(listOf(items[1], items[2], items[0], items[3]), page.items)
+        assertEquals(listOf(1, 1, 2, 2), page.items.map { it.layer })
+        undoesCleanly(listOf(1, 2))
+    }
+
     @Test fun mergingIsOffWhereItWouldShowOrHideSomething() {
-        assertNull(actions.mergeTarget(0))
+        assertFalse(actions.canMerge(1, 1))
         actions.setVisible(1, false)
-        assertNull(actions.mergeTarget(2))
-        assertNull(actions.mergeTarget(1))
+        assertFalse(actions.canMerge(2, 1))
+        assertFalse(actions.canMerge(1, 0))
+        assertTrue(actions.canMerge(2, 0))
+        actions.setLocked(0, true)
+        assertFalse(actions.canMerge(2, 0))
+    }
+
+    @Test fun aCutLayerPastesOnceUnderItsOwnNumber() {
+        actions.copyLayer(0, cut = true)
+        assertEquals(listOf(1, 1, 2), page.items.map { it.layer })
+        actions.pasteLayer(2)
+        assertEquals(listOf(1, 1, 2, 0), page.items.map { it.layer })
+        assertEquals(listOf(1, 2, 0), stack.layers.map { it.id })
+        assertFalse(actions.canPasteLayer)
+        history.undo()
+        undoesCleanly(listOf(1, 2))
+    }
+
+    @Test fun aCopiedLayerPastesAgainAndAgain() {
+        actions.copyLayer(1)
+        actions.pasteLayer(0)
+        actions.pasteLayer(0)
+        assertEquals(listOf(0, 4, 3, 1, 2), stack.layers.map { it.id })
+        assertEquals(listOf(0, 4, 4, 3, 3, 1, 1, 2), page.items.map { it.layer })
     }
 
     @Test fun duplicatingCopiesRightAbove() {

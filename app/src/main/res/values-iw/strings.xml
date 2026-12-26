@@ -1094,14 +1094,13 @@
     <string name="layers">שכבות</string>
     <string name="layer_n">שכבה %1$d</string>
     <string name="add_layer">הוספת שכבה</string>
-    <string name="rename_layer">שינוי שם השכבה</string>
     <string name="layer_options">אפשרויות שכבה</string>
     <string name="hide_layer">הסתרת השכבה</string>
     <string name="show_layer">הצגת השכבה</string>
     <string name="lock_layer">נעילת השכבה</string>
     <string name="unlock_layer">ביטול נעילת השכבה</string>
     <string name="layer_blocked">השכבה הזו מוסתרת או נעולה. יש להציג אותה, לבטל את הנעילה או לבחור שכבה אחרת.</string>
-    <string name="merge_down">מיזוג כלפי מטה</string>
+    <string name="merge_with">מיזוג עם…</string>
     <string name="move_layer_up">הזזה למעלה</string>
     <string name="move_layer_down">הזזה למטה</string>
     <string name="move_selection_here">העברת הבחירה לכאן</string>

@@ -656,14 +656,13 @@
     <string name="layers">图层</string>
     <string name="layer_n">图层 %1$d</string>
     <string name="add_layer">添加图层</string>
-    <string name="rename_layer">重命名图层</string>
     <string name="layer_options">图层选项</string>
     <string name="hide_layer">隐藏图层</string>
     <string name="show_layer">显示图层</string>
     <string name="lock_layer">锁定图层</string>
     <string name="unlock_layer">解锁图层</string>
     <string name="layer_blocked">此图层已隐藏或锁定。请先显示、解锁或选择其他图层。</string>
-    <string name="merge_down">向下合并</string>
+    <string name="merge_with">合并到…</string>
     <string name="move_layer_up">上移</string>
     <string name="move_layer_down">下移</string>
     <string name="move_selection_here">将所选内容移到此处</string>

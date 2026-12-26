@@ -1079,14 +1079,13 @@
     <string name="layers">Katmanlar</string>
     <string name="layer_n">Katman %1$d</string>
     <string name="add_layer">Katman ekle</string>
-    <string name="rename_layer">Katmanı yeniden adlandır</string>
     <string name="layer_options">Katman seçenekleri</string>
     <string name="hide_layer">Katmanı gizle</string>
     <string name="show_layer">Katmanı göster</string>
     <string name="lock_layer">Katmanı kilitle</string>
     <string name="unlock_layer">Katmanın kilidini aç</string>
     <string name="layer_blocked">Bu katman gizli veya kilitli. Gösterin, kilidini açın veya başka bir katman seçin.</string>
-    <string name="merge_down">Aşağıyla birleştir</string>
+    <string name="merge_with">Şununla birleştir…</string>
     <string name="move_layer_up">Yukarı taşı</string>
     <string name="move_layer_down">Aşağı taşı</string>
     <string name="move_selection_here">Seçimi buraya taşı</string>

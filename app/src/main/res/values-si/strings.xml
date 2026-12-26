@@ -1079,14 +1079,13 @@
     <string name="layers">ස්තර</string>
     <string name="layer_n">ස්තරය %1$d</string>
     <string name="add_layer">ස්තරයක් එක් කරන්න</string>
-    <string name="rename_layer">ස්තරය නැවත නම් කරන්න</string>
     <string name="layer_options">ස්තර විකල්ප</string>
     <string name="hide_layer">ස්තරය සඟවන්න</string>
     <string name="show_layer">ස්තරය පෙන්වන්න</string>
     <string name="lock_layer">ස්තරය අගුළු දමන්න</string>
     <string name="unlock_layer">ස්තරයේ අගුළු හරින්න</string>
     <string name="layer_blocked">මෙම ස්තරය සඟවා හෝ අගුළු දමා ඇත. පළමුව එය පෙන්වන්න, අගුළු හරින්න, නැතහොත් වෙනත් ස්තරයක් තෝරන්න.</string>
-    <string name="merge_down">පහළට ඒකාබද්ධ කරන්න</string>
+    <string name="merge_with">සමඟ ඒකාබද්ධ කරන්න…</string>
     <string name="move_layer_up">ඉහළට ගෙනයන්න</string>
     <string name="move_layer_down">පහළට ගෙනයන්න</string>
     <string name="move_selection_here">තේරීම මෙතැනට ගෙනෙන්න</string>

@@ -1056,14 +1056,13 @@
     <string name="layers">Шари</string>
     <string name="layer_n">Шар %1$d</string>
     <string name="add_layer">Додати шар</string>
-    <string name="rename_layer">Перейменувати шар</string>
     <string name="layer_options">Параметри шару</string>
     <string name="hide_layer">Сховати шар</string>
     <string name="show_layer">Показати шар</string>
     <string name="lock_layer">Заблокувати шар</string>
     <string name="unlock_layer">Розблокувати шар</string>
     <string name="layer_blocked">Цей шар приховано або заблоковано. Покажіть його, розблокуйте або виберіть інший.</string>
-    <string name="merge_down">Об\'єднати з нижнім</string>
+    <string name="merge_with">Об\'єднати з…</string>
     <string name="move_layer_up">Вище</string>
     <string name="move_layer_down">Нижче</string>
     <string name="move_selection_here">Перемістити виділення сюди</string>

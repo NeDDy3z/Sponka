@@ -1004,14 +1004,13 @@
     <string name="layers">Calques</string>
     <string name="layer_n">Calque %1$d</string>
     <string name="add_layer">Ajouter un calque</string>
-    <string name="rename_layer">Renommer le calque</string>
     <string name="layer_options">Options du calque</string>
     <string name="hide_layer">Masquer le calque</string>
     <string name="show_layer">Afficher le calque</string>
     <string name="lock_layer">Verrouiller le calque</string>
     <string name="unlock_layer">Déverrouiller le calque</string>
     <string name="layer_blocked">Ce calque est masqué ou verrouillé. Affichez-le, déverrouillez-le ou choisissez un autre calque.</string>
-    <string name="merge_down">Fusionner vers le bas</string>
+    <string name="merge_with">Fusionner avec…</string>
     <string name="move_layer_up">Monter</string>
     <string name="move_layer_down">Descendre</string>
     <string name="move_selection_here">Déplacer la sélection ici</string>

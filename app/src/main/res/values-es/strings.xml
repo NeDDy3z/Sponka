@@ -1018,14 +1018,13 @@
     <string name="layers">Capas</string>
     <string name="layer_n">Capa %1$d</string>
     <string name="add_layer">Añadir capa</string>
-    <string name="rename_layer">Renombrar capa</string>
     <string name="layer_options">Opciones de capa</string>
     <string name="hide_layer">Ocultar capa</string>
     <string name="show_layer">Mostrar capa</string>
     <string name="lock_layer">Bloquear capa</string>
     <string name="unlock_layer">Desbloquear capa</string>
     <string name="layer_blocked">Esta capa está oculta o bloqueada. Muéstrala, desbloquéala o elige otra capa.</string>
-    <string name="merge_down">Combinar hacia abajo</string>
+    <string name="merge_with">Combinar con…</string>
     <string name="move_layer_up">Subir</string>
     <string name="move_layer_down">Bajar</string>
     <string name="move_selection_here">Mover la selección aquí</string>

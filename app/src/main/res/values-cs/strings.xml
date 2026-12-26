@@ -1032,14 +1032,13 @@
     <string name="layers">Vrstvy</string>
     <string name="layer_n">Vrstva %1$d</string>
     <string name="add_layer">Přidat vrstvu</string>
-    <string name="rename_layer">Přejmenovat vrstvu</string>
     <string name="layer_options">Možnosti vrstvy</string>
     <string name="hide_layer">Skrýt vrstvu</string>
     <string name="show_layer">Zobrazit vrstvu</string>
     <string name="lock_layer">Zamknout vrstvu</string>
     <string name="unlock_layer">Odemknout vrstvu</string>
     <string name="layer_blocked">Tato vrstva je skrytá nebo zamčená. Nejdřív ji zobrazte, odemkněte nebo vyberte jinou.</string>
-    <string name="merge_down">Sloučit dolů</string>
+    <string name="merge_with">Sloučit s…</string>
     <string name="move_layer_up">Posunout nahoru</string>
     <string name="move_layer_down">Posunout dolů</string>
     <string name="move_selection_here">Přesunout výběr sem</string>

@@ -1056,14 +1056,13 @@
     <string name="layers">Слои</string>
     <string name="layer_n">Слой %1$d</string>
     <string name="add_layer">Добавить слой</string>
-    <string name="rename_layer">Переименовать слой</string>
     <string name="layer_options">Параметры слоя</string>
     <string name="hide_layer">Скрыть слой</string>
     <string name="show_layer">Показать слой</string>
     <string name="lock_layer">Заблокировать слой</string>
     <string name="unlock_layer">Разблокировать слой</string>
     <string name="layer_blocked">Этот слой скрыт или заблокирован. Покажите его, разблокируйте или выберите другой.</string>
-    <string name="merge_down">Объединить с нижним</string>
+    <string name="merge_with">Объединить с…</string>
     <string name="move_layer_up">Выше</string>
     <string name="move_layer_down">Ниже</string>
     <string name="move_selection_here">Переместить выделение сюда</string>

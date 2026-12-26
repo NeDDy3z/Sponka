@@ -1079,14 +1079,13 @@
     <string name="layers">Ebenen</string>
     <string name="layer_n">Ebene %1$d</string>
     <string name="add_layer">Ebene hinzufügen</string>
-    <string name="rename_layer">Ebene umbenennen</string>
     <string name="layer_options">Ebenenoptionen</string>
     <string name="hide_layer">Ebene ausblenden</string>
     <string name="show_layer">Ebene einblenden</string>
     <string name="lock_layer">Ebene sperren</string>
     <string name="unlock_layer">Ebene entsperren</string>
     <string name="layer_blocked">Diese Ebene ist ausgeblendet oder gesperrt. Blende sie ein, entsperre sie oder wähle eine andere Ebene.</string>
-    <string name="merge_down">Nach unten zusammenführen</string>
+    <string name="merge_with">Zusammenführen mit…</string>
     <string name="move_layer_up">Nach oben</string>
     <string name="move_layer_down">Nach unten</string>
     <string name="move_selection_here">Auswahl hierher verschieben</string>

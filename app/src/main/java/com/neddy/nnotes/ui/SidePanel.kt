@@ -212,7 +212,7 @@ fun SidePanel(
                 SidePanelTab.PAGES -> PagesTab(editor, onSharePages, onSavePagesAsPdf, onSavePagesAsImages, onInsertPages) { pickingCover = true }
                 SidePanelTab.CONTENTS -> ContentsTab(editor)
                 SidePanelTab.BOOKMARKS -> BookmarksTab(editor)
-                SidePanelTab.LAYERS -> Column(Modifier.verticalScroll(rememberScrollState())) { LayersPane(editor, editor.layerActions, key = editor.contentVersion) }
+                SidePanelTab.LAYERS -> Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 8.dp)) { LayersPane(editor, editor.layerActions, key = editor.contentVersion) }
                 SidePanelTab.ANNOTATIONS -> AnnotationsTab(editor)
                 SidePanelTab.SEARCH -> SearchTab(editor)
                 SidePanelTab.TRASH -> PageTrashTab(editor)

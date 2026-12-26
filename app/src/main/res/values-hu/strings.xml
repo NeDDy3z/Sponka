@@ -1079,14 +1079,13 @@
     <string name="layers">Rétegek</string>
     <string name="layer_n">%1$d. réteg</string>
     <string name="add_layer">Réteg hozzáadása</string>
-    <string name="rename_layer">Réteg átnevezése</string>
     <string name="layer_options">Rétegbeállítások</string>
     <string name="hide_layer">Réteg elrejtése</string>
     <string name="show_layer">Réteg megjelenítése</string>
     <string name="lock_layer">Réteg zárolása</string>
     <string name="unlock_layer">Réteg feloldása</string>
     <string name="layer_blocked">Ez a réteg rejtett vagy zárolt. Előbb jelenítsd meg, oldd fel, vagy válassz másik réteget.</string>
-    <string name="merge_down">Egyesítés lefelé</string>
+    <string name="merge_with">Egyesítés ezzel…</string>
     <string name="move_layer_up">Mozgatás fel</string>
     <string name="move_layer_down">Mozgatás le</string>
     <string name="move_selection_here">Kijelölés áthelyezése ide</string>

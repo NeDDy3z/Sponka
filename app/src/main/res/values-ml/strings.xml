@@ -1079,14 +1079,13 @@
     <string name="layers">ലെയറുകൾ</string>
     <string name="layer_n">ലെയർ %1$d</string>
     <string name="add_layer">ലെയർ ചേർക്കുക</string>
-    <string name="rename_layer">ലെയറിന്റെ പേര് മാറ്റുക</string>
     <string name="layer_options">ലെയർ ഓപ്ഷനുകൾ</string>
     <string name="hide_layer">ലെയർ മറയ്ക്കുക</string>
     <string name="show_layer">ലെയർ കാണിക്കുക</string>
     <string name="lock_layer">ലെയർ ലോക്ക് ചെയ്യുക</string>
     <string name="unlock_layer">ലെയർ അൺലോക്ക് ചെയ്യുക</string>
     <string name="layer_blocked">ഈ ലെയർ മറച്ചതോ ലോക്ക് ചെയ്തതോ ആണ്. ആദ്യം ഇത് കാണിക്കുക, അൺലോക്ക് ചെയ്യുക, അല്ലെങ്കിൽ മറ്റൊരു ലെയർ തിരഞ്ഞെടുക്കുക.</string>
-    <string name="merge_down">താഴേക്ക് ലയിപ്പിക്കുക</string>
+    <string name="merge_with">ഇതുമായി ലയിപ്പിക്കുക…</string>
     <string name="move_layer_up">മുകളിലേക്ക് നീക്കുക</string>
     <string name="move_layer_down">താഴേക്ക് നീക്കുക</string>
     <string name="move_selection_here">തിരഞ്ഞെടുത്തവ ഇവിടേക്ക് നീക്കുക</string>

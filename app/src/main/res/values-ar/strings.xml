@@ -1139,14 +1139,13 @@
     <string name="layers">الطبقات</string>
     <string name="layer_n">الطبقة %1$d</string>
     <string name="add_layer">إضافة طبقة</string>
-    <string name="rename_layer">إعادة تسمية الطبقة</string>
     <string name="layer_options">خيارات الطبقة</string>
     <string name="hide_layer">إخفاء الطبقة</string>
     <string name="show_layer">إظهار الطبقة</string>
     <string name="lock_layer">قفل الطبقة</string>
     <string name="unlock_layer">إلغاء قفل الطبقة</string>
     <string name="layer_blocked">هذه الطبقة مخفية أو مقفلة. أظهرها أو ألغِ قفلها أو اختر طبقة أخرى أولاً.</string>
-    <string name="merge_down">دمج للأسفل</string>
+    <string name="merge_with">دمج مع…</string>
     <string name="move_layer_up">نقل لأعلى</string>
     <string name="move_layer_down">نقل لأسفل</string>
     <string name="move_selection_here">نقل التحديد إلى هنا</string>

@@ -482,6 +482,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (pane == Pane.PRIMARY) {
             PageClipboard.put(null)
             com.neddy.nnotes.canvas.ItemClipboard.clip = null
+            LayerClipboard.clip = null
         }
     }
 
@@ -4605,15 +4606,24 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
         override fun itemsOn(layer: Int) = state.document.pages.flatMap { p -> p.items.filter { it.layer == layer } }
 
-        override fun copyItems(from: Int, to: Int): List<Command> = state.document.pages.mapNotNull { page ->
-            val copies = page.items.filter { it.layer == from && (it as? ImageItem)?.paper != true }.deepCopyAll(textMeasurer)
-            if (copies.isEmpty()) return@mapNotNull null
+        override val home get() = state.document
+        override val dpi get() = state.document.dpi
+        override val paged get() = true
+        override val measurer get() = textMeasurer
+
+        override fun pagesOf(layer: Int) = state.document.pages.map { p -> p.items.filter { it.layer == layer && (it as? ImageItem)?.paper != true } }
+
+        override fun put(pages: List<List<CanvasItem>>, to: Int, moves: Boolean): List<Command> {
             val all = state.document.pages.flatMap { it.items }
-            com.neddy.nnotes.core.model.Groups.refresh(copies, all)
-            com.neddy.nnotes.core.audio.RecordingIds.adopt(copies, all, moves = false)
-            for (copy in copies) copy.layer = to
-            page.items.addAll(stack.insertIndex(page.items, to), copies)
-            com.neddy.nnotes.core.history.AddItems(page, copies)
+            val added = pages.flatten()
+            com.neddy.nnotes.core.model.Groups.refresh(added, all)
+            com.neddy.nnotes.core.audio.RecordingIds.adopt(added, all, moves)
+            for (item in added) item.layer = to
+            return pages.zip(state.document.pages).mapNotNull { (items, page) ->
+                if (items.isEmpty()) return@mapNotNull null
+                page.items.addAll(stack.insertIndex(page.items, to), items)
+                com.neddy.nnotes.core.history.AddItems(page, items)
+            }
         }
 
         override fun removeItemsOn(layer: Int): Command? =

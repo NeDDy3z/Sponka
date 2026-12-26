@@ -1,13 +1,13 @@
 package com.neddy.nnotes.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,42 +16,41 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.neddy.nnotes.R
+import com.neddy.nnotes.canvas.ItemClipboard
 import com.neddy.nnotes.core.history.Command
 import com.neddy.nnotes.core.history.CompositeCommand
 import com.neddy.nnotes.core.history.EditLayers
 import com.neddy.nnotes.core.model.CanvasItem
 import com.neddy.nnotes.core.model.Layer
 import com.neddy.nnotes.core.model.LayerStack
+import com.neddy.nnotes.core.model.deepCopyAll
+import com.neddy.nnotes.core.pal.TextMeasurer
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
-import kotlin.math.roundToInt
 
 /**
  * The layer actions both editors offer, each one undo step. An editor says how its items are held
@@ -73,8 +72,17 @@ abstract class LayerActions {
     /** Every item on [layer]. */
     protected abstract fun itemsOn(layer: Int): List<CanvasItem>
 
-    /** Puts copies of the items on layer [from] on layer [to], applied. */
-    protected abstract fun copyItems(from: Int, to: Int): List<Command>
+    /** The document the layers belong to, its dpi, and whether it has pages. */
+    protected abstract val home: Any
+    protected abstract val dpi: Int
+    protected abstract val paged: Boolean
+    protected abstract val measurer: TextMeasurer
+
+    /** What is on [layer], page by page; a canvas is one page. */
+    protected abstract fun pagesOf(layer: Int): List<List<CanvasItem>>
+
+    /** Puts new items, page by page, on layer [to], applied; [moves] when they were cut, not copied. */
+    protected abstract fun put(pages: List<List<CanvasItem>>, to: Int, moves: Boolean): List<Command>
 
     /** Removes every item on [layer], applied; null when it has none. */
     protected abstract fun removeItemsOn(layer: Int): Command?
@@ -176,28 +184,66 @@ abstract class LayerActions {
                 s.layers.add(i + 1, s.layers[i].copy(id = copy, locked = false))
                 if (s.open(copy)) s.active = copy
             }
-            CompositeCommand(listOf(e) + copyItems(id, copy))
+            val pages = pagesOf(id)
+            CompositeCommand(listOf(e) + put(split(pages.flatten().deepCopyAll(measurer), pages.map { it.size }), copy, moves = false))
         }
     }
 
-    /** The layer under [id], when merging into it would neither show nor hide anything, nor touch a locked layer. */
-    fun mergeTarget(id: Int): Layer? {
-        val i = stack.layers.indexOfFirst { it.id == id }
-        val layer = stack.layers.getOrNull(i) ?: return null
-        return stack.layers.getOrNull(i - 1)?.takeIf { it.visible == layer.visible && !it.locked && !layer.locked }
+    /** Whether [from] can go into [into] without showing or hiding anything, or touching a locked layer. */
+    fun canMerge(from: Int, into: Int): Boolean {
+        val a = stack.byId(from) ?: return false
+        val b = stack.byId(into) ?: return false
+        return a != b && a.visible == b.visible && !a.locked && !b.locked
     }
 
-    /** Puts everything on layer [id] over what the layer below holds, and takes [id] away. */
-    fun mergeDown(id: Int) {
-        val below = mergeTarget(id)?.id ?: return
+    /** Puts everything on layer [from] on [into], over or under what is there as it was before, and takes [from] away. */
+    fun merge(from: Int, into: Int) {
+        if (!canMerge(from, into)) return
         commit {
-            val moved = itemsOn(id).takeIf { it.isNotEmpty() }?.let { relayer(it, below) }
+            val moved = itemsOn(from).takeIf { it.isNotEmpty() }?.let { relayer(it, into) }
             val e = edit { s ->
-                s.layers.removeAll { it.id == id }
-                if (s.active == id) s.active = below
+                s.layers.removeAll { it.id == from }
+                if (s.active == from) s.active = into
             }
-            CompositeCommand(listOfNotNull(moved, e))
+            CompositeCommand(listOfNotNull(moved, e) + regroup())
         }
+    }
+
+    fun copyLayer(id: Int, cut: Boolean = false) {
+        val layer = stack.byId(id) ?: return
+        if (cut && stack.layers.size <= 1) return
+        val pages = pagesOf(id)
+        LayerClipboard.clip = LayerClipboard.Clip(
+            layer, ItemClipboard.Clip(pages.flatten().deepCopyAll(measurer), dpi, home, cut), pages.map { it.size }.dropLastWhile { it == 0 }, paged,
+        )
+        if (cut) delete(id)
+    }
+
+    /** Whether the layer put by fits here: note to note or canvas to canvas, with a page for each it has something on. */
+    val canPasteLayer: Boolean get() = LayerClipboard.clip?.let { it.paged == paged && it.sizes.size <= pagesOf(stack.layers[0].id).size } == true
+
+    /** Puts the copied layer right above layer [id]. */
+    fun pasteLayer(id: Int) {
+        val clip = LayerClipboard.clip?.takeIf { canPasteLayer } ?: return
+        val i = stack.layers.indexOfFirst { it.id == id }
+        if (i < 0) return
+        val cut = clip.items.cut
+        // A cut layer put back keeps its number, which is its name while it has none.
+        val new = clip.layer.id.takeIf { cut && stack.byId(it) == null } ?: stack.nextId()
+        commit {
+            val e = edit { s ->
+                s.layers.add(i + 1, clip.layer.copy(id = new, locked = false))
+                if (s.open(new)) s.active = new
+            }
+            val copies = ItemClipboard.copiesFor(clip.items, dpi, clip.items.isFrom(home), measurer)
+            CompositeCommand(listOf(e) + put(split(copies, clip.sizes), new, moves = cut))
+        }
+        if (cut) LayerClipboard.clip = null
+    }
+
+    private fun split(items: List<CanvasItem>, sizes: List<Int>): List<List<CanvasItem>> {
+        var from = 0
+        return sizes.map { n -> items.subList(from, from + n).also { from += n } }
     }
 
     fun delete(id: Int) {
@@ -221,11 +267,17 @@ abstract class LayerActions {
     }
 }
 
+/** The layer Copy or Cut put by, until something replaces it or the app closes. */
+internal object LayerClipboard {
+    /** [items] hold all pages in a row, [sizes] how many are on each. */
+    class Clip(val layer: Layer, val items: ItemClipboard.Clip, val sizes: List<Int>, val paged: Boolean)
+
+    var clip by mutableStateOf<Clip?>(null)
+}
+
 /** The name a layer shows: its own, or "Layer N", which stays with it wherever it is moved. */
 @Composable
 private fun layerName(layer: Layer): String = layer.name.ifBlank { stringResource(R.string.layer_n, layer.id + 1) }
-
-private val ROW = 48.dp
 
 /** The toolbar's way to the layers, lit while something other than the bottom layer is drawn on. */
 @Composable
@@ -241,142 +293,178 @@ internal fun LayersButton(owner: Editor, actions: LayerActions, key: Any?) {
 @Composable
 internal fun LayersPane(owner: Editor, actions: LayerActions, key: Any?) {
     if (!owner.oldFormatOpen || !actions.stack.isDefault) return LayersList(actions, key)
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.old_format_note), color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, lineHeight = 20.sp)
         if (owner.canConvertOpenFile) DialogButtons { DialogButton(stringResource(R.string.convert), ButtonKind.CONFIRM) { owner.convertOpenFile() } }
     }
 }
 
-/** The layer list, top layer first: tap to draw on it, an eye to hide it, a grip to move it, and a menu per row. */
+/** What the panel shows: the list, or [layer]'s options, or while [merging] the layers it can go into. */
+private data class LayersPage(val layer: Int? = null, val merging: Boolean = false)
+
+/** The layer list, top layer first, built like the tabs menu: a row's options open in place of the list. */
 @Composable
 private fun LayersList(actions: LayerActions, key: Any? = null) {
-    val palette = LocalPalette.current
     val version = actions.version
-    val layers = remember(version, key) { actions.stack.layers.toList() }
+    val layers = remember(version, key) { actions.stack.layers.reversed() }
     val active = remember(version, key) { actions.stack.active }
-    var renaming by remember { mutableStateOf<Layer?>(null) }
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
-                .fillMaxWidth()
-                .height(44.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .background(palette.selectionBackground.toComposeColor())
-                .clickable(role = Role.Button) { actions.add() },
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(NnotesIcons.plus, null, tint = palette.selectionForeground.toComposeColor(), modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.add_layer), color = palette.selectionForeground.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        }
-        // A plain column, not a lazy one: a note has a handful of layers, and the canvas panel already scrolls.
-        // Dragging moves the rows at once, and the layers once it ends.
-        val rows = remember(layers) { layers.indices.reversed().toList().toMutableStateList() }
-        var dragging by remember(layers) { mutableStateOf<Int?>(null) }
-        var drift by remember(layers) { mutableFloatStateOf(0f) }
-        val rowPx = with(LocalDensity.current) { ROW.toPx() }
-        for (i in rows) {
-            val layer = layers[i]
-            key(layer.id) {
-                val grip = Modifier.pointerInput(layers, i) {
-                    detectVerticalDragGestures(
-                        onDragStart = { dragging = i; drift = 0f },
-                        onDragEnd = { dragging = null; drift = 0f; actions.moveTo(layer.id, rows.lastIndex - rows.indexOf(i)) },
-                        onDragCancel = { dragging = null; drift = 0f; rows.sortDescending() },
-                    ) { change, dy ->
-                        change.consume()
-                        drift += dy
-                        val from = rows.indexOf(i)
-                        val to = (from + (drift / rowPx).roundToInt()).coerceIn(0, rows.lastIndex)
-                        if (to != from) {
-                            rows.add(to, rows.removeAt(from))
-                            drift -= (to - from) * rowPx
-                        }
+    var page by remember { mutableStateOf(LayersPage()) }
+    var renaming by remember { mutableStateOf<Int?>(null) }
+    val order = remember { TabDrag(vertical = true) }
+    PanelPages(page.takeIf { p -> layers.any { it.id == p.layer } } ?: LayersPage(), depth = { if (it.layer == null) 0 else if (it.merging) 2 else 1 }) { p ->
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val shown = layers.firstOrNull { it.id == p.layer }
+            val back = { page = LayersPage() }
+            if (shown != null) {
+                if (p.merging) MergeTargets(actions, layers, shown, back)
+                else LayerOptions(actions, layers, shown, onRename = { renaming = shown.id }, onMerge = { page = LayersPage(shown.id, merging = true) }, onBack = back)
+                return@Column
+            }
+            ListRow(NnotesIcons.plus, stringResource(R.string.add_layer)) { actions.add() }
+            MenuDivider()
+            val caret = order.caret(layers.size)
+            val card = panelColors().card
+            layers.forEachIndexed { i, layer ->
+                if (caret == i) DropLine(vertical = true)
+                key(layer.id) {
+                    ReorderItem(order, i, layer.id.toString(), layers.size, card, { from, to -> actions.moveTo(layers[from].id, layers.lastIndex - to) }) {
+                        LayerRow(
+                            actions, layer,
+                            active = layer.id == active,
+                            canUp = i > 0,
+                            canDown = i < layers.lastIndex,
+                            // A carried row is drawn twice, and two fields would fight over the keyboard.
+                            renaming = renaming == layer.id && order.grabbed == null,
+                            onRename = { on -> if (on) renaming = layer.id else if (renaming == layer.id) renaming = null },
+                            onMore = { page = LayersPage(layer.id) },
+                        )
                     }
                 }
-                val lifted = dragging == i
-                Box(Modifier.zIndex(if (lifted) 1f else 0f).graphicsLayer { translationY = if (lifted) drift else 0f; alpha = if (lifted) 0.85f else 1f }) {
-                    LayerRow(actions, layer, i, layers.size, layer.id == active, grip.takeIf { layers.size > 1 }) { renaming = layer }
-                }
             }
-        }
-    }
-    renaming?.let { layer ->
-        var name by remember(layer) { mutableStateOf(layer.name) }
-        val rename = { actions.rename(layer.id, name); renaming = null }
-        SheetDialog(
-            title = stringResource(R.string.rename_layer),
-            onDismiss = { renaming = null },
-            foot = { ConfirmButtons(stringResource(R.string.rename), { renaming = null }, onConfirm = rename) },
-        ) {
-            DialogField(name, { name = it }, onDone = rename)
+            if (caret == layers.size) DropLine(vertical = true)
         }
     }
 }
 
+/** Tap to draw on the layer, tap twice to rename it, hold to move it. */
 @Composable
-private fun LayerRow(actions: LayerActions, layer: Layer, index: Int, count: Int, active: Boolean, grip: Modifier?, onRename: () -> Unit) {
+private fun LayerRow(
+    actions: LayerActions,
+    layer: Layer,
+    active: Boolean,
+    canUp: Boolean,
+    canDown: Boolean,
+    renaming: Boolean,
+    onRename: (Boolean) -> Unit,
+    onMore: () -> Unit,
+) {
     val palette = LocalPalette.current
-    val accent = palette.accent.toComposeColor()
-    val dim = palette.textDim.toComposeColor()
+    val name = layerName(layer)
+    // Told apart by hand: combinedClickable would hold every single tap back to wait for a second.
+    val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
+    var lastTap by remember { mutableLongStateOf(0L) }
     Row(
         Modifier
             .fillMaxWidth()
-            .height(ROW)
-            .background(if (active) palette.selectionBackground.toComposeColor() else androidx.compose.ui.graphics.Color.Transparent)
-            .selectable(active, role = Role.RadioButton) { actions.activate(layer.id) }
-            .padding(start = 14.dp, end = 2.dp),
+            .height(44.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (active) palette.selectionBackground.toComposeColor() else panelColors().card)
+            .selectable(active, enabled = !renaming, role = Role.RadioButton) {
+                val now = SystemClock.uptimeMillis()
+                if (now - lastTap < doubleTap) onRename(true) else actions.activate(layer.id)
+                lastTap = now
+            }
+            .padding(start = if (renaming) 4.dp else 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (renaming) {
+            LayerNameField(name) { typed ->
+                if (typed != name) actions.rename(layer.id, typed)
+                onRename(false)
+            }
+            return@Row
+        }
         Text(
-            layerName(layer),
-            color = if (!layer.visible) dim else if (active) accent else palette.text.toComposeColor(),
-            fontWeight = if (active) FontWeight.Medium else null,
-            fontSize = 13.sp,
+            name,
+            color = (if (active) palette.selectionForeground else if (!layer.visible) palette.textDim else palette.text).toComposeColor(),
+            fontSize = 14.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (layer.locked) IconButton(onClick = { actions.setLocked(layer.id, false) }, modifier = Modifier.size(36.dp)) {
-            Icon(NnotesIcons.lock, stringResource(R.string.unlock_layer), tint = accent, modifier = Modifier.size(16.dp))
-        }
-        val eye = stringResource(if (layer.visible) R.string.hide_layer else R.string.show_layer)
-        IconButton(onClick = { actions.setVisible(layer.id, !layer.visible) }, modifier = Modifier.size(36.dp)) {
-            Icon(if (layer.visible) NnotesIcons.eye else NnotesIcons.eyeOff, eye, tint = dim, modifier = Modifier.size(16.dp))
-        }
-        if (grip != null) Box(grip.width(28.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            Icon(NnotesIcons.grip, stringResource(R.string.drag_to_reorder), tint = dim, modifier = Modifier.size(16.dp))
-        }
-        LayerMenu(actions, layer, index, count, onRename)
+        if (layer.locked) RowButton(NnotesIcons.lock, stringResource(R.string.unlock_layer), active) { actions.setLocked(layer.id, false) }
+        RowButton(
+            if (layer.visible) NnotesIcons.eye else NnotesIcons.eyeOff,
+            stringResource(if (layer.visible) R.string.hide_layer else R.string.show_layer),
+            active,
+        ) { actions.setVisible(layer.id, !layer.visible) }
+        RowButton(NnotesIcons.arrowUp, stringResource(R.string.move_layer_up), active, canUp) { actions.move(layer.id, up = true) }
+        RowButton(NnotesIcons.arrowDown, stringResource(R.string.move_layer_down), active, canDown) { actions.move(layer.id, up = false) }
+        RowButton(NnotesIcons.more, stringResource(R.string.layer_options), active, onClick = onMore)
     }
 }
 
-/** A layer row's three-dot menu. */
+/** The name typed in its row, kept however the field goes away: Done, a tap elsewhere or the panel closing. */
 @Composable
-private fun LayerMenu(actions: LayerActions, layer: Layer, index: Int, count: Int, onRename: () -> Unit) {
+private fun RowScope.LayerNameField(name: String, onDone: (String) -> Unit) {
+    var raw by remember { mutableStateOf(name) }
+    var done by remember { mutableStateOf(false) }
+    val finish by rememberUpdatedState(onDone)
+    val commit = { if (!done) { done = true; finish(raw) } }
+    DisposableEffect(Unit) { onDispose { commit() } }
+    FieldFrame(Modifier.weight(1f)) {
+        NativeField(raw, { raw = it }, Modifier.weight(1f), maxLen = 60, autoFocus = true, textSp = 14f, onDone = commit, onBlur = commit)
+    }
+}
+
+@Composable
+private fun RowButton(icon: ImageVector, label: String, onActive: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Tooltip(stringResource(R.string.layer_options)) {
-            IconButton(onClick = { open = true }, modifier = Modifier.size(36.dp)) {
-                Icon(NnotesIcons.more, stringResource(R.string.layer_options), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
-            }
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            MenuItem(stringResource(R.string.rename), NnotesIcons.edit, onClick = { open = false; onRename() })
-            MenuItem(
-                stringResource(if (layer.locked) R.string.unlock_layer else R.string.lock_layer),
-                if (layer.locked) NnotesIcons.unlock else NnotesIcons.lock,
-                onClick = { open = false; actions.setLocked(layer.id, !layer.locked) },
-            )
-            MenuItem(stringResource(R.string.duplicate), NnotesIcons.duplicate, onClick = { open = false; actions.duplicate(layer.id) })
-            MenuItem(stringResource(R.string.merge_down), NnotesIcons.arrowDownToLine, enabled = actions.mergeTarget(layer.id) != null, onClick = { open = false; actions.mergeDown(layer.id) })
-            MenuItem(stringResource(R.string.move_layer_up), NnotesIcons.arrowUp, enabled = index < count - 1, onClick = { open = false; actions.move(layer.id, up = true) })
-            MenuItem(stringResource(R.string.move_layer_down), NnotesIcons.arrowDown, enabled = index > 0, onClick = { open = false; actions.move(layer.id, up = false) })
-            MenuItem(stringResource(R.string.move_selection_here), NnotesIcons.layers, enabled = actions.canMoveSelection, onClick = { open = false; actions.moveSelection(layer.id) })
-            MenuItem(stringResource(R.string.delete), NnotesIcons.trash, enabled = count > 1, danger = true, onClick = { open = false; actions.delete(layer.id) })
+    val tint = when {
+        onActive -> palette.selectionForeground.toComposeColor().copy(alpha = if (enabled) 1f else 0.4f)
+        enabled -> palette.textDim.toComposeColor()
+        else -> palette.disabled.toComposeColor()
+    }
+    Box(
+        Modifier.width(30.dp).fillMaxHeight().clip(MaterialTheme.shapes.small).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, tint = tint, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** What the three dots open: everything that can be done to [layer], as rows. */
+@Composable
+private fun LayerOptions(actions: LayerActions, layers: List<Layer>, layer: Layer, onRename: () -> Unit, onMerge: () -> Unit, onBack: () -> Unit) {
+    val id = layer.id
+    MenuBack(layerName(layer), onBack)
+    ListRow(NnotesIcons.edit, stringResource(R.string.rename)) { onBack(); onRename() }
+    ListRow(
+        if (layer.locked) NnotesIcons.unlock else NnotesIcons.lock,
+        stringResource(if (layer.locked) R.string.unlock_layer else R.string.lock_layer),
+    ) { onBack(); actions.setLocked(id, !layer.locked) }
+    MenuDivider()
+    ListRow(NnotesIcons.cut, stringResource(R.string.cut), enabled = layers.size > 1) { onBack(); actions.copyLayer(id, cut = true) }
+    ListRow(NnotesIcons.copy, stringResource(R.string.copy)) { onBack(); actions.copyLayer(id) }
+    ListRow(NnotesIcons.paste, stringResource(R.string.paste), enabled = actions.canPasteLayer) { onBack(); actions.pasteLayer(id) }
+    ListRow(NnotesIcons.duplicate, stringResource(R.string.duplicate)) { onBack(); actions.duplicate(id) }
+    MenuDivider()
+    ListRow(NnotesIcons.arrowDownToLine, stringResource(R.string.merge_with), enabled = layers.any { actions.canMerge(id, it.id) }, next = true, onClick = onMerge)
+    if (actions.canMoveSelection) ListRow(NnotesIcons.layers, stringResource(R.string.move_selection_here)) { onBack(); actions.moveSelection(id) }
+    MenuDivider()
+    ListRow(NnotesIcons.trash, stringResource(R.string.delete), danger = true, enabled = layers.size > 1) { onBack(); actions.delete(id) }
+}
+
+/** The list while [from] waits for the layer to go into: a tap on one merges. */
+@Composable
+private fun MergeTargets(actions: LayerActions, layers: List<Layer>, from: Layer, onDone: () -> Unit) {
+    PanelCaption(stringResource(R.string.merge_with))
+    for (layer in layers) {
+        val source = layer.id == from.id
+        ListRow(NnotesIcons.layers, layerName(layer), selected = source, enabled = source || actions.canMerge(from.id, layer.id)) {
+            if (!source) { onDone(); actions.merge(from.id, layer.id) }
         }
     }
+    MenuDivider()
+    ListRow(NnotesIcons.close, stringResource(R.string.cancel), onClick = onDone)
 }

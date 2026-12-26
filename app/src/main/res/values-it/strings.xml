@@ -1094,14 +1094,13 @@
     <string name="layers">Livelli</string>
     <string name="layer_n">Livello %1$d</string>
     <string name="add_layer">Aggiungi livello</string>
-    <string name="rename_layer">Rinomina livello</string>
     <string name="layer_options">Opzioni livello</string>
     <string name="hide_layer">Nascondi livello</string>
     <string name="show_layer">Mostra livello</string>
     <string name="lock_layer">Blocca livello</string>
     <string name="unlock_layer">Sblocca livello</string>
     <string name="layer_blocked">Questo livello è nascosto o bloccato. Mostralo, sbloccalo o scegli un altro livello.</string>
-    <string name="merge_down">Unisci in basso</string>
+    <string name="merge_with">Unisci con…</string>
     <string name="move_layer_up">Sposta su</string>
     <string name="move_layer_down">Sposta giù</string>
     <string name="move_selection_here">Sposta qui la selezione</string>

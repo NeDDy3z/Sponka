@@ -1064,14 +1064,13 @@
     <string name="layers">เลเยอร์</string>
     <string name="layer_n">เลเยอร์ %1$d</string>
     <string name="add_layer">เพิ่มเลเยอร์</string>
-    <string name="rename_layer">เปลี่ยนชื่อเลเยอร์</string>
     <string name="layer_options">ตัวเลือกเลเยอร์</string>
     <string name="hide_layer">ซ่อนเลเยอร์</string>
     <string name="show_layer">แสดงเลเยอร์</string>
     <string name="lock_layer">ล็อกเลเยอร์</string>
     <string name="unlock_layer">ปลดล็อกเลเยอร์</string>
     <string name="layer_blocked">เลเยอร์นี้ถูกซ่อนหรือล็อกอยู่ ให้แสดง ปลดล็อก หรือเลือกเลเยอร์อื่นก่อน</string>
-    <string name="merge_down">รวมลงด้านล่าง</string>
+    <string name="merge_with">ผสานกับ…</string>
     <string name="move_layer_up">ย้ายขึ้น</string>
     <string name="move_layer_down">ย้ายลง</string>
     <string name="move_selection_here">ย้ายสิ่งที่เลือกมาที่นี่</string>

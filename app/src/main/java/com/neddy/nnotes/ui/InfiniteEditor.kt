@@ -618,16 +618,23 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
 
         override fun itemsOn(layer: Int) = document.items.filter { it.layer == layer }
 
-        override fun copyItems(from: Int, to: Int): List<Command> {
-            val copies = itemsOn(from).deepCopyAll(textMeasurer)
-            if (copies.isEmpty()) return emptyList()
-            com.neddy.nnotes.core.model.Groups.refresh(copies, document.items)
-            com.neddy.nnotes.core.audio.RecordingIds.adopt(copies, document.items, moves = false)
-            for (copy in copies) {
-                copy.layer = to
-                document.add(document.layers.insertIndex(document.items, to), copy)
+        override val home get() = document
+        override val dpi get() = document.dpi
+        override val paged get() = false
+        override val measurer get() = textMeasurer
+
+        override fun pagesOf(layer: Int) = listOf(itemsOn(layer))
+
+        override fun put(pages: List<List<CanvasItem>>, to: Int, moves: Boolean): List<Command> {
+            val added = pages.flatten()
+            if (added.isEmpty()) return emptyList()
+            com.neddy.nnotes.core.model.Groups.refresh(added, document.items)
+            com.neddy.nnotes.core.audio.RecordingIds.adopt(added, document.items, moves)
+            for (item in added) {
+                item.layer = to
+                document.add(document.layers.insertIndex(document.items, to), item)
             }
-            return listOf(AddCanvasItems(document, copies))
+            return listOf(AddCanvasItems(document, added))
         }
 
         override fun regroup(onTop: Set<CanvasItem>): List<Command> {
