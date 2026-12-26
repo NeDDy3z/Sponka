@@ -1702,7 +1702,7 @@
     <string name="sync_see_log">സിങ്ക് ലോഗ് കാണുക</string>
     <string name="close">അടയ്ക്കുക</string>
     <string name="sync_found_by">%2$s-ൽ %1$s കണ്ടെത്തി</string>
-    <string name="about_fork_tagline">Android-നുള്ള കൈയെഴുത്ത് നോട്ട്, സ്കെച്ചിംഗ് ആപ്പായ xnotes-ന്റെ ഒരു ഇഷ്ടാനുസൃത ഫോർക്ക്. മുമ്പ് n-notes.</string>
+    <string name="about_fork_tagline">Android-നുള്ള കൈയെഴുത്ത് നോട്ട്, സ്കെച്ചിംഗ് ആപ്പായ xnotes 0.8.15-ന്റെ ഒരു ഇഷ്ടാനുസൃത ഫോർക്ക്. മുമ്പ് n-notes.</string>
     <string name="help_make_n_notes_better">Sponka മെച്ചപ്പെടുത്താൻ സഹായിക്കുക</string>
     <string name="about_team">ടീം</string>
     <string name="about_special_thanks">പ്രത്യേക നന്ദി</string>

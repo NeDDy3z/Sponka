@@ -34,7 +34,7 @@ Your new notebook, infinite canvas, e-reader, and sketchbook - *built into a sin
 
 ## Why **Sponka**?
 
-**Sponka** started as a personal fork of [xnotes](https://github.com/shardulvs/xnotes-android) to add day-to-day essentials like Cloud sync and tabs, and has since grown into its own project.
+**Sponka** started as a personal fork of [xnotes 0.8.15](https://github.com/shardulvs/xnotes-android) to add day-to-day essentials like Cloud sync and tabs, and has since grown into its own project.
 
 * **70+ features** of its own - see the [**full list**](ADDITIONS.md)
 

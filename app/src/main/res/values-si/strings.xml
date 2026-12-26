@@ -1702,7 +1702,7 @@
     <string name="sync_see_log">සමමුහුර්ත ලොගය බලන්න</string>
     <string name="close">වසන්න</string>
     <string name="sync_found_by">%2$s හි %1$s විසින් සොයා ගන්නා ලදී</string>
-    <string name="about_fork_tagline">Android සඳහා අත් අකුරු සටහන් සහ සිතුවම් යෙදුමක් වන xnotes හි අභිරුචිකරණය කළ fork එකක්. කලින් n-notes ලෙස හැඳින්විණි.</string>
+    <string name="about_fork_tagline">Android සඳහා අත් අකුරු සටහන් සහ සිතුවම් යෙදුමක් වන xnotes 0.8.15 හි අභිරුචිකරණය කළ fork එකක්. කලින් n-notes ලෙස හැඳින්විණි.</string>
     <string name="help_make_n_notes_better">Sponka වඩා හොඳ කිරීමට උදව් කරන්න</string>
     <string name="about_team">කණ්ඩායම</string>
     <string name="about_special_thanks">විශේෂ ස්තූතිය</string>

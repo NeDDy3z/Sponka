@@ -1704,7 +1704,7 @@
     <string name="sync_see_log">Eşitleme günlüğünü gör</string>
     <string name="close">Kapat</string>
     <string name="sync_found_by">%1$s tarafından %2$s tarihinde bulundu</string>
-    <string name="about_fork_tagline">Android için el yazısı not ve çizim uygulaması xnotes\'un özelleştirilmiş bir çatalı. Eski adıyla n-notes.</string>
+    <string name="about_fork_tagline">Android için el yazısı not ve çizim uygulaması xnotes 0.8.15\'in özelleştirilmiş bir çatalı. Eski adıyla n-notes.</string>
     <string name="help_make_n_notes_better">Sponka\'yı daha iyi hale getirmeye yardım et</string>
     <string name="about_team">Ekip</string>
     <string name="about_special_thanks">Özel teşekkürler</string>

@@ -1,4 +1,4 @@
-Sponka is a notebook, infinite canvas, e-reader and sketchbook in one app. It started as a fork of xnotes and stays compatible with it.
+Sponka is a notebook, infinite canvas, e-reader and sketchbook in one app. It started as a fork of xnotes 0.8.15 and stays compatible with it.
 
 <b>Features</b>
 <ul>

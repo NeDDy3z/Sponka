@@ -1727,7 +1727,7 @@
     <string name="sync_see_log">הצגת יומן הסנכרון</string>
     <string name="close">סגירה</string>
     <string name="sync_found_by">זוהה על ידי %1$s בתאריך %2$s</string>
-    <string name="about_fork_tagline">גרסה מותאמת (fork) של xnotes, אפליקציה ל-Android לפתקים בכתב יד ולסקיצות. לשעבר n-notes.</string>
+    <string name="about_fork_tagline">גרסה מותאמת (fork) של xnotes 0.8.15, אפליקציה ל-Android לפתקים בכתב יד ולסקיצות. לשעבר n-notes.</string>
     <string name="help_make_n_notes_better">עזרה בשיפור Sponka</string>
     <string name="about_team">הצוות</string>
     <string name="about_special_thanks">תודה מיוחדת</string>

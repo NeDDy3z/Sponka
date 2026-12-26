@@ -1700,7 +1700,7 @@
     <string name="sync_see_log">Zobrazit protokol synchronizace</string>
     <string name="close">Zavřít</string>
     <string name="sync_found_by">Zjištěno na zařízení %1$s, %2$s</string>
-    <string name="about_fork_tagline">Upravený fork xnotes, aplikace pro ručně psané poznámky a skicování pro Android. Dříve n-notes.</string>
+    <string name="about_fork_tagline">Upravený fork xnotes 0.8.15, aplikace pro ručně psané poznámky a skicování pro Android. Dříve n-notes.</string>
     <string name="help_make_n_notes_better">Pomoz vylepšit Sponka</string>
     <string name="about_team">Tým</string>
     <string name="about_special_thanks">Zvláštní poděkování</string>
