@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xnotes.R
 import com.xnotes.core.geometry.Rect
+import com.xnotes.core.text.CellSpan
 import com.xnotes.core.text.FlowTable
 import com.xnotes.core.text.TableBorders
 import com.xnotes.core.text.TableDefaults
@@ -68,6 +69,40 @@ import kotlin.math.roundToInt
 fun TableChrome(editor: Editor) {
     editor.editingTable?.let { TableEditOverlay(editor, it) }
     editor.tableStyling?.let { TableDialog(editor, it) { editor.closeTableStyle() } }
+    editor.splittingCell?.let { (range, cell) ->
+        SplitCellDialog(cell, onDismiss = { editor.splittingCell = null; editor.flowReshowIme() }) { rows, cols ->
+            editor.splittingCell = null
+            editor.flowSplitCell(range, rows, cols)
+            editor.flowReshowIme()
+        }
+    }
+}
+
+/** How many rows and columns to split [cell] into: a merged one starts at those it was made of. */
+@Composable
+private fun SplitCellDialog(cell: CellSpan, onDismiss: () -> Unit, onSplit: (rows: Int, cols: Int) -> Unit) {
+    var rows by remember { mutableStateOf(cell.rows.count()) }
+    var cols by remember { mutableStateOf(if (cell.isSingle) 2 else cell.cols.count()) }
+    SheetDialog(
+        title = stringResource(R.string.split_cells),
+        onDismiss = onDismiss,
+        width = 320.dp,
+        gap = 8.dp,
+        foot = { ConfirmButtons(stringResource(R.string.split_cells), onDismiss) { onSplit(rows, cols) } },
+    ) {
+        PanelCard(padding = PaddingValues(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Stepper(
+                    stringResource(R.string.table_columns), "$cols", Modifier.weight(1f),
+                    onMinus = { cols = (cols - 1).coerceAtLeast(1) }, onPlus = { cols = (cols + 1).coerceAtMost(TableDefaults.MAX_COLS) },
+                )
+                Stepper(
+                    stringResource(R.string.table_rows), "$rows", Modifier.weight(1f),
+                    onMinus = { rows = (rows - 1).coerceAtLeast(1) }, onPlus = { rows = (rows + 1).coerceAtMost(TableDefaults.MAX_ROWS) },
+                )
+            }
+        }
+    }
 }
 
 /**

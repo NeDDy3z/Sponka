@@ -92,9 +92,21 @@ class FlowTextController(
 
     var selection: FlowRange = FlowRange.caret(FlowPos.START)
         private set(value) {
-            field = value
+            field = FlowRange(outOfCovered(value.start), outOfCovered(value.end))
             onCaretChanged()
         }
+
+    /** [pos], or past the cells hidden under a merged one when it is in them, the way the caret was going. */
+    private fun outOfCovered(pos: FlowPos): FlowPos {
+        val paras = surface.flow.paragraphs
+        if (paras.getOrNull(pos.para)?.table?.merges.isNullOrEmpty()) return pos
+        return CellIndex(paras).outOfCovered(paras, pos, forward = pos > selection.end)
+    }
+
+    /** Moves the caret out of a cell that an undo or redo has hidden under a merged one. */
+    fun leaveCovered() {
+        if (outOfCovered(selection.end) != selection.end || outOfCovered(selection.start) != selection.start) setSelection(selection, syncIme = false)
+    }
 
     /** Fired whenever the caret/selection moves (the host's format bar keys on it). */
     var onCaretChanged: () -> Unit = {}
@@ -160,8 +172,8 @@ class FlowTextController(
     /** A long-press gesture finished: open the editing context menu at this viewport point. */
     var onContextMenu: (Pt) -> Unit = {}
 
-    /** A long press held a table itself (fired while the finger is still down): open its menu. */
-    var onTableHold: (com.xnotes.core.text.FlowTable) -> Unit = {}
+    /** A long press held a table itself at a cell (fired while the finger is still down): open its menu; null puts it away. */
+    var onTableHold: (com.xnotes.core.text.FlowTable?, FlowPos) -> Unit = { _, _ -> }
 
     // a long press that held the table itself (a rule, padding, empty cell space): no text selection
     private var tableHold = false
@@ -287,7 +299,7 @@ class FlowTextController(
         if (held != null && !held.second) {
             tableHold = true
             onHaptic()
-            onTableHold(held.first)
+            onTableHold(held.first, anchor)
             requestRender()
             return
         }
@@ -316,7 +328,7 @@ class FlowTextController(
      */
     fun dragTo(content: Pt, viewport: Pt): Boolean {
         if (pressGated) return viewport.distanceTo(pressViewport) > DRAG_SLOP
-        if (tableHold) return false
+        if (tableHold && !holdBecomesSelection(viewport)) return false
         if (draggingHandle != null || selectionArmed) {
             updateDragSelection(viewport)
             handles.autoscroll(viewport) { vp ->
@@ -331,6 +343,20 @@ class FlowTextController(
         handler.removeCallbacks(longPressRun)
         pressAnchor = null
         pressHit = null
+        return true
+    }
+
+    /** A held table dragged on into another cell selects cells instead, the only way to pick empty ones. */
+    private fun holdBecomesSelection(viewport: Pt): Boolean {
+        val from = pressAnchor ?: return false
+        if (viewport.distanceTo(pressViewport) <= DRAG_SLOP) return false
+        val to = caretPosAt(state.viewportToContent(viewport)) ?: return false
+        if (surface.frame?.cells?.sameContainer(from.para, to.para) != false) return false
+        tableHold = false
+        onTableHold(null, from)
+        if (!active) startSession(FlowRange.caret(from))
+        selectionArmed = true
+        armedAnchor = FlowRange.caret(from)
         return true
     }
 
@@ -478,7 +504,7 @@ class FlowTextController(
 
     fun setSelection(range: FlowRange, syncIme: Boolean = true) {
         selection = range
-        if (syncIme) imeSync()
+        if (syncIme || selection != range) imeSync()
         requestRender()
     }
 
@@ -498,6 +524,11 @@ class FlowTextController(
      */
     fun applyReplace(range: FlowRange, text: String, style: CharStyle? = null): FlowPos {
         val r = range.normalized()
+        // The keyboard moves its own caret, and can leave it in a cell hidden under a merged one.
+        if (outOfCovered(r.start) != r.start) {
+            mirrorStale = true
+            return selection.end
+        }
         if (r.start.para != r.end.para) {
             val cells = CellIndex(surface.flow.paragraphs)
             if (cells.shapeOf(r) != SelShape.Text) {

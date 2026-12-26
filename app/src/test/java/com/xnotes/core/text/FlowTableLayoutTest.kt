@@ -240,4 +240,87 @@ class FlowTableLayoutTest {
         // Header + one band, then 4 horizontal rules and 3 verticals of 3 row segments each.
         assertEquals(2 + 4 + 9, r.ops.subList(0, firstText).count { it == "fillRect" })
     }
+
+    private fun TextFlow.merged(r0: Int, c0: Int, r1: Int, c1: Int) = apply { paragraphs[1].table!!.merges += CellSpan(r0..r1, c0..c1) }
+
+    private fun heights(t: TableFrag) = t.rows.map { it.bottom - it.top }
+
+    @Test
+    fun aMergedCellWrapsAtItsWholeWidthAndHidesTheRest() {
+        val frame = layout.layout(flow(2, listOf("aaaaaaaaa bbbbbbbbbb", "", "c", "d")).merged(0, 0, 0, 1), pages(1), 150)
+        assertEquals(1, frame.lines.count { it.second.paraIndex == 1 })
+        assertEquals(0, frame.lines.count { it.second.paraIndex == 2 })
+        assertEquals(1, (frame.hitTest(0, Pt(150.0, frame.pages[0].tables.single().top + 5.0)) as FlowHit.Caret).pos.para)
+        // Down from the right half goes to the right column, and back up into the merged cell.
+        assertEquals(4, frame.moveVertical(FlowPos(1, 18), 1)!!.para)
+        assertEquals(1, frame.moveVertical(FlowPos(4, 0), -1)!!.para)
+    }
+
+    @Test
+    fun aMergedCellTallerThanItsRowsGrowsTheLastOne() {
+        val frame = layout.layout(flow(2, listOf("1\n2\n3\n4", "b", "", "d", "e", "f")).merged(0, 0, 1, 0), pages(1), 150)
+        val h = heights(frame.pages[0].tables.single())
+        assertEquals(15.6, h[0], 1e-9)
+        assertEquals(3 * 15.6, h[1], 1e-9)
+        assertEquals(15.6, h[2], 1e-9)
+        // Below the merged cell: "e", and back up to its last line.
+        assertEquals(8, frame.moveVertical(FlowPos(4, 0), 1)!!.para)
+        assertEquals(4, frame.moveVertical(FlowPos(8, 0), -1)!!.para)
+    }
+
+    @Test
+    fun rowsTiedByAMergedCellMoveToTheNextPageTogether() {
+        // "top" + one row fit a 40 tall page; the tied pair does not follow the first row.
+        val frame = layout.layout(flow(2, listOf("a", "b", "c", "d", "", "f")).merged(1, 0, 2, 0), pages(2, 50.0), 150)
+        assertEquals(listOf(0), frame.pages[0].tables.single().rows.map { it.row })
+        assertEquals(listOf(1, 2), frame.pages[1].tables.single().rows.map { it.row })
+    }
+
+    @Test
+    fun aMergedCellNoPageCanHoldBreaksBetweenRowsWithAllItsText() {
+        val cells = List(10) { r -> listOf(if (r == 0) "1\n2" else "", "r$r") }.flatten()
+        val f = flow(2, cells).merged(0, 0, 9, 0)
+        val frame = layout.layout(f, pages(6, 50.0), 150)
+        assertEquals((0..9).toList(), frame.pages.flatMap { p -> p.tables.flatMap { t -> t.rows.map { it.row } } })
+        val shown = frame.lines.map { it.second.paraIndex }.toSet()
+        assertTrue(f.paragraphs.indices.all { it in shown || f.paragraphs[it].length == 0 })
+        for (p in frame.pages) for (l in p.lines) assertTrue(l.bottom <= 50.0 + 1e-6)
+    }
+
+    @Test
+    fun aMergedCellHasNoRulesInside() {
+        fun rects(f: TextFlow): List<Rect> {
+            val frame = layout.layout(f, pages(1), 150)
+            val out = mutableListOf<Rect>()
+            val r = object : com.xnotes.core.pal.Renderer by FakeRenderer() {
+                override fun fillRect(rect: Rect, color: com.xnotes.core.model.Rgba) {
+                    out += rect
+                }
+            }
+            FlowPainter.paintPage(r, frame, 0, Rect(0.0, 0.0, 200.0, 400.0))
+            return out
+        }
+        val f = flow(2, listOf("a", "", "", ""))
+        val mid = 15.6 + lw / 2 + 15.6
+        assertTrue(rects(f).any { it.contains(Pt(50.0, mid)) } && rects(f).any { it.contains(Pt(100.0, mid - 8.0)) })
+        val merged = rects(f.merged(0, 0, 1, 1))
+        assertFalse(merged.any { it.contains(Pt(50.0, mid)) || it.contains(Pt(100.0, mid - 8.0)) || it.contains(Pt(100.0, mid)) })
+        // Two tall cells side by side: the rule between them has no gap at the row boundary.
+        val tall = rects(flow(2, listOf("a", "b", "", "")).merged(0, 0, 1, 0).merged(0, 1, 1, 1))
+        assertTrue(tall.any { it.contains(Pt(100.0, mid)) })
+    }
+
+    @Test
+    fun aHeldPressIgnoresTheRulesAMergedCellCovers() {
+        val f = flow(2, listOf("0123456789012345678", "", "c", "d")).merged(0, 0, 0, 1)
+        val frame = layout.layout(f, pages(1), 150)
+        val mid = frame.pages[0].tables.single().rows[0].top + 7.8
+        assertEquals(true, frame.tablePressAt(0, Pt(100.0, mid), 3.0)!!.second)
+    }
+
+    @Test
+    fun theWandIgnoresACellMergedAcrossColumns() {
+        val f = flow(2, listOf(List(12) { "wordsword" }.joinToString(" "), "", "abcd", "abcdefghijkl")).merged(0, 0, 0, 1)
+        assertEquals(0.25, layout.fitColumns(f, f.paragraphs[1].table!!, 200.0)[0], 1e-9)
+    }
 }

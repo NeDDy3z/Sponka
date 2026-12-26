@@ -142,4 +142,14 @@ class RichPasteTest {
         for (s in listOf("# a", "- a", "> a", "a\n\nb", "```\na\n```", "---", "\$\$x^2\$\$")) assertNull(s, RichPaste.inlineRuns(MarkdownParser.parse(s)))
         assertNull(RichPaste.inlineRuns(listOf(Paragraph())))
     }
+
+    @Test fun mergedHtmlCellsKeepTheOthersInTheirColumns() {
+        assertEquals(
+            listOf("| A |  | B |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n|  | 4 | 5 |"),
+            html(
+                "<table><tr><td colspan=\"2\">A</td><td>B</td></tr><tr><td rowspan=\"2\">1</td><td>2</td><td>3</td></tr>" +
+                    "<tr><td>4</td><td>5</td></tr></table>",
+            ),
+        )
+    }
 }

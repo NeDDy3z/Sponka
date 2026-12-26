@@ -176,35 +176,61 @@ object FlowPainter {
         }
     }
 
-    /** Header row and banded rows (bands count from the first body row). */
+    /** Header row and banded rows (bands count from the first body row); a cell merged down takes its first row's fill. */
     private fun paintTableFills(r: Renderer, t: TableFrag) {
         val header = t.headerFill != null
-        for (row in t.rows) {
-            val body = row.row - if (header) 1 else 0
+        fun fill(row: Int, from: Int, to: Int, top: Double, bottom: Double) {
+            val body = row - if (header) 1 else 0
             val fill = when {
-                header && row.row == 0 -> t.headerFill
+                header && row == 0 -> t.headerFill
                 body >= 0 && body % 2 == 1 -> t.bandFill
                 else -> null
-            } ?: continue
-            r.fillRect(Rect(t.left, row.top, t.right - t.left, row.bottom - row.top), fill)
+            } ?: return
+            if (to > from) r.fillRect(Rect(t.colXs[from], top, t.colXs[to] - t.colXs[from], bottom - top), fill)
+        }
+        val tall = t.merges.filter { it.rows.first != it.rows.last }.sortedBy { it.cols.first }
+        for (row in t.rows) {
+            var from = 0
+            for (m in tall) {
+                if (row.row !in m.rows) continue
+                fill(row.row, from, m.cols.first, row.top, row.bottom)
+                from = m.cols.last + 1
+            }
+            fill(row.row, from, t.colXs.size - 1, row.top, row.bottom)
+        }
+        for (m in tall) {
+            val here = t.rows.filter { it.row in m.rows }
+            if (here.isNotEmpty()) fill(m.rows.first, m.cols.first, m.cols.last + 1, here.first().top, here.last().bottom)
         }
     }
 
     /**
      * Rules as filled rects centred on the grid edges. Horizontals run the full
      * width; verticals stop short of them, so a translucent rule never doubles up
-     * at a crossing.
+     * at a crossing. Neither runs through a merged cell.
      */
     private fun paintTableRules(r: Renderer, t: TableFrag) {
         if (t.borders == TableBorders.NONE) return
         val w = t.lineWidth
         val half = w / 2.0
-        fun h(y: Double) = r.fillRect(Rect(t.left - half, y - half, t.right - t.left + w, w), t.lineColor)
-        fun v(x: Double) {
+        val cols = t.colXs.size - 1
+        fun h(y: Double, from: Int = 0, to: Int = cols) =
+            r.fillRect(Rect(t.colXs[from] - half, y - half, t.colXs[to] - t.colXs[from] + w, w), t.lineColor)
+        fun under(slice: Int) {
+            var from = 0
+            for (c in 0..cols) {
+                if (c < cols && !t.joinedBelow(slice, c)) continue
+                if (c > from) h(t.rows[slice].bottom, from, c)
+                from = c + 1
+            }
+        }
+        fun v(edge: Int) {
             var y = t.top + half
-            for (row in t.rows) {
+            for ((k, row) in t.rows.withIndex()) {
+                val crossed = k == t.rows.lastIndex || (edge - 1..edge).any { it in 0 until cols && !t.joinedBelow(k, it) }
+                if (!crossed) continue
                 val end = row.bottom - half
-                if (end > y) r.fillRect(Rect(x - half, y, w, end - y), t.lineColor)
+                if (end > y && !t.joinedAcross(row.row, edge)) r.fillRect(Rect(t.colXs[edge] - half, y, w, end - y), t.lineColor)
                 y = row.bottom + half
             }
         }
@@ -212,13 +238,13 @@ object FlowPainter {
         when (t.borders) {
             TableBorders.OUTER -> {
                 h(t.bottom)
-                v(t.left)
-                v(t.right)
+                v(0)
+                v(cols)
             }
-            TableBorders.HORIZONTAL -> for (row in t.rows) h(row.bottom)
+            TableBorders.HORIZONTAL -> for (k in t.rows.indices) under(k)
             else -> {
-                for (row in t.rows) h(row.bottom)
-                for (x in t.colXs) v(x)
+                for (k in t.rows.indices) under(k)
+                for (edge in 0..cols) v(edge)
             }
         }
     }

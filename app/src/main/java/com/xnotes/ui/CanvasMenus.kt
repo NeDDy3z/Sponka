@@ -1311,10 +1311,13 @@ fun FlowEditMenu(editor: Editor) {
     val density = LocalDensity.current
     val hasClip = editor.clipboardHasText()
     val hasSelection = editor.flowHasSelection
+    val canMerge = editor.flowCanMergeCells
+    val canSplit = editor.flowCanSplitCells()
     var pasteOpen by remember { mutableStateOf(false) }
 
     val barHeightPx = with(density) { 48.dp.toPx() }
-    val barWidthPx = with(density) { (4 * 46 + 8).dp.toPx() }
+    val icons = 4 + listOf(canMerge, canSplit).count { it }
+    val barWidthPx = with(density) { (icons * 46 + 8).dp.toPx() }
     val gap = with(density) { 10.dp.toPx() }
     // When pushed below the selection, also clear the teardrop handles hanging there.
     val handleClearance = with(density) { (2 * com.xnotes.canvas.TextHandles.RADIUS_DP).dp.toPx() }
@@ -1361,6 +1364,8 @@ fun FlowEditMenu(editor: Editor) {
                     })
                 }
             }
+            if (canMerge) ActionIcon(XnotesIcons.mergeCells, stringResource(R.string.merge_cells)) { editor.flowMergeCells() }
+            if (canSplit) ActionIcon(XnotesIcons.splitCells, stringResource(R.string.split_cells)) { editor.flowSplitCells() }
             ActionIcon(XnotesIcons.trash, stringResource(R.string.delete), enabled = hasSelection, shortcut = Keys.DELETE) {
                 editor.flowDeleteSelection(); editor.dismissFlowContextMenu()
             }
@@ -1593,11 +1598,11 @@ private const val TABLE_BAR_ICONS = 4
  * first slice and kept on screen (it overlaps the table rather than leave the
  * top of the view). Null when the table is not laid out.
  */
-private fun tableBarRect(editor: Editor, table: com.xnotes.core.text.FlowTable, density: androidx.compose.ui.unit.Density): androidx.compose.ui.geometry.Rect? {
+private fun tableBarRect(editor: Editor, table: com.xnotes.core.text.FlowTable, density: androidx.compose.ui.unit.Density, icons: Int): androidx.compose.ui.geometry.Rect? {
     editor.tableChromeTick
     val (pi, frag) = editor.tableFrags(table).firstOrNull() ?: return null
     val t = editor.pageRectToViewport(pi, frag.rect) ?: return null
-    val w = with(density) { (TABLE_BAR_ICONS * 46 + 8).dp.toPx() }
+    val w = with(density) { (icons * 46 + 8).dp.toPx() }
     val h = with(density) { 48.dp.toPx() }
     val margin = with(density) { 8.dp.toPx() }
     val gap = with(density) { 10.dp.toPx() }
@@ -1608,7 +1613,7 @@ private fun tableBarRect(editor: Editor, table: com.xnotes.core.text.FlowTable, 
 
 /**
  * The table's action bar: edit its structure, fit its columns (the magic wand),
- * restyle it, delete it. Opens the moment a long press holds the table itself
+ * restyle it, split the merged cell pressed, delete it. Opens the moment a long press holds the table itself
  * (a rule, padding, empty cell space), above the table whatever part was
  * pressed. Like the text bar it never takes focus; the next canvas touch
  * retires it.
@@ -1619,7 +1624,8 @@ fun FlowTableMenu(editor: Editor) {
     if (editor.editingTable != null) return
     val palette = LocalPalette.current
     val density = LocalDensity.current
-    val bar = tableBarRect(editor, table, density) ?: return
+    val canSplit = editor.flowCanSplitCells(editor.tableMenuCell)
+    val bar = tableBarRect(editor, table, density, TABLE_BAR_ICONS + if (canSplit) 1 else 0) ?: return
     // The bar sits over the table's top edge, so its tips open upward, off the table.
     CompositionLocalProvider(LocalTipSide provides TipSide.ABOVE) {
         Row(
@@ -1631,6 +1637,7 @@ fun FlowTableMenu(editor: Editor) {
             ActionIcon(XnotesIcons.tableEdit, stringResource(R.string.edit_table)) { editor.startTableEdit(table) }
             ActionIcon(XnotesIcons.magicWand, stringResource(R.string.fit_columns)) { editor.tableAutoFit(table) }
             ActionIcon(Icons.Outlined.TableChart, stringResource(R.string.table_style)) { editor.openTableStyle(table) }
+            if (canSplit) ActionIcon(XnotesIcons.splitCells, stringResource(R.string.split_cells)) { editor.flowSplitCells(editor.tableMenuCell) }
             ActionIcon(Icons.Outlined.GridOff, stringResource(R.string.delete_table)) { editor.tableDelete(table) }
         }
     }
