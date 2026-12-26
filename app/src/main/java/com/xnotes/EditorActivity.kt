@@ -517,6 +517,19 @@ private fun EditorScreen(
         val kind = com.xnotes.ui.ImportKind.classify(name, mime)
         return com.xnotes.ui.PendingImport(kind, com.xnotes.core.util.Paths.stem(name), u.toString(), name, mime)
     }
+    fun importPreview(shown: String) {
+        val file = pendingOf(Uri.parse(shown))
+        val markdown = file.sourceName.substringAfterLast('.', "").lowercase() in MARKDOWN_EXTENSIONS
+        editor.requestImport(file.kind, file.defaultName, file.uri, file.sourceName, file.mime, markdown = markdown, pickFolder = true)
+        readerStack.clear()
+        backstageView = com.xnotes.ui.BackstageView.HOME
+        editor.goHomeAll()
+    }
+    // The import reads the preview's file, so changes and a recording going on in [pane] are put into it first.
+    fun savePreview(pane: Editor, shown: String) {
+        if (pane.recordingUnsaved) com.xnotes.ui.AudioRecording.stop()
+        if (pane.dirty) pane.saveToThen(shown) { ok -> if (ok) importPreview(shown) } else importPreview(shown)
+    }
     val importPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         when {
             uris.isEmpty() -> Unit
@@ -861,6 +874,8 @@ private fun EditorScreen(
             // underneath it, so asking about those here would prompt over a note nobody is looking at.
             target.canvasOpen -> action()
             target.autosaveUri != null -> action() // autosaved notes are flushed on doc-swap; no prompt
+            // A preview already saved or closed: its tab and file are gone, though its clip may still have marked it changed.
+            target.currentUri?.let { com.xnotes.ui.isPreviewUri(it) && editor.tabIndex(it) < 0 } == true -> action()
             target.dirty || target.recordingUnsaved -> guardAction = GuardRequest(target, action)
             else -> action()
         }
@@ -1714,21 +1729,7 @@ private fun EditorScreen(
                 // Saving goes through the import name prompt on Home, as an imported file would.
                 (reader?.uri ?: pane.shownUri)?.takeIf { com.xnotes.ui.isPreviewUri(it) }?.let { shown ->
                     com.xnotes.ui.PreviewBar {
-                        val import = {
-                            val file = pendingOf(Uri.parse(shown))
-                            val markdown = file.sourceName.substringAfterLast('.', "").lowercase() in MARKDOWN_EXTENSIONS
-                            editor.requestImport(file.kind, file.defaultName, file.uri, file.sourceName, file.mime, markdown = markdown, pickFolder = true)
-                            readerStack.clear()
-                            backstageView = com.xnotes.ui.BackstageView.HOME
-                            editor.goHomeAll()
-                        }
-                        // The import reads the preview's file, so a recording going on here is put into it first.
-                        if (reader == null && pane.recordingUnsaved) {
-                            com.xnotes.ui.AudioRecording.stop()
-                            pane.saveToThen(shown) { ok -> if (ok) import() }
-                        } else {
-                            import()
-                        }
+                        if (reader == null) savePreview(pane, shown) else importPreview(shown)
                     }
                 }
             }
@@ -1882,9 +1883,9 @@ private fun EditorScreen(
                     DialogButton(stringResource(R.string.save), com.xnotes.ui.ButtonKind.CONFIRM) {
                         guardAction = null
                         val uri = guarded.currentUri
-                        if (uri != null) {
-                            // A preview's recording cannot outlive it, so it goes into what is saved.
-                            if (guarded.recordingUnsaved) com.xnotes.ui.AudioRecording.stop()
+                        if (uri != null && com.xnotes.ui.isPreviewUri(uri)) {
+                            savePreview(guarded, uri)
+                        } else if (uri != null) {
                             // Off-thread: what the prompt was guarding runs once the bytes have landed.
                             guarded.saveToThen(uri) { action() }
                         } else {
