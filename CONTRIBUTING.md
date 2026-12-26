@@ -12,6 +12,24 @@ AI tools may be used to write code. Unreviewed AI output is not accepted.
 - A small number of well-understood pull requests is far more useful than many unreviewed ones, each of which the maintainer would have to review alone.
 - Every pull request description must include an **AI usage** section naming the models and the environment used (for example, "Claude Opus 5.5 in Claude Code" or "Gemini in Cursor"), or stating that none were used.
 
+## Building
+
+Requires **JDK 17** (the project pins Java 17):
+
+```
+git clone https://github.com/NeDDy3z/Sponka.git
+cd Sponka
+JAVA_HOME=/path/to/jdk-17 ./gradlew assembleGithubDebug
+```
+
+There are three build flavors, one per channel:
+
+| Flavor | Release task | Differences |
+| ----- | ----- | ----- |
+| `github` | `assembleGithubRelease` | Built-in updater. ONNX Runtime is downloaded with the math add-on |
+| `play` | `bundlePlayRelease` | No updater. ONNX Runtime is bundled, since Play does not allow downloading native code |
+| `fdroid` | `assembleFdroidRelease` | No updater, no handwriting or math recognition (ML Kit is not free software) |
+
 ## Testing
 
 Every pull request must state the device model, Android version and stylus the change was tested on.
