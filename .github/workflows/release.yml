@@ -125,7 +125,10 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          # The last one is the default and builds the app; the unit tests run on 21.
+          java-version: |
+            21
+            17
 
       - uses: gradle/actions/setup-gradle@v5
 

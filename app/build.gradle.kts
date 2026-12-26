@@ -164,6 +164,11 @@ tasks.configureEach {
     if (name.contains("ArtProfile")) enabled = false
 }
 
+// The LaTeX library is built for Java 21, so tests need it even when the app is built with 17.
+tasks.withType<Test>().configureEach {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
