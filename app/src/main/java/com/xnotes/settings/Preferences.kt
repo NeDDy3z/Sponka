@@ -216,7 +216,7 @@ data class Preferences(
     /** Days a deleted item waits in Trash: 0 deletes at once, [TRASH_FOREVER] keeps it until Trash is emptied. */
     val trashDays: Int = 30,
     /** [trashDays] for the pages deleted from a note, which wait inside that note. */
-    val pageTrashDays: Int = 0,
+    val pageTrashDays: Int = 30,
     /** Each folder keeps its own view instead of every folder sharing one. */
     val perFolderViews: Boolean = false,
     val showFolderCounts: Boolean = true,
@@ -649,7 +649,7 @@ data class Preferences(
                 tapPreviews = o.optBoolean("tap_previews", false),
                 importPdfAs = o.optString("import_pdf_as", "ask").let { if (it == "pdf" || it == "note") it else "ask" },
                 trashDays = o.optInt("trash_days", 30).let { if (it == TRASH_FOREVER || it in 0..365) it else 30 },
-                pageTrashDays = o.optInt("page_trash_days", 0).let { if (it == TRASH_FOREVER || it in 0..365) it else 0 },
+                pageTrashDays = o.optInt("page_trash_days", 30).let { if (it == TRASH_FOREVER || it in 0..365) it else 30 },
                 perFolderViews = o.optBoolean("per_folder_views", false),
                 showFolderCounts = o.optBoolean("show_folder_counts", true),
                 showExtensions = o.optBoolean("show_extensions", false),
