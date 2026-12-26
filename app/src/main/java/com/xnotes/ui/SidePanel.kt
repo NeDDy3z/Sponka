@@ -1457,7 +1457,12 @@ private fun PageTrashTab(editor: Editor) {
                         )
                     }
                 }
-                VerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd))
+                val density = LocalDensity.current
+                val thumbW = thumbWidth(editor)
+                val thumbHeights = remember(pages, editor.viewSettings.rotation, thumbW, density) {
+                    with(density) { IntArray(pages.size) { (thumbW * editor.pageAspectRatio(pages[it].page)).roundToPx() } }
+                }
+                VerticalScrollbar(listState, thumbHeights, Modifier.align(Alignment.CenterEnd))
             }
         }
         if (picked.isNotEmpty()) {
