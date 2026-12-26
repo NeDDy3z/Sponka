@@ -1,28 +1,13 @@
-- Fixed links without https
-- Fixed grain paper looking the same as plain
-- Fixed connector width when resizing with other items
-- Fixed colour highlight in toolbar and pencilcase
-- Fixed page panel jumping when dragging its scrollbar
-- Ground, impedance and source circuit symbols
-- Sort templates by name or usage
-- Fixed template import from PDFs and pictures
-- Fixed connector arrowheads and routes
-- Many more LaTeX commands
-- Read and import old .doc and .xls files
-- Recording goes on when switching notes, with a floating bar and notification
-- Trash for deleted pages in each note
-- Inline code and remove formatting buttons in text, fixed pasted code staying gray
-- Merge and split cells, even rows and columns in tables
-- Merge and split cells in text tables
-- Hungarian translation
-- New cloud sync setup
-- Choose what to sync: notes, preferences, toolbars
-- Tabs stay loaded, with a memory limit in performance preferences
-- New look of preferences and setup, with reset links
-- Order or hide home sidebar sections, app can open to the last note
-- Backup import can pick settings or notes
-- Messages show as small toasts
-- Swedish, Turkish, Malayalam and Sinhala translations
-- Fixed blank SVGs with dotted grids or nested svgs
-- Fixed scrollbar touch area, eraser not switching back and keyboard not coming back
-- Fixed handwriting on devices with 16 KB pages
+- New cloud sync setup, choose what to sync
+- Recording goes on when switching notes
+- Trash for deleted pages
+- Merge and split table cells
+- Inline code and remove formatting
+- Open old .doc and .xls files
+- Tabs stay loaded
+- Sort templates, fixed import
+- More LaTeX commands and circuit symbols
+- New look of preferences
+- Edit home sidebar sections
+- 5 new languages
+- Fixed connectors, grain paper, links, SVGs, page panel scrollbar and handwriting on some devices
