@@ -54,8 +54,11 @@ interface ToolPopupHost : SwatchHost {
 
     fun updateShapeConfig(config: ShapeConfig)
 
-    /** The active swatch. */
+    /** The swatch last picked; the ink may have come from elsewhere since, see [armedSwatch]. */
     val hostActiveColorIndex: Int
+
+    /** The ink the tools draw in. */
+    val hostInk: Rgba
 
     /** Recolour swatch [index] and arm it, live while the picker is open. */
     fun setSwatchColor(index: Int, color: Rgba)
@@ -85,3 +88,7 @@ interface ToolPopupHost : SwatchHost {
     val hostZoomLocked: Boolean
     fun toggleHostZoomLock()
 }
+
+/** The swatch the ink comes from, or null when the ink is no swatch, like one from the pencilcase. */
+val ToolPopupHost.armedSwatch: Int?
+    get() = hostActiveColorIndex.takeIf { hostToolbarColors.getOrNull(it) == hostInk }

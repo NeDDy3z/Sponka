@@ -3661,6 +3661,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             controller.shapeConfig = fromCanvas.shapeConfig
             shapeConfig = fromCanvas.shapeConfig
             activeColorIndex = fromCanvas.activeColorIndex
+            controller.inkColor = fromCanvas.inkColor
         }
         // Both panes of a split hold their own live tool state, so only the primary snapshots it
         // back into settings; otherwise the second pane's pens would overwrite the first pane's.
@@ -8925,8 +8926,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Recolour a swatch from a fill row's picker without arming it; the ink follows when it is the active one. */
     override fun recolorSwatch(index: Int, color: Rgba) {
         if (index !in toolbarColors.indices) return
+        val armed = index == armedSwatch
         toolbarColors = toolbarColors.toMutableList().also { it[index] = color }
-        if (index == activeColorIndex) controller.inkColor = color
+        if (armed) controller.inkColor = color
     }
 
     override val hostToolbarColorCount: Int get() = toolbarColorCount
@@ -9104,6 +9106,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     override val hostShapeConfig: ShapeConfig get() = shapeConfig
     override val hostToolbarColors: List<Rgba> get() = toolbarColors
     override val hostActiveColorIndex: Int get() = activeColorIndex
+    override val hostInk: Rgba get() = controller.inkColor
     override val hostRecentColors: List<Rgba> get() = recentColors
     override val hostHasPdf: Boolean get() = hasPdf
     override val hostPaperColor: Rgba
@@ -9338,7 +9341,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** [pencilcaseSnapshot], read so the pencilcase redraws its selected item when the armed setup changes. */
     val pencilcaseArmed: com.xnotes.core.tools.PencilcaseItem?
-        get() { toolConfigTick; activeColorIndex; toolbarColors; return pencilcaseSnapshot() }
+        get() { toolConfigTick; return pencilcaseSnapshot() }
 
     /** The armed tool as a pencilcase item, or null when it is not one the pencilcase holds. */
     fun pencilcaseSnapshot(): com.xnotes.core.tools.PencilcaseItem? = tool.takeIf { it in com.xnotes.core.tools.PencilcaseItem.TOOLS }
@@ -9351,14 +9354,16 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun armPencilcase(item: com.xnotes.core.tools.PencilcaseItem) {
         toolConfigTick++
         selectTool(item.tool)
-        if (item.tool == Tool.TABLE) {
-            tableToolCols = item.table.cols
-            tableToolRows = item.table.rows
-            tableToolLook = item.table.look
-            tableToolColor = item.color
-            return
+        when (item.tool) {
+            Tool.TABLE -> {
+                tableToolCols = item.table.cols
+                tableToolRows = item.table.rows
+                tableToolLook = item.table.look
+                tableToolColor = null
+            }
+            Tool.SHAPE -> updateShapeConfig(item.shape)
+            else -> controller.setToolConfig(item.tool, item.config)
         }
-        if (item.tool == Tool.SHAPE) updateShapeConfig(item.shape) else controller.setToolConfig(item.tool, item.config)
         if (item.tool == Tool.ERASER) return
         val swatch = toolbarColors.take(toolbarColorCount).indexOf(item.color)
         if (swatch >= 0) pickColor(swatch) else controller.inkColor = item.color

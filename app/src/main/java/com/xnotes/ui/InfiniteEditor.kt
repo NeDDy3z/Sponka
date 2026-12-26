@@ -1518,6 +1518,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
 
     override val hostToolbarColors: List<Rgba> get() = toolbarColors
     override val hostActiveColorIndex: Int get() = activeColorIndex
+    override val hostInk: Rgba get() = inkColor
     override val hostRecentColors: List<Rgba> get() = recentsWith(recentColors, toolbarColors)
     override val hostPaperColor: Rgba get() = view.paperColor
     override val hostZoom: Double get() = viewport.zoom
@@ -1663,8 +1664,9 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.xnotes.plat
     /** Recolour a swatch from a fill row's picker without arming it, reported like any recolour. */
     override fun recolorSwatch(index: Int, color: Rgba) {
         if (index !in toolbarColors.indices) return
+        val armed = index == armedSwatch
         toolbarColors = toolbarColors.toMutableList().also { it[index] = color }
-        if (index == activeColorIndex) inkColor = color
+        if (armed) inkColor = color
         onSwatchRecolored?.invoke(index, color)
     }
 

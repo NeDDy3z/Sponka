@@ -6,6 +6,9 @@ import android.os.Looper
 import android.view.Choreographer
 import android.view.KeyEvent
 import android.view.MotionEvent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.xnotes.core.geometry.Affine
 import com.xnotes.core.geometry.Geometry
 import com.xnotes.core.geometry.Obb
@@ -264,7 +267,7 @@ class InteractionController(
      *  tap-gesture toggles. Ruler/wand are never Tools, so they can't land here. Not persisted. */
     var previousTool: Tool? = null
         private set
-    var inkColor: Rgba = InkPalette.DEFAULT
+    var inkColor: Rgba by mutableStateOf(InkPalette.DEFAULT)
 
     /** Whether a finger draws (true) or pans (false). The stylus always uses the armed tool. */
     var fingerDraws: Boolean = false

@@ -214,8 +214,8 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
 
     fun emit() = editor.updateToolConfig(tool, current())
 
-    val active = editor.hostToolbarColors.getOrNull(editor.hostActiveColorIndex)
-    val ink = colorOverride ?: active ?: LocalPalette.current.text
+    val active = editor.hostInk
+    val ink = colorOverride ?: active
     val hasPressure = tool == Tool.PEN || tool == Tool.CALLIGRAPHY || tool == Tool.SPEED || tool == Tool.TAPER
     // Glow is offered on every stroke tool except the highlighter (translucent) and the
     // dashed pen (it draws a line, not a fillable ribbon, so a halo has nothing to hug).
@@ -242,7 +242,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
                     ColorOrNone(
                         stringResource(R.string.default_choice),
                         colorOverride,
-                        suggested = active ?: LocalPalette.current.text,
+                        suggested = active,
                         onChange = { colorOverride = it; emit() },
                     ) { d, p ->
                         ColorPickerPopup(initial = colorOverride ?: active, recents = editor.hostRecentColors, onDismiss = d, onPick = p)
@@ -686,7 +686,7 @@ fun TableConfigPopup(editor: Editor, onDismiss: () -> Unit) {
     var rows by remember { mutableStateOf(editor.tableToolRows) }
     var look by remember { mutableStateOf(editor.tableToolLook) }
     var color by remember { mutableStateOf(editor.tableToolColor) }
-    val active = editor.hostToolbarColors.getOrNull(editor.hostActiveColorIndex) ?: LocalPalette.current.text
+    val active = editor.hostInk
     val colour: MenuGroup = {
         // "Default" follows the toolbar's ink colour; a colour picked here pins the tool to it.
         MenuRow(stringResource(R.string.caption_colour)) {
@@ -733,10 +733,10 @@ fun TapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
     ToolMenu(stringResource(R.string.tool_tape), onDismiss) {
         MenuCard(buildList<MenuGroup> {
             add {
-                val active = editor.hostToolbarColors.getOrNull(editor.hostActiveColorIndex)
+                val active = editor.hostInk
                 val preview = base.copy(
                     tapeMode = mode, tapePattern = pattern, baseWidth = ToolConversions.snapWidth(Tool.TAPE, width.toDouble()),
-                    scale = scale, colorOverride = colorOverride, rgba = active ?: LocalPalette.current.text,
+                    scale = scale, colorOverride = colorOverride, rgba = active,
                 )
                 StrokePreview(Tool.TAPE, preview, editor, Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp))
                 val modes = TapeMode.entries
@@ -745,7 +745,7 @@ fun TapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
                     ColorOrNone(
                         stringResource(R.string.default_choice),
                         colorOverride,
-                        suggested = active ?: LocalPalette.current.text,
+                        suggested = active,
                         onChange = { colorOverride = it; emit() },
                     ) { d, p ->
                         ColorPickerPopup(initial = colorOverride ?: active, recents = editor.hostRecentColors, onDismiss = d, onPick = p)

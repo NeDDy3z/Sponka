@@ -1,3 +1,4 @@
 - Fixed links without https
 - Fixed grain paper looking the same as plain
 - Fixed connector width when resizing with other items
+- Fixed colour highlight in toolbar and pencilcase

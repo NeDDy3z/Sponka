@@ -233,10 +233,10 @@ private fun ToolbarItemView(
             Box {
                 Swatch(
                     color = color.toComposeColor(),
-                    active = i == editor.activeColorIndex,
+                    active = i == editor.armedSwatch,
                     drag = editor,
                     ink = color,
-                    onClick = { if (i == editor.activeColorIndex) setSwitcherIndex(i) else editor.pickColor(i) },
+                    onClick = { if (i == editor.armedSwatch) setSwitcherIndex(i) else editor.pickColor(i) },
                 )
                 if (switcherIndex == i) ColorSwitcherPopup(editor, i) { setSwitcherIndex(null) }
             }
