@@ -221,9 +221,9 @@ abstract class LayerActions {
     }
 }
 
-/** The name a layer shows: its own, or "Layer N" by its place from the bottom. */
+/** The name a layer shows: its own, or "Layer N", which stays with it wherever it is moved. */
 @Composable
-internal fun layerName(layer: Layer, index: Int): String = layer.name.ifBlank { stringResource(R.string.layer_n, index + 1) }
+private fun layerName(layer: Layer): String = layer.name.ifBlank { stringResource(R.string.layer_n, layer.id + 1) }
 
 private val ROW = 48.dp
 
@@ -331,7 +331,7 @@ private fun LayerRow(actions: LayerActions, layer: Layer, index: Int, count: Int
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            layerName(layer, index),
+            layerName(layer),
             color = if (!layer.visible) dim else if (active) accent else palette.text.toComposeColor(),
             fontWeight = if (active) FontWeight.Medium else null,
             fontSize = 13.sp,
