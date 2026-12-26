@@ -112,6 +112,7 @@ class InfiniteInteraction(
     /** Like [itemsIn], but with what is locked too: what shows. */
     private val shownIn: (Rect) -> List<CanvasItem>,
     private val onOpenLayer: (CanvasItem) -> Boolean,
+    private val onActiveLayer: (CanvasItem) -> Boolean,
     /** Asked before drawing; true, having told the user, while the active layer is hidden or locked. */
     private val layerBlocked: () -> Boolean,
     /** The selection or its overlay changed: rebuild the chrome geometry. */
@@ -1091,7 +1092,7 @@ class InfiniteInteraction(
         val sel = selection() ?: return false
         val dpPerUnit = viewport.zoom / devicePxPerDp().coerceAtLeast(1e-9)
         val ring = CircleLasso.loop(List(stroke.sampleCount) { Pt(stroke.xAt(it), stroke.yAt(it)) }, dpPerUnit) ?: return false
-        val members = SelectionMath.lassoMembers(itemsIn(Rect.bounding(ring)), ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds)
+        val members = SelectionMath.lassoMembers(reachedIn(Rect.bounding(ring), Tool.SELECT), ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds)
         if (members.isEmpty()) return false
         onWetStroke(null)
         sel.select(members)
@@ -1109,7 +1110,7 @@ class InfiniteInteraction(
         val passes = Scribble.passes(path, dpPerUnit) ?: return false
         val radius = stroke.config.baseWidth / 2.0 + Scribble.TOUCH_DP / dpPerUnit
         // Only what the eraser may take; a scribble is ink, so it takes only lines.
-        val candidates = itemsIn(Rect.bounding(path).outset(radius)).filter { EraseRule.erasable(it, configFor(Tool.ERASER).erasableKinds) }
+        val candidates = reachedIn(Rect.bounding(path).outset(radius), Tool.ERASER).filter { EraseRule.erasable(it, configFor(Tool.ERASER).erasableKinds) }
         val taken = Scribble.taken(passes, radius, candidates) { c, x, y, r -> EraseRule.touchesLine(c, x, y, r) }
         if (taken.isEmpty()) return false
         onWetStroke(null)
@@ -1310,7 +1311,7 @@ class InfiniteInteraction(
         val sel = selection() ?: return false
         val slop = TAP_SLOP_PX / viewport.zoom
         val hit = grabbableAt(at)
-            ?: itemsIn(Rect(at.x - slop, at.y - slop, slop * 2, slop * 2)).lastOrNull { !it.locked && it.intersectsCircle(at.x, at.y, slop) }
+            ?: reachedIn(Rect(at.x - slop, at.y - slop, slop * 2, slop * 2), Tool.SELECT).lastOrNull { !it.locked && it.intersectsCircle(at.x, at.y, slop) }
             ?: return false
         sel.select(listOf(hit))
         onSelectionChanged()
@@ -1340,8 +1341,13 @@ class InfiniteInteraction(
         val pad = maxOf(TAP_SLOP_PX / viewport.zoom, reach)
         val near = Rect(content.x - pad, content.y - pad, pad * 2, pad * 2)
         // The index comes back in z-order, so the topmost item is the one picked.
-        return SelectionMath.pick(shownIn(near).filter(onOpenLayer), content, reach)
+        return SelectionMath.pick(shownIn(near).filter { onOpenLayer(it) && (it.locked || onReachedLayer(it, Tool.SELECT)) }, content, reach)
     }
+
+    /** Whether [tool], the eraser or Tool.SELECT for both selections, is set to reach the layer [item] is on. */
+    private fun onReachedLayer(item: CanvasItem, tool: Tool): Boolean = configFor(tool).allLayers || onActiveLayer(item)
+
+    private fun reachedIn(rect: Rect, tool: Tool): List<CanvasItem> = itemsIn(rect).filter { onReachedLayer(it, tool) }
 
     /** [itemAt] but skipping anything pinned, which is what a tap or a drag may actually grab. */
     private fun grabbableAt(content: Pt): CanvasItem? = itemAt(content)?.takeUnless { it.locked }
@@ -1358,7 +1364,7 @@ class InfiniteInteraction(
         val rect = bandRect
         bandRect = null
         if (sel != null && rect != null && (rect.w > 1e-6 || rect.h > 1e-6)) {
-            sel.select(SelectionMath.bandMembers(itemsIn(rect), rect, configFor(Tool.SELECT).selectWholeItems, configFor(Tool.SELECT).selectKinds))
+            sel.select(SelectionMath.bandMembers(reachedIn(rect, Tool.SELECT), rect, configFor(Tool.SELECT).selectWholeItems, configFor(Tool.SELECT).selectKinds))
         }
         onSelectionChanged()
         requestRender()
@@ -1391,7 +1397,7 @@ class InfiniteInteraction(
         val sel = selection()
         if (sel != null && lassoPoints.size >= 3) {
             val bounds = Rect.bounding(lassoPoints)
-            sel.select(SelectionMath.lassoMembers(itemsIn(bounds), lassoPoints.toList(), configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds))
+            sel.select(SelectionMath.lassoMembers(reachedIn(bounds, Tool.SELECT), lassoPoints.toList(), configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds))
         }
         lassoPoints.clear()
         onSelectionChanged()
@@ -2160,7 +2166,7 @@ class InfiniteInteraction(
         eraserSpeed.move(Pt(vx, vy) / devicePxPerDp(), System.nanoTime())
         onEraserCursor(Pt(vx, vy), eraserRadius() * viewport.zoom)
         val content = viewport.viewportToContent(Pt(vx, vy))
-        session.erase(content.x, content.y, eraserRadius(), areaErase(), configFor(Tool.ERASER).erasableKinds)
+        session.erase(content.x, content.y, eraserRadius(), areaErase(), configFor(Tool.ERASER).erasableKinds, configFor(Tool.ERASER).allLayers)
         requestRender()
     }
 
@@ -2170,7 +2176,7 @@ class InfiniteInteraction(
         eraseSession = null
         if (lassoErasing && lassoPoints.size >= 3) {
             val loop = lassoPoints.toList()
-            session.eraseWhole(SelectionMath.lassoMembers(itemsIn(Rect.bounding(loop)), loop, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.ERASER).erasableKinds))
+            session.eraseWhole(SelectionMath.lassoMembers(reachedIn(Rect.bounding(loop), Tool.ERASER), loop, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.ERASER).erasableKinds))
         }
         if (lassoErasing) {
             lassoErasing = false

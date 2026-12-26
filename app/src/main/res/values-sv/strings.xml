@@ -1086,6 +1086,8 @@
     <string name="unlock_layer">Lås upp lager</string>
     <string name="layer_blocked">Det här lagret är dolt eller låst. Visa det, lås upp det eller välj ett annat lager.</string>
     <string name="merge_with">Slå ihop med…</string>
+    <string name="all_layers">Alla lager</string>
+    <string name="move_to_layer">Flytta till lager</string>
     <string name="move_layer_up">Flytta upp</string>
     <string name="move_layer_down">Flytta ner</string>
     <string name="move_selection_here">Flytta markeringen hit</string>

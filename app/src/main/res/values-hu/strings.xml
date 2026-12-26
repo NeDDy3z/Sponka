@@ -1086,6 +1086,8 @@
     <string name="unlock_layer">Réteg feloldása</string>
     <string name="layer_blocked">Ez a réteg rejtett vagy zárolt. Előbb jelenítsd meg, oldd fel, vagy válassz másik réteget.</string>
     <string name="merge_with">Egyesítés ezzel…</string>
+    <string name="all_layers">Minden réteg</string>
+    <string name="move_to_layer">Áthelyezés rétegre</string>
     <string name="move_layer_up">Mozgatás fel</string>
     <string name="move_layer_down">Mozgatás le</string>
     <string name="move_selection_here">Kijelölés áthelyezése ide</string>

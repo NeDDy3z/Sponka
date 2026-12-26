@@ -1071,6 +1071,8 @@
     <string name="unlock_layer">ปลดล็อกเลเยอร์</string>
     <string name="layer_blocked">เลเยอร์นี้ถูกซ่อนหรือล็อกอยู่ ให้แสดง ปลดล็อก หรือเลือกเลเยอร์อื่นก่อน</string>
     <string name="merge_with">ผสานกับ…</string>
+    <string name="all_layers">ทุกเลเยอร์</string>
+    <string name="move_to_layer">ย้ายไปยังเลเยอร์</string>
     <string name="move_layer_up">ย้ายขึ้น</string>
     <string name="move_layer_down">ย้ายลง</string>
     <string name="move_selection_here">ย้ายสิ่งที่เลือกมาที่นี่</string>

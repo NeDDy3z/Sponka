@@ -50,15 +50,15 @@ class EraseSession(private val doc: InfiniteDocument) {
      * Pass the eraser over ([cx], [cy]) with [radius], in content space. Returns the region that
      * changed, or null when nothing was under it.
      *
-     * Only the [kinds] the eraser tool is set to take are touched, and nothing locked. A fill, tape,
+     * Only the [kinds] the eraser tool is set to take are touched, and nothing locked; without [allLayers], only on the active layer. A fill, tape,
      * text box, image, table or audio it touches at all goes whole, in both modes; a filled shape it
      * touches inside but not on its outline loses just its fill (see [EraseRule]).
      */
-    fun erase(cx: Double, cy: Double, radius: Double, area: Boolean, kinds: Set<SelectKind>): Rect? {
+    fun erase(cx: Double, cy: Double, radius: Double, area: Boolean, kinds: Set<SelectKind>, allLayers: Boolean = true): Rect? {
         val box = Rect(cx - radius, cy - radius, radius * 2, radius * 2)
         var dirty: Rect? = null
         for (item in doc.itemsIn(box)) {
-            if (!EraseRule.erasable(item, kinds) || !doc.layers.editable(item)) continue
+            if (!EraseRule.erasable(item, kinds) || !doc.layers.reaches(item, allLayers)) continue
             if (EraseRule.takesFill(item, cx, cy, radius, kinds)) {
                 val shape = item as ShapeItem
                 unfilled.add(RefillShapes.Entry(shape, shape.fillRgba, null))

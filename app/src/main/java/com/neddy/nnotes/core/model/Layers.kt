@@ -39,6 +39,9 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
         return layer.visible && !layer.locked
     }
 
+    /** [editable], and on the active layer unless [allLayers]. */
+    fun reaches(item: CanvasItem, allLayers: Boolean): Boolean = editable(item) && (allLayers || item.layer == active)
+
     /** The layer that takes what is inserted or pasted: the active one, or the topmost open one while that is hidden or locked. */
     val landing: Int get() = if (open(active)) active else layers.lastOrNull { open(it.id) }?.id ?: active
 

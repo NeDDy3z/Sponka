@@ -260,6 +260,9 @@ abstract class LayerActions {
 
     val canMoveSelection: Boolean get() = selected().isNotEmpty()
 
+    /** Whether the selection can go onto layer [id]: shown, unlocked, and not where all of it is already. */
+    fun canTakeSelection(id: Int): Boolean = stack.open(id) && selected().any { it.layer != id }
+
     fun moveSelection(id: Int) {
         val items = selected()
         if (items.isEmpty()) return
@@ -277,7 +280,7 @@ internal object LayerClipboard {
 
 /** The name a layer shows: its own, or "Layer N", which stays with it wherever it is moved. */
 @Composable
-private fun layerName(layer: Layer): String = layer.name.ifBlank { stringResource(R.string.layer_n, layer.id + 1) }
+internal fun layerName(layer: Layer): String = layer.name.ifBlank { stringResource(R.string.layer_n, layer.id + 1) }
 
 /** The toolbar's way to the layers, lit while something other than the bottom layer is drawn on. */
 @Composable
@@ -450,7 +453,7 @@ private fun LayerOptions(actions: LayerActions, layers: List<Layer>, layer: Laye
     ListRow(NnotesIcons.duplicate, stringResource(R.string.duplicate)) { onBack(); actions.duplicate(id) }
     MenuDivider()
     ListRow(NnotesIcons.arrowDownToLine, stringResource(R.string.merge_with), enabled = layers.any { actions.canMerge(id, it.id) }, next = true, onClick = onMerge)
-    if (actions.canMoveSelection) ListRow(NnotesIcons.layers, stringResource(R.string.move_selection_here)) { onBack(); actions.moveSelection(id) }
+    if (actions.canMoveSelection) ListRow(NnotesIcons.layers, stringResource(R.string.move_selection_here), enabled = actions.canTakeSelection(id)) { onBack(); actions.moveSelection(id) }
     MenuDivider()
     ListRow(NnotesIcons.trash, stringResource(R.string.delete), danger = true, enabled = layers.size > 1) { onBack(); actions.delete(id) }
 }

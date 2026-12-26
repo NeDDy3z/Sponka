@@ -670,6 +670,7 @@ data class Settings(
             .put("select_kinds_off", kindsJson(SelectKind.ALL - c.selectKinds))
             .put("snap_to_margins", c.snapToMargins)
             .put("straight_line", c.straightLine)
+            .put("all_layers", c.allLayers)
             .put("scale", c.scale)
             .put("highlighter_alpha", c.highlighterAlpha)
             .put("highlighter_inverse", c.highlighterInverse)
@@ -732,6 +733,7 @@ data class Settings(
                 lockPanY = o.optBoolean("lock_pan_y", d.lockPanY),
                 panSensitivity = o.optInt("pan_sensitivity", d.panSensitivity).coerceIn(1, 10),
                 panGlide = o.optBoolean("pan_glide", d.panGlide),
+                allLayers = o.optBoolean("all_layers", d.allLayers),
                 straightLine = o.optBoolean("straight_line", d.straightLine),
                 scale = o.optBoolean("scale", d.scale),
                 highlighterAlpha = o.optDouble("highlighter_alpha", d.highlighterAlpha),

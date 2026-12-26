@@ -1087,6 +1087,8 @@
     <string name="unlock_layer">Unlock layer</string>
     <string name="layer_blocked">This layer is hidden or locked. Show, unlock or pick another layer first.</string>
     <string name="merge_with">Merge with…</string>
+    <string name="all_layers">All layers</string>
+    <string name="move_to_layer">Move to layer</string>
     <string name="move_layer_up">Move up</string>
     <string name="move_layer_down">Move down</string>
     <string name="move_selection_here">Move selection here</string>

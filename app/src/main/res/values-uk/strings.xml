@@ -1063,6 +1063,8 @@
     <string name="unlock_layer">Розблокувати шар</string>
     <string name="layer_blocked">Цей шар приховано або заблоковано. Покажіть його, розблокуйте або виберіть інший.</string>
     <string name="merge_with">Об\'єднати з…</string>
+    <string name="all_layers">Усі шари</string>
+    <string name="move_to_layer">Перемістити на шар</string>
     <string name="move_layer_up">Вище</string>
     <string name="move_layer_down">Нижче</string>
     <string name="move_selection_here">Перемістити виділення сюди</string>

@@ -143,6 +143,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         itemsIn = { rect -> document.itemsIn(rect).filter(document.layers::editable) },
         shownIn = { rect -> document.itemsIn(rect).shownOn(document.layers) },
         onOpenLayer = { document.layers.open(it.layer) },
+        onActiveLayer = { it.layer == document.layers.active },
         layerBlocked = { layerBlocked() },
         onSelectionChanged = { publishOverlay() },
         onCommitSelection = { commitSelection(it) },
@@ -611,7 +612,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
 
     /** Delete whatever is selected, as one undoable edit. */
     /** The canvas's layers; each change is one undo step, and showing or hiding one rebuilds the scene. */
-    val layerActions = object : LayerActions() {
+    override val layerActions = object : LayerActions() {
         override val stack get() = document.layers
 
         override fun selected() = selection.items.toList()
@@ -2838,7 +2839,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     /** Select everything unlocked on the canvas, which on an unbounded one means most of it. */
     fun selectAll() {
         if (document.isEmpty) return
-        selection.select(document.items.filter { !it.locked })
+        selection.select(document.items.filter { document.layers.reaches(it, configFor(Tool.SELECT).allLayers) })
         armTool(Tool.SELECT)
         publishOverlay()
     }

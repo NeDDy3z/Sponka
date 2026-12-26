@@ -1063,6 +1063,8 @@
     <string name="unlock_layer">Разблокировать слой</string>
     <string name="layer_blocked">Этот слой скрыт или заблокирован. Покажите его, разблокируйте или выберите другой.</string>
     <string name="merge_with">Объединить с…</string>
+    <string name="all_layers">Все слои</string>
+    <string name="move_to_layer">Переместить на слой</string>
     <string name="move_layer_up">Выше</string>
     <string name="move_layer_down">Ниже</string>
     <string name="move_selection_here">Переместить выделение сюда</string>

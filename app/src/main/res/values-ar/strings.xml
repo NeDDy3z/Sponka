@@ -1146,6 +1146,8 @@
     <string name="unlock_layer">إلغاء قفل الطبقة</string>
     <string name="layer_blocked">هذه الطبقة مخفية أو مقفلة. أظهرها أو ألغِ قفلها أو اختر طبقة أخرى أولاً.</string>
     <string name="merge_with">دمج مع…</string>
+    <string name="all_layers">كل الطبقات</string>
+    <string name="move_to_layer">نقل إلى طبقة</string>
     <string name="move_layer_up">نقل لأعلى</string>
     <string name="move_layer_down">نقل لأسفل</string>
     <string name="move_selection_here">نقل التحديد إلى هنا</string>

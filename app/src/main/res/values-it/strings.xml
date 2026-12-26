@@ -1101,6 +1101,8 @@
     <string name="unlock_layer">Sblocca livello</string>
     <string name="layer_blocked">Questo livello è nascosto o bloccato. Mostralo, sbloccalo o scegli un altro livello.</string>
     <string name="merge_with">Unisci con…</string>
+    <string name="all_layers">Tutti i livelli</string>
+    <string name="move_to_layer">Sposta nel livello</string>
     <string name="move_layer_up">Sposta su</string>
     <string name="move_layer_down">Sposta giù</string>
     <string name="move_selection_here">Sposta qui la selezione</string>

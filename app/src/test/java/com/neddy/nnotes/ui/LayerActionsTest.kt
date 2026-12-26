@@ -137,6 +137,15 @@ class LayerActionsTest {
         assertEquals(items[3], page.items.last { it.layer == 1 })
     }
 
+    @Test fun aSelectionGoesOnlyWhereItIsNotYetAndCanBeSeen() {
+        assertFalse(actions.canTakeSelection(1))
+        picked = listOf(items[1])
+        assertFalse(actions.canTakeSelection(1))
+        assertTrue(actions.canTakeSelection(2))
+        actions.setLocked(2, true)
+        assertFalse(actions.canTakeSelection(2))
+    }
+
     @Test fun deletingTakesTheItemsAndUndoReturnsThem() {
         actions.delete(1)
         assertEquals(listOf(0, 2), page.items.map { it.layer })

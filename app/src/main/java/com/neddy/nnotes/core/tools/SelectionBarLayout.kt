@@ -7,6 +7,7 @@ enum class SelectionAction(val id: String, val onBarByDefault: Boolean) {
     COPY("copy", true),
     DUPLICATE("duplicate", true),
     ARRANGE("arrange", true),
+    LAYER("layer", true),
     LOCK("lock", true),
     PLAY("play", true),
     CROP("crop", true),

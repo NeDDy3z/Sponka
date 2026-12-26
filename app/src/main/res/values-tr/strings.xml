@@ -1086,6 +1086,8 @@
     <string name="unlock_layer">Katmanın kilidini aç</string>
     <string name="layer_blocked">Bu katman gizli veya kilitli. Gösterin, kilidini açın veya başka bir katman seçin.</string>
     <string name="merge_with">Şununla birleştir…</string>
+    <string name="all_layers">Tüm katmanlar</string>
+    <string name="move_to_layer">Katmana taşı</string>
     <string name="move_layer_up">Yukarı taşı</string>
     <string name="move_layer_down">Aşağı taşı</string>
     <string name="move_selection_here">Seçimi buraya taşı</string>

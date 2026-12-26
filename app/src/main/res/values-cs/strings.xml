@@ -1039,6 +1039,8 @@
     <string name="unlock_layer">Odemknout vrstvu</string>
     <string name="layer_blocked">Tato vrstva je skrytá nebo zamčená. Nejdřív ji zobrazte, odemkněte nebo vyberte jinou.</string>
     <string name="merge_with">Sloučit s…</string>
+    <string name="all_layers">Všechny vrstvy</string>
+    <string name="move_to_layer">Přesunout do vrstvy</string>
     <string name="move_layer_up">Posunout nahoru</string>
     <string name="move_layer_down">Posunout dolů</string>
     <string name="move_selection_here">Přesunout výběr sem</string>

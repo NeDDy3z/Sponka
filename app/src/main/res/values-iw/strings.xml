@@ -1101,6 +1101,8 @@
     <string name="unlock_layer">ביטול נעילת השכבה</string>
     <string name="layer_blocked">השכבה הזו מוסתרת או נעולה. יש להציג אותה, לבטל את הנעילה או לבחור שכבה אחרת.</string>
     <string name="merge_with">מיזוג עם…</string>
+    <string name="all_layers">כל השכבות</string>
+    <string name="move_to_layer">העברה לשכבה</string>
     <string name="move_layer_up">הזזה למעלה</string>
     <string name="move_layer_down">הזזה למטה</string>
     <string name="move_selection_here">העברת הבחירה לכאן</string>

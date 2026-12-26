@@ -180,6 +180,8 @@ data class ToolConfig(
     val opacity: Double = 0.5,
     /** The width slider's Expand range switch: a wider range in half steps. Pens and highlighter; never written to a file. */
     val expandRange: Boolean = false,
+    /** Eraser and select/lasso: reach every shown and unlocked layer, not just the active one. Kept on [Tool.SELECT] for both selections. */
+    val allLayers: Boolean = true,
 ) {
     /** A finger's move turned into the view's move: locked axes drop out, the rest is scaled (1 -> 0.2x, 10 -> 3x). */
     fun panDelta(dx: Double, dy: Double): Pt {

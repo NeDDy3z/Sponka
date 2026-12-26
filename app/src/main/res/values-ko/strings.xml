@@ -1071,6 +1071,8 @@
     <string name="unlock_layer">레이어 잠금 해제</string>
     <string name="layer_blocked">이 레이어는 숨겨져 있거나 잠겨 있습니다. 표시하거나 잠금을 해제하거나 다른 레이어를 선택하세요.</string>
     <string name="merge_with">다음과 병합…</string>
+    <string name="all_layers">모든 레이어</string>
+    <string name="move_to_layer">레이어로 이동</string>
     <string name="move_layer_up">위로 이동</string>
     <string name="move_layer_down">아래로 이동</string>
     <string name="move_selection_here">선택 항목을 여기로 이동</string>

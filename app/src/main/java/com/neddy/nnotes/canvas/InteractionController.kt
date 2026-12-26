@@ -1721,6 +1721,12 @@ class InteractionController(
     /** Can be picked, erased or moved: unlocked, on a shown and unlocked layer. */
     private fun editable(item: CanvasItem): Boolean = state.document.layers.editable(item)
 
+    /** [editable], on the layers the select tools are set to reach. */
+    private fun selectable(item: CanvasItem): Boolean = state.document.layers.reaches(item, configFor(Tool.SELECT).allLayers)
+
+    /** [editable], on the layers the eraser is set to reach. */
+    private fun erasable(item: CanvasItem): Boolean = state.document.layers.reaches(item, configFor(Tool.ERASER).allLayers)
+
     /** Add a finished stroke to its page and its cache; returns the command that undoes it. */
     private fun fileStroke(stroke: Stroke, pageIndex: Int): Command {
         simplifyForCommit(stroke)
@@ -1885,7 +1891,7 @@ class InteractionController(
         val page = state.document.pages.getOrNull(pageIndex) ?: return false
         val dpPerUnit = state.zoom / state.devicePxPerDp
         val ring = CircleLasso.loop(List(stroke.sampleCount) { Pt(stroke.xAt(it), stroke.yAt(it)) }, dpPerUnit) ?: return false
-        val members = SelectionMath.lassoMembers(page.items, ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds).filter(::editable)
+        val members = SelectionMath.lassoMembers(page.items, ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds).filter(::selectable)
         if (members.isEmpty()) return false
         setSelection(members.map { Selected(pageIndex, it) })
         refreshSelectionMenu()
@@ -1908,7 +1914,7 @@ class InteractionController(
         val radius = stroke.config.baseWidth / 2.0 + Scribble.TOUCH_DP / dpPerUnit
         val reach = Rect.bounding(path).outset(radius)
         val candidates = ArrayList<Any>()
-        page.items.filterTo(candidates) { EraseRule.erasable(it, eraser.erasableKinds) && editable(it) && it.paintBounds().intersects(reach) }
+        page.items.filterTo(candidates) { EraseRule.erasable(it, eraser.erasableKinds) && erasable(it) && it.paintBounds().intersects(reach) }
         if (eraser.eraseMarkups) candidates.addAll(page.markups)
         val ptPerPx = 72.0 / state.document.dpi
         // A scribble is ink, so it takes only lines, never a fill.
@@ -2019,7 +2025,7 @@ class InteractionController(
      *  at all. Returns the repaint region, or null if nothing changed. */
     private fun eraseStrokesFromPage(page: Page, cx: Double, cy: Double, radius: Double, kinds: Set<SelectKind>): Rect? {
         var dirty = unfillOnPage(page, cx, cy, radius, kinds)
-        val toRemove = page.items.filter { EraseRule.takes(it, cx, cy, radius, kinds) && editable(it) }
+        val toRemove = page.items.filter { EraseRule.takes(it, cx, cy, radius, kinds) && erasable(it) }
         if (toRemove.isEmpty()) return dirty
         if (!eraseSnapshots.containsKey(page)) eraseSnapshots[page] = page.items.toList()
         for (item in toRemove) {
@@ -2038,7 +2044,7 @@ class InteractionController(
         var i = 0
         while (i < page.items.size) {
             val item = page.items[i]
-            val frags: List<CanvasItem>? = if (!EraseRule.erasable(item, kinds) || !editable(item)) {
+            val frags: List<CanvasItem>? = if (!EraseRule.erasable(item, kinds) || !erasable(item)) {
                 null
             } else if (EraseRule.whole(item)) {
                 // Only lines are cut: whatever the eraser touches of anything else, it takes whole.
@@ -2077,7 +2083,7 @@ class InteractionController(
     private fun unfillOnPage(page: Page, cx: Double, cy: Double, radius: Double, kinds: Set<SelectKind>): Rect? {
         var dirty: Rect? = null
         for (item in page.items) {
-            if (!EraseRule.takesFill(item, cx, cy, radius, kinds) || !editable(item)) continue
+            if (!EraseRule.takesFill(item, cx, cy, radius, kinds) || !erasable(item)) continue
             val shape = item as ShapeItem
             eraseUnfilled += RefillShapes.Entry(shape, shape.fillRgba, null)
             shape.fillRgba = null
@@ -2326,8 +2332,8 @@ class InteractionController(
         val local = state.toPageSpace(pageIndex, content)
         val slop = TAP_SLOP / state.zoom
         val items = state.document.pages[pageIndex].items
-        val hit = items.lastOrNull { editable(it) && it.contains(local) }
-            ?: items.lastOrNull { editable(it) && it.intersectsCircle(local.x, local.y, slop) }
+        val hit = items.lastOrNull { selectable(it) && it.contains(local) }
+            ?: items.lastOrNull { selectable(it) && it.intersectsCircle(local.x, local.y, slop) }
             ?: return false
         setSelection(listOf(Selected(pageIndex, hit)))
         refreshSelectionMenu()
@@ -2352,7 +2358,7 @@ class InteractionController(
             // A table is grabbed by its lines, so a press inside a cell can start a band over what's in it.
             val slop = TAP_SLOP / state.zoom
             val hit = SelectionMath.pick(state.document.pages[pageIndex].items, local, pickReach()) {
-                editable(it) && (it !is TableItem || it.intersectsCircle(local.x, local.y, slop))
+                selectable(it) && (it !is TableItem || it.intersectsCircle(local.x, local.y, slop))
             }
             if (hit != null) {
                 if (selection.none { it.item === hit }) setSelection(listOf(Selected(pageIndex, hit)))
@@ -2377,7 +2383,7 @@ class InteractionController(
             setSelection(
                 SelectionMath.bandMembers(state.document.pages, state.pageRects, band, configFor(Tool.SELECT).selectWholeItems, configFor(Tool.SELECT).selectKinds) { i, p ->
                     state.toPageSpace(i, p)
-                }.filter { it.pageIndex in drawable && editable(it.item) }, // hidden paginated neighbours don't select
+                }.filter { it.pageIndex in drawable && selectable(it.item) }, // hidden paginated neighbours don't select
             )
         }
         bandRect = null
@@ -2396,7 +2402,7 @@ class InteractionController(
             val drawable = state.drawablePageRange()
             val members = SelectionMath.lassoMembers(state.document.pages, state.pageRects, lassoPoints, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.ERASER).erasableKinds) { i, p ->
                 state.toPageSpace(i, p)
-            }.filter { it.pageIndex in drawable && editable(it.item) }
+            }.filter { it.pageIndex in drawable && erasable(it.item) }
             val markups = lassoEraseMarkups(drawable)
             took = members.isNotEmpty() || markups.isNotEmpty()
             if (members.isNotEmpty()) {
@@ -2459,7 +2465,7 @@ class InteractionController(
             val drawable = state.drawablePageRange()
             val members = SelectionMath.lassoMembers(state.document.pages, state.pageRects, lassoPoints, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds) { i, p ->
                 state.toPageSpace(i, p)
-            }.filter { it.pageIndex in drawable && editable(it.item) } // hidden paginated neighbours don't select
+            }.filter { it.pageIndex in drawable && selectable(it.item) } // hidden paginated neighbours don't select
             if (members.isEmpty()) {
                 clearSelection()
             } else {
@@ -4222,7 +4228,7 @@ class InteractionController(
             tool == Tool.LASSO || tool == Tool.SHAPE || tool == Tool.TEXT || tool == Tool.TEXT_BOX || tool == Tool.TAPE)
         val pageIndex = state.pageIndexAtContent(content)
         val hit = if (pageIndex != null) {
-            SelectionMath.pick(state.document.pages[pageIndex].items.filter { state.document.layers.open(it.layer) }, state.toPageSpace(pageIndex, content), pickReach())
+            SelectionMath.pick(state.document.pages[pageIndex].items.filter { state.document.layers.open(it.layer) && (it.locked || selectable(it)) }, state.toPageSpace(pageIndex, content), pickReach())
         } else {
             null
         }
@@ -4492,7 +4498,7 @@ class InteractionController(
     fun selectAll() {
         val all = ArrayList<Selected>()
         state.document.pages.forEachIndexed { i, page ->
-            page.items.forEach { if (editable(it)) all.add(Selected(i, it)) }
+            page.items.forEach { if (selectable(it)) all.add(Selected(i, it)) }
         }
         setSelection(all)
     }

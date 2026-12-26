@@ -551,6 +551,7 @@ fun EraserConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
     var markups by remember { mutableStateOf(base.eraseMarkups) }
     var dynamic by remember { mutableStateOf(base.dynamicErase) }
     var kinds by remember { mutableStateOf(base.erasableKinds) }
+    var allLayers by remember { mutableStateOf(base.allLayers) }
 
     fun emit() = editor.updateToolConfig(
         Tool.ERASER,
@@ -562,6 +563,7 @@ fun EraserConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             eraseMarkups = markups,
             dynamicErase = dynamic,
             erasableKinds = kinds,
+            allLayers = allLayers,
         ),
     )
 
@@ -582,6 +584,7 @@ fun EraserConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             KindChips(kinds) { kinds = it; emit() }
         }
         MenuCard(buildList<MenuGroup> {
+            add { MenuSwitch(stringResource(R.string.all_layers), allLayers) { allLayers = it; emit() } }
             // SCALE off: the eraser holds a constant on-screen size whatever zoom you are at.
             add { MenuSwitch(stringResource(R.string.caption_scale), scale) { scale = it; emit() } }
             add { MenuSwitch(stringResource(R.string.caption_dynamic_erase), dynamic) { dynamic = it; emit() } }
@@ -642,12 +645,13 @@ fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (
     var whole by remember(tool) { mutableStateOf(base.selectWholeItems) }
     var snap by remember(tool) { mutableStateOf(base.snapToMargins) }
     var kinds by remember { mutableStateOf(editor.toolConfig(Tool.SELECT).selectKinds) }
+    var allLayers by remember { mutableStateOf(editor.toolConfig(Tool.SELECT).allLayers) }
     var prefs by remember { mutableStateOf(editor.hostPreferences) }
     fun setPrefs(p: com.neddy.nnotes.settings.Preferences) { prefs = p; editor.updatePreferences(p) }
 
     fun emit() {
         editor.updateToolConfig(tool, base.copy(switchBackAfterSelect = switchBack, selectWholeItems = whole, snapToMargins = snap))
-        editor.updateToolConfig(Tool.SELECT, editor.toolConfig(Tool.SELECT).copy(selectKinds = kinds))
+        editor.updateToolConfig(Tool.SELECT, editor.toolConfig(Tool.SELECT).copy(selectKinds = kinds, allLayers = allLayers))
     }
 
     ToolMenu(stringResource(if (tool == Tool.LASSO) R.string.tool_lasso else R.string.title_select), onDismiss) {
@@ -662,6 +666,7 @@ fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (
             KindChips(kinds) { kinds = it; emit() }
         }
         MenuCard(buildList<MenuGroup> {
+            add { MenuSwitch(stringResource(R.string.all_layers), allLayers) { allLayers = it; emit() } }
             add { MenuSwitch(stringResource(R.string.caption_select_whole_items), whole) { whole = it; emit() } }
             // Re-arm the previous pen/highlighter once a selection action (move, resize, delete,
             // cut, copy, duplicate) finishes, so a quick edit doesn't strand you in select.

@@ -4590,7 +4590,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     /** The note's layers, shared by every page; each change is one undo step. */
-    val layerActions = object : LayerActions() {
+    override val layerActions = object : LayerActions() {
         override val stack get() = state.document.layers
 
         override fun selected() = controller.selectedItems()

@@ -1101,6 +1101,8 @@
     <string name="unlock_layer">Desbloquear camada</string>
     <string name="layer_blocked">Esta camada está oculta ou bloqueada. Mostre-a, desbloqueie-a ou escolha outra camada.</string>
     <string name="merge_with">Unir com…</string>
+    <string name="all_layers">Todas as camadas</string>
+    <string name="move_to_layer">Mover para a camada</string>
     <string name="move_layer_up">Mover para cima</string>
     <string name="move_layer_down">Mover para baixo</string>
     <string name="move_selection_here">Mover a seleção para aqui</string>

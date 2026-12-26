@@ -1025,6 +1025,8 @@
     <string name="unlock_layer">Desbloquear capa</string>
     <string name="layer_blocked">Esta capa está oculta o bloqueada. Muéstrala, desbloquéala o elige otra capa.</string>
     <string name="merge_with">Combinar con…</string>
+    <string name="all_layers">Todas las capas</string>
+    <string name="move_to_layer">Mover a la capa</string>
     <string name="move_layer_up">Subir</string>
     <string name="move_layer_down">Bajar</string>
     <string name="move_selection_here">Mover la selección aquí</string>

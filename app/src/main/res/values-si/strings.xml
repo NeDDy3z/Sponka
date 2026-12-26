@@ -1086,6 +1086,8 @@
     <string name="unlock_layer">ස්තරයේ අගුළු හරින්න</string>
     <string name="layer_blocked">මෙම ස්තරය සඟවා හෝ අගුළු දමා ඇත. පළමුව එය පෙන්වන්න, අගුළු හරින්න, නැතහොත් වෙනත් ස්තරයක් තෝරන්න.</string>
     <string name="merge_with">සමඟ ඒකාබද්ධ කරන්න…</string>
+    <string name="all_layers">සියලු ස්තර</string>
+    <string name="move_to_layer">ස්තරයට ගෙන යන්න</string>
     <string name="move_layer_up">ඉහළට ගෙනයන්න</string>
     <string name="move_layer_down">පහළට ගෙනයන්න</string>
     <string name="move_selection_here">තේරීම මෙතැනට ගෙනෙන්න</string>
