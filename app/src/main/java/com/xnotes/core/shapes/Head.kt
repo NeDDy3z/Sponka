@@ -73,11 +73,11 @@ enum class Head(val id: String) {
             val last = path.contours.indexOfLast { !it.closed }
             val contours = path.contours.toMutableList()
             val heads = ArrayList<ShapePath>(2)
-            endOf(contours[last])?.let { (at, dir) ->
+            endOf(contours[last], width)?.let { (at, dir) ->
                 heads += end.paths(at, dir, width)
                 contours[last] = trimEnd(contours[last], end.inset(width))
             }
-            startOf(contours[first])?.let { (at, dir) ->
+            startOf(contours[first], width)?.let { (at, dir) ->
                 heads += start.paths(at, dir, width)
                 contours[first] = reverse(trimEnd(reverse(contours[first]), start.inset(width)))
             }
@@ -86,19 +86,39 @@ enum class Head(val id: String) {
             return out + heads
         }
 
-        /** Where a contour ends and the way it is heading there. */
-        private fun endOf(c: VectorContour): Pair<Pt, Pt>? {
+        /** Where a contour ends and the way a head on a line [width] wide points there. */
+        private fun endOf(c: VectorContour, width: Double): Pair<Pt, Pt>? {
             val s = c.segments.lastOrNull() ?: return null
             val from = if (c.segments.size >= 2) c.segments[c.segments.size - 2].end else c.start
             val toward = when (s) {
                 is VectorSeg.Line -> from
-                is VectorSeg.Cubic -> listOf(s.c2, s.c1, from).firstOrNull { it.distanceTo(s.end) > 1e-9 } ?: from
+                is VectorSeg.Cubic -> listOf(aim(from, s, length(width)), s.c2, s.c1, from).firstOrNull { it.distanceTo(s.end) > 1e-9 } ?: from
             }
             val d = s.end - toward
             return if (d.length() < 1e-9) null else s.end to d.normalized()
         }
 
-        private fun startOf(c: VectorContour): Pair<Pt, Pt>? = endOf(reverse(c))
+        private fun startOf(c: VectorContour, width: Double): Pair<Pt, Pt>? = endOf(reverse(c), width)
+
+        /**
+         * What a head [length] long at [s]'s end points away from: [s]'s last handle, or when that is
+         * shorter than the head, and so hidden under it, a place back along the curve by the difference.
+         */
+        private fun aim(from: Pt, s: VectorSeg.Cubic, length: Double): Pt {
+            val back = length - s.c2.distanceTo(s.end)
+            return if (back <= 0.0) s.c2 else cubicAt(from, s.c1, s.c2, s.end, shareBack(from, s, back))
+        }
+
+        /** How far through [s] lies the place [distance] short of its end; 0 when it is all nearer. */
+        private fun shareBack(from: Pt, s: VectorSeg.Cubic, distance: Double): Double {
+            var lo = 0.0
+            var hi = 1.0
+            repeat(30) {
+                val t = (lo + hi) / 2.0
+                if (cubicAt(from, s.c1, s.c2, s.end, t).distanceTo(s.end) > distance) lo = t else hi = t
+            }
+            return lo
+        }
 
         /** [c] traced the other way round. */
         private fun reverse(c: VectorContour): VectorContour {
@@ -128,14 +148,7 @@ enum class Head(val id: String) {
                     VectorSeg.Line(from + (s.end - from) * keep)
                 }
                 is VectorSeg.Cubic -> {
-                    // Walk back along the curve to where it is [distance] from its end, then split there.
-                    var lo = 0.0
-                    var hi = 1.0
-                    repeat(30) {
-                        val t = (lo + hi) / 2.0
-                        if (cubicAt(from, s.c1, s.c2, s.end, t).distanceTo(s.end) > distance) lo = t else hi = t
-                    }
-                    val t = lo.coerceAtLeast(MIN_KEEP)
+                    val t = shareBack(from, s, distance).coerceAtLeast(MIN_KEEP)
                     val a = from + (s.c1 - from) * t
                     val b = s.c1 + (s.c2 - s.c1) * t
                     val e = s.c2 + (s.end - s.c2) * t

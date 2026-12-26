@@ -28,6 +28,14 @@ enum class Axis {
     }
 }
 
+/** [ways] with each diagonal one split into its two axes, so rounding never picks between them. */
+internal fun squareWays(ways: List<Pt>): List<Pt> = ways.flatMap { w ->
+    if (abs(abs(w.x) - abs(w.y)) < DIAGONAL_EPS * w.length()) listOf(Pt(w.x, 0.0), Pt(0.0, w.y)) else listOf(w)
+}
+
+/** Wide enough for a circle whose saved size was rounded. */
+private const val DIAGONAL_EPS = 0.01
+
 /**
  * A square-cornered route between two ends, kept so that it stays square whatever the ends do. The
  * first segment runs along [first] from the start, and each of [coords] is where the next segment
@@ -94,13 +102,14 @@ class Elbow(val first: Axis, val coords: DoubleArray) {
     }
 
     /**
-     * This route made to leave [from] the way a glued end must: along one of [ways] (its outward
-     * normals), heading out. What is there stays as far as it can. A route on the wrong axis drops
+     * This route made to leave [from] the way a glued end must: along one of its outward
+     * [normals], heading out. What is there stays as far as it can. A route on the wrong axis drops
      * its first coordinate when the route that leaves already leaves well, else gains one that
      * turns it out by [stub]; a route heading back into the end's [box] gains a stub out and a
      * coordinate that takes it round. No obstacle is looked at: this is how a connector follows.
      */
-    fun fitStart(from: Pt, to: Pt, ways: List<Pt>, stub: Double, box: Rect?): Elbow {
+    fun fitStart(from: Pt, to: Pt, normals: List<Pt>, stub: Double, box: Rect?): Elbow {
+        val ways = squareWays(normals)
         if (ways.isEmpty() || leaves(from, to, ways)) return this
         val onAxis = ways.firstOrNull { Axis.of(it) == first }
         if (onAxis == null) {

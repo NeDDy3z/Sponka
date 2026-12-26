@@ -44,7 +44,7 @@ object ConnectorRouter {
     private class Stub(val dir: Int, val at: Pt, val length: Double)
 
     private fun stubs(p: Port, margin: Double): List<Stub> {
-        val dirs = p.ways.filter { it.length() > 1e-9 }.map(::dirOf).distinct()
+        val dirs = squareWays(p.ways.filter { it.length() > 1e-9 }).map(::dirOf).distinct()
         if (dirs.isEmpty()) return listOf(Stub(NONE, p.at, 0.0))
         return dirs.map { d ->
             val box = p.box?.outset(margin)
@@ -92,6 +92,8 @@ object ConnectorRouter {
         val midI = indexOf(xs, (from.at.x + to.at.x) / 2.0)
         val midJ = indexOf(ys, (from.at.y + to.at.y) / 2.0)
         fun turn(k: Int) = if (k / ny == midI || k % ny == midJ) bend * (1.0 - MID_DISCOUNT) else bend
+        // Setting off across is a hair cheaper, so equal routes never tie and a mirrored one mirrors.
+        fun setOff(d: Int) = if (d == UP || d == DOWN) bend * ACROSS_FIRST else 0.0
         val goals = HashMap<Int, MutableList<Stub>>()
         for (e in ends) goals.getOrPut(nodeAt(e.at)) { ArrayList() }.add(e)
         fun h(k: Int): Double {
@@ -104,9 +106,10 @@ object ConnectorRouter {
         for (s in starts) {
             val k = nodeAt(s.at)
             val st = k * STATES + s.dir
-            if (s.length < g[st]) {
-                g[st] = s.length
-                heap.push(s.length + h(k), st)
+            val cost = s.length + setOff(s.dir)
+            if (cost < g[st]) {
+                g[st] = cost
+                heap.push(cost + h(k), st)
             }
         }
         var best = Double.POSITIVE_INFINITY
@@ -143,7 +146,7 @@ object ConnectorRouter {
                     else -> if (j > 0 && !noDown[k - 1]) k - 1 else -1
                 }
                 if (nk < 0 || blocked[nk]) continue
-                val cost = g[st] + pointOf(k).manhattanTo(pointOf(nk)) + if (d != NONE && nd != d) turn(k) else 0.0
+                val cost = g[st] + pointOf(k).manhattanTo(pointOf(nk)) + if (d == NONE) setOff(nd) else if (nd != d) turn(k) else 0.0
                 val ns = nk * STATES + nd
                 if (cost < g[ns]) {
                     g[ns] = cost
@@ -267,6 +270,9 @@ object ConnectorRouter {
 
     /** What a bend halfway between the ends saves, as a share of a bend. */
     private const val MID_DISCOUNT = 0.02
+
+    /** What setting off up or down costs extra, as a share of a bend. */
+    private const val ACROSS_FIRST = 0.001
 
     /** How many search states may be expanded before the plain elbow is taken. */
     const val BUDGET = 40_000

@@ -135,4 +135,53 @@ class ConnectorRouterTest {
         for (box in boxes) assertFalse(crosses(route, box))
         assertTrue("took $ms ms", ms < 500.0)
     }
+
+    private val flips = listOf<(Pt) -> Pt>({ Pt(-it.x, it.y) }, { Pt(it.x, -it.y) }, { Pt(-it.x, -it.y) })
+
+    private fun flipped(p: ConnectorRouter.Port, f: (Pt) -> Pt) =
+        ConnectorRouter.Port(f(p.at), p.ways.map(f), p.box?.let { Rect.fromPoints(f(it.topLeft), f(Pt(it.right, it.bottom))) })
+
+    private fun assertMirrors(from: ConnectorRouter.Port, to: ConnectorRouter.Port) {
+        val route = ConnectorRouter.route(from, to, emptyList(), margin)
+        for (f in flips) {
+            val mirror = ConnectorRouter.route(flipped(from, f), flipped(to, f), emptyList(), margin)
+            assertEquals("${from.at} ${from.ways} to ${to.at} ${to.ways}", route.map(f).toString().replace("-0.0", "0.0"), mirror.toString().replace("-0.0", "0.0"))
+        }
+    }
+
+    @Test fun theMirrorImageOfAConnectorTakesTheMirroredRoute() {
+        fun ports(b: Rect) = listOf(
+            ConnectorRouter.Port(b.center),
+            port(b, Pt(b.right, b.centerY), right),
+            port(b, Pt(b.left, b.centerY), left),
+            port(b, Pt(b.centerX, b.top), up),
+            port(b, Pt(b.centerX, b.bottom), down),
+            ConnectorRouter.Port(b.topLeft, listOf(left, up), b),
+            ConnectorRouter.Port(Pt(b.right, b.top), listOf(up, right), b),
+            ConnectorRouter.Port(Pt(b.right, b.bottom), listOf(right, down), b),
+            ConnectorRouter.Port(Pt(b.left, b.bottom), listOf(down, left), b),
+        )
+        val a = Rect(0.0, 0.0, 100.0, 60.0)
+        val others = listOf(-300.0, -40.0, 0.0, 24.0, 260.0).flatMap { x -> listOf(-200.0, -30.0, 0.0, 34.0, 180.0).map { Rect(x, it, 80.0, 64.0) } }
+            .filterNot { it.intersects(a) }
+        for (from in ports(a)) {
+            for (b in others) for (to in ports(b)) assertMirrors(from, to)
+        }
+        // Opposite sides of one box are left out: round either way is the same length, and its own mirror image.
+        val corners = ports(a).filter { it.ways.size == 2 }
+        for (from in corners) for (to in corners) if (to.at != from.at) assertMirrors(from, to)
+    }
+
+    @Test fun aDiagonalWayOutIsTakenAlongEitherAxis() {
+        // A circle's top left and top right points, whose cosines and sines round differently.
+        val circle = ellipseConnections(Rect(0.0, 0.0, 100.0, 100.0))
+        val box = Rect(0.0, 0.0, 100.0, 100.0)
+        fun at(i: Int) = ConnectorRouter.Port(circle[i].at, circle[i].normals, box)
+        for ((from, to) in listOf(5 to 7, 7 to 5)) {
+            val route = ConnectorRouter.route(at(from), at(to), emptyList(), margin)
+            assertEquals(4, route.size)
+            assertEquals("out of the top", -margin, route[1].y, 1e-9)
+            assertEquals("and back in from it", -margin, route[2].y, 1e-9)
+        }
+    }
 }
