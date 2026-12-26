@@ -215,6 +215,8 @@ data class Preferences(
     val tapPreviews: Boolean = false,
     /** What an imported PDF becomes: "ask" each time, "pdf" (kept as the PDF) or "note". */
     val importPdfAs: String = "ask",
+    /** Whether old files (.xnote, .xcanvas) are converted without asking. Null until the user chose; asked once there are any. */
+    val autoConvert: Boolean? = null,
     /** Days a deleted item waits in Trash: 0 deletes at once, [TRASH_FOREVER] keeps it until Trash is emptied. */
     val trashDays: Int = 30,
     /** [trashDays] for the pages deleted from a note, which wait inside that note. */
@@ -409,6 +411,7 @@ data class Preferences(
         .put("clock", clock)
         .put("tap_previews", tapPreviews)
         .put("import_pdf_as", importPdfAs)
+        .apply { autoConvert?.let { put("auto_convert", it) } }
         .put("trash_days", trashDays)
         .put("page_trash_days", pageTrashDays)
         .put("per_folder_views", perFolderViews)
@@ -654,6 +657,7 @@ data class Preferences(
                 dateStyle = o.optString("date_style", "day").let { if (it == "relative" || it == "date") it else "day" },
                 clock = o.optString("clock", "system").let { if (it == "24" || it == "12") it else "system" },
                 tapPreviews = o.optBoolean("tap_previews", false),
+                autoConvert = if (o.has("auto_convert")) o.optBoolean("auto_convert", true) else null,
                 importPdfAs = o.optString("import_pdf_as", "ask").let { if (it == "pdf" || it == "note") it else "ask" },
                 trashDays = o.optInt("trash_days", 30).let { if (it == TRASH_FOREVER || it in 0..365) it else 30 },
                 pageTrashDays = o.optInt("page_trash_days", 30).let { if (it == TRASH_FOREVER || it in 0..365) it else 30 },

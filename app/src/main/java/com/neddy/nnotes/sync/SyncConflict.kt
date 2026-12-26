@@ -37,6 +37,7 @@ object SyncConflict {
         UNREADABLE("one of the two versions could not be read as a note"),
         CHECK_FAILED("the merged note did not pass its check"),
         NO_BASELINE("%s had no page record of the note from the last sync, as happens after updating the app"),
+        OLD_APP("the other device has an older version of the app, which still uses the old file format"),
         OPEN("the note was open in the editor on %s"),
         SAVED_DURING("the note was saved on %s while sync was running"),
     }

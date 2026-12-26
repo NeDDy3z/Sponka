@@ -23,6 +23,7 @@ class SyncState(private val map: MutableMap<String, Entry> = HashMap(), private 
     fun get(path: String): Entry? = map[path]
     fun put(path: String, entry: Entry) { map[path] = entry }
     fun remove(path: String) { map.remove(path) }
+    fun move(from: String, to: String) { map.remove(from)?.let { map[to] = it } }
 
     /** File baselines; folder baselines are kept under their path plus a trailing slash. */
     fun filePaths(): Set<String> = map.keys.filterTo(HashSet()) { !it.endsWith("/") }

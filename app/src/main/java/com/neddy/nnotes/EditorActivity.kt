@@ -276,6 +276,16 @@ class EditorActivity : ComponentActivity() {
                         com.neddy.nnotes.ui.EyedropperOverlay()
                         SyncStrip(ed)
                     }
+                    LaunchedEffect(ready, ed.onboardingOpen, ed.browseRoot) { if (ready && !ed.onboardingOpen) ed.checkOldFiles() }
+                    LaunchedEffect(ready) {
+                        if (!ready) return@LaunchedEffect
+                        var running = SyncManager.status.value.running
+                        SyncManager.status.collect { s ->
+                            if (running && !s.running && !ed.onboardingOpen) ed.checkOldFiles()
+                            running = s.running
+                        }
+                    }
+                    com.neddy.nnotes.ui.ConvertPrompt(ed)
                     com.neddy.nnotes.ui.UpdatePrompt(ed, ready, rebuilt)
                 }
             }
@@ -1006,11 +1016,12 @@ private fun EditorScreen(
     /** Read the file at [uriStr] into [target]. The extension picks the surface: the two document
      *  types share the explorer but not much else. Reads off-thread behind the "Opening note…"
      *  spinner so a big embedded PDF doesn't freeze the UI. */
-    suspend fun openInto(target: Editor, uriStr: String) {
+    suspend fun openInto(target: Editor, picked: String) {
         opensRunning++
         try {
             // Off the main thread: the provider query cost a frame on every tab switch.
-            val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uriStr)) }
+            val shownName = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(picked)) }
+            val (uriStr, name) = if (editor.preferences.autoConvert == true) editor.convertOldFile(picked, shownName) else picked to shownName
             // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
             if (name != null && com.neddy.nnotes.core.util.ReaderKind.isReadable(name)) {
                 readerStack.add(com.neddy.nnotes.ui.ReaderFile(uriStr, name))
@@ -1753,6 +1764,7 @@ private fun EditorScreen(
                         onDropOut = { t, first -> tabActions.splitTab(t.uri, before = first) },
                     )
                 }
+                if (reader == null && pane.noteOpen && pane.oldFormatOpen) com.neddy.nnotes.ui.OldFormatBar(pane)
             }
             SplitHost(editor, actions, readerSplit, tabStrip, tabDrop, tabActions::swapSides) { file, modifier ->
                 Box(modifier) {

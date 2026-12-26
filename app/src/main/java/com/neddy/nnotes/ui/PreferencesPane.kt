@@ -646,6 +646,7 @@ fun PreferencesPane(
                             prefs.importPdfAs,
                         ) { updateHome(prefs.copy(importPdfAs = it)) }
                     }
+                    CheckRow(stringResource(R.string.pref_auto_convert), prefs.autoConvert != false) { editor.chooseAutoConvert(it) }
                 }
                 PrefCard(stringResource(R.string.pref_pdf_export)) {
                     CheckRow(stringResource(R.string.pref_pdf_heading_bookmarks), prefs.pdfHeadingBookmarks) {

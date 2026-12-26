@@ -182,7 +182,7 @@ object SyncManager {
                     lastSave = System.currentTimeMillis()
                 }
                 val engine = SyncEngine(
-                    context, treeUri, storage, folderId, up, down,
+                    DeviceFiles(context, treeUri), storage, folderId, up, down,
                     onProgress = { done, total ->
                         _status.value = _status.value.copy(done = done, total = total)
                         // Android drops notification updates that come faster than a few per second.
@@ -196,6 +196,7 @@ object SyncManager {
                     log = { line -> synchronized(log) { log.add("  $line") } },
                     takePriority = { generateSequence { priority.poll() }.firstNotNullOfOrNull { LocalNoteStore.relativePathOf(treeUri, it) } },
                     checkpoint = ::checkpoint,
+                    onConverted = { com.neddy.nnotes.platform.FormatConverter.remember(context, it) },
                 )
                 val summary = if (prefs.syncNotes) engine.sync(state) else {
                     // Recents travel with the settings by path, so they still need the notes listed here.
@@ -242,6 +243,12 @@ object SyncManager {
             SyncNotifications.finish(context, if (failed) status.message else null)
             result.map { it.first }
         }
+
+    /** Runs [block] while no sync does, waiting for a running one to end. */
+    suspend fun <T> withoutSync(block: suspend () -> T): T = syncMutex.withLock { block() }
+
+    /** Sends files just converted to the cloud, if one is set up. */
+    fun syncAfterConverting(context: Context) = requestSync(context, "converted files")
 
     /** Fire-and-forget sync when the note at [uri] is closed, if sync on note close is on; that note goes first. */
     fun syncOnNoteExit(context: Context, uri: String?) {

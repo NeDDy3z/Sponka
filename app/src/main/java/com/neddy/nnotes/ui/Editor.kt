@@ -6052,10 +6052,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         parentDocId: String,
         raw: String,
         kind: com.neddy.nnotes.core.util.DocumentKind,
+        /** A file about to leave its name, so that name is not taken. */
+        leaving: String? = null,
     ): String {
         val ext = kind.suffix
         // An old file's name counts as taken under the new extension too, or sync would take the two for one note.
-        val taken = browseChildren(treeUri, parentDocId).flatMap { e -> listOfNotNull(e.name, DocumentKind.converted(e.name)).map { it.lowercase() } }.toSet()
+        val taken = browseChildren(treeUri, parentDocId).filter { it.name != leaving }.flatMap { e -> listOfNotNull(e.name, DocumentKind.converted(e.name)).map { it.lowercase() } }.toSet()
         val base = com.neddy.nnotes.core.util.DocumentKind.stripSuffix(raw.trim()).trim()
         if (base.isEmpty()) {
             val stem = newNoteStem(taken)
@@ -6642,6 +6644,129 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 if (pane.canvasAutosaveUri == docUri) pane.canvasAutosaveUri = resultUri
             }
         }
+    }
+
+    // --- files in the old formats (.xnote, .xcanvas) ---
+
+    /** Whether to ask about converting old files: some were found, and the user has not chosen yet. */
+    var askConvert by mutableStateOf(false)
+        private set
+
+    /** Files converted so far and in all, while a conversion the user started runs. */
+    var convertProgress by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
+
+    /** Set while the update prompt is up, which other prompts wait for. */
+    var updatePromptOpen by mutableStateOf(false)
+
+    private val convertMutex = kotlinx.coroutines.sync.Mutex()
+
+    /** Whether the note or canvas on screen is in an old format, which has no layers. */
+    val oldFormatOpen: Boolean
+        get() = shownUri != null && DocumentKind.isLegacy((if (canvasOpen) infiniteOrNull?.document?.displayName else state.document.displayName).orEmpty())
+
+    /** At launch and after a sync: converts old files as the user chose, or asks when they never did. Main thread. */
+    suspend fun checkOldFiles() {
+        val root = browseRoot ?: return
+        withContext(Dispatchers.IO) { com.neddy.nnotes.platform.FormatConverter.takeRemembered(appContext) }.let { onFilesConverted(it) }
+        if (preferences.autoConvert == false) return
+        val found = withContext(Dispatchers.IO) { runCatching { com.neddy.nnotes.platform.FormatConverter.oldFiles(appContext, root).isNotEmpty() }.getOrDefault(false) }
+        if (!found) return
+        if (preferences.autoConvert == null) askConvert = true else convertOldFiles(shown = false)
+    }
+
+    /** The prompt's answer; null closes it to be asked again another time. */
+    fun answerConvert(convert: Boolean?) {
+        askConvert = false
+        if (convert != null) chooseAutoConvert(convert)
+    }
+
+    fun chooseAutoConvert(on: Boolean) {
+        applyHomePreferences(preferences.copy(autoConvert = on))
+        if (on) autosaveScope.launch { convertOldFiles(shown = true) }
+    }
+
+    /** Converts every old file in the notes folder, the open ones too, then syncs. */
+    private suspend fun convertOldFiles(shown: Boolean) = convertMutex.withLock {
+        val root = browseRoot ?: return@withLock
+        if (shown) convertProgress = 0 to 0
+        try {
+            val open = listOfNotNull(this, sibling).flatMap { p -> listOfNotNull(p.shownUri, p.state.document.path) }.toSet()
+            val result = SyncManager.withoutSync {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        com.neddy.nnotes.platform.FormatConverter.convert(appContext, root, skip = { f -> open.any { isSameDocument(it, f) } || OpenNotes.isOpen(f) }) { done, total ->
+                            if (shown) convertProgress = done to total
+                        }
+                    }.getOrNull()
+                }.also { r ->
+                    onFilesConverted(r?.moved.orEmpty())
+                    for (uri in open) convertOldFile(uri, withContext(Dispatchers.IO) { queryDisplayName(android.net.Uri.parse(uri)) })
+                }
+            }
+            if (shown && (result == null || result.failed > 0)) message = appContext.getString(R.string.convert_failed, result?.failed ?: 0)
+            else if (shown) message = appContext.getString(R.string.convert_done)
+            if (result != null && result.moved.isNotEmpty()) SyncManager.syncAfterConverting(appContext)
+        } finally {
+            if (shown) convertProgress = null
+        }
+    }
+
+    /** Converts one old file, open or not. Gives the uri and name it has after, the old ones when it could not be. Main thread. */
+    suspend fun convertOldFile(uri: String, name: String?): Pair<String, String?> {
+        val unchanged = uri to name
+        if (name == null || !DocumentKind.isLegacy(name)) return unchanged
+        val kind = DocumentKind.ofName(name) ?: return unchanged
+        val root = browseRoot?.takeIf { isUnderTree(uri, it) } ?: return unchanged
+        val parent = parentDocIdOf(uri) ?: return unchanged
+        settleWrites() // a save going out holds the old uri
+        val newName = withContext(Dispatchers.IO) { uniqueDocumentName(root, parent, DocumentKind.stripSuffix(name), kind, leaving = name) }
+        val newUri = renameDocumentTo(uri, newName) ?: return unchanged
+        withContext(Dispatchers.IO) { moveItemSidecars(root, parent, mapOf(name to newName)) }
+        refreshContent()
+        return newUri to newName
+    }
+
+    /** [convertOldFile] for the note or canvas on screen, from its banner. */
+    fun convertOpenFile() {
+        val uri = shownUri ?: return
+        val name = if (canvasOpen) infiniteOrNull?.document?.displayName else state.document.displayName
+        autosaveScope.launch {
+            if (convertOldFile(uri, name).first == uri && oldFormatOpen) message = appContext.getString(R.string.convert_failed, 1)
+        }
+    }
+
+    /** Whether the file on screen can be converted: it is in the notes folder. */
+    val canConvertOpenFile: Boolean get() = browseRoot?.let { root -> shownUri?.let { isUnderTree(it, root) } } == true
+
+    /** [onDocumentMoved] for many closed files at once. Main thread. */
+    private suspend fun onFilesConverted(moves: List<com.neddy.nnotes.platform.FormatConverter.Moved>) {
+        if (moves.isEmpty()) return
+        val byKey = moves.associateBy { documentKey(it.oldUri) }
+        val keys = byKey.mapValues { documentKey(it.value.newUri) }
+        createdStore.rekey(keys)
+        viewStates.rekey(keys)
+        docMeta.rekey(keys)
+        for (m in moves) {
+            invalidateThumb(m.oldUri)
+            AudioRecording.documentMoved(documentKey(m.oldUri), documentKey(m.newUri), DocumentKind.stripSuffix(m.newName)) { m.newUri }
+        }
+        setRecents(recentDocs.map { r -> byKey[documentKey(r.uri)]?.let { r.copy(uri = it.newUri, name = it.newName) } ?: r })
+        setTabs(
+            openTabs.map { t ->
+                val moved = byKey[documentKey(t.uri)]?.let { t.copy(uri = it.newUri, name = it.newName) } ?: t
+                moved.copy(pair = t.pair?.let { byKey[documentKey(it)]?.newUri ?: it })
+            },
+        )
+        val hidden = preferences.hiddenItems.mapTo(HashSet()) { keys[it] ?: it }
+        if (hidden != preferences.hiddenItems) applyHomePreferences(preferences.copy(hiddenItems = hidden))
+        savePins(pinnedFolders.map { p -> byKey[documentKey(p.uri)]?.let { com.neddy.nnotes.settings.PinnedFolder(it.newUri, it.newName) } ?: p })
+        refreshContent()
+        val root = browseRoot ?: return
+        withContext(Dispatchers.IO) {
+            moves.groupBy { parentDocIdOf(it.newUri) }.forEach { (parent, files) -> if (parent != null) moveItemSidecars(root, parent, files.associate { it.oldName to it.newName }) }
+        }
+        relistAll()
     }
 
     /** Carry everything keyed by a document's identity across a rename or move; [newName] is set for a rename. */
@@ -8225,12 +8350,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         writeSidecarJson(tree, sidecarId, file, org.json.JSONObject().put("version", 1).put(key, org.json.JSONObject(map as Map<*, *>)))
     }.getOrDefault(false)
 
-    /** Carries an item's colour and description from [oldName] to [newName] in [parentDocId]'s sidecar. IO. */
-    private fun moveItemSidecar(treeUri: String, parentDocId: String, oldName: String, newName: String) {
-        moveItemColor(treeUri, parentDocId, oldName, newName)
+    /** Carries the colours and descriptions of renamed items (old name to new) in [parentDocId]'s sidecar. IO. */
+    private fun moveItemSidecars(treeUri: String, parentDocId: String, names: Map<String, String>) {
         val tree = android.net.Uri.parse(treeUri)
         val sidecarId = runCatching { sidecarDir(tree, parentDocId, create = false) }.getOrNull() ?: return
-        readSidecarDescriptions(tree, sidecarId)[oldName]?.let { moveItemDescription(treeUri, parentDocId, oldName, newName, it) }
+        val colors = readSidecarColors(tree, sidecarId)
+        setItemColors(treeUri, parentDocId, names.filterKeys { it in colors }.flatMap { (old, new) -> listOf(old to null, new to colors[old]) }.toMap())
+        val texts = readSidecarDescriptions(tree, sidecarId)
+        setItemDescriptions(treeUri, parentDocId, names.filterKeys { it in texts }.flatMap { (old, new) -> listOf(old to null, new to texts[old]) }.toMap())
     }
 
     /** Carries a description across a rename: moves key [oldName] -> [newName] in [parentDocId]'s sidecar. IO. */

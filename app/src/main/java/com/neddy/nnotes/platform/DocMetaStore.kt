@@ -55,6 +55,15 @@ class DocMetaStore(private val store: JsonStore) {
         writeSoon()
     }
 
+    /** [rekeyTree] for many single files at once, old key to new, with one write. */
+    @Synchronized
+    fun rekey(moves: Map<String, String>) {
+        val values = moves.mapNotNull { (from, to) -> metas.remove(from)?.let { to to it } }
+        if (values.isEmpty()) return
+        metas.putAll(values)
+        writeSoon()
+    }
+
     @Synchronized
     fun removeMatching(predicate: (String) -> Boolean) {
         if (metas.keys.removeAll(predicate)) writeSoon()

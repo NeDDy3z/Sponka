@@ -21,7 +21,7 @@ object SettingsSync {
     private val LOCAL_PREF_KEYS = listOf(
         "cloud_service", "cloud_folders", "hidden_items", "show_hidden",
         "sync_auto", "sync_wifi_only", "sync_interval_minutes", "sync_on_app_open", "sync_on_app_close",
-        "sync_notes", "sync_preferences", "sync_toolbars",
+        "sync_notes", "sync_preferences", "sync_toolbars", "auto_convert",
     )
 
     /** Top-level keys that travel only with Toolbars on. */

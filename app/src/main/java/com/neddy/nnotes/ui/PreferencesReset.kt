@@ -143,7 +143,7 @@ internal val HOME_RESETS = listOf(
 )
 
 internal val EXPORT_IMPORT_RESETS = listOf(
-    ResetSection(R.string.import_title) { it.copy(importPdfAs = D.importPdfAs) },
+    ResetSection(R.string.import_title) { it.copy(importPdfAs = D.importPdfAs, autoConvert = D.autoConvert) },
     ResetSection(R.string.pref_pdf_export) { it.copy(pdfHeadingBookmarks = D.pdfHeadingBookmarks) },
 )
 

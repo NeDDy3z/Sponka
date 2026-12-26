@@ -47,6 +47,7 @@ fun UpdatePrompt(ed: Editor, ready: Boolean, rebuilt: Boolean) {
         val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" }.getOrDefault("")
         update = UpdateChecker.check(version).getOrNull() as? UpdateChecker.Status.Available
     }
+    LaunchedEffect(update != null) { ed.updatePromptOpen = update != null }
     update?.let { u ->
         var downloadProgress by remember { mutableStateOf<Float?>(null) }
         var downloadFailed by remember { mutableStateOf(false) }
