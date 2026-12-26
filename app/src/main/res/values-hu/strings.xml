@@ -345,6 +345,12 @@
     <string name="shape_circuit_transformer">Transzformátor</string>
     <string name="shape_circuit_transistor">Tranzisztor</string>
     <string name="shape_circuit_regulator">Feszültségszabályozó</string>
+    <string name="shape_circuit_ground">Földelés</string>
+    <string name="shape_circuit_impedance">Impedancia</string>
+    <string name="shape_circuit_voltage_source">Feszültségforrás</string>
+    <string name="shape_circuit_current_source">Áramforrás</string>
+    <string name="shape_circuit_controlled_voltage_source">Vezérelt feszültségforrás</string>
+    <string name="shape_circuit_controlled_current_source">Vezérelt áramforrás</string>
     <string name="shape_logic_and">ÉS kapu</string>
     <string name="shape_logic_nand">NEM-ÉS kapu</string>
     <string name="shape_logic_or">VAGY kapu</string>
@@ -499,6 +505,10 @@
     <string name="mic_settings">Beállítások</string>
     <string name="err_record_failed">Nem sikerült elindítani a felvételt.</string>
     <string name="err_storage_low">Majdnem betelt a tárhely, ezért a felvétel leállt, és bekerült a jegyzetbe.</string>
+    <string name="err_storage_low_waits">A tárhely majdnem megtelt, ezért a felvétel leállt. A jegyzete megnyitásakor kerül a helyére.</string>
+    <string name="recording_waits">A felvétel a jegyzete megnyitásakor kerül a helyére.</string>
+    <string name="err_recording_note_gone">A felvételt nem sikerült elhelyezni, mert a jegyzete már nem létezik.</string>
+    <string name="recording_go_to_note">Ugrás a felvétel jegyzetéhez</string>
     <string name="audio_off_while_recording">Felvétel közben a lejátszás ki van kapcsolva.</string>
     <string name="fit_all">Igazítás a teljes tartalomhoz</string>
     <string name="gl_unavailable">A GL nem érhető el</string>
@@ -1107,6 +1117,8 @@
     <string name="indent">Behúzás növelése</string>
     <string name="outdent">Behúzás csökkentése</string>
     <string name="code_block">Kódblokk</string>
+    <string name="inline_code">Sorközi kód</string>
+    <string name="remove_formatting">Formázás eltávolítása</string>
     <string name="heading">Címsor</string>
     <string name="body_text">Törzsszöveg</string>
     <string name="heading_n">Címsor %1$d</string>
@@ -1150,6 +1162,10 @@
     <string name="delete_table">Táblázat törlése</string>
     <string name="table_rows">Sorok</string>
     <string name="table_columns">Oszlopok</string>
+    <string name="merge_cells">Cellák egyesítése</string>
+    <string name="split_cells">Cellák felosztása</string>
+    <string name="distribute_rows">Sorok egyenletes elosztása</string>
+    <string name="distribute_columns">Oszlopok egyenletes elosztása</string>
     <string name="table_padding">Belső margó</string>
     <string name="table_lines">Vonalvastagság</string>
     <string name="table_line_colour">Vonal színe</string>
@@ -1309,6 +1325,10 @@
     <string name="smallest_first">Legkisebb elöl</string>
     <string name="newest_first">Legújabb elöl</string>
     <string name="oldest_first">Legrégebbi elöl</string>
+    <string name="sort_last_used">Legutóbb használt</string>
+    <string name="sort_longest_unused">Legrégebben használt</string>
+    <string name="sort_most_used">Leggyakrabban használt</string>
+    <string name="sort_least_used">Legritkábban használt</string>
     <string name="n_selected">%1$d kijelölve</string>
     <string name="modified">Módosítva</string>
     <string name="created">Létrehozva</string>
@@ -1410,6 +1430,7 @@
     <string name="tap_opens">Megnyitás</string>
     <string name="tap_previews">Információk</string>
     <string name="pref_keep_deleted">Törölt elemek megőrzése</string>
+    <string name="pref_keep_deleted_pages">Törölt oldalak megőrzése</string>
     <string name="until_emptied">Ürítésig</string>
     <string name="pref_colour_names">Színek nevei</string>
     <string name="name_a_colour">Szín elnevezése</string>
