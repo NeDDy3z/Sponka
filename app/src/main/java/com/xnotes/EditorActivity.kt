@@ -804,13 +804,15 @@ private fun EditorScreen(
         }
     }
 
-    // A user page template (.xtemplate, plain or packaged), checked and stored in the template library.
+    // Whether the next template made from a picture or a PDF is a cover or a page, whichever the picker asked for.
+    var pendingTemplateKind by remember { mutableStateOf(com.xnotes.core.template.TemplateKind.PAGE) }
+
+    // A user template (.xtemplate, plain or packaged, a PDF or a picture), checked and stored in the template library.
     val importTemplateLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) editor.importTemplate(uri)
+        if (uri != null) editor.importTemplate(uri, pendingTemplateKind)
     }
 
-    // A picture made into a one-image cover or page template, whichever the New note screen asked for.
-    var pendingTemplateKind by remember { mutableStateOf(com.xnotes.core.template.TemplateKind.PAGE) }
+    // A picture made into a one-image template.
     val templateFromImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) editor.templateFromImage(uri, pendingTemplateKind)
     }
@@ -1411,7 +1413,10 @@ private fun EditorScreen(
                     if (lone != null) exportPdfLauncher.launch("${com.xnotes.core.util.DocumentKind.stripSuffix(lone.name)}.pdf")
                     else exportZipLauncher.launch("$name.zip")
                 },
-                onImportTemplate = { importTemplateLauncher.launch(arrayOf("*/*")) },
+                onImportTemplate = { kind ->
+                    pendingTemplateKind = kind
+                    importTemplateLauncher.launch(arrayOf("*/*"))
+                },
                 onTemplateFromImage = { kind ->
                     pendingTemplateKind = kind
                     templateFromImageLauncher.launch(arrayOf("image/*"))
@@ -1511,7 +1516,10 @@ private fun EditorScreen(
                         recordPermissions.launch(wanted.toTypedArray())
                     }
                 },
-                onImportTemplate = { importTemplateLauncher.launch(arrayOf("*/*")) },
+                onImportTemplate = { kind ->
+                    pendingTemplateKind = kind
+                    importTemplateLauncher.launch(arrayOf("*/*"))
+                },
                 onTemplateFromImage = { kind ->
                     pendingTemplateKind = kind
                     templateFromImageLauncher.launch(arrayOf("image/*"))
@@ -1947,7 +1955,7 @@ private class PaneActions(
     val onShareImage: (java.io.File) -> Unit,
     /** Open a stored note in [Editor]'s pane, as a tap on it in the explorer would. */
     val onOpenFile: (Editor, String) -> Unit,
-    val onImportTemplate: () -> Unit,
+    val onImportTemplate: (com.xnotes.core.template.TemplateKind) -> Unit,
     val onTemplateFromImage: (com.xnotes.core.template.TemplateKind) -> Unit,
     val onSharePages: (Editor, List<Int>, Boolean) -> Unit,
     val onSavePagesAsPdf: (Editor, List<Int>) -> Unit,
@@ -2180,7 +2188,7 @@ private fun PaneBar(editor: Editor, actions: PaneActions, closable: Boolean) {
                 onInsertImage = { actions.onInsertImage(editor, null) },
                 onAddStickers = actions.onAddStickers,
                 onClosePane = onClose,
-                onImportTemplate = actions.onImportTemplate,
+                onImportTemplate = { actions.onImportTemplate(com.xnotes.core.template.TemplateKind.PAGE) },
                 onInsertAudio = { actions.onInsertAudio(editor) },
                 onRecordAudio = { actions.onRecordAudio(editor) },
                 onTakePhoto = { actions.onTakePhoto(editor) },
@@ -2335,7 +2343,7 @@ private fun EditorPane(
                         chrome,
                         fullscreen = actions.fullscreen,
                         onToggleFullscreen = actions.onToggleFullscreen,
-                        onImportTemplate = actions.onImportTemplate,
+                        onImportTemplate = { actions.onImportTemplate(com.xnotes.core.template.TemplateKind.PAGE) },
                         onHome = actions.onOpenBackstage,
                         onClose = onClose,
                         refocus = { runCatching { focusRequester.requestFocus() } },

@@ -5,3 +5,4 @@
 - Fixed page panel jumping when dragging its scrollbar
 - Ground, impedance and source circuit symbols
 - Sort templates by name or usage
+- Fixed template import from PDFs and pictures

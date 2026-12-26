@@ -3,6 +3,8 @@ package com.xnotes.format
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.util.Calendar
+import java.util.GregorianCalendar
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
@@ -21,18 +23,28 @@ object TemplatePackage {
     /** Whether [head], a file's first bytes, starts a ZIP rather than plain JSON. */
     fun isPackage(head: ByteArray): Boolean = head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()
 
-    fun isPackage(file: File): Boolean = runCatching {
+    fun isPackage(file: File): Boolean = isPackage(head(file, 2))
+
+    /** Whether [file] is a PDF, whose header may follow some junk, within the first 1024 bytes as PDFium reads it. */
+    fun isPdf(file: File): Boolean = head(file, 1024).let { !isPackage(it) && "%PDF-" in String(it, Charsets.ISO_8859_1) }
+
+    /** The template name for [page] (from 1) of the [count] made from a PDF called [name], padded so the pages sort in order. */
+    fun pageName(name: String, page: Int, count: Int): String =
+        if (count == 1) name else "$name ${page.toString().padStart(count.toString().length, '0')}"
+
+    /** The first [size] bytes of [file], fewer when it is shorter, none when it cannot be read. */
+    private fun head(file: File, size: Int): ByteArray = runCatching {
         file.inputStream().use { input ->
-            val head = ByteArray(2)
+            val head = ByteArray(size)
             var n = 0
-            while (n < 2) {
-                val r = input.read(head, n, 2 - n)
+            while (n < size) {
+                val r = input.read(head, n, size - n)
                 if (r < 0) break
                 n += r
             }
-            n == 2 && isPackage(head)
+            head.copyOf(n)
         }
-    }.getOrDefault(false)
+    }.getOrDefault(ByteArray(0))
 
     /** [file]'s template JSON; throws [TemplateFormatException] when it is not a usable package. */
     fun readJson(file: File): String {
@@ -65,10 +77,14 @@ object TemplatePackage {
         }.getOrDefault(false)
     }
 
-    /** Write a package of [json] and [pictures] (entry name to file) to [out]; pictures are stored, being compressed already. */
+    /** Noon on 1 February 1980 local time: ZIP times are local, so this is the same bytes in every time zone. */
+    private fun entryTime(): Long = GregorianCalendar(1980, Calendar.FEBRUARY, 1, 12, 0).timeInMillis
+
+    /** Write a package of [json] and [pictures] (entry name to file) to [out]; pictures are stored, being compressed already.
+     *  The same content always gives the same bytes, as a template is known by their hash. */
     fun write(out: File, json: String, pictures: List<Pair<String, File>>) {
         ZipOutputStream(FileOutputStream(out)).use { zos ->
-            zos.putNextEntry(ZipEntry(JSON_ENTRY))
+            zos.putNextEntry(ZipEntry(JSON_ENTRY).apply { time = entryTime() })
             zos.write(json.toByteArray(Charsets.UTF_8))
             zos.closeEntry()
             for ((name, file) in pictures) {
@@ -82,6 +98,7 @@ object TemplatePackage {
                     }
                 }
                 zos.putNextEntry(ZipEntry(name).apply {
+                    time = entryTime()
                     method = ZipEntry.STORED
                     size = file.length()
                     compressedSize = file.length()

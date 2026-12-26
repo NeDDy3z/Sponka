@@ -11557,13 +11557,17 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         fontsChanged()
     }
 
-    /** Adopt the template file at [uri], plain or packaged, reporting the outcome as a message. */
-    fun importTemplate(uri: android.net.Uri) {
+    /**
+     * Adopt the template file at [uri], plain or packaged, reporting the outcome as a message. A
+     * PDF becomes a template of [kind] per page and a picture one; a template file says its own kind.
+     */
+    fun importTemplate(uri: android.net.Uri, kind: com.xnotes.core.template.TemplateKind) {
         val name = runCatching {
             appContext.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
         }.getOrNull()?.let { com.xnotes.core.util.Paths.stem(it) }
-        adoptTemplate {
+        var pdfLabel: String? = null
+        adoptTemplate({ pdfLabel ?: it.template.name }) {
             val tmp = java.io.File.createTempFile("imp", ".xtemplate", appContext.cacheDir)
             try {
                 val input = appContext.contentResolver.openInputStream(uri)
@@ -11576,17 +11580,59 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                             val n = src.read(buf)
                             if (n < 0) break
                             total += n
-                            if (total > com.xnotes.format.TemplatePackage.MAX_BYTES) {
-                                throw com.xnotes.format.TemplateFormatException("template package is larger than 16 MiB")
+                            if (total > com.xnotes.format.TemplatePackage.MAX_BYTES && !com.xnotes.format.TemplatePackage.isPdf(tmp)) {
+                                throw com.xnotes.format.TemplateFormatException("the file is larger than 16 MiB")
                             }
                             out.write(buf, 0, n)
                         }
                     }
                 }
-                TemplateLibrary.import(tmp, name)
+                when {
+                    com.xnotes.format.TemplatePackage.isPdf(tmp) -> {
+                        val (entry, label) = importPdfTemplates(tmp, kind, name ?: "PDF")
+                        pdfLabel = label
+                        entry
+                    }
+                    TemplateLibrary.isPicture(tmp) -> importPictureTemplate(tmp, kind, name ?: "Picture")
+                    else -> TemplateLibrary.import(tmp, name)
+                }
             } finally {
                 tmp.delete()
             }
+        }
+    }
+
+    /** Add the pages of the PDF [file] to the library as templates of [kind]; returns the first one and what to call the whole import. IO. */
+    private fun importPdfTemplates(
+        file: java.io.File, kind: com.xnotes.core.template.TemplateKind, name: String,
+    ): Pair<TemplateLibrary.Entry, String> {
+        val source = com.xnotes.platform.PdfSource.open(file)
+        try {
+            val pages = source.pageCount
+            if (pages == 0) {
+                val why = if (source.openError == com.xnotes.platform.PdfOpenError.PASSWORD) R.string.err_pdf_password else R.string.err_read_file
+                throw com.xnotes.format.TemplateFormatException(appContext.getString(why))
+            }
+            autosaveScope.launch { message = appContext.getString(R.string.importing_pdf) }
+            val count = minOf(pages, TemplateLibrary.MAX_PDF_PAGES)
+            val label = when {
+                pages > count -> appContext.getString(R.string.extract_name_run, name, 1, count)
+                count > 1 -> appContext.getString(R.string.extract_name_count, name, count)
+                else -> name
+            }
+            return TemplateLibrary.importPdf(source, kind, name, count) to label
+        } finally {
+            source.close()
+        }
+    }
+
+    /** Add the picture [image] to the library as a template of [kind]. IO. */
+    private fun importPictureTemplate(image: java.io.File, kind: com.xnotes.core.template.TemplateKind, name: String): TemplateLibrary.Entry {
+        val pkg = TemplateLibrary.packageFromImage(image, kind, name)
+        try {
+            return TemplateLibrary.import(pkg, name)
+        } finally {
+            pkg.delete()
         }
     }
 
@@ -11601,12 +11647,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             try {
                 appContext.contentResolver.openInputStream(uri)?.use { src -> java.io.FileOutputStream(image).use { src.copyTo(it) } }
                     ?: throw com.xnotes.format.TemplateFormatException(appContext.getString(R.string.err_read_file))
-                val pkg = TemplateLibrary.packageFromImage(image, kind, name)
-                try {
-                    TemplateLibrary.import(pkg, name)
-                } finally {
-                    pkg.delete()
-                }
+                importPictureTemplate(image, kind, name)
             } finally {
                 image.delete()
             }
@@ -11617,13 +11658,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     var adoptedTemplate by mutableStateOf<String?>(null)
         private set
 
-    /** Run [work] off the main thread, then report it and refresh the pickers. */
-    private fun adoptTemplate(work: () -> TemplateLibrary.Entry) {
+    /** Run [work] off the main thread, then report it by its [label] and refresh the pickers. */
+    private fun adoptTemplate(label: (TemplateLibrary.Entry) -> String = { it.template.name }, work: () -> TemplateLibrary.Entry) {
         autosaveScope.launch {
             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching(work) }
             result
                 .onSuccess {
-                    message = appContext.getString(R.string.template_imported, it.template.name)
+                    message = appContext.getString(R.string.template_imported, label(it))
                     TemplateLibraryUi.version++
                     adoptedTemplate = it.key
                 }

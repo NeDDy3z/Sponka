@@ -199,7 +199,7 @@ internal fun NewNoteScreen(
     initialName: String,
     error: String?,
     busy: Boolean,
-    onImportTemplate: () -> Unit,
+    onImportTemplate: (TemplateKind) -> Unit,
     onTemplateFromImage: (TemplateKind) -> Unit,
     onCreate: (String, Editor.NewNoteSetup) -> Unit,
     onClose: () -> Unit,
@@ -250,6 +250,7 @@ internal fun NewNoteScreen(
         var coverOn by remember { mutableStateOf(coverOnly) }
         var coverStyle by remember { mutableStateOf(coverEdit?.current ?: PageStyle(template = covers.firstOrNull()?.key)) }
         var face by remember { mutableStateOf(if (coverOnly) Face.COVER else Face.PAGES) }
+        val faceKind = if (face == Face.COVER) TemplateKind.COVER else TemplateKind.PAGE
         // Generate using AI takes the gallery's place; the note keeps showing the face it styles.
         var aiOpen by remember { mutableStateOf(false) }
         var customOpen by remember { mutableStateOf(false) }
@@ -634,11 +635,10 @@ internal fun NewNoteScreen(
                     var open by remember { mutableStateOf(false) }
                     RoundButton(XnotesIcons.plus, stringResource(R.string.add_template), buttonSize) { open = true }
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                        val kind = if (face == Face.COVER) TemplateKind.COVER else TemplateKind.PAGE
-                        MenuItem(stringResource(R.string.import_template_file), XnotesIcons.importDoc) { open = false; onImportTemplate() }
-                        MenuItem(stringResource(if (kind == TemplateKind.COVER) R.string.cover_from_image else R.string.page_from_image), XnotesIcons.image) {
+                        MenuItem(stringResource(R.string.import_template_file), XnotesIcons.importDoc) { open = false; onImportTemplate(faceKind) }
+                        MenuItem(stringResource(if (faceKind == TemplateKind.COVER) R.string.cover_from_image else R.string.page_from_image), XnotesIcons.image) {
                             open = false
-                            onTemplateFromImage(kind)
+                            onTemplateFromImage(faceKind)
                         }
                     }
                 }
@@ -896,7 +896,7 @@ internal fun NewNoteScreen(
                                 if (aiOpen) {
                                     AiHeader()
                                     AiTemplateTab(
-                                        coverOnly, wide = true, onImport = onImportTemplate,
+                                        coverOnly, wide = true, onImport = { onImportTemplate(faceKind) },
                                         modifier = Modifier.fillMaxSize().verticalScroll(aiScroll).padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 40.dp),
                                     )
                                 } else {
@@ -948,7 +948,7 @@ internal fun NewNoteScreen(
                             item(span = { GridItemSpan(maxLineSpan) }) { if (aiOpen) AiHeader() else Toolbar(168.dp, 36.dp, stringResource(R.string.tag_all)) }
                             if (aiOpen) {
                                 item(span = { GridItemSpan(maxLineSpan) }) {
-                                    AiTemplateTab(coverOnly, wide = false, onImport = onImportTemplate, modifier = Modifier.padding(top = 12.dp))
+                                    AiTemplateTab(coverOnly, wide = false, onImport = { onImportTemplate(faceKind) }, modifier = Modifier.padding(top = 12.dp))
                                 }
                             } else gallery()
                         }

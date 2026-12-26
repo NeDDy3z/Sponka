@@ -143,7 +143,7 @@ fun SidePanel(
     onSavePagesAsPdf: (indices: List<Int>) -> Unit = {},
     onSavePagesAsImages: (indices: List<Int>) -> Unit = {},
     onInsertPages: (PageInsert, Int) -> Unit = { _, _ -> },
-    onImportTemplate: () -> Unit = {},
+    onImportTemplate: (com.xnotes.core.template.TemplateKind) -> Unit = {},
     onTemplateFromImage: (com.xnotes.core.template.TemplateKind) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {

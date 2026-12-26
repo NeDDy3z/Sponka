@@ -224,7 +224,7 @@ fun Backstage(
     onExportPdfs: (List<BrowseEntry>, String, () -> Unit) -> Unit = { _, _, _ -> },
     onImportIntoNote: (String) -> Unit = {},
     /** The New note screen asked to import a template file. */
-    onImportTemplate: () -> Unit = {},
+    onImportTemplate: (com.xnotes.core.template.TemplateKind) -> Unit = {},
     /** The New note screen asked to make a cover or page template from a picture. */
     onTemplateFromImage: (com.xnotes.core.template.TemplateKind) -> Unit = {},
 ) {
@@ -1045,7 +1045,7 @@ private class ExplorerCalls(
     val exportPdfs: (List<BrowseEntry>, String, () -> Unit) -> Unit,
     /** Picks a file and appends it to the note at this URI. */
     val importInto: (String) -> Unit,
-    val importTemplate: () -> Unit,
+    val importTemplate: (com.xnotes.core.template.TemplateKind) -> Unit,
     val templateFromImage: (com.xnotes.core.template.TemplateKind) -> Unit,
 )
 
@@ -2307,7 +2307,7 @@ private fun ExplorerSection(
             initialName = remember { nextUntitled(editor, editor.cachedChildren(root, createDocId)) },
             error = fieldError,
             busy = busy,
-            onImportTemplate = { callsNow.value.importTemplate() },
+            onImportTemplate = { callsNow.value.importTemplate(it) },
             onTemplateFromImage = { callsNow.value.templateFromImage(it) },
             onCreate = { n, setup ->
                 busy = true
