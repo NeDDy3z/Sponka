@@ -1,11 +1,1 @@
-- Cast a note to a browser on your network
-- Tap a slider's number to type a value
-- Open app preferences over a note
-- Expand range for shapes and highlighter, and it stays on
-- Snap to shapes for highlighter
-- Stickers have their own page in the insert menu
-- Toolbar highlight glides between tools
-- Arabic, Hebrew, Italian, Korean and Thai translations
-- Moved items keep their order while dragging
-- Fixed drawing and writing over GIFs
-- Fixed cropped GIFs not playing
+- Fixed links without https
