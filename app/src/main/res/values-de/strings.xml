@@ -1087,6 +1087,7 @@
     <string name="layer_blocked">Diese Ebene ist ausgeblendet oder gesperrt. Blende sie ein, entsperre sie oder wähle eine andere Ebene.</string>
     <string name="merge_with">Zusammenführen mit…</string>
     <string name="all_layers">Alle Ebenen</string>
+    <string name="include_hidden_layers">Ausgeblendete Ebenen einschließen</string>
     <string name="move_to_layer">Auf Ebene verschieben</string>
     <string name="draw_on">Zeichnen auf</string>
     <string name="active_layer">Aktive Ebene</string>

@@ -1087,6 +1087,7 @@
     <string name="layer_blocked">ഈ ലെയർ മറച്ചതോ ലോക്ക് ചെയ്തതോ ആണ്. ആദ്യം ഇത് കാണിക്കുക, അൺലോക്ക് ചെയ്യുക, അല്ലെങ്കിൽ മറ്റൊരു ലെയർ തിരഞ്ഞെടുക്കുക.</string>
     <string name="merge_with">ഇതുമായി ലയിപ്പിക്കുക…</string>
     <string name="all_layers">എല്ലാ ലെയറുകളും</string>
+    <string name="include_hidden_layers">മറച്ച ലെയറുകളും ഉൾപ്പെടുത്തുക</string>
     <string name="move_to_layer">ലെയറിലേക്ക് നീക്കുക</string>
     <string name="draw_on">വരയ്ക്കേണ്ടത്</string>
     <string name="active_layer">സജീവ ലെയർ</string>

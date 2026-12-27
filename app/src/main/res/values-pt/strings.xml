@@ -1102,6 +1102,7 @@
     <string name="layer_blocked">Esta camada está oculta ou bloqueada. Mostre, desbloqueie ou escolha outra camada.</string>
     <string name="merge_with">Mesclar com…</string>
     <string name="all_layers">Todas as camadas</string>
+    <string name="include_hidden_layers">Incluir camadas ocultas</string>
     <string name="move_to_layer">Mover para a camada</string>
     <string name="draw_on">Desenhar em</string>
     <string name="active_layer">Camada ativa</string>

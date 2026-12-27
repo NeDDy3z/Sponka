@@ -44,10 +44,19 @@ class LayerStackTest {
     }
 
     @Test fun everythingShowsInAnExportOfAllLayers() {
-        val stack = LayerStack(listOf(Layer(0, visible = false), Layer(1))).also { it.pdfHidden = true; it.showsAll = true }
+        val own = LayerStack(listOf(Layer(0, visible = false), Layer(1))).also { it.pdfHidden = true }
+        val stack = own.forExport(all = true)
         val page = Page(100.0, 100.0, mutableListOf(ink(0), ink(1)), pdfPage = 0, hiddenLayers = setOf(1))
         assertEquals(page.items, page.items.shownOn(stack, page))
         assertTrue(stack.showsPdf(page))
+        assertTrue(own.forExport(all = false).hidesOn(listOf(page)))
+        assertFalse(stack.hidesOn(listOf(page)))
+    }
+
+    @Test fun aPageHidesNothingWhenWhatIsHiddenIsNotOnIt() {
+        val stack = LayerStack(listOf(Layer(0, visible = false), Layer(1))).also { it.pdfHidden = true }
+        assertFalse(stack.hidesOn(listOf(Page(100.0, 100.0, mutableListOf(ink(1), tape(0))))))
+        assertTrue(stack.hidesOn(listOf(Page(100.0, 100.0, mutableListOf(ink(0))))))
     }
 
     @Test fun aNewItemGoesOnTopOfItsLayerNotOnTopOfThePage() {

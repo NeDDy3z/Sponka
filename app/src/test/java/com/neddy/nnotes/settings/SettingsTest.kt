@@ -361,6 +361,11 @@ class SettingsTest {
         assertFalse(back.pdfHeadingBookmarks)
     }
 
+    @Test fun hiddenLayersStayOutOfAPdfUntilTurnedOn() {
+        assertFalse(Settings.fromJson(JSONObject()).prefs.pdfAllLayers)
+        assertTrue(Settings.fromJson(Settings(prefs = Preferences(pdfAllLayers = true)).toJson()).prefs.pdfAllLayers)
+    }
+
     @Test fun autoScrollSpeedRoundTripsAndStaysInRange() {
         assertEquals(Preferences.AUTOSCROLL_DEFAULT, Settings.fromJson(JSONObject()).prefs.autoScrollSpeed)
         assertEquals(37, Settings.fromJson(Settings(prefs = Preferences(autoScrollSpeed = 37)).toJson()).prefs.autoScrollSpeed)

@@ -1147,6 +1147,7 @@
     <string name="layer_blocked">هذه الطبقة مخفية أو مقفلة. أظهرها أو ألغِ قفلها أو اختر طبقة أخرى أولاً.</string>
     <string name="merge_with">دمج مع…</string>
     <string name="all_layers">كل الطبقات</string>
+    <string name="include_hidden_layers">تضمين الطبقات المخفية</string>
     <string name="move_to_layer">نقل إلى طبقة</string>
     <string name="draw_on">الرسم على</string>
     <string name="active_layer">الطبقة النشطة</string>

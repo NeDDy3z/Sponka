@@ -3393,13 +3393,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * (exports run off-thread and may target transient/subset documents, so the published
      * on-screen snapshot is never reused). Pages foreign to [doc] carry no flow.
      */
-    private fun flowExportHooks(doc: Document): com.neddy.nnotes.platform.PdfExporter.FlowExport {
-        if (doc.flow.isEmpty) return com.neddy.nnotes.platform.PdfExporter.FlowExport(doc.flow, com.neddy.nnotes.core.text.FlowFrame.EMPTY) { null }.also { it.layers = doc.layers }
+    private fun flowExportHooks(doc: Document, allLayers: Boolean = settings.prefs.pdfAllLayers): com.neddy.nnotes.platform.PdfExporter.FlowExport {
+        if (doc.flow.isEmpty) return com.neddy.nnotes.platform.PdfExporter.FlowExport(doc.flow, com.neddy.nnotes.core.text.FlowFrame.EMPTY) { null }.also { it.layers = doc.layers.forExport(allLayers) }
         val frame = themedFlowLayout(doc)
             .layout(doc.flow, doc.pages.map { PageBox(it.sourceWidth, it.sourceHeight, it.textMargins) }, doc.dpi, firstPage = flowStart(doc))
         val index = HashMap<Page, Int>(doc.pages.size * 2)
         doc.pages.forEachIndexed { i, p -> index[p] = i }
-        return com.neddy.nnotes.platform.PdfExporter.FlowExport(doc.flow, frame) { index[it] }.also { it.layers = doc.layers }
+        return com.neddy.nnotes.platform.PdfExporter.FlowExport(doc.flow, frame) { index[it] }.also { it.layers = doc.layers.forExport(allLayers) }
     }
 
     /**
@@ -3412,6 +3412,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         out: OutputStream,
         onProgress: (Int, Int) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
+        allLayers: Boolean = settings.prefs.pdfAllLayers,
     ) {
         // A private PdfSource, not the live [pdfSource], which a note switch mid-export would
         // close. A plain note has no PDF and renders identically.
@@ -3422,7 +3423,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 { exportPaper(state.document, it) },
                 { page, r -> paintExportRuling(state.document, page, r) },
                 onProgress, isCancelled,
-                flow = flowExportHooks(state.document),
+                flow = flowExportHooks(state.document, allLayers),
                 title = title,
                 headingBookmarks = settings.prefs.pdfHeadingBookmarks,
                 expand = settings.prefs.pdfIncludeExpand,
@@ -9189,6 +9190,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 doc.background.paperColor ?: state.palette.paper,
                 onProgress, isCancelled,
                 title = title.ifEmpty { doc.title },
+                layers = doc.layers.forExport(settings.prefs.pdfAllLayers),
             )
         } finally {
             deleteCanvasImageTemps(doc) // transient doc loaded just for export; drop its extracts
@@ -10795,12 +10797,17 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     // --- export a subset of pages (side-panel Share / Save as) ---
 
+    /** Whether a PDF of the pages at [indices], or of the whole note, would leave out something hidden. */
+    fun hidesSomething(indices: List<Int>? = null): Boolean =
+        state.document.layers.hidesOn(indices?.mapNotNull { pageAt(it) } ?: state.document.pages)
+
     /** Flatten the pages at [indices] (document order) into a PDF written to [out]. */
     fun exportPagesToPdf(
         indices: List<Int>,
         out: OutputStream,
         onProgress: (Int, Int) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
+        allLayers: Boolean = settings.prefs.pdfAllLayers,
     ) {
         val pages = indices.distinct().sorted().mapNotNull { pageAt(it) }
         if (pages.isEmpty()) return
@@ -10819,7 +10826,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 { page, r -> paintExportRuling(sub, page, r) },
                 onProgress, isCancelled,
                 // The subset shares the open note's page objects, so its flow lines map through.
-                flow = flowExportHooks(state.document),
+                flow = flowExportHooks(state.document, allLayers),
                 title = title,
                 headingBookmarks = settings.prefs.pdfHeadingBookmarks,
                 expand = settings.prefs.pdfIncludeExpand,

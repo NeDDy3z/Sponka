@@ -94,6 +94,13 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
     /** Whether the PDF page under [page] shows; its text can only be found, marked and followed while it does. */
     fun showsPdf(page: Page): Boolean = showsAll || !pdfHidden && !page.hidesLayer(PDF)
 
+    /** Whether any of [pages] holds something this stack keeps from showing. */
+    fun hidesOn(pages: List<Page>): Boolean =
+        pages.any { p -> p.pdfPage != null && !showsPdf(p) || p.items.any { !shows(it, p) } }
+
+    /** The stack an export draws by: with [all], a copy that shows everything. */
+    fun forExport(all: Boolean): LayerStack = if (all) copy().also { it.showsAll = true } else this
+
     /** Whether [layer] takes edits, on [page] of a note: it is there, shown and unlocked. */
     fun open(layer: Int, page: Page? = null): Boolean = byId(layer)?.let { !it.locked && visible(layer, page) } == true
 

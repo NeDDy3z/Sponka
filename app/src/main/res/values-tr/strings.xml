@@ -1087,6 +1087,7 @@
     <string name="layer_blocked">Bu katman gizli veya kilitli. Gösterin, kilidini açın veya başka bir katman seçin.</string>
     <string name="merge_with">Şununla birleştir…</string>
     <string name="all_layers">Tüm katmanlar</string>
+    <string name="include_hidden_layers">Gizli katmanları dahil et</string>
     <string name="move_to_layer">Katmana taşı</string>
     <string name="draw_on">Çizim yeri</string>
     <string name="active_layer">Etkin katman</string>

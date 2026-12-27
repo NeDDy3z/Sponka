@@ -1072,6 +1072,7 @@
     <string name="layer_blocked">이 레이어는 숨겨져 있거나 잠겨 있습니다. 표시하거나 잠금을 해제하거나 다른 레이어를 선택하세요.</string>
     <string name="merge_with">다음과 병합…</string>
     <string name="all_layers">모든 레이어</string>
+    <string name="include_hidden_layers">숨긴 레이어 포함</string>
     <string name="move_to_layer">레이어로 이동</string>
     <string name="draw_on">그릴 위치</string>
     <string name="active_layer">활성 레이어</string>

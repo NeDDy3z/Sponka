@@ -1102,6 +1102,7 @@
     <string name="layer_blocked">Questo livello è nascosto o bloccato. Mostralo, sbloccalo o scegli un altro livello.</string>
     <string name="merge_with">Unisci con…</string>
     <string name="all_layers">Tutti i livelli</string>
+    <string name="include_hidden_layers">Includi livelli nascosti</string>
     <string name="move_to_layer">Sposta nel livello</string>
     <string name="draw_on">Disegna su</string>
     <string name="active_layer">Livello attivo</string>

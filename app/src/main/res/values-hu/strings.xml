@@ -1087,6 +1087,7 @@
     <string name="layer_blocked">Ez a réteg rejtett vagy zárolt. Előbb jelenítsd meg, oldd fel, vagy válassz másik réteget.</string>
     <string name="merge_with">Egyesítés ezzel…</string>
     <string name="all_layers">Minden réteg</string>
+    <string name="include_hidden_layers">Rejtett rétegekkel együtt</string>
     <string name="move_to_layer">Áthelyezés rétegre</string>
     <string name="draw_on">Rajzolás ide</string>
     <string name="active_layer">Aktív réteg</string>

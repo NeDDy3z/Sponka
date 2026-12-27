@@ -1026,6 +1026,7 @@
     <string name="layer_blocked">Esta capa está oculta o bloqueada. Muéstrala, desbloquéala o elige otra capa.</string>
     <string name="merge_with">Combinar con…</string>
     <string name="all_layers">Todas las capas</string>
+    <string name="include_hidden_layers">Incluir capas ocultas</string>
     <string name="move_to_layer">Mover a la capa</string>
     <string name="draw_on">Dibujar en</string>
     <string name="active_layer">Capa activa</string>

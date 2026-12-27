@@ -1186,6 +1186,17 @@ private fun EditorScreen(
         }
     }
 
+    var askHiddenLayers by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    // Exports [pages] of an open note, or all of it, asking first about what it hides.
+    fun exportOpenPdf(from: Editor, pages: List<Int>?, shareDir: Boolean, onReady: (java.io.File) -> Unit) {
+        val export = { allLayers: Boolean ->
+            runPdfExport(from.title, shareDir,
+                render = { o, prog, cancel -> if (pages == null) from.exportPdf(o, prog, cancel, allLayers) else from.exportPagesToPdf(pages, o, prog, cancel, allLayers) },
+                onReady = onReady)
+        }
+        if (from.hidesSomething(pages)) askHiddenLayers = export else export(from.preferences.pdfAllLayers)
+    }
+
     nextSaveCopy = {
         saveCopyQueue.firstOrNull()?.let { src ->
             saveCopyQueue = saveCopyQueue.drop(1)
@@ -1314,8 +1325,7 @@ private fun EditorScreen(
         if (pages.isEmpty()) return
         val stem = from.title
         if (asPdf) {
-            runPdfExport(stem, shareDir = true,
-                render = { o, prog, cancel -> from.exportPagesToPdf(pages, o, prog, cancel) },
+            exportOpenPdf(from, pages, shareDir = true,
                 onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = context.getString(R.string.err_share_pages) } })
             return
         }
@@ -1345,8 +1355,7 @@ private fun EditorScreen(
 
     fun savePagesAsPdf(from: Editor, pages: List<Int>) {
         if (pages.isEmpty()) return
-        runPdfExport(from.title, shareDir = false,
-            render = { o, prog, cancel -> from.exportPagesToPdf(pages, o, prog, cancel) },
+        exportOpenPdf(from, pages, shareDir = false,
             onReady = { temp -> pendingExportTemp = temp; savePdfLauncher.launch("${from.title}.pdf") })
     }
 
@@ -1367,8 +1376,7 @@ private fun EditorScreen(
             saveAs = { launchSaveAs(editor.active) },
             exportPdf = {
                 val from = editor.active
-                runPdfExport(from.title, shareDir = false,
-                    render = { o, prog, cancel -> from.exportPdf(o, prog, cancel) },
+                exportOpenPdf(from, null, shareDir = false,
                     onReady = { temp -> pendingExportTemp = temp; savePdfLauncher.launch("${from.title}.pdf") })
             },
             preferences = { backstageView = com.neddy.nnotes.ui.BackstageView.PREFERENCES; guardedAll { editor.goHomeAll() } },
@@ -1937,6 +1945,9 @@ private fun EditorScreen(
                 }
             },
         )
+    }
+    askHiddenLayers?.let { export ->
+        com.neddy.nnotes.ui.HiddenLayersDialog(editor.preferences.pdfAllLayers, onDismiss = { askHiddenLayers = null }, onExport = export)
     }
     exportProgress?.let { p ->
         PdfExportDialog(done = p.done, total = p.total, counting = p.counting, onCancel = {

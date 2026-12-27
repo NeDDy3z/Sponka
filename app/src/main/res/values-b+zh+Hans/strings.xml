@@ -664,6 +664,7 @@
     <string name="layer_blocked">此图层已隐藏或锁定。请先显示、解锁或选择其他图层。</string>
     <string name="merge_with">合并到…</string>
     <string name="all_layers">所有图层</string>
+    <string name="include_hidden_layers">包含隐藏的图层</string>
     <string name="move_to_layer">移到图层</string>
     <string name="draw_on">绘制到</string>
     <string name="active_layer">当前图层</string>

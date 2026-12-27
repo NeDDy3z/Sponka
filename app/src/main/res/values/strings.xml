@@ -1088,6 +1088,7 @@
     <string name="layer_blocked">This layer is hidden or locked. Show, unlock or pick another layer first.</string>
     <string name="merge_with">Merge with…</string>
     <string name="all_layers">All layers</string>
+    <string name="include_hidden_layers">Include hidden layers</string>
     <string name="move_to_layer">Move to layer</string>
     <string name="draw_on">Draw on</string>
     <string name="active_layer">Active layer</string>

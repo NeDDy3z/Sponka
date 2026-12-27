@@ -652,6 +652,7 @@ fun PreferencesPane(
                     CheckRow(stringResource(R.string.pref_pdf_heading_bookmarks), prefs.pdfHeadingBookmarks) {
                         updateHome(prefs.copy(pdfHeadingBookmarks = it))
                     }
+                    CheckRow(stringResource(R.string.include_hidden_layers), prefs.pdfAllLayers) { updateHome(prefs.copy(pdfAllLayers = it)) }
                 }
                 PageReset(editor, EXPORT_IMPORT_RESETS)
             }
@@ -1211,6 +1212,24 @@ internal fun BackupDialog(onDismiss: () -> Unit, onExport: (withNotes: Boolean) 
         // The file is read back by its settings, so they always go in and only the notes are optional.
         Box(Modifier.alpha(0.5f)) { CheckRow(stringResource(R.string.settings), true) {} }
         CheckRow(stringResource(R.string.kind_notes), notes) { notes = it }
+    }
+}
+
+/** Asked before exporting an open note that hides something: whether this one PDF shows it, starting at [initial]. */
+@Composable
+internal fun HiddenLayersDialog(initial: Boolean, onDismiss: () -> Unit, onExport: (allLayers: Boolean) -> Unit) {
+    var all by remember { mutableStateOf(initial) }
+    SheetDialog(
+        title = stringResource(R.string.export_pdf),
+        onDismiss = onDismiss,
+        foot = {
+            ConfirmButtons(stringResource(R.string.menu_export), onCancel = onDismiss) {
+                onDismiss()
+                onExport(all)
+            }
+        },
+    ) {
+        CheckRow(stringResource(R.string.include_hidden_layers), all) { all = it }
     }
 }
 
