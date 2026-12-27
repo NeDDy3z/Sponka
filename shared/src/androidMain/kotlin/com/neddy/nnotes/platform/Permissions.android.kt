@@ -52,7 +52,7 @@ actual object AppLanguage {
 
     actual fun current(context: PlatformContext): String? =
         if (Build.VERSION.SDK_INT < 33) null
-        else context.getSystemService(android.app.LocaleManager::class.java).applicationLocales.get(0)?.language
+        else context.getSystemService(android.app.LocaleManager::class.java).applicationLocales.get(0)?.toLanguageTag()
 
     actual fun set(context: PlatformContext, tag: String?) {
         if (Build.VERSION.SDK_INT < 33) return

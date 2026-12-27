@@ -408,6 +408,7 @@ internal actual fun ReaderPageView(
     zoomRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier,
     onCreated: (ReaderPageHandle) -> Unit,
+    onGone: () -> Unit,
     onEntered: () -> Unit,
     onEdge: (Int) -> Boolean,
     onTap: () -> Unit,
@@ -462,7 +463,7 @@ internal actual fun ReaderPageView(
 }
 
 @Composable
-internal actual fun PageCounter(html: String, zip: ZipFile?, textZoom: Int, view: String, inset: Int, onCount: (Int) -> Unit) = WithChromium { app ->
+internal actual fun PageCounter(html: String, zip: ZipFile?, textZoom: Int, view: String, inset: Int, onGone: () -> Unit, onCount: (Int) -> Unit) = WithChromium { app ->
     val onCountNow = rememberUpdatedState(onCount)
     val page = remember(app) { ChromiumReaderPage(app) }
     SideEffect {

@@ -15,12 +15,12 @@ import com.neddy.nnotes.platform.PlatformContext
 import java.util.concurrent.TimeUnit
 
 internal actual object SyncScheduler {
-    private const val WORK_NAME = "cloud_periodic_sync"
+    private const val WORK_NAME = "cloud_periodic_sync_2"
     /** The one-off job note close and app open start; one at a time, kept alive when the app goes to the background. */
     private const val NOW_WORK_NAME = "cloud_sync_now"
     private const val CLOSE_WORK_NAME = "cloud_sync_close"
-    /** The job name from when Filen was the only service; its worker class no longer exists. */
-    private const val LEGACY_WORK_NAME = "filen_periodic_sync"
+    /** Old job names whose stored worker class no longer exists: Filen-only sync, and the com.xnotes package. */
+    private val LEGACY_WORK_NAMES = listOf("filen_periodic_sync", "cloud_periodic_sync")
 
     private fun network(wifiOnly: Boolean) = Constraints.Builder().setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).build()
 
@@ -46,7 +46,7 @@ internal actual object SyncScheduler {
 
     actual fun schedulePeriodic(context: PlatformContext, intervalMinutes: Long, wifiOnly: Boolean) {
         val wm = WorkManager.getInstance(context)
-        wm.cancelUniqueWork(LEGACY_WORK_NAME)
+        LEGACY_WORK_NAMES.forEach { wm.cancelUniqueWork(it) }
         val request = PeriodicWorkRequestBuilder<SyncWorker>(intervalMinutes, TimeUnit.MINUTES)
             .setConstraints(network(wifiOnly))
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
@@ -56,7 +56,7 @@ internal actual object SyncScheduler {
 
     actual fun cancelPeriodic(context: PlatformContext) {
         val wm = WorkManager.getInstance(context)
-        wm.cancelUniqueWork(LEGACY_WORK_NAME)
+        LEGACY_WORK_NAMES.forEach { wm.cancelUniqueWork(it) }
         wm.cancelUniqueWork(WORK_NAME)
     }
 }

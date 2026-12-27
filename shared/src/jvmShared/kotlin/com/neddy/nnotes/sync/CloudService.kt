@@ -81,7 +81,7 @@ private inline fun <T> withTemp(block: (java.io.File) -> T): T {
 object CloudServices {
     const val NONE = "none"
 
-    val all: List<CloudService> get() = (listOf(FilenService, NextcloudService, DropboxService) + com.neddy.nnotes.Flavor.cloudServices).sortedBy { it.displayName.lowercase() }
+    val all: List<CloudService> get() = (listOf(FilenService, NextcloudService, WebDavService, DropboxService) + com.neddy.nnotes.Flavor.cloudServices).sortedBy { it.displayName.lowercase() }
 
     fun byId(id: String): CloudService? = all.firstOrNull { it.id == id }
 }

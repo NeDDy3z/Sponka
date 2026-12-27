@@ -345,7 +345,7 @@ object ResizeMath {
         val kind = shape.shape
         return when {
             kind.isEndpointShape && perfect -> stepAngle(shape.start, pen, SHAPE_PERFECT_STEP_DEG)
-            kind.isEndpointShape -> snapAxis(shape.start, pen)
+            kind.isEndpointShape -> snapAbout(shape.start, pen)
             perfect -> aspectCorner(shape.start, pen, kind.perfectAspect(shape.n))
             kind.keepsAspect -> aspectCorner(shape.start, pen, 1.0)
             else -> pen
@@ -392,8 +392,12 @@ object ResizeMath {
         return if (step <= 0) angle else Math.toRadians(Math.round(Math.toDegrees(angle) / step) * step.toDouble())
     }
 
-    /** How close (rad) an angle must come to a [step] to be pulled onto it: wide for big steps, a third of a small one. */
-    fun snapWindow(step: Double): Double = minOf(ANGLE_SNAP_RAD, step / 3.0)
+    /** [p] turned about [pivot] onto the angle [snapAngle] gives it, as far along as [p] reaches. */
+    fun snapAbout(pivot: Pt, p: Pt): Pt {
+        val angle = atan2(p.y - pivot.y, p.x - pivot.x)
+        val snapped = snapAngle(angle)
+        return if (snapped == angle) p else pointAlong(pivot, p, snapped)
+    }
 
     /** Whether [angle] (rad) sits exactly on a 15-degree step, where the snap guide shows. */
     fun onSnapStep(angle: Double): Boolean {
@@ -442,83 +446,5 @@ object ResizeMath {
         val sx = if (p.x >= anchor.x) 1.0 else -1.0
         val sy = if (p.y >= anchor.y) 1.0 else -1.0
         return Pt(anchor.x + sx * h * aspect, anchor.y + sy * h)
-    }
-}
-
-/** Snaps a fast rotate or line-end drag to 45 degrees; a slow one never snaps. A caught step holds
- * until the drag leaves its window, so a speed change never pulls the angle back. */
-class AngleSnap {
-    private var lastIn = Double.NaN
-    private var lastOut = 0.0
-    private var lastNanos = 0L
-    private var radPerSec = 0.0
-    private var held: Double? = null
-    private var heldWindow = 0.0
-    private var heldAtAnySpeed = false
-    private var left: Double? = null
-
-    fun reset() {
-        lastIn = Double.NaN
-        radPerSec = 0.0
-        held = null
-        left = null
-    }
-
-    /** The drag's [angle] (rad) at [nanos], snapped; with [quarterTurns] quarter turns catch from further away at any speed. */
-    fun snap(angle: Double, quarterTurns: Boolean = false, nanos: Long = System.nanoTime()): Double {
-        // The same angle again (a preview and then its commit) gets the same answer.
-        if (angle == lastIn) return lastOut
-        val prev = lastIn
-        if (!prev.isNaN() && nanos > lastNanos) {
-            val dt = (nanos - lastNanos) / 1e9
-            radPerSec += (abs(wrap(angle - prev)) / dt - radPerSec) * (1.0 - exp(-dt / SMOOTH_SEC))
-        }
-        lastIn = angle
-        lastNanos = nanos
-        lastOut = pick(angle, prev, quarterTurns)
-        return lastOut
-    }
-
-    private fun pick(angle: Double, prev: Double, quarterTurns: Boolean): Double {
-        val step = TIERS.firstOrNull { radPerSec >= it.first }?.second
-        held?.let { h ->
-            val off = abs(wrap(angle - h))
-            if (off <= heldWindow && (step != null || heldAtAnySpeed || off <= SLOW_RELEASE_RAD)) return angle + wrap(h - angle)
-            left = h
-            held = null
-        }
-        left?.let { if (abs(wrap(angle - it)) > ResizeMath.ROTATE_SNAP_STICK_RAD) left = null }
-        val quarter = Math.PI / 2.0
-        val tries = listOfNotNull(
-            if (quarterTurns) quarter to ResizeMath.ROTATE_SNAP_STICK_RAD else null,
-            step?.let { it to ResizeMath.snapWindow(it) },
-        )
-        for ((s, window) in tries) {
-            val nearest = Math.round(angle / s) * s
-            val justLeft = left?.let { abs(wrap(nearest - it)) < 1e-9 } ?: false
-            // Only a step at or ahead of where the drag came from, so a snap never pulls back against the turn.
-            val behind = !prev.isNaN() && wrap(nearest - prev) * wrap(angle - prev) < 0.0
-            if (abs(angle - nearest) <= window && !justLeft && !behind) {
-                held = nearest
-                heldWindow = window
-                heldAtAnySpeed = s == quarter && quarterTurns
-                return nearest
-            }
-        }
-        // A free angle lands on a whole degree, so the readout is the angle and equal readouts are equal angles.
-        return Math.toRadians(Math.round(Math.toDegrees(angle)).toDouble())
-    }
-
-    private fun wrap(a: Double): Double = atan2(sin(a), cos(a))
-
-    companion object {
-        /** (minimum turning speed, snap step), fastest first; below the last a drag is careful placing and stays free. */
-        val TIERS = listOf(
-            Math.toRadians(30.0) to Math.toRadians(45.0),
-        )
-        const val SMOOTH_SEC = 0.12
-
-        /** How far a slow drag may creep off a held step before it lets go. */
-        val SLOW_RELEASE_RAD = Math.toRadians(2.0)
     }
 }

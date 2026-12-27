@@ -48,6 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -62,6 +65,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,6 +83,7 @@ import com.neddy.nnotes.settings.TAB_FULL_NAME
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 internal val STRIP_HEIGHT = 38.dp
@@ -470,9 +475,9 @@ private fun Tab(
                     overflow = TextOverflow.Ellipsis,
                     modifier = if (fullName) Modifier.padding(end = 4.dp) else Modifier.weight(1f),
                 )
-                if (tab.pinned) Icon(NnotesIcons.pin, contentDescription = stringResource(R.string.pinned), tint = dim, modifier = Modifier.size(12.dp))
+                if (tab.pinned) Icon(NnotesIcons.pin, contentDescription = stringResource(Res.string.pinned), tint = dim, modifier = Modifier.size(12.dp))
                 if (isPreviewUri(tab.uri)) Text(
-                    stringResource(R.string.preview),
+                    stringResource(Res.string.preview),
                     color = dim,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
@@ -495,6 +500,7 @@ private fun Tab(
                         if (!first) ListRow(NnotesIcons.arrowUp, stringResource(Res.string.move_to_first)) { menu = false; onMoveFirst() }
                         ListRow(NnotesIcons.split, stringResource(Res.string.open_in_split), enabled = onSplitWith != null) { menu = false; onSplitWith?.invoke() }
                         ListRow(NnotesIcons.edit, stringResource(Res.string.rename)) { menu = false; onRename() }
+                        ListRow(NnotesIcons.pin, stringResource(if (tab.pinned) Res.string.unpin_tab else Res.string.pin_tab)) { menu = false; onPin() }
                         ListRow(NnotesIcons.palette, stringResource(Res.string.colour_code), next = true) { colours = true }
                     }
                 }
@@ -749,12 +755,8 @@ private fun TabCounter(
                 else -> CounterPage.LIST
             }
             PanelPages(page, depth = CounterPage::depth) { p ->
-                // The page drawn, not the flags, says which tab: an outgoing page keeps its own while it slides away.
-                val tab = p.uri?.let { uri -> tabs.firstOrNull { it.uri == uri } }
-                // A split tab is acted on as one: its colour goes to both halves.
-                val partner = tab?.let { t -> slots.firstOrNull { it.count() == 2 && it.first == tabs.indexOf(t) }?.let { tabs[it.last] } }
-                when {
-                    p.kind == CounterPage.TOOLS -> ListPage {
+                when (p) {
+                    CounterPage.TOOLS -> ListPage {
                         MenuBack(stringResource(Res.string.tools)) { tools = false }
                         val items = tray.ordered
                         val caret = toolOrder.caret(items.size)
@@ -769,38 +771,33 @@ private fun TabCounter(
                         }
                         if (caret == items.size) DropLine(vertical = true)
                     }
-                    p.kind == CounterPage.SETTINGS -> ListPage {
+                    CounterPage.NEW -> ListPage {
+                        MenuBack(stringResource(Res.string.create_new)) { creating = false }
+                        ListRow(NnotesIcons.edit, stringResource(Res.string.new_note_menu)) { open = false; onCreate(CreateMode.FILE) }
+                        ListRow(NnotesIcons.canvas, stringResource(Res.string.new_canvas_menu)) { open = false; onCreate(CreateMode.CANVAS) }
+                        ListRow(NnotesIcons.pages, stringResource(Res.string.use_template)) { open = false; onCreate(CreateMode.TEMPLATE) }
+                        ListRow(NnotesIcons.importDoc, stringResource(Res.string.import_file)) { open = false; onImport() }
+                    }
+                    CounterPage.PREFERENCES -> ListPage {
+                        MenuBack(stringResource(Res.string.preferences)) { preferences = false }
+                        ListRow(NnotesIcons.tabs, stringResource(Res.string.tabs_settings), next = true) { settings = true }
+                        ListRow(NnotesIcons.sliders, stringResource(Res.string.app_preferences)) { open = false; onOpenPreferences() }
+                    }
+                    CounterPage.SETTINGS -> ListPage {
                         MenuBack(stringResource(Res.string.tabs_settings)) { settings = false }
                         TabWidthSettings(prefs, onPrefs)
                     }
-                    tab != null && p.kind == CounterPage.COLOURS -> ListPage {
-                        ColorCodeMenuContent({ colours = false }) { c ->
-                            open = false
-                            onColor(tab, c)
-                            partner?.let { onColor(it, c) }
-                        }
-                    }
-                    tab != null && partner != null -> ListPage {
-                        MenuBack(splitName(tab, partner)) { acting = null }
-                        SplitActions(tabs.firstOrNull() == tab, { open = false; onMoveFirst(tab) }, { onSwap(tab) }, { colours = true }, { open = false; onUnsplit(tab) })
-                    }
-                    tab != null -> ListPage {
-                        MenuBack(DocumentKind.stripSuffix(tab.name)) { acting = null }
-                        if (slots.firstOrNull()?.contains(tabs.indexOf(tab)) != true) ListRow(NnotesIcons.arrowUp, stringResource(Res.string.move_to_first)) { open = false; onMoveFirst(tab) }
-                        ListRow(NnotesIcons.split, stringResource(Res.string.open_in_split), enabled = canSplit && tabs.indexOf(tab) !in onScreen) { open = false; onSplit(tab) }
-                        ListRow(NnotesIcons.edit, stringResource(Res.string.rename)) { open = false; onRename(tab) }
-                        ListRow(NnotesIcons.palette, stringResource(Res.string.colour_code), next = true) { colours = true }
-                        ListRow(NnotesIcons.close, stringResource(Res.string.close_tab), danger = true) { open = false; onClose(tab) }
-                    }
-                    else -> ListPage(listWidth) {
+                    CounterPage.LIST -> ListPage(listWidth.heightIn(max = listHeight)) {
+                        ListRow(NnotesIcons.plus, stringResource(Res.string.create_new), next = true) { creating = true }
                         ListRow(NnotesIcons.folder, stringResource(Res.string.open_note)) { open = false; onOpenNote() }
                         ListRow(NnotesIcons.close, stringResource(Res.string.close_all_tabs), danger = true) { open = false; confirmClose = true }
+                        MenuDivider()
                         ListRow(NnotesIcons.wrench, stringResource(Res.string.tools), next = true) { tools = true }
-                        ListRow(NnotesIcons.settings, stringResource(Res.string.tabs_settings), next = true) { settings = true }
+                        ListRow(NnotesIcons.settings, stringResource(Res.string.preferences), next = true) { preferences = true }
                         if (onCloseSplit != null) ListRow(NnotesIcons.split, stringResource(Res.string.close_split)) { open = false; onCloseSplit() }
                         if (shareBar != null) ListSwitch(NnotesIcons.toolbar, stringResource(Res.string.split_one_toolbar), shareBar, onShareBar)
                         MenuDivider()
-                        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.weight(1f, fill = false).dragVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             val caret = order.caret(slots.size)
                             val card = panelColors().card
                             slots.forEachIndexed { s, range ->
@@ -872,19 +869,19 @@ private fun CounterTabMenu(
             ColorCodeMenuContent({ colours = false }, onColor)
             return@DropdownMenu
         }
-        if (!first) MenuItem(stringResource(R.string.move_to_first), NnotesIcons.arrowUp, onClick = onMoveFirst)
+        if (!first) MenuItem(stringResource(Res.string.move_to_first), NnotesIcons.arrowUp, onClick = onMoveFirst)
         if (onUnsplit != null) {
-            MenuItem(stringResource(R.string.swap_sides), NnotesIcons.flipHorizontal, onClick = onSwap)
-            MenuItem(stringResource(R.string.unsplit_tab), NnotesIcons.split, onClick = onUnsplit)
+            MenuItem(stringResource(Res.string.swap_sides), NnotesIcons.flipHorizontal, onClick = onSwap)
+            MenuItem(stringResource(Res.string.unsplit_tab), NnotesIcons.split, onClick = onUnsplit)
         } else {
-            MenuItem(stringResource(R.string.open_in_split), NnotesIcons.split, enabled = onSplit != null, onClick = { onSplit?.invoke() })
-            MenuItem(stringResource(R.string.rename), NnotesIcons.edit, onClick = onRename)
-            MenuItem(stringResource(if (tab.pinned) R.string.unpin_tab else R.string.pin_tab), NnotesIcons.pin, onClick = onPin)
+            MenuItem(stringResource(Res.string.open_in_split), NnotesIcons.split, enabled = onSplit != null, onClick = { onSplit?.invoke() })
+            MenuItem(stringResource(Res.string.rename), NnotesIcons.edit, onClick = onRename)
+            MenuItem(stringResource(if (tab.pinned) Res.string.unpin_tab else Res.string.pin_tab), NnotesIcons.pin, onClick = onPin)
         }
-        MenuItem(stringResource(R.string.colour_code), NnotesIcons.palette, more = true, onClick = { colours = true })
+        MenuItem(stringResource(Res.string.colour_code), NnotesIcons.palette, more = true, onClick = { colours = true })
         if (onUnsplit == null) {
             MenuDivider()
-            MenuItem(stringResource(R.string.close_tab), NnotesIcons.close, danger = true, onClick = onClose)
+            MenuItem(stringResource(Res.string.close_tab), NnotesIcons.close, danger = true, onClick = onClose)
         }
     }
 }
@@ -928,9 +925,9 @@ internal fun TabWidthSettings(prefs: Preferences, onPrefs: (Preferences) -> Unit
 @Composable
 internal fun TabWidthPrefs(prefs: Preferences, onPrefs: (Preferences) -> Unit) {
     val fixed = prefs.tabWidth > 0
-    PrefRow(stringResource(R.string.tab_width)) {
+    PrefRow(stringResource(Res.string.tab_width)) {
         ChoiceDropdown(
-            listOf(0 to stringResource(R.string.tab_width_fit), TAB_FULL_NAME to stringResource(R.string.tab_width_full), TAB_FIXED_DEFAULT to stringResource(R.string.tab_width_fixed)),
+            listOf(0 to stringResource(Res.string.tab_width_fit), TAB_FULL_NAME to stringResource(Res.string.tab_width_full), TAB_FIXED_DEFAULT to stringResource(Res.string.tab_width_fixed)),
             if (fixed) TAB_FIXED_DEFAULT else prefs.tabWidth,
         ) { onPrefs(prefs.copy(tabWidth = it)) }
     }
@@ -938,12 +935,12 @@ internal fun TabWidthPrefs(prefs: Preferences, onPrefs: (Preferences) -> Unit) {
         val range = TAB_FIXED_MIN.toFloat()..TAB_FIXED_MAX.toFloat()
         val set = { v: Float -> onPrefs(prefs.copy(tabWidth = snapTo(v, range, TAB_FIXED_STEP.toFloat()).roundToInt())) }
         PrefSlider(
-            stringResource(R.string.tab_width_fixed), stringResource(R.string.tab_width_dp, prefs.tabWidth), prefs.tabWidth.toFloat(), range,
+            stringResource(Res.string.tab_width_fixed), stringResource(Res.string.tab_width_dp, prefs.tabWidth), prefs.tabWidth.toFloat(), range,
             steps = (TAB_FIXED_MAX - TAB_FIXED_MIN) / TAB_FIXED_STEP - 1, onType = set, onChange = set,
         )
     }
-    if (prefs.tabWidth != 0) CheckRow(stringResource(R.string.tab_list_width), prefs.tabListWidth) { onPrefs(prefs.copy(tabListWidth = it)) }
-    CheckRow(stringResource(R.string.pref_tabs_fill_bar), prefs.tabsFillBar) { onPrefs(prefs.copy(tabsFillBar = it)) }
+    if (prefs.tabWidth != 0) CheckRow(stringResource(Res.string.tab_list_width), prefs.tabListWidth) { onPrefs(prefs.copy(tabListWidth = it)) }
+    CheckRow(stringResource(Res.string.pref_tabs_fill_bar), prefs.tabsFillBar) { onPrefs(prefs.copy(tabsFillBar = it)) }
 }
 
 /** One page of the tabs menus: rows on cards, as the tabs list itself. */
@@ -1036,6 +1033,7 @@ private fun ListRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(NnotesIcons.more, contentDescription = stringResource(Res.string.tab_options), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
+                menu()
             }
         }
     }

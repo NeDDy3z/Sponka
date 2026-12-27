@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -173,18 +175,18 @@ internal fun RecordingChip(session: AudioRecording.Session) {
             }
         }
         if (open) ToolMenu(
-            stringResource(if (session.paused) R.string.recording_paused else R.string.recording),
+            stringResource(if (session.paused) Res.string.recording_paused else Res.string.recording),
             onDismiss = { open = false },
             action = { LevelMeter(session, m.error.toComposeColor(), palette.border.toComposeColor()) },
         ) {
             MenuCard(
                 listOf(
                     {
-                        if (session.paused) InsertCardRow(NnotesIcons.mic, stringResource(R.string.recording_resume)) { open = false; AudioRecording.resume() }
-                        else InsertCardRow(NnotesIcons.pause, stringResource(R.string.recording_pause)) { open = false; AudioRecording.pause() }
+                        if (session.paused) InsertCardRow(NnotesIcons.mic, stringResource(Res.string.recording_resume)) { open = false; AudioRecording.resume() }
+                        else InsertCardRow(NnotesIcons.pause, stringResource(Res.string.recording_pause)) { open = false; AudioRecording.pause() }
                     },
-                    { InsertCardRow(NnotesIcons.stop, stringResource(R.string.recording_stop_place)) { open = false; AudioRecording.stop() } },
-                    { InsertCardRow(NnotesIcons.trash, stringResource(R.string.recording_discard), color = palette.danger.toComposeColor()) { open = false; AudioRecording.discard() } },
+                    { InsertCardRow(NnotesIcons.stop, stringResource(Res.string.recording_stop_place)) { open = false; AudioRecording.stop() } },
+                    { InsertCardRow(NnotesIcons.trash, stringResource(Res.string.recording_discard), color = palette.danger.toComposeColor()) { open = false; AudioRecording.discard() } },
                 ),
             )
         }
@@ -221,7 +223,7 @@ internal fun RecordingBar(session: AudioRecording.Session, onOpen: () -> Unit, o
     val m = palette.materialColors
     val fg = (if (session.paused) m.error else m.onErrorContainer).toComposeColor()
     val time = AudioTime.format(session.seconds * 1000)
-    val label = stringResource(R.string.recording_chip, time)
+    val label = stringResource(Res.string.recording_chip, time)
     val shape = RoundedCornerShape(50)
     var dragged by remember { mutableStateOf<Offset?>(null) }
     val placed = remember { arrayOf(Offset.Zero) }
@@ -243,7 +245,7 @@ internal fun RecordingBar(session: AudioRecording.Session, onOpen: () -> Unit, o
             .shadow(6.dp, shape)
             .background((if (session.paused) palette.menuBg else m.errorContainer).toComposeColor())
             .then(if (session.paused) Modifier.border(1.dp, m.error.toComposeColor(), shape) else Modifier)
-            .clickable(onClickLabel = stringResource(R.string.recording_go_to_note), onClick = onOpen)
+            .clickable(onClickLabel = stringResource(Res.string.recording_go_to_note), onClick = onOpen)
             .height(48.dp)
             .padding(start = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -255,56 +257,13 @@ internal fun RecordingBar(session: AudioRecording.Session, onOpen: () -> Unit, o
         IconButton(onClick = AudioRecording::toggle) {
             Icon(
                 if (session.paused) NnotesIcons.mic else NnotesIcons.pause,
-                stringResource(if (session.paused) R.string.recording_resume else R.string.recording_pause),
+                stringResource(if (session.paused) Res.string.recording_resume else Res.string.recording_pause),
                 Modifier.size(20.dp),
                 tint = fg,
             )
         }
-        if (bar.vertical) {
-            Column(
-                base.width(bar.circle).padding(vertical = 9.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                marker()
-                for (part in time.split(':')) Text(part, color = fg, fontSize = bar.label, fontWeight = FontWeight.Medium)
-            }
-        } else {
-            Row(
-                base.height(bar.circle).padding(start = 11.dp, end = 13.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                marker()
-                Text(time, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-        if (open) {
-            DropdownMenu(expanded = true, onDismissRequest = { open = false }) {
-                Row(
-                    Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 6.dp).widthIn(min = 200.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(if (session.paused) Res.string.recording_paused else Res.string.recording),
-                        color = palette.textDim.toComposeColor(),
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    LevelMeter(session, m.error.toComposeColor(), palette.border.toComposeColor())
-                }
-                if (session.paused) {
-                    InsertMenuRow(NnotesIcons.mic, stringResource(Res.string.recording_resume)) { open = false; AudioRecording.resume() }
-                } else {
-                    InsertMenuRow(NnotesIcons.pause, stringResource(Res.string.recording_pause)) { open = false; AudioRecording.pause() }
-                }
-                InsertMenuRow(NnotesIcons.stop, stringResource(Res.string.recording_stop_place)) { open = false; AudioRecording.stop() }
-                MenuDivider()
-                InsertMenuRow(NnotesIcons.trash, stringResource(Res.string.recording_discard), color = palette.danger.toComposeColor()) {
-                    open = false
-                    AudioRecording.discard()
-                }
-            }
+        IconButton(onClick = onStop) {
+            Icon(NnotesIcons.stop, stringResource(Res.string.recording_stop), Modifier.size(20.dp), tint = fg)
         }
     }
 }

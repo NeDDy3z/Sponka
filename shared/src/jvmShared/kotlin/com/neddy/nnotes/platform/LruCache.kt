@@ -11,6 +11,7 @@ expect open class LruCache<K : Any, V : Any>(maxSize: Int) {
     fun size(): Int
     fun maxSize(): Int
     fun snapshot(): MutableMap<K, V>
+    open fun resize(maxSize: Int)
     open fun trimToSize(maxSize: Int)
     final override fun toString(): String
 }

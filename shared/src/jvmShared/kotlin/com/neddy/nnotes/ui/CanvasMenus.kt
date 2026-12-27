@@ -54,7 +54,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -78,6 +77,7 @@ import com.neddy.nnotes.core.tools.SelectionAction
 import com.neddy.nnotes.core.tools.SelectionBarLayout
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConversions
+import com.neddy.nnotes.platform.LatexInternals
 import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
@@ -437,12 +437,6 @@ fun SelectionMenu(
                 .dragHorizontalScroll(rememberScrollState())
                 .padding(horizontal = BAR_END),
         ) {
-            Box(
-                Modifier.size(20.dp, 48.dp).pointerInput(Unit) { detectDragGestures { change, by -> change.consume(); dragged += by } },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(NnotesIcons.grip, stringResource(Res.string.drag_to_move), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
-            }
             for (a in barActions) Box {
                 ActionIcon(
                     if (a == SelectionAction.PLAY && playing) NnotesIcons.pause else a.icon,
@@ -1013,13 +1007,21 @@ private fun SelectionStylePopup(host: SelectionMenuHost, onDismiss: () -> Unit) 
                             ) { v -> restyleHighlighters(true) { it.copy(highlighterAlpha = ToolConversions.intensityToHighlighterAlpha(v.toDouble())) } }
                         }
                         add { MenuSwitch(stringResource(Res.string.caption_inverse), h.highlighterInverse) { on -> restyleHighlighters { it.copy(highlighterInverse = on) } } }
+                        add { MenuSwitch(stringResource(Res.string.caption_square_tip), h.highlighterSquareTip) { on -> restyleHighlighters { it.copy(highlighterSquareTip = on) } } }
+                        // Kept behind, they also go to the back, so they land under the ink and not just in place.
+                        add {
+                            MenuSwitch(stringResource(Res.string.caption_keep_behind), h.highlighterBehind) { on ->
+                                if (on) host.arrange(com.neddy.nnotes.core.model.Arrange.BACK) else restyleHighlighters { it.copy(highlighterBehind = false) }
+                                highlight = host.selectionHighlighterLook()
+                            }
+                        }
                     }
                 },
                 Tool.SHAPE to buildList<MenuGroup> {
                     // Heads apply to every selected line, arrow and connector; a closed shape keeps none.
                     look?.let { l ->
-                        l.headStart?.let { h -> add { HeadRow(stringResource(R.string.caption_head_start), h, atStart = true) { head -> restyleShapes { it.copy(headStart = it.headStart?.let { head }) } } } }
-                        l.headEnd?.let { h -> add { HeadRow(stringResource(R.string.caption_head_end), h, atStart = false) { head -> restyleShapes { it.copy(headEnd = it.headEnd?.let { head }) } } } }
+                        l.headStart?.let { h -> add { HeadRow(stringResource(Res.string.caption_head_start), h, atStart = true) { head -> restyleShapes { it.copy(headStart = it.headStart?.let { head }) } } } }
+                        l.headEnd?.let { h -> add { HeadRow(stringResource(Res.string.caption_head_end), h, atStart = false) { head -> restyleShapes { it.copy(headEnd = it.headEnd?.let { head }) } } } }
                     }
                     effects.dashed?.let { on ->
                         add {
@@ -1362,6 +1364,8 @@ fun FlowEditMenu(editor: Editor) {
                     })
                 }
             }
+            if (canMerge) ActionIcon(NnotesIcons.mergeCells, stringResource(Res.string.merge_cells)) { editor.flowMergeCells() }
+            if (canSplit) ActionIcon(NnotesIcons.splitCells, stringResource(Res.string.split_cells)) { editor.flowSplitCells() }
             ActionIcon(NnotesIcons.trash, stringResource(Res.string.delete), enabled = hasSelection, shortcut = Keys.DELETE) {
                 editor.flowDeleteSelection(); editor.dismissFlowContextMenu()
             }
@@ -1633,6 +1637,7 @@ fun FlowTableMenu(editor: Editor) {
             ActionIcon(NnotesIcons.tableEdit, stringResource(Res.string.edit_table)) { editor.startTableEdit(table) }
             ActionIcon(NnotesIcons.magicWand, stringResource(Res.string.fit_columns)) { editor.tableAutoFit(table) }
             ActionIcon(Icons.Outlined.TableChart, stringResource(Res.string.table_style)) { editor.openTableStyle(table) }
+            if (canSplit) ActionIcon(NnotesIcons.splitCells, stringResource(Res.string.split_cells)) { editor.flowSplitCells(editor.tableMenuCell) }
             ActionIcon(Icons.Outlined.GridOff, stringResource(Res.string.delete_table)) { editor.tableDelete(table) }
         }
     }

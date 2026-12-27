@@ -26,6 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import com.neddy.nnotes.res.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.neddy.nnotes.ui.icons.NnotesIcons
+import com.neddy.nnotes.ui.theme.LocalPalette
+import com.neddy.nnotes.ui.theme.toComposeColor
 import com.neddy.nnotes.update.UpdateChecker
 import com.neddy.nnotes.update.UpdateInstaller
 import kotlinx.coroutines.launch
@@ -62,7 +67,7 @@ fun UpdatePrompt(ed: Editor, ready: Boolean, rebuilt: Boolean) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(stringResource(R.string.release_notes), color = palette.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(Res.string.release_notes), color = palette.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f))
                     Icon(if (notesOpen) NnotesIcons.chevronUp else NnotesIcons.chevronDown, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(18.dp))
                 }
                 if (notesOpen) {

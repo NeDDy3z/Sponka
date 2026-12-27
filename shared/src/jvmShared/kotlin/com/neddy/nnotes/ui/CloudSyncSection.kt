@@ -1,11 +1,24 @@
 package com.neddy.nnotes.ui
 
-import com.neddy.nnotes.platform.rememberPermissionRequest
-import com.neddy.nnotes.platform.permissionGranted
-import com.neddy.nnotes.platform.openUrl
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import com.neddy.nnotes.platform.AppPermission
-import com.neddy.nnotes.platform.sdkInt
 import com.neddy.nnotes.platform.PlatformContext
+import com.neddy.nnotes.platform.openUrl
+import com.neddy.nnotes.platform.permissionGranted
+import com.neddy.nnotes.platform.rememberPermissionRequest
+import com.neddy.nnotes.platform.sdkInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +30,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.CompositionLocalProvider
@@ -85,6 +97,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val SYNC_INTERVALS = listOf(
@@ -144,49 +157,66 @@ fun CloudSyncSection(
         accountVersion++
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // The page or category header already names Cloud sync, so this row only carries the service and Exit or Log out.
-        if (setupOpen || setUp) Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (setupOpen) "" else service!!.displayName,
-                color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f),
-            )
-            if (setupOpen) SheetButton(stringResource(Res.string.sync_exit)) { setupOpen = false }
-            else SheetButton(stringResource(Res.string.sync_log_out), kind = ButtonKind.DISCARD) { confirmLogOut = true }
+    var ownCards by remember { mutableStateOf(false) }
+    val flow = @Composable {
+        CloudSetupFlow(
+            prefs = prefs,
+            account = account,
+            onUpdate = ::update,
+            onSignedIn = {
+                accountVersion++
+                if (!permissionGranted(context, AppPermission.NOTIFICATIONS)) askNotifications(AppPermission.NOTIFICATIONS)
+            },
+            onDone = { setupOpen = false },
+            onBackup = onBackup,
+            onOwnCards = { ownCards = it },
+            dots = framed,
+        )
+    }
+    // Movable, so the step survives going in and out of the card around it.
+    val latestFlow by rememberUpdatedState(flow)
+    val movableFlow = remember { movableContentOf { latestFlow() } }
+    val startButtons = @Composable {
+        if (service == null) {
+            SheetButton(stringResource(Res.string.sync_start_setup), Modifier.fillMaxWidth(), ButtonKind.CONFIRM) { setupOpen = true }
+        } else {
+            DialogButtons {
+                DialogButton(stringResource(Res.string.sync_start_over), ButtonKind.DISCARD) { logOut() }
+                DialogButton(stringResource(Res.string.sync_continue_setup), ButtonKind.CONFIRM) { setupOpen = true }
+            }
         }
-        PrefHelp(stringResource(Res.string.sync_intro))
-        when {
-            setupOpen -> CloudSetupFlow(
-                prefs = prefs,
-                account = account,
-                onUpdate = ::update,
-                onSignedIn = {
-                    accountVersion++
-                    if (!permissionGranted(context, AppPermission.NOTIFICATIONS)) askNotifications(AppPermission.NOTIFICATIONS)
-                },
-                onDone = { setupOpen = false },
-            )
-            setUp -> SignedIn(
+    }
+    val centered = framed && (setupOpen || !setUp)
+    LaunchedEffect(centered) { onCentered(centered) }
+
+    if (centered) {
+        SetupCard(pageHeight, bare = ownCards) {
+            if (setupOpen) flow()
+            else {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(NnotesIcons.cloud, null, tint = palette.accent.toComposeColor(), modifier = Modifier.size(44.dp))
+                    Text(stringResource(Res.string.pref_cloud_sync), color = palette.text.toComposeColor(), fontWeight = FontWeight.Medium, fontSize = 18.sp)
+                    ServiceLogos(Modifier.padding(top = 14.dp))
+                }
+                InSlot(Slot.FOOT) { startButtons() }
+            }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (setUp && !setupOpen) SignedIn(
                 service = service!!,
                 account = account!!,
                 prefs = prefs,
                 status = status,
                 onUpdate = ::update,
                 onOpenLog = onOpenLog,
-            )
-            else -> {
-                Text(stringResource(Res.string.sync_new_warning), color = WarningColor, fontSize = 12.sp)
-                Text(
-                    stringResource(Res.string.sync_supported_services, CloudServices.all.joinToString { it.displayName }),
-                    color = palette.text.toComposeColor(), fontSize = 13.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (service == null) {
-                        OutlinedSheetButton(stringResource(Res.string.sync_start_setup), ButtonKind.CONFIRM) { setupOpen = true }
-                    } else {
-                        OutlinedSheetButton(stringResource(Res.string.sync_continue_setup), ButtonKind.CONFIRM) { setupOpen = true }
-                        OutlinedSheetButton(stringResource(Res.string.sync_start_over), ButtonKind.DISCARD) { logOut() }
-                    }
+                onLogOut = { confirmLogOut = true },
+            ) else if (setupOpen && ownCards) movableFlow()
+            else PrefCard(stringResource(Res.string.pref_cloud_sync)) {
+                if (setupOpen) movableFlow()
+                else {
+                    ServiceLogos()
+                    startButtons()
                 }
             }
         }
@@ -263,7 +293,7 @@ private fun SetupCard(pageHeight: Dp, bare: Boolean, content: @Composable Column
                 slots.head?.invoke()
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().scrollbar(scroll, palette.textDim.toComposeColor())) {
                     Column(
-                        Modifier.fillMaxWidth().fadeEdges(scroll).verticalScroll(scroll).heightIn(min = maxHeight),
+                        Modifier.fillMaxWidth().fadeEdges(scroll).dragVerticalScroll(scroll).heightIn(min = maxHeight),
                         verticalArrangement = Arrangement.spacedBy(10.dp, if (bare) Alignment.Top else Alignment.CenterVertically),
                         content = content,
                     )
@@ -316,14 +346,14 @@ private val LOGO_GAP = 6.dp
 @Composable
 private fun ServiceLogo(service: CloudService, size: Dp) {
     val logo = when (service.id) {
-        "dropbox" -> R.drawable.logo_dropbox
-        "filen" -> R.drawable.logo_filen
-        "gdrive" -> R.drawable.logo_gdrive
-        "nextcloud" -> R.drawable.logo_nextcloud
+        "dropbox" -> Res.drawable.logo_dropbox
+        "filen" -> Res.drawable.logo_filen
+        "gdrive" -> Res.drawable.logo_gdrive
+        "nextcloud" -> Res.drawable.logo_nextcloud
         else -> null
     }
     val tint = LocalPalette.current.text.toComposeColor()
-    if (logo != null) Icon(painterResource(logo), null, tint = tint, modifier = Modifier.size(size))
+    if (logo != null) Icon(org.jetbrains.compose.resources.painterResource(logo), null, tint = tint, modifier = Modifier.size(size))
     else Icon(NnotesIcons.globe, null, tint = tint, modifier = Modifier.size(size))
 }
 
@@ -373,22 +403,30 @@ private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Pref
     val shown = if (service == null && step != SetupStep.BACKUP) SetupStep.SERVICE else step
     val stack = if (service != null && shown == SetupStep.FOLDER) folderStack.ifEmpty { listOf(service.rootFolderId(context) to driveRoot) } else folderStack
 
-    Text(
-        when (shown) {
-            SetupStep.SERVICE -> stringResource(Res.string.sync_setup_title)
-            SetupStep.FOLDER -> stringResource(Res.string.sync_choose_folder, service!!.displayName)
-            SetupStep.OPTIONS -> stringResource(Res.string.sync_when)
-            else -> service!!.displayName
-        },
-        color = palette.text.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium,
-    )
+    InSlot(Slot.HEAD) {
+        Row(Modifier.padding(start = if (shown == SetupStep.OPTIONS) 4.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when (shown) {
+                    SetupStep.BACKUP -> stringResource(Res.string.sync_backup_first)
+                    SetupStep.SERVICE, SetupStep.OPTIONS -> stringResource(Res.string.sync_setup_title)
+                    SetupStep.FOLDER -> stringResource(Res.string.sync_choose_folder, service!!.displayName)
+                    else -> service!!.displayName
+                },
+                color = palette.text.toComposeColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f),
+            )
+            // Leaving keeps the service, sign-in and folder, so setup picks up where it stopped.
+            IconButton(onClick = onExit, modifier = Modifier.size(36.dp)) {
+                Icon(NnotesIcons.close, stringResource(Res.string.sync_exit), tint = palette.textDim.toComposeColor(), modifier = Modifier.size(20.dp))
+            }
+        }
+    }
     when (shown) {
-        SetupStep.SERVICE -> {
-            Text(stringResource(Res.string.sync_new_warning), color = WarningColor, fontSize = 12.sp)
-            CloudServices.all.forEach { s ->
-                DialogChoice(s.displayName) {
-                    onUpdate(prefs.copy(cloudService = s.id))
-                    step = resumeStep(s, s.account(context), prefs)
+        SetupStep.BACKUP -> {
+            PrefHelp(stringResource(Res.string.sync_backup_first_help))
+            InSlot(Slot.FOOT) {
+                DialogButtons {
+                    DialogButton(stringResource(Res.string.onboarding_skip_page)) { step = SetupStep.SERVICE }
+                    DialogButton(stringResource(Res.string.backup_export), ButtonKind.CONFIRM) { backupOpen = true }
                 }
             }
             if (backupOpen) BackupDialog(onDismiss = { backupOpen = false }) {
@@ -405,13 +443,15 @@ private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Pref
                     }
                 }
             }
-            if (onBackup != null) InSlot(Slot.FOOT) { DialogButtons { DialogButton(stringResource(R.string.back)) { step = SetupStep.BACKUP } } }
+            if (onBackup != null) InSlot(Slot.FOOT) { DialogButtons { DialogButton(stringResource(Res.string.back)) { step = SetupStep.BACKUP } } }
         }
         SetupStep.NOTICE -> {
             Text(stringResource(service!!.setupNotice!!), color = WarningColor, fontSize = 13.sp)
-            DialogButtons {
-                DialogButton(stringResource(Res.string.back)) { step = SetupStep.SERVICE }
-                DialogButton(stringResource(Res.string.onboarding_continue), ButtonKind.CONFIRM) { step = SetupStep.SIGN_IN }
+            InSlot(Slot.FOOT) {
+                DialogButtons {
+                    DialogButton(stringResource(Res.string.back)) { step = SetupStep.SERVICE }
+                    DialogButton(stringResource(Res.string.onboarding_continue), ButtonKind.CONFIRM) { step = SetupStep.SIGN_IN }
+                }
             }
         }
         SetupStep.SIGN_IN -> ServiceSignIn(
@@ -424,18 +464,42 @@ private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Pref
         )
         SetupStep.FOLDER -> {
             FolderBrowser(service!!, stack) { folderStack = it }
-            DialogButtons {
-                DialogButton(stringResource(Res.string.sync_use_this_folder), ButtonKind.CONFIRM) {
-                    pickFolder(context, service, prefs, onUpdate, stack.last().first, folderPath(stack, driveRoot))
-                    step = SetupStep.OPTIONS
+            InSlot(Slot.FOOT) {
+                DialogButtons {
+                    DialogButton(stringResource(Res.string.sync_use_this_folder), ButtonKind.CONFIRM) {
+                        pickFolder(context, service, prefs, onUpdate, stack.last().first, folderPath(stack, driveRoot))
+                        step = SetupStep.OPTIONS
+                    }
                 }
             }
         }
         SetupStep.OPTIONS -> {
-            SyncOptions(service!!, prefs, onUpdate)
-            DialogButtons {
-                DialogButton(stringResource(Res.string.back)) { step = SetupStep.FOLDER }
-                DialogButton(stringResource(Res.string.done), ButtonKind.CONFIRM, onClick = onDone)
+            // These are cards of their own, so the setup's card makes way for them.
+            DisposableEffect(Unit) {
+                onOwnCards(true)
+                onDispose { onOwnCards(false) }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { SyncOptionCards(service!!, prefs, onUpdate) }
+            InSlot(Slot.FOOT) {
+                DialogButtons {
+                    DialogButton(stringResource(Res.string.back)) { step = SetupStep.FOLDER }
+                    DialogButton(stringResource(Res.string.done), ButtonKind.CONFIRM, onClick = onDone)
+                }
+            }
+        }
+    }
+    if (dots) {
+        // The notice belongs to signing in, so it shares that step's dot.
+        val steps = listOfNotNull(SetupStep.BACKUP.takeIf { onBackup != null }, SetupStep.SERVICE, SetupStep.SIGN_IN, SetupStep.FOLDER, SetupStep.OPTIONS)
+        val at = steps.indexOf(if (shown == SetupStep.NOTICE) SetupStep.SIGN_IN else shown)
+        InSlot(Slot.MARK) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                steps.indices.forEach { i ->
+                    Box(
+                        Modifier.size(if (i == at) 18.dp else 6.dp, 6.dp).clip(CircleShape)
+                            .background((if (i <= at) palette.accent else palette.border).toComposeColor()),
+                    )
+                }
             }
         }
     }
@@ -446,8 +510,8 @@ private fun CloudSetupFlow(prefs: Preferences, account: String?, onUpdate: (Pref
 private fun ServiceSignIn(service: CloudService, onBack: () -> Unit, onSignedIn: () -> Unit) {
     when (service) {
         FilenService -> FilenSignIn(onBack, onSignedIn)
-        NextcloudService -> DavSignIn(R.string.sync_app_password, R.string.sync_nextcloud_app_password_hint, NextcloudService::signIn, onBack, onSignedIn)
-        WebDavService -> DavSignIn(R.string.sync_password, R.string.sync_webdav_hint, WebDavService::signIn, onBack, onSignedIn)
+        NextcloudService -> DavSignIn(Res.string.sync_app_password, Res.string.sync_nextcloud_app_password_hint, NextcloudService::signIn, onBack, onSignedIn)
+        WebDavService -> DavSignIn(Res.string.sync_password, Res.string.sync_webdav_hint, WebDavService::signIn, onBack, onSignedIn)
         DropboxService -> DropboxSignIn(onBack, onSignedIn)
         else -> com.neddy.nnotes.Flavor.signIn(service, onBack, onSignedIn)
     }
@@ -459,17 +523,21 @@ fun SignInFoot(error: String?, busy: Boolean, enabled: Boolean, onBack: () -> Un
     val palette = LocalPalette.current
     // Stands in for the label a next field would have, so the gap to the buttons matches the gap between fields.
     if (afterField) Text(" ", fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp).alpha(0f))
-    error?.let { Text(it, color = palette.danger.toComposeColor(), fontSize = 12.sp) }
-    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
-    DialogButtons {
-        DialogButton(stringResource(Res.string.back), onClick = onBack)
-        DialogButton(stringResource(Res.string.sync_sign_in), ButtonKind.CONFIRM, enabled && !busy, onSignIn)
+    // One block, so a framed card keeps the error and progress with the buttons in its fixed foot.
+    InSlot(Slot.FOOT) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            error?.let { Text(it, color = palette.danger.toComposeColor(), fontSize = 12.sp) }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
+            DialogButtons {
+                DialogButton(stringResource(Res.string.back), onClick = onBack)
+                DialogButton(stringResource(Res.string.sync_sign_in), ButtonKind.CONFIRM, enabled && !busy, onSignIn)
+            }
+        }
     }
 }
 
 @Composable
 private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
-    val palette = LocalPalette.current
     val context = LocalPlatformContext.current
     val scope = rememberCoroutineScope()
     // Saved so the code still matches after the app is recreated while the user is in the browser.
@@ -478,7 +546,7 @@ private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    Text(stringResource(Res.string.sync_dropbox_hint), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
+    PrefHelp(stringResource(Res.string.sync_dropbox_hint))
     OutlinedSheetButton(stringResource(Res.string.sync_dropbox_open)) {
         openUrl(context, DropboxApi.authorizeUrl(verifier))
     }
@@ -495,8 +563,13 @@ private fun DropboxSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
 }
 
 @Composable
-private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
-    val palette = LocalPalette.current
+private fun DavSignIn(
+    passwordLabel: StringResource,
+    hint: StringResource,
+    signIn: suspend (PlatformContext, String, String, String, Boolean) -> Result<Unit>,
+    onBack: () -> Unit,
+    onSignedIn: () -> Unit,
+) {
     val context = LocalPlatformContext.current
     val scope = rememberCoroutineScope()
     var server by remember { mutableStateOf("") }
@@ -509,12 +582,9 @@ private fun NextcloudSignIn(onBack: () -> Unit, onSignedIn: () -> Unit) {
 
     DialogField(server, { server = it }, label = stringResource(Res.string.sync_server_address), keyboard = KeyboardType.Uri)
     DialogField(user, { user = it }, label = stringResource(Res.string.sync_user_name))
-    DialogField(password, { password = it }, label = stringResource(Res.string.sync_app_password), keyboard = KeyboardType.Password, mask = true)
-    Text(
-        stringResource(Res.string.sync_nextcloud_app_password_hint),
-        color = palette.textDim.toComposeColor(), fontSize = 12.sp,
-    )
-    PanelToggle(stringResource(Res.string.sync_https_only), httpsOnly) { if (it) httpsOnly = true else confirmHttp = true }
+    DialogField(password, { password = it }, label = stringResource(passwordLabel), keyboard = KeyboardType.Password, mask = true)
+    PrefHelp(stringResource(hint))
+    CheckRow(stringResource(Res.string.sync_https_only), httpsOnly) { if (it) httpsOnly = true else confirmHttp = true }
     SignInFoot(error, busy, enabled = server.isNotBlank() && user.isNotBlank() && password.isNotBlank(), onBack = onBack) {
         error = null
         busy = true
@@ -578,64 +648,56 @@ private fun SignedIn(
     var showPicker by remember { mutableStateOf(false) }
     val folder = prefs.cloudFolders[service.id]
 
-    Text(stringResource(Res.string.sync_signed_in_as, account), color = palette.text.toComposeColor(), fontSize = 13.sp)
-
-    PrefCard {
-        run {
-            val statusLine = buildString {
-                if (status.lastSyncMs > 0) append(stringResource(Res.string.sync_last, SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(status.lastSyncMs))))
-                if (status.message.isNotEmpty()) {
-                    if (isNotEmpty()) append("  -  ")
-                    append(status.message)
-                }
-            }
-            Text(statusLine.ifEmpty { stringResource(Res.string.sync_nothing_yet) }, color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-            if (status.running) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (status.total > 0) {
-                        LinearProgressIndicator(
-                            progress = { status.done.toFloat() / status.total },
-                            modifier = Modifier.weight(1f),
-                            color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor(),
-                        )
-                        Text("${status.done}/${status.total}", color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-                    } else {
-                        // Both sides are still being listed, so the total is not known yet.
-                        LinearProgressIndicator(modifier = Modifier.weight(1f), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
-                        Text(stringResource(Res.string.sync_listing_files), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-                    }
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedSheetButton(
-                    stringResource(Res.string.sync_now),
-                    ButtonKind.CONFIRM,
-                    enabled = !status.running && prefs.syncDirection != "off",
-                ) { scope.launch { SyncManager.syncNow(context) } }
-                onOpenLog?.let { OutlinedSheetButton(stringResource(Res.string.sync_log), onClick = it) }
+    PrefCard(service.displayName) {
+        PrefRow(stringResource(Res.string.sync_signed_in_as, account)) {
+            SheetButton(stringResource(Res.string.sync_log_out), kind = ButtonKind.DISCARD, onClick = onLogOut)
+        }
+        val statusLine = buildString {
+            if (status.lastSyncMs > 0) append(stringResource(Res.string.sync_last, SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(status.lastSyncMs))))
+            if (status.message.isNotEmpty()) {
+                if (isNotEmpty()) append("  -  ")
+                append(status.message)
             }
         }
-    }
-
-    if (prefs.syncIntervalMinutes > 0 && !rememberBatteryUnrestricted()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(Res.string.sync_battery_restricted),
-                color = WarningColor, fontSize = 12.sp, modifier = Modifier.weight(1f),
-            )
-            OutlinedSheetButton(stringResource(Res.string.battery_allow)) { BatteryRestriction.requestLift(context) }
+        PrefHelp(statusLine.ifEmpty { stringResource(Res.string.sync_nothing_yet) })
+        if (status.running) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (status.total > 0) {
+                    LinearProgressIndicator(
+                        progress = { status.done.toFloat() / status.total },
+                        modifier = Modifier.weight(1f),
+                        color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor(),
+                    )
+                    Text("${status.done}/${status.total}", color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                } else {
+                    // Both sides are still being listed, so the total is not known yet.
+                    LinearProgressIndicator(modifier = Modifier.weight(1f), color = palette.accent.toComposeColor(), trackColor = palette.border.toComposeColor())
+                    PrefHelp(stringResource(Res.string.sync_listing_files))
+                }
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SyncLabel(stringResource(Res.string.sync_backup_folder))
-                Text(folder?.name.orEmpty(), color = palette.text.toComposeColor(), fontSize = 13.sp)
+            OutlinedSheetButton(
+                stringResource(Res.string.sync_now),
+                Modifier.weight(1f),
+                kind = ButtonKind.CONFIRM,
+                enabled = !status.running && prefs.syncDirection != "off",
+            ) { scope.launch { SyncManager.syncNow(context) } }
+            onOpenLog?.let { OutlinedSheetButton(stringResource(Res.string.sync_log), Modifier.weight(1f), onClick = it) }
+        }
+        if (prefs.syncIntervalMinutes > 0 && !rememberBatteryUnrestricted()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(Res.string.sync_battery_restricted),
+                    color = WarningColor, fontSize = 12.sp, modifier = Modifier.weight(1f),
+                )
+                OutlinedSheetButton(stringResource(Res.string.battery_allow)) { BatteryRestriction.requestLift(context) }
             }
-            OutlinedSheetButton(stringResource(Res.string.sync_choose)) { showPicker = true }
         }
     }
 
-    PrefCard(stringResource(R.string.sync_backup_folder)) {
-        PrefRow(folder?.name.orEmpty()) { OutlinedSheetButton(stringResource(R.string.sync_choose)) { showPicker = true } }
+    PrefCard(stringResource(Res.string.sync_backup_folder)) {
+        PrefRow(folder?.name.orEmpty()) { OutlinedSheetButton(stringResource(Res.string.sync_choose)) { showPicker = true } }
     }
     SyncOptionCards(service, prefs, onUpdate)
 
@@ -654,37 +716,45 @@ private fun SignedIn(
 /** What and when to sync, the same cards on the page and in the last setup step. */
 @Composable
 private fun SyncOptionCards(service: CloudService, prefs: Preferences, onUpdate: (Preferences) -> Unit) {
-    PrefCard(stringResource(R.string.sync_what)) { SyncWhat(service, prefs, onUpdate) }
-    PrefCard(stringResource(R.string.sync_when)) { SyncWhen(prefs, onUpdate) }
+    PrefCard(stringResource(Res.string.sync_what)) { SyncWhat(service, prefs, onUpdate) }
+    PrefCard(stringResource(Res.string.sync_when)) { SyncWhen(prefs, onUpdate) }
 }
 
 /** What to sync and which way. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SyncOptions(service: CloudService, prefs: Preferences, onUpdate: (Preferences) -> Unit) {
-    val context = LocalPlatformContext.current
-    CheckRow(stringResource(Res.string.sync_wifi_only), prefs.syncWifiOnly) { onUpdate(prefs.copy(syncWifiOnly = it)) }
-    CheckRow(stringResource(Res.string.sync_keep_screen_on), prefs.syncKeepScreenOn) { onUpdate(prefs.copy(syncKeepScreenOn = it)) }
+private fun SyncWhat(service: CloudService, prefs: Preferences, onUpdate: (Preferences) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The last one on stays on, since syncing nothing looks broken.
+        val on = listOf(prefs.syncNotes, prefs.syncPreferences, prefs.syncToolbars).count { it }
+        CheckChip(stringResource(Res.string.kind_notes), prefs.syncNotes) { if (!prefs.syncNotes || on > 1) onUpdate(prefs.copy(syncNotes = !prefs.syncNotes)) }
+        CheckChip(stringResource(Res.string.preferences), prefs.syncPreferences) { if (!prefs.syncPreferences || on > 1) onUpdate(prefs.copy(syncPreferences = !prefs.syncPreferences)) }
+        CheckChip(stringResource(Res.string.sync_toolbars), prefs.syncToolbars) { if (!prefs.syncToolbars || on > 1) onUpdate(prefs.copy(syncToolbars = !prefs.syncToolbars)) }
+    }
+    PrefRow(stringResource(Res.string.sync_direction)) {
+        OptionDropdown(syncDirections(service.displayName), prefs.syncDirection) { onUpdate(prefs.copy(syncDirection = it)) }
+    }
+}
 
-    SyncLabel(stringResource(Res.string.sync_when))
+/** When to sync. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SyncWhen(prefs: Preferences, onUpdate: (Preferences) -> Unit) {
+    val context = LocalPlatformContext.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CheckChip(stringResource(Res.string.sync_on_note_close), prefs.syncOnNoteExit) { onUpdate(prefs.copy(syncOnNoteExit = !prefs.syncOnNoteExit)) }
         CheckChip(stringResource(Res.string.sync_on_app_open), prefs.syncOnAppOpen) { onUpdate(prefs.copy(syncOnAppOpen = !prefs.syncOnAppOpen)) }
         CheckChip(stringResource(Res.string.sync_on_app_close), prefs.syncOnAppClose) { onUpdate(prefs.copy(syncOnAppClose = !prefs.syncOnAppClose)) }
     }
-    Text(stringResource(Res.string.sync_many_options_warning), color = WarningColor, fontSize = 12.sp)
-
-    SyncLabel(stringResource(Res.string.sync_direction))
-    OptionDropdown(syncDirections(service.displayName), prefs.syncDirection) { onUpdate(prefs.copy(syncDirection = it)) }
-
-    SyncLabel(stringResource(Res.string.sync_frequency))
-    OptionDropdown(SYNC_INTERVALS.map { it.first.toString() to stringResource(it.second) }, prefs.syncIntervalMinutes.toString()) {
-        val minutes = it.toInt()
-        onUpdate(prefs.copy(syncIntervalMinutes = minutes))
-        if (prefs.syncIntervalMinutes == 0 && minutes > 0 && !BatteryRestriction.lifted(context)) BatteryRestriction.requestLift(context)
+    PrefRow(stringResource(Res.string.sync_frequency)) {
+        OptionDropdown(SYNC_INTERVALS.map { it.first.toString() to stringResource(it.second) }, prefs.syncIntervalMinutes.toString()) {
+            val minutes = it.toInt()
+            onUpdate(prefs.copy(syncIntervalMinutes = minutes))
+            if (prefs.syncIntervalMinutes == 0 && minutes > 0 && !BatteryRestriction.lifted(context)) BatteryRestriction.requestLift(context)
+        }
     }
-    CheckRow(stringResource(R.string.sync_wifi_only), prefs.syncWifiOnly) { onUpdate(prefs.copy(syncWifiOnly = it)) }
-    CheckRow(stringResource(R.string.sync_keep_screen_on), prefs.syncKeepScreenOn) { onUpdate(prefs.copy(syncKeepScreenOn = it)) }
+    CheckRow(stringResource(Res.string.sync_wifi_only), prefs.syncWifiOnly) { onUpdate(prefs.copy(syncWifiOnly = it)) }
+    CheckRow(stringResource(Res.string.sync_keep_screen_on), prefs.syncKeepScreenOn) { onUpdate(prefs.copy(syncKeepScreenOn = it)) }
 }
 
 private fun pickFolder(context: PlatformContext, service: CloudService, prefs: Preferences, onUpdate: (Preferences) -> Unit, id: String, path: String) {
@@ -750,7 +820,7 @@ fun SyncLogPage(onBack: () -> Unit) {
             Text(stringResource(Res.string.sync_nothing_yet), color = palette.textDim.toComposeColor(), fontSize = 13.sp, modifier = Modifier.padding(16.dp))
         }
         val dragState = rememberLazyListState()
-        LazyColumn(Modifier.dragScroll(dragState).fillMaxSize(), state = dragState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+        LazyColumn(Modifier.dragScroll(dragState).fillMaxSize(), state = dragState, contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(runs) { run ->
                 val expanded = run.header in open
                 Column(

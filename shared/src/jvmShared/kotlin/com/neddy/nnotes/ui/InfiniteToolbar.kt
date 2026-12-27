@@ -139,6 +139,7 @@ fun InfiniteToolbar(
                                     icon,
                                     stringResource(tool.labelRes),
                                     active = armed,
+                                    glideKey = glideKeyOf(tool),
                                     hint = if (armed && configurable) stringResource(Res.string.tip_tap_for_settings) else null,
                                     onSecondaryClick = if (configurable) ({ if (!armed) editor.armTool(tool); openConfig() }) else null,
                                 ) {

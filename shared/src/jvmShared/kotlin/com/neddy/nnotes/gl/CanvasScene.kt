@@ -1,5 +1,6 @@
 package com.neddy.nnotes.gl
 
+import com.neddy.nnotes.canvas.isBehindHighlighter
 import com.neddy.nnotes.platform.Log
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.infinite.InkPass

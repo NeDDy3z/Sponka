@@ -21,7 +21,6 @@ import kotlinx.coroutines.withContext
 object GoogleDriveService : CloudService {
     override val id = "gdrive"
     override val displayName = "Google Drive"
-    override val setupNotice = Res.string.sync_gdrive_verification
 
     private fun blob(context: Context) = SecureBlob(context, "gdrive_secure", "n_notes_gdrive_key")
 

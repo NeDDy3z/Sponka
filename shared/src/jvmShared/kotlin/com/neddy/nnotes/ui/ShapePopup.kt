@@ -87,10 +87,13 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             val borderless = !connecting && chip.kind.isClosed && config.fill
             val widest = ToolConversions.widthRange(Tool.SHAPE, config.expandRange).endInclusive
             add {
-                MenuSlider(stringResource(Res.string.caption_thickness), config.strokeWidth.toFloat(), (if (borderless) 0f else 1f)..20f, step = ToolConversions.WIDTH_STEP.toFloat()) {
+                MenuSlider(stringResource(Res.string.caption_thickness), config.strokeWidth.toFloat(), (if (borderless) 0f else 1f)..widest.toFloat(), step = ToolConversions.widthStep(config.expandRange).toFloat(), onType = {
+                    val typed = if (borderless && it <= 0f) 0.0 else ToolConversions.snapWidth(Tool.SHAPE, it.toDouble(), ToolConversions.FINE_WIDTH_STEP)
+                    emit(config.copy(strokeWidth = typed, expandRange = config.expandRange || ToolConversions.needsExpandedRange(Tool.SHAPE, typed)))
+                }) {
                     emit(config.copy(strokeWidth = it.toDouble()))
                 }
-                MenuSwitch(stringResource(R.string.expand_range), config.expandRange) { on ->
+                MenuSwitch(stringResource(Res.string.expand_range), config.expandRange) { on ->
                     val keep = on || config.strokeWidth == 0.0
                     emit(config.copy(expandRange = on, strokeWidth = if (keep) config.strokeWidth else narrowWidth(Tool.SHAPE, config.strokeWidth)))
                 }
@@ -128,6 +131,8 @@ fun ShapeConfigPopup(editor: ToolPopupHost, onDismiss: () -> Unit) {
             }
         })
         MenuCard(buildList<MenuGroup> {
+            // SCALE off: a new shape keeps a constant on-screen thickness whatever zoom you draw at.
+            add { MenuSwitch(stringResource(Res.string.caption_scale), config.scale) { emit(config.copy(scale = it)) } }
             add { MenuSwitch(stringResource(Res.string.caption_keep_selected), config.keepSelected) { emit(config.copy(keepSelected = it)) } }
         })
     }
@@ -328,6 +333,9 @@ internal fun pageLabel(page: ShapePage): StringResource = when (page.key) {
     "arrows" -> Res.string.shape_page_arrows
     "solids_math" -> Res.string.shape_page_solids_math
     "functions" -> Res.string.shape_page_functions
+    "uml_shapes" -> Res.string.conn_page_uml
+    "circuits" -> Res.string.shape_page_circuits
+    "logic" -> Res.string.shape_page_logic
     else -> Res.string.shape_page_basic
 }
 
@@ -419,6 +427,7 @@ internal fun presetLabel(key: String): StringResource = when (key) {
     "solid_tetrahedron" -> Res.string.shape_solid_tetrahedron
     "solid_tri_prism" -> Res.string.shape_solid_tri_prism
     "solid_hex_prism" -> Res.string.shape_solid_hex_prism
+    "solid_pent_prism" -> Res.string.shape_solid_pent_prism
     "solid_frustum" -> Res.string.shape_solid_frustum
     "solid_hemisphere" -> Res.string.shape_solid_hemisphere
     "math_axes_2d" -> Res.string.shape_math_axes_2d
@@ -430,6 +439,40 @@ internal fun presetLabel(key: String): StringResource = when (key) {
     "math_curly_brace" -> Res.string.shape_math_curly_brace
     "math_square_bracket" -> Res.string.shape_math_square_bracket
     "math_round_bracket" -> Res.string.shape_math_round_bracket
+    "uml_class" -> Res.string.shape_uml_class
+    "uml_object" -> Res.string.shape_uml_object
+    "uml_actor" -> Res.string.shape_uml_actor
+    "uml_module" -> Res.string.shape_uml_module
+    "uml_package" -> Res.string.shape_uml_package
+    "uml_lifeline" -> Res.string.shape_uml_lifeline
+    "uml_use_case" -> Res.string.shape_uml_use_case
+    "uml_frame" -> Res.string.shape_uml_frame
+    "uml_activation" -> Res.string.shape_uml_activation
+    "uml_note" -> Res.string.shape_uml_note
+    "circuit_resistor" -> Res.string.shape_circuit_resistor
+    "circuit_capacitor" -> Res.string.shape_circuit_capacitor
+    "circuit_inductor" -> Res.string.shape_circuit_inductor
+    "circuit_diode" -> Res.string.shape_circuit_diode
+    "circuit_led" -> Res.string.shape_circuit_led
+    "circuit_dc_source" -> Res.string.shape_circuit_dc_source
+    "circuit_ac_source" -> Res.string.shape_circuit_ac_source
+    "circuit_fuse" -> Res.string.shape_circuit_fuse
+    "circuit_coil" -> Res.string.shape_circuit_coil
+    "circuit_transformer" -> Res.string.shape_circuit_transformer
+    "circuit_transistor" -> Res.string.shape_circuit_transistor
+    "circuit_regulator" -> Res.string.shape_circuit_regulator
+    "circuit_ground" -> Res.string.shape_circuit_ground
+    "circuit_impedance" -> Res.string.shape_circuit_impedance
+    "circuit_voltage_source" -> Res.string.shape_circuit_voltage_source
+    "circuit_current_source" -> Res.string.shape_circuit_current_source
+    "circuit_controlled_voltage_source" -> Res.string.shape_circuit_controlled_voltage_source
+    "circuit_controlled_current_source" -> Res.string.shape_circuit_controlled_current_source
+    "logic_and" -> Res.string.shape_logic_and
+    "logic_nand" -> Res.string.shape_logic_nand
+    "logic_or" -> Res.string.shape_logic_or
+    "logic_nor" -> Res.string.shape_logic_nor
+    "logic_xor" -> Res.string.shape_logic_xor
+    "logic_not" -> Res.string.shape_logic_not
     else -> Res.string.shape_polygon
 }
 
@@ -438,6 +481,7 @@ internal fun countLabel(kind: com.neddy.nnotes.core.shapes.CountKind): StringRes
     com.neddy.nnotes.core.shapes.CountKind.POINTS -> Res.string.caption_points
     com.neddy.nnotes.core.shapes.CountKind.TICKS -> Res.string.caption_ticks
     com.neddy.nnotes.core.shapes.CountKind.CELLS -> Res.string.caption_cells
+    com.neddy.nnotes.core.shapes.CountKind.ROWS -> Res.string.caption_rows
 }
 
 private fun headLabel(head: Head): StringResource = when (head) {

@@ -14,6 +14,9 @@ expect class CanvasSurfaces(context: PlatformContext, view: CanvasView) {
     /** Front ink over [state], or null where the platform has no front buffer. */
     fun frontInk(state: CanvasState, canvasBusy: () -> Boolean): FrontInk?
 
+    /** Whether the canvas itself is taking typing. */
+    fun hasFocus(): Boolean
+
     /** Recomposite every surface on the next frame. */
     fun invalidate()
 }

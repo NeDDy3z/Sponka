@@ -18,10 +18,10 @@ val onnxClasses by tasks.registering(Jar::class) {
 
 kotlin {
     androidTarget {
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
     }
     jvm("desktop") {
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
     }
     compilerOptions {
         // LatexInternals suppresses INVISIBLE_REFERENCE on purpose; this only silences the warning about that.
@@ -58,6 +58,8 @@ kotlin {
                 implementation(libs.latex.base)
                 implementation(libs.latex.parser)
                 implementation(libs.latex.renderer)
+                // Without these the renderer quietly falls back to system fonts.
+                implementation(libs.latex.fonts.katex)
             }
         }
         androidMain.get().dependsOn(jvmShared)
@@ -186,8 +188,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     buildFeatures {
@@ -205,4 +207,4 @@ dependencies {
 }
 
 // The one Java class (OffscreenBrowser) targets the same JVM as the Kotlin beside it.
-tasks.named<JavaCompile>("compileDesktopMainJava") { options.release.set(17) }
+tasks.named<JavaCompile>("compileDesktopMainJava") { options.release.set(21) }

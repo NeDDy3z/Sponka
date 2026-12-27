@@ -8,12 +8,17 @@ on:
         description: "Commit to check, empty for the triggering one"
         type: string
         default: ""
+      lint_only:
+        description: "Skip the tests, for a change with no code in it"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   test:
+    if: ${{ !inputs.lint_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -26,7 +31,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v5
 
@@ -36,7 +41,7 @@ jobs:
         env:
           CC: clang
           CXX: clang++
-        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g -Pkotlin.daemon.jvmargs=-Xmx4g --continue :shared:testDebugUnitTest :shared:desktopTest compileGithubDebugKotlin compilePlayDebugKotlin compileFdroidDebugKotlin
+        run: ./gradlew -Dorg.gradle.jvmargs=-Xmx6g -Pkotlin.daemon.jvmargs=-Xmx4g --no-parallel --max-workers=1 --continue :shared:testDebugUnitTest :shared:desktopTest compileGithubDebugKotlin compilePlayDebugKotlin compileFdroidDebugKotlin
 
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -55,7 +60,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v5
 

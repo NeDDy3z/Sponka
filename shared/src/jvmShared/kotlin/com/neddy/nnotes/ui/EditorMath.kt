@@ -19,16 +19,16 @@ import kotlinx.coroutines.withContext
 fun Editor.recognizeInkAsText() {
     val sel = controller.inkSelection() ?: return
     val lang = settings.prefs.ocrLanguage
-    showToast(appContext, str(Res.string.ocr_recognizing_handwriting))
+    say(str(Res.string.ocr_recognizing_handwriting))
     autosaveScope.launch {
         val text = try {
             withContext(Dispatchers.IO) { com.neddy.nnotes.Flavor.handwriting!!.recognize(sel.strokes, lang) }
         } catch (e: Exception) {
-            showToast(appContext, str(Res.string.ocr_handwriting_failed, e.message.toString()), long = true)
+            say(str(Res.string.ocr_handwriting_failed, e.message.toString()))
             return@launch
         }
         if (text.isBlank()) {
-            showToast(appContext, str(Res.string.ocr_no_text))
+            say(str(Res.string.ocr_no_text))
             return@launch
         }
         controller.replaceInkWithText(sel, text)

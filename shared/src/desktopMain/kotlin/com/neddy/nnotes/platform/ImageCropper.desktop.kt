@@ -29,3 +29,6 @@ internal actual fun cropRasterFile(file: File, part: Rect, dir: File): ImageData
         bmp.recycle()
     }
 }
+
+// shortcut: any GIF counts as moving, so a still one is not cropped to a new file either; count its frames if that matters.
+internal actual fun isAnimatedGif(image: ImageData): Boolean = imageMime(image.file) == "image/gif"

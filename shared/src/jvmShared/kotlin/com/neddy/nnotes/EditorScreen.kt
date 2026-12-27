@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -68,6 +69,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,6 +92,7 @@ import com.neddy.nnotes.platform.systemName
 import com.neddy.nnotes.res.*
 import com.neddy.nnotes.sync.SyncManager
 import com.neddy.nnotes.ui.CanvasToastPill
+import com.neddy.nnotes.ui.PillSnackbar
 import com.neddy.nnotes.ui.DialogButton
 import com.neddy.nnotes.ui.Editor
 import com.neddy.nnotes.ui.Pencilcase
@@ -104,6 +107,8 @@ import com.neddy.nnotes.ui.importIntoNoteFile
 import com.neddy.nnotes.ui.importIntoOpenNote
 import com.neddy.nnotes.ui.insertImagePage
 import com.neddy.nnotes.ui.keepOnlyTabs
+import com.neddy.nnotes.ui.pinTab
+import com.neddy.nnotes.ui.dropPreviews
 import com.neddy.nnotes.ui.moveTab
 import com.neddy.nnotes.ui.moveTabFirst
 import com.neddy.nnotes.ui.openTabs
@@ -120,6 +125,7 @@ import com.neddy.nnotes.ui.theme.toComposeColor
 import com.neddy.nnotes.ui.unpairTab
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -135,6 +141,9 @@ fun EditorScreen(
     onToggleFullscreen: () -> Unit,
     importUris: List<Uri> = emptyList(),
     onImportConsumed: () -> Unit = {},
+    previewUri: Uri? = null,
+    onPreviewConsumed: () -> Unit = {},
+    openLastNote: Boolean = false,
 ) {
     val context = LocalPlatformContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -179,6 +188,7 @@ fun EditorScreen(
     // export can abort the previous one (set its flag, then join it) without un-cancelling itself.
     var exportJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var exportCancel by remember { mutableStateOf<java.util.concurrent.atomic.AtomicBoolean?>(null) }
+    val sharing = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     // The pane whose page indices await a SAF "Save as" destination (side-panel page export).
     var pendingExportPages by remember { mutableStateOf<PendingPages?>(null) }
     val scope = rememberCoroutineScope()
@@ -195,6 +205,7 @@ fun EditorScreen(
     val createLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
+        if (uri == null) pendingAfterSave = null // what waited on the save is off with it
         uri?.let {
             runCatching { resolver.takePersistableUriPermission(it, rwFlags) }
             val name = displayNameOf(resolver, it)
@@ -208,6 +219,7 @@ fun EditorScreen(
     val createPdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
+        if (uri == null) pendingAfterSave = null // what waited on the save is off with it
         uri?.let {
             runCatching { resolver.takePersistableUriPermission(it, rwFlags) }
             savePane.savePdfAs(it.toString(), displayNameOf(resolver, it)) { ok ->
@@ -225,6 +237,19 @@ fun EditorScreen(
         val mime = runCatching { resolver.getType(u) }.getOrNull() ?: ""
         val kind = com.neddy.nnotes.ui.ImportKind.classify(name, mime)
         return com.neddy.nnotes.ui.PendingImport(kind, com.neddy.nnotes.core.util.Paths.stem(name), u.toString(), name, mime)
+    }
+    fun importPreview(shown: String) {
+        val file = pendingOf(com.neddy.nnotes.platform.parseUri(shown))
+        val markdown = file.sourceName.substringAfterLast('.', "").lowercase() in MARKDOWN_EXTENSIONS
+        editor.requestImport(file.kind, file.defaultName, file.uri, file.sourceName, file.mime, markdown = markdown, pickFolder = true)
+        readerStack.clear()
+        backstageView = com.neddy.nnotes.ui.BackstageView.HOME
+        editor.goHomeAll()
+    }
+    // The import reads the preview's file, so changes and a recording going on in [pane] are put into it first.
+    fun savePreview(pane: Editor, shown: String) {
+        if (pane.recordingUnsaved) com.neddy.nnotes.ui.AudioRecording.stop()
+        if (pane.dirty) pane.saveToThen(shown) { ok -> if (ok) importPreview(shown) } else importPreview(shown)
     }
     val importPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         when {
@@ -253,11 +278,16 @@ fun EditorScreen(
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint",
+        "application/msword", "application/vnd.ms-excel",
         "application/vnd.oasis.opendocument.text",
     )
     // A PDF "Save as" destination. The note is already rendered into [pendingExportTemp]
     // (off-thread, behind the progress dialog), so the picker just chooses where to copy it —
     // shared by the open-note export, the explorer-file export, and side-panel page saves.
+    // Explorer files exported to PDF one after another: each renders, then asks where to go, until a picker is cancelled.
+    var pdfQueue by remember { mutableStateOf(emptyList<String>()) }
+    var pdfQueueWaits by remember { mutableStateOf(false) }
+    lateinit var nextPdfExport: () -> Unit
     val savePdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
@@ -268,6 +298,11 @@ fun EditorScreen(
                 editor.message = if (ok) str(Res.string.exported_pdf) else str(Res.string.err_export_pdf)
             }
             temp.delete() // discard the temp whether saved or the picker was dismissed
+        }
+        if (pdfQueueWaits) {
+            pdfQueueWaits = false
+            if (uri == null) pdfQueue = emptyList()
+            nextPdfExport()
         }
     }
 
@@ -293,15 +328,21 @@ fun EditorScreen(
     val exportPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { exportPicked(it) }
     val exportZipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { exportPicked(it) }
 
-    // Save a copy of an explorer file (a note or a canvas) elsewhere.
+    // Save a copy of an explorer file (a note or a canvas) elsewhere; several picks ask one after another, until one is cancelled.
+    var saveCopyQueue by remember { mutableStateOf(emptyList<String>()) }
+    lateinit var nextSaveCopy: () -> Unit
     val saveCopyLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
         val src = pendingSaveCopyUri; pendingSaveCopyUri = null
         if (uri != null && src != null) {
-            runCatching { resolver.openOutputStream(uri)?.use { o -> editor.copyFileTo(src, o) } }
-                .onFailure { editor.message = str(Res.string.err_save_copy) }
+            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { resolver.openOutputStream(uri)?.use { o -> editor.shareFileTo(src, o) } }
+                    .onFailure { editor.message = str(Res.string.err_save_copy) }
+            }
         }
+        if (uri == null) saveCopyQueue = emptyList()
+        nextSaveCopy()
     }
 
     // Save a single selected page as a PNG.
@@ -496,13 +537,15 @@ fun EditorScreen(
         }
     }
 
-    // A user page template (.xtemplate, plain or packaged), checked and stored in the template library.
+    // Whether the next template made from a picture or a PDF is a cover or a page, whichever the picker asked for.
+    var pendingTemplateKind by remember { mutableStateOf(com.neddy.nnotes.core.template.TemplateKind.PAGE) }
+
+    // A user template (.xtemplate, plain or packaged, a PDF or a picture), checked and stored in the template library.
     val importTemplateLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) editor.importTemplate(uri)
+        if (uri != null) editor.importTemplate(uri, pendingTemplateKind)
     }
 
-    // A picture made into a one-image cover or page template, whichever the New note screen asked for.
-    var pendingTemplateKind by remember { mutableStateOf(com.neddy.nnotes.core.template.TemplateKind.PAGE) }
+    // A picture made into a one-image template.
     val templateFromImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) editor.templateFromImage(uri, pendingTemplateKind)
     }
@@ -546,14 +589,16 @@ fun EditorScreen(
             // underneath it, so asking about those here would prompt over a note nobody is looking at.
             target.canvasOpen -> action()
             target.autosaveUri != null -> action() // autosaved notes are flushed on doc-swap; no prompt
-            target.dirty -> guardAction = GuardRequest(target, action)
+            // A preview already saved or closed: its tab and file are gone, though its clip may still have marked it changed.
+            target.currentUri?.let { com.neddy.nnotes.ui.isPreviewUri(it) && editor.tabIndex(it) < 0 } == true -> action()
+            target.dirty || target.recordingUnsaved -> guardAction = GuardRequest(target, action)
             else -> action()
         }
     }
 
     /** Close [pane]; in a split that also ends its split tab, as the split was closed on purpose. */
     fun closePane(pane: Editor) = guarded(pane) {
-        if (editor.inSplit) pane.shownUri?.let(editor::unpairTab)
+        if (editor.inSplit || readerSplit.size == 1) pane.shownUri?.let(editor::unpairTab)
         pane.goHome()
     }
 
@@ -636,49 +681,28 @@ fun EditorScreen(
         }
     }
 
+    // Files on their way into a pane, from the tap to the note on screen.
+    var opensRunning by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+
     /** Read the file at [uriStr] into [target]. The extension picks the surface: the two document
      *  types share the explorer but not much else. Reads off-thread behind the "Opening note…"
      *  spinner so a big embedded PDF doesn't freeze the UI. */
     suspend fun openInto(target: Editor, uriStr: String) {
-        // Off the main thread: the provider query cost a frame on every tab switch.
-        val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, com.neddy.nnotes.platform.parseUri(uriStr)) }
-        // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
-        if (name != null && com.neddy.nnotes.core.util.ReaderKind.isReadable(name)) {
-            readerStack.add(com.neddy.nnotes.ui.ReaderFile(uriStr, name))
-        } else if (com.neddy.nnotes.core.util.DocumentKind.ofName(name ?: "") == com.neddy.nnotes.core.util.DocumentKind.CANVAS) {
-            target.openCanvasAsync(uriStr, name)
-        } else {
-            target.openAsync(uriStr, name)
-        }
-    }
-
-    /** Bring back the split tab [pair] as it was left, with the pane of [uri] focused. */
-    fun showPair(pair: Triple<String, String, Float>, uri: String, after: () -> Unit) {
-        val (first, second, ratio) = pair
-        val focus = if (editor.isSameDocument(uri, second)) com.neddy.nnotes.ui.Pane.SECONDARY else com.neddy.nnotes.ui.Pane.PRIMARY
-        val firstShown = editor.noteOpen && editor.shownUri?.let { editor.isSameDocument(it, first) } == true
-        val secondShown = editor.secondary?.takeIf { it.noteOpen }?.shownUri?.let { editor.isSameDocument(it, second) } == true
-        if (firstShown && secondShown) { editor.focusPane(focus); after(); return }
-        guardedAll {
-            readerSplit.clear()
-            editor.splitRatio = ratio
-            editor.splitSwapped = editor.tabPairSwapped(first)
-            scope.launch {
-                if (!firstShown) openInto(editor, first)
-                if (!editor.noteOpen) return@launch
-                val pane = editor.secondaryPane()
-                if (!secondShown) openInto(pane, second)
-                if (pane.noteOpen) editor.focusPane(focus)
-                else { editor.abandonSecondary(); editor.message = str(Res.string.err_open_second) }
-                after()
+        opensRunning++
+        try {
+            // Off the main thread: the provider query cost a frame on every tab switch.
+            val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, com.neddy.nnotes.platform.parseUri(uriStr)) }
+            // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
+            if (name != null && com.neddy.nnotes.core.util.ReaderKind.isReadable(name)) {
+                readerStack.add(com.neddy.nnotes.ui.ReaderFile(uriStr, name))
+            } else if (com.neddy.nnotes.core.util.DocumentKind.ofName(name ?: "") == com.neddy.nnotes.core.util.DocumentKind.CANVAS) {
+                if (!target.openCanvasAsync(uriStr, name)) target.message = str(Res.string.err_open_that_note)
+            } else {
+                target.openAsync(uriStr, name)
             }
+        } finally {
+            opensRunning--
         }
-    }
-
-    /** Open [uriStr] in the first pane; one that is half of a split tab opens with its split. */
-    fun openTreeFile(uriStr: String) {
-        editor.tabPair(uriStr)?.let { showPair(it, uriStr) {}; return }
-        scope.launch { openInto(editor, uriStr) }
     }
 
     /** Open two picked files together, one per pane, and start the split focused on the first. */
@@ -709,10 +733,14 @@ fun EditorScreen(
         editor.focusPane(com.neddy.nnotes.ui.Pane.PRIMARY)
         editor.splitRatio = 0.5f
         readerSplit.clear()
+        readerStack.clear()
         scope.launch {
             if (editor.currentUri?.let { editor.isSameDocument(it, noteUri) } != true) openInto(editor, noteUri)
             // A note that would not open leaves the reader on its own, full screen.
-            if (editor.noteOpen) readerSplit.add(reader) else readerStack.add(reader)
+            if (!editor.noteOpen) { readerStack.add(reader); return@launch }
+            readerSplit.add(reader)
+            if (editor.tabIndex(reader.uri) < 0) editor.setTabs(editor.openTabs + com.neddy.nnotes.settings.OpenTab(reader.uri, reader.name))
+            editor.shownUri?.let { editor.pairTabs(it, reader.uri, editor.splitRatio) }
         }
     }
 
@@ -723,11 +751,50 @@ fun EditorScreen(
         val first = readerFileOf(firstUri)
         val second = readerFileOf(secondUri)
         when {
-            first != null && second != null -> { readerSplit.clear(); readerSplit.addAll(listOf(first, second)) }
+            first != null && second != null -> { readerStack.clear(); readerSplit.clear(); readerSplit.addAll(listOf(first, second)) }
             first != null -> guardedAll { openWithReader(secondUri, first) }
             second != null -> guardedAll { openWithReader(firstUri, second) }
             else -> guardedAll { openSplit(firstUri, secondUri) }
         }
+    }
+
+    /** Bring back the split tab [pair] as it was left, with the pane of [uri] focused. */
+    fun showPair(pair: Triple<String, String, Float>, uri: String, after: () -> Unit) {
+        val (first, second, ratio) = pair
+        // A read-only half sits beside the note, never in a pane of its own.
+        val reader = listOf(first, second).firstNotNullOfOrNull { u ->
+            editor.openTabs.firstOrNull { editor.isSameDocument(it.uri, u) }?.takeIf { com.neddy.nnotes.core.util.ReaderKind.isReadable(it.name) }
+        }
+        if (reader != null) {
+            val note = if (editor.isSameDocument(reader.uri, first)) second else first
+            val shown = editor.shownUri?.let { editor.isSameDocument(it, note) } == true && readerSplit.any { editor.isSameDocument(it.uri, reader.uri) }
+            if (shown) after() else guardedAll { openWithReader(note, com.neddy.nnotes.ui.ReaderFile(reader.uri, reader.name)); editor.splitRatio = ratio; after() }
+            return
+        }
+        val focus = if (editor.isSameDocument(uri, second)) com.neddy.nnotes.ui.Pane.SECONDARY else com.neddy.nnotes.ui.Pane.PRIMARY
+        val firstShown = editor.noteOpen && editor.shownUri?.let { editor.isSameDocument(it, first) } == true
+        val secondShown = editor.secondary?.takeIf { it.noteOpen }?.shownUri?.let { editor.isSameDocument(it, second) } == true
+        if (firstShown && secondShown) { editor.focusPane(focus); after(); return }
+        guardedAll {
+            readerSplit.clear()
+            editor.splitRatio = ratio
+            editor.splitSwapped = editor.tabPairSwapped(first)
+            scope.launch {
+                if (!firstShown) openInto(editor, first)
+                if (!editor.noteOpen) return@launch
+                val pane = editor.secondaryPane()
+                if (!secondShown) openInto(pane, second)
+                if (pane.noteOpen) editor.focusPane(focus)
+                else { editor.abandonSecondary(); editor.message = str(Res.string.err_open_second) }
+                after()
+            }
+        }
+    }
+
+    /** Open [uriStr] in the first pane; one that is half of a split tab opens with its split. */
+    fun openTreeFile(uriStr: String) {
+        editor.tabPair(uriStr)?.let { showPair(it, uriStr) {}; return }
+        scope.launch { openInto(editor, uriStr) }
     }
 
     fun stemOf(uriStr: String): String =
@@ -789,6 +856,22 @@ fun EditorScreen(
         }
     }
 
+    nextSaveCopy = {
+        saveCopyQueue.firstOrNull()?.let { src ->
+            saveCopyQueue = saveCopyQueue.drop(1)
+            pendingSaveCopyUri = src
+            saveCopyLauncher.launch("${stemOf(src)}${kindOf(src).suffix}")
+        }
+    }
+    nextPdfExport = {
+        pdfQueue.firstOrNull()?.let { uri ->
+            pdfQueue = pdfQueue.drop(1)
+            runPdfExport(stemOf(uri), shareDir = false, counting = countingOf(uri),
+                render = { o, prog, cancel -> editor.exportFileToPdf(uri, o, prog, cancel) },
+                onReady = { temp -> pendingExportTemp = temp; pdfQueueWaits = true; savePdfLauncher.launch("${stemOf(uri)}.pdf") })
+        }
+    }
+
     fun launchShare(file: java.io.File, stem: String, mime: String) {
         com.neddy.nnotes.platform.shareOut(context, listOf(file), mime, str(Res.string.share_named, stem))
     }
@@ -797,8 +880,10 @@ fun EditorScreen(
      * Bring the pages of the PDFs among [uris] level with their notes, behind the export dialog
      * when any is behind, then run [then] off the main thread: what leaves nnotes as a PDF shows
      * what the note holds. Cancelling the dialog, or an export that fails, stops short of [then].
+     * Does nothing while an earlier one runs, whose file in cache/share this one would delete.
      */
     fun freshenThen(uris: List<String>, then: suspend () -> Unit) {
+        if (!sharing.compareAndSet(false, true)) return
         val cancel = java.util.concurrent.atomic.AtomicBoolean(false)
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val behind = uris.filter { runCatching { editor.pdfNeedsExport(it) }.getOrDefault(false) }
@@ -822,43 +907,34 @@ fun EditorScreen(
                 !level -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { editor.message = str(Res.string.err_share_note) }
                 else -> then()
             }
-        }
+        }.invokeOnCompletion { sharing.set(false) }
     }
 
     fun shareFile(uriStr: String, asPdf: Boolean) {
         val stem = stemOf(uriStr)
+        val kind = kindOf(uriStr)
+        val pdf = kind == com.neddy.nnotes.core.util.DocumentKind.PDF
         // A PDF goes out as the file it is, its pages drawn again first when they are behind its note.
-        if (kindOf(uriStr) == com.neddy.nnotes.core.util.DocumentKind.PDF) {
+        // So does the bundle itself, which keeps the source's own extension, so a canvas is shared as a canvas.
+        if (pdf || !asPdf) {
             freshenThen(listOf(uriStr)) {
                 val file = runCatching {
                     val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
-                    dir.listFiles()?.forEach { it.delete() }
-                    java.io.File(dir, "$stem.pdf").also { f -> java.io.FileOutputStream(f).use { o -> editor.copyFileTo(uriStr, o) } }
+                    dir.listFiles()?.forEach { it.delete() } // keep only the file we're about to share
+                    java.io.File(dir, "$stem${kind.suffix}").also { f -> java.io.FileOutputStream(f).use { o -> editor.shareFileTo(uriStr, o) } }
                 }.getOrNull()
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    if (file == null || runCatching { launchShare(file, stem, "application/pdf") }.isFailure) {
+                    if (file == null || runCatching { launchShare(file, stem, if (pdf) "application/pdf" else "application/octet-stream") }.isFailure) {
                         editor.message = str(Res.string.err_share_note)
                     }
                 }
             }
             return
         }
-        if (asPdf) {
-            // Render with progress, then share the finished PDF (writes into cache/share for FileProvider).
-            runPdfExport(stem, shareDir = true, counting = countingOf(uriStr),
-                render = { o, prog, cancel -> editor.exportFileToPdf(uriStr, o, prog, cancel) },
-                onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = str(Res.string.err_share_note) } })
-        } else {
-            // Sharing the bundle itself is just a fast byte copy — no render, no dialog needed. It
-            // keeps the source's own extension, so a canvas is shared as a canvas.
-            runCatching {
-                val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
-                dir.listFiles()?.forEach { it.delete() } // keep only the file we're about to share
-                val file = java.io.File(dir, "$stem${kindOf(uriStr).suffix}")
-                java.io.FileOutputStream(file).use { o -> editor.copyFileTo(uriStr, o) }
-                launchShare(file, stem, "application/octet-stream")
-            }.onFailure { editor.message = str(Res.string.err_share_note) }
-        }
+        // Render with progress, then share the finished PDF (writes into cache/share for FileProvider).
+        runPdfExport(stem, shareDir = true, counting = countingOf(uriStr),
+            render = { o, prog, cancel -> editor.exportFileToPdf(uriStr, o, prog, cancel) },
+            onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = str(Res.string.err_share_note) } })
     }
 
     // Share several stored files at once, each as the bundle it is (no PDF render for a batch).
@@ -881,7 +957,7 @@ fun EditorScreen(
                     var n = 2
                     while (!taken.add(name.lowercase())) name = "$stem (${n++})$suffix"
                     val file = java.io.File(dir, name)
-                    java.io.FileOutputStream(file).use { o -> editor.copyFileTo(u, o) }
+                    java.io.FileOutputStream(file).use { o -> editor.shareFileTo(u, o) }
                     out.add(file)
                 }
                 out to if (allPdf) "application/pdf" else "application/octet-stream"
@@ -1005,7 +1081,8 @@ fun EditorScreen(
     // inset. Insets are consumed below so inner imePadding only adds what the bars don't cover.
     val contentInsets = if (fullscreen) WindowInsets(0, 0, 0, 0) else WindowInsets.systemBars
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.ime.exclude(contentInsets))) },
+        modifier = Modifier.onFocusChanged { editor.focusHeld = it.hasFocus },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.ime.exclude(contentInsets))) { PillSnackbar(it) } },
         contentWindowInsets = contentInsets,
     ) { inner ->
         // What Preferences on Home hand back to the activity.
@@ -1016,7 +1093,53 @@ fun EditorScreen(
             if (export) exportSettingsLauncher.launch("sponka-${if (withNotes) "backup" else "settings"}-${java.time.LocalDate.now()}.zip")
             else importSettingsLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
         }
-        Box(modifier = Modifier.fillMaxSize().padding(inner).consumeWindowInsets(contentInsets)) {
+        var preferencesOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        val tabActions = com.neddy.nnotes.ui.TabActions(editor, scope, context, readerStack, readerSplit, ::guarded, ::guardedAll, ::openInto, ::openTreeFile, ::showPair, ::openPair)
+        // Read-only files can cover both panes, and the recording's note with them.
+        val covered = readerStack.isNotEmpty() || readerSplit.size == 2
+        fun uncover() {
+            readerStack.clear()
+            if (readerSplit.size == 2) readerSplit.clear()
+        }
+        fun openRecordingNote(uri: String) {
+            preferencesOpen = false
+            uncover()
+            tabActions.switchTab(uri)
+        }
+        /** Wait until no pane is opening or closing a note, or asking about its unsaved changes. */
+        suspend fun panesSettled() {
+            fun settled() = opensRunning == 0 && guardAction == null && pendingAfterSave == null &&
+                listOfNotNull(editor, editor.secondary).none { it.opening || it.savingNote }
+            do {
+                kotlinx.coroutines.yield() // what was just launched gets to start
+                androidx.compose.runtime.snapshotFlow { settled() }.first { it }
+                kotlinx.coroutines.yield()
+            } while (!settled())
+        }
+        LaunchedEffect(com.neddy.nnotes.ui.AudioRecording.returnTo) {
+            if (com.neddy.nnotes.ui.AudioRecording.returnTo == null) return@LaunchedEffect
+            panesSettled()
+            editor.settleWrites() // which may yet move the note, as a fork does
+            val home = com.neddy.nnotes.ui.AudioRecording.returnTo ?: return@LaunchedEffect
+            // Clearing it ends this effect, so the rest runs on its own.
+            com.neddy.nnotes.ui.AudioRecording.returnTo = null
+            scope.launch {
+                val uri = home.uri
+                val there = if (uri == null) com.neddy.nnotes.ui.AudioRecording.isShown(home)
+                else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, com.neddy.nnotes.platform.parseUri(uri)) } != null
+                if (!there) { editor.say(str(Res.string.err_recording_note_gone)); return@launch }
+                if (uri == null) { preferencesOpen = false; return@launch uncover() }
+                openRecordingNote(uri)
+                panesSettled()
+                if (com.neddy.nnotes.ui.AudioRecording.session == null && !com.neddy.nnotes.ui.AudioRecording.isShown(home)) editor.say(str(Res.string.recording_waits))
+            }
+        }
+        LaunchedEffect(com.neddy.nnotes.ui.AudioRecording.message) {
+            val text = com.neddy.nnotes.ui.AudioRecording.message ?: return@LaunchedEffect
+            com.neddy.nnotes.ui.AudioRecording.message = null
+            editor.say(text)
+        }
+        Box(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(contentInsets)) {
             // BASE LAYER: backstage is the root of the stack — always present underneath.
             com.neddy.nnotes.ui.Backstage(
                 editor = editor,
@@ -1045,12 +1168,8 @@ fun EditorScreen(
                         showShareChooser = true
                     }
                 },
-                onSaveCopyFile = { uri -> pendingSaveCopyUri = uri; saveCopyLauncher.launch("${stemOf(uri)}${kindOf(uri).suffix}") },
-                onExportFilePdf = { uri ->
-                    runPdfExport(stemOf(uri), shareDir = false, counting = countingOf(uri),
-                        render = { o, prog, cancel -> editor.exportFileToPdf(uri, o, prog, cancel) },
-                        onReady = { temp -> pendingExportTemp = temp; savePdfLauncher.launch("${stemOf(uri)}.pdf") })
-                },
+                onSaveCopyFile = { uris -> saveCopyQueue = uris; nextSaveCopy() },
+                onExportFilePdf = { uris -> pdfQueue = uris; nextPdfExport() },
                 onOpenSplit = { first, second -> openPair(first, second) },
                 onShareFiles = { uris -> shareFiles(uris) },
                 onImportIntoNote = { note ->
@@ -1066,7 +1185,10 @@ fun EditorScreen(
                     if (lone != null) exportPdfLauncher.launch("${com.neddy.nnotes.core.util.DocumentKind.stripSuffix(lone.name)}.pdf")
                     else exportZipLauncher.launch("$name.zip")
                 },
-                onImportTemplate = { importTemplateLauncher.launch(arrayOf("*/*")) },
+                onImportTemplate = { kind ->
+                    pendingTemplateKind = kind
+                    importTemplateLauncher.launch(arrayOf("*/*"))
+                },
                 onTemplateFromImage = { kind ->
                     pendingTemplateKind = kind
                     templateFromImageLauncher.launch(arrayOf("image/*"))
@@ -1086,8 +1208,11 @@ fun EditorScreen(
                 BackHandler(enabled = focused.editingField != null) { focused.commitText() }
                 // A live flow caret session ends first (flushing its typing burst).
                 BackHandler(enabled = focused.flowEditingActive) { focused.flowText.endSession() }
+                // A canvas text box or label being typed in is committed, as on a note.
+                val canvasTyping = focused.canvasOpen && focused.infiniteOrNull?.editingField != null
+                BackHandler(enabled = canvasTyping) { focused.infinite.commitText(null) }
                 // Otherwise Back closes that pane (guarded for unsaved edits); the other one stays.
-                BackHandler(enabled = focused.editingField == null && !focused.flowEditingActive && !backDisabled) {
+                BackHandler(enabled = focused.editingField == null && !focused.flowEditingActive && !canvasTyping && !backDisabled) {
                     closePane(focused)
                 }
                 // Read-only is left before the note is.
@@ -1159,7 +1284,10 @@ fun EditorScreen(
                         recordPermissions.launch(wanted.toTypedArray())
                     }
                 },
-                onImportTemplate = { importTemplateLauncher.launch(arrayOf("*/*")) },
+                onImportTemplate = { kind ->
+                    pendingTemplateKind = kind
+                    importTemplateLauncher.launch(arrayOf("*/*"))
+                },
                 onTemplateFromImage = { kind ->
                     pendingTemplateKind = kind
                     templateFromImageLauncher.launch(arrayOf("image/*"))
@@ -1189,13 +1317,36 @@ fun EditorScreen(
             SideEffect {
                 editor.tabs = tabActions
             }
+            LaunchedEffect(Unit) {
+                if (!openLastNote || editor.noteOpen || editor.onboardingOpen || previewUri != null || importUris.isNotEmpty()) return@LaunchedEffect
+                val root = editor.browseRoot ?: return@LaunchedEffect
+                val last = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { editor.recentEntries(root) }.firstOrNull() ?: return@LaunchedEffect
+                if (!editor.noteOpen) openTreeFile(last.entry.documentUri)
+            }
+            // A file from "Open with" opens as a preview tab: a copy in the cache, since the read grant ends with the intent.
+            LaunchedEffect(previewUri) {
+                val src = previewUri ?: return@LaunchedEffect
+                onPreviewConsumed() // consumed before any suspend point, which the key change would cancel
+                scope.launch {
+                    val copy = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        previewName(resolver, src)?.let { name -> com.neddy.nnotes.ui.copyToPreview(context, src, name)?.let { it.toString() to name } }
+                    }
+                    if (copy == null) { editor.message = str(Res.string.err_open_note); return@launch }
+                    val (uri, name) = copy
+                    if (editor.browseRoot == null) editor.useInternalStorage()
+                    // A PDF previews in the note editor, read-only.
+                    val pdf = com.neddy.nnotes.core.util.DocumentKind.ofName(name) == com.neddy.nnotes.core.util.DocumentKind.PDF
+                    if (editor.tabIndex(uri) < 0) editor.setTabs(editor.openTabs + com.neddy.nnotes.settings.OpenTab(uri = uri, name = name, reading = pdf))
+                    tabActions.switchTab(uri)
+                }
+            }
             // A split reader left with no note beside it goes on alone, full screen.
             val besideFits = editor.noteOpen && editor.secondary?.noteOpen != true
             LaunchedEffect(readerSplit.size, besideFits) {
                 if (readerSplit.size == 1 && !besideFits) readerStack.add(readerSplit.removeAt(0))
             }
             // The divider of a split tab on screen is kept with it, once it settles.
-            val shownPair = editor.shownUri?.takeIf { editor.inSplit }?.let(editor::tabPair)
+            val shownPair = editor.shownUri?.takeIf { editor.inSplit || (editor.noteOpen && readerSplit.size == 1) }?.let(editor::tabPair)
             LaunchedEffect(shownPair?.first, editor.splitRatio) {
                 if (shownPair == null) return@LaunchedEffect
                 kotlinx.coroutines.delay(400)
@@ -1250,27 +1401,40 @@ fun EditorScreen(
                         },
                         onUnsplit = { lead ->
                             if (second != null && editor.tabPair(lead.uri)?.second?.let { tabActions.shownIn(it) } === second) closePane(second)
-                            else editor.unpairTab(lead.uri)
+                            else {
+                                editor.tabPair(lead.uri)?.let { p -> readerSplit.removeAll { r -> editor.isSameDocument(r.uri, p.first) || editor.isSameDocument(r.uri, p.second) } }
+                                editor.unpairTab(lead.uri)
+                            }
                         },
                         onCloseSplit = second?.let { p -> { closePane(p) } },
                         onColor = { t, c -> editor.colorTab(t.uri, c) },
-                        onCloseOthers = { editor.keepOnlyTabs(listOfNotNull(reader?.uri) + editor.openPanes.mapNotNull { it.shownUri }) },
+                        onCloseOthers = { editor.keepOnlyTabs(listOfNotNull(reader?.uri) + readerSplit.map { it.uri } + editor.openPanes.mapNotNull { it.shownUri }) },
                         onOpenNote = { openingNote = true },
+                        onCreate = { editor.createRequest = it },
+                        onImport = { importPdfLauncher.launch(importMimeTypes + arrayOf("application/octet-stream", "application/zip")) },
                         shareBar = editor.preferences.shareSplitToolbar.takeIf { second != null && sideBySide },
                         onShareBar = { editor.applyHomePreferences(editor.preferences.copy(shareSplitToolbar = it)) },
                         onRename = { renamingTab = it },
+                        onPin = { editor.pinTab(it.uri, !it.pinned) },
                         tray = editor.tray,
                         prefs = editor.preferences,
                         onPrefs = editor::applyHomePreferences,
+                        onOpenPreferences = { preferencesOpen = true },
                         drop = tabDrop,
                         onDropOut = { t, first -> tabActions.splitTab(t.uri, before = first) },
                     )
+                }
+                // Saving goes through the import name prompt on Home, as an imported file would.
+                (reader?.uri ?: pane.shownUri)?.takeIf { com.neddy.nnotes.ui.isPreviewUri(it) }?.let { shown ->
+                    com.neddy.nnotes.ui.PreviewBar {
+                        if (reader == null) savePreview(pane, shown) else importPreview(shown)
+                    }
                 }
             }
             SplitHost(editor, actions, readerSplit, tabStrip, tabDrop, tabActions::swapSides) { file, modifier ->
                 Box(modifier) {
                     androidx.compose.runtime.key(file.uri) {
-                        com.neddy.nnotes.ui.ReaderScreen(editor, file, actions.fullscreen, actions.onToggleFullscreen, onClose = { readerSplit.remove(file) }, onWikiLink = tabActions::followWikiLink)
+                        com.neddy.nnotes.ui.ReaderScreen(editor, file, actions.fullscreen, actions.onToggleFullscreen, onClose = { editor.unpairTab(file.uri); readerSplit.remove(file) }, onWikiLink = tabActions::followWikiLink)
                     }
                 }
             }
@@ -1293,8 +1457,33 @@ fun EditorScreen(
                                 onWikiLink = tabActions::followWikiLink,
                             )
                         }
+                        // A tab dragged out of this strip splits beside the file, as over the panes.
+                        com.neddy.nnotes.ui.TabDropZones(tabDrop, com.neddy.nnotes.platform.isLandscape(), 0.5f)
                     }
                 }
+            }
+
+            SideEffect { editor.tray.cast.covered = preferencesOpen || readerStack.isNotEmpty() }
+            if (preferencesOpen) {
+                com.neddy.nnotes.ui.PreferencesWindow(
+                    editor, importCodeTheme, importFont, backup,
+                    onOpenAbout = {
+                        preferencesOpen = false
+                        guardedAll {
+                            readerStack.clear()
+                            backstageView = com.neddy.nnotes.ui.BackstageView.ABOUT
+                            editor.goHomeAll()
+                        }
+                    },
+                    onClose = { preferencesOpen = false },
+                )
+            }
+            com.neddy.nnotes.ui.AudioRecording.session?.takeIf { it.owner == null || covered }?.let { recording ->
+                com.neddy.nnotes.ui.RecordingBar(
+                    recording,
+                    onOpen = { if (recording.owner != null) uncover() else recording.home.uri?.let(::openRecordingNote) ?: editor.say(str(Res.string.err_recording_note_gone)) },
+                    onStop = { com.neddy.nnotes.ui.AudioRecording.stop(); uncover() },
+                )
             }
         }
     }
@@ -1357,26 +1546,17 @@ fun EditorScreen(
         )
     }
     pendingBackup?.let { backup ->
-        val notes = if (backup.hasNotes) "\n\n" + stringResource(Res.string.import_settings_notes) else ""
-        com.neddy.nnotes.ui.SheetDialog(
-            title = stringResource(Res.string.import_settings_title),
-            onDismiss = { pendingBackup = null },
-            text = stringResource(Res.string.import_settings_confirm) + notes,
-            foot = {
-                com.neddy.nnotes.ui.ConfirmButtons(stringResource(Res.string.replace), { pendingBackup = null }) {
-                    pendingBackup = null
-                    editor.applySettingsBackup(backup)
-                    val uri = pendingBackupUri
-                    if (backup.hasNotes && uri != null) scope.launch {
-                        val folder = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            runCatching { resolver.openInputStream(uri)?.use { editor.restoreNotes(it) } }.getOrNull()
-                        }
-                        editor.relistTree()
-                        editor.message = if (folder != null) str(Res.string.notes_restored, folder) else str(Res.string.err_restore_notes)
-                    }
+        com.neddy.nnotes.ui.ImportBackupDialog(backup.hasNotes, onDismiss = { pendingBackup = null }) { withSettings, withNotes ->
+            if (withSettings) editor.applySettingsBackup(backup)
+            val uri = pendingBackupUri
+            if (withNotes && uri != null) scope.launch {
+                val folder = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { resolver.openInputStream(uri)?.use { editor.restoreNotes(it) } }.getOrNull()
                 }
-            },
-        )
+                editor.relistTree()
+                editor.message = if (folder != null) str(Res.string.notes_restored, folder) else str(Res.string.err_restore_notes)
+            }
+        }
     }
     unsupportedFile?.let { name ->
         com.neddy.nnotes.ui.SheetDialog(
@@ -1400,7 +1580,9 @@ fun EditorScreen(
                     DialogButton(stringResource(Res.string.save), com.neddy.nnotes.ui.ButtonKind.CONFIRM) {
                         guardAction = null
                         val uri = guarded.currentUri
-                        if (uri != null) {
+                        if (uri != null && com.neddy.nnotes.ui.isPreviewUri(uri)) {
+                            savePreview(guarded, uri)
+                        } else if (uri != null) {
                             // Off-thread: what the prompt was guarding runs once the bytes have landed.
                             guarded.saveToThen(uri) { action() }
                         } else {
@@ -1488,6 +1670,14 @@ private class ExportProgress(val done: Int, val total: Int, val counting: String
     }
 }
 
+/** Tells [onTouch] of every touch that reaches the page itself, watched on the way in and never consumed. */
+private fun Modifier.onPageTouch(editor: Editor, onTouch: () -> Unit): Modifier = pointerInput(editor) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        onTouch()
+    }
+}
+
 /**
  * A tap here, or any pen stroke, lets the side panel's page selection go; a finger that scrolls or
  * pinches keeps it. Watched on the way in and never consumed, so whatever is under it still acts.
@@ -1538,7 +1728,7 @@ private class PaneActions(
     val onShareImage: (java.io.File) -> Unit,
     /** Open a stored note in [Editor]'s pane, as a tap on it in the explorer would. */
     val onOpenFile: (Editor, String) -> Unit,
-    val onImportTemplate: () -> Unit,
+    val onImportTemplate: (com.neddy.nnotes.core.template.TemplateKind) -> Unit,
     val onTemplateFromImage: (com.neddy.nnotes.core.template.TemplateKind) -> Unit,
     val onSharePages: (Editor, List<Int>, Boolean) -> Unit,
     val onSavePagesAsPdf: (Editor, List<Int>) -> Unit,
@@ -1771,7 +1961,7 @@ private fun PaneBar(editor: Editor, actions: PaneActions, closable: Boolean) {
                 onInsertImage = { actions.onInsertImage(editor, null) },
                 onAddStickers = actions.onAddStickers,
                 onClosePane = onClose,
-                onImportTemplate = actions.onImportTemplate,
+                onImportTemplate = { actions.onImportTemplate(com.neddy.nnotes.core.template.TemplateKind.PAGE) },
                 onInsertAudio = { actions.onInsertAudio(editor) },
                 onRecordAudio = { actions.onRecordAudio(editor) },
                 onTakePhoto = { actions.onTakePhoto(editor) },
@@ -1810,6 +2000,18 @@ private fun EditorPane(
     LaunchedEffect(focused, editor.noteOpen) {
         if (focused && editor.noteOpen) runCatching { focusRequester.requestFocus() }
     }
+    // Focus that lands nowhere (a field closing, a tab switch, a return to the app) comes back here.
+    val focusLost = LocalWindowInfo.current.isWindowFocused && !app.focusHeld
+    LaunchedEffect(focused, editor.noteOpen, focusLost) {
+        if (focused && editor.noteOpen && focusLost) runCatching { focusRequester.requestFocus() }
+    }
+    // A touch on the page takes the keyboard back from a field, unless the page is taking typing itself.
+    val pageTakesKeys = {
+        val canvas = editor.canvasOpen
+        val typing = if (canvas) editor.infinite.editingField != null || editor.infinite.surfaces.hasFocus()
+        else editor.editingField != null || editor.surfaces.hasFocus()
+        if (!typing) runCatching { focusRequester.requestFocus() }
+    }
     val takeFocus = Modifier.pointerInput(editor) {
         awaitPointerEventScope {
             while (true) {
@@ -1820,6 +2022,7 @@ private fun EditorPane(
         }
     }
     // The colour a swatch drag carries rides over the whole pane, toolbar and page alike.
+    val fieldFocused = com.neddy.nnotes.ui.nativeFieldFocused()
     Box(modifier) {
         Column(
             modifier = Modifier
@@ -1829,7 +2032,9 @@ private fun EditorPane(
                 .focusRequester(focusRequester)
                 .focusable()
                 .onPreviewKeyEvent { ke ->
-                    ke.type == KeyEventType.KeyDown && editor.handleKeyDown(ke.platformKeyEvent())
+                    // A field in an in-window menu (e.g. the hex colour) gets its own keys, Backspace included.
+                    val menuField = editor.editingField == null && fieldFocused()
+                    ke.type == KeyEventType.KeyDown && !menuField && editor.handleKeyDown(ke.platformKeyEvent())
                 },
         ) {
             val onClose = if (closable) ({ actions.onClosePane(editor) }) else null
@@ -1849,7 +2054,7 @@ private fun EditorPane(
                 CompositionLocalProvider(com.neddy.nnotes.ui.glass.LocalGlassLook provides com.neddy.nnotes.ui.glass.GlassLook()) {
                 ToolbarAround(bar, onCover = canvas::setToolbarCover, onPlace = app::placeToolbar, seat = seat, hidden = barAway) { floatingBar ->
                     Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
-                        com.neddy.nnotes.ui.InfiniteCanvasHost(canvas, Modifier.fillMaxSize())
+                        com.neddy.nnotes.ui.InfiniteCanvasHost(canvas, Modifier.fillMaxSize().onPageTouch(editor, pageTakesKeys))
                         canvas.editingField?.let { field ->
                             com.neddy.nnotes.ui.TextEditorOverlay(canvas, field)
                         }
@@ -1866,6 +2071,7 @@ private fun EditorPane(
                         com.neddy.nnotes.ui.LongPressMenu(canvas, onInsertImageAt = { c -> actions.onInsertCanvasImage(editor, c) })
                         com.neddy.nnotes.ui.CanvasDebugOverlay(canvas)
                         com.neddy.nnotes.ui.AngleReadoutPill(canvas)
+                        com.neddy.nnotes.ui.MinimapLandingMark(canvas)
                         PinchZoomBar(canvas, editor.showZoomBar, editor.favoriteZooms, canvas::setZoom, editor::toggleFavoriteZoom)
                         if (editor.showPencilcase) {
                             Pencilcase(
@@ -1874,7 +2080,7 @@ private fun EditorPane(
                                 onSave = { canvas.pencilcaseSnapshot()?.let(editor::addToPencilcase) },
                                 onPick = canvas::armPencilcase,
                                 selected = canvas.pencilcaseArmed,
-                                canPick = { it.tool != com.neddy.nnotes.core.tools.Tool.TABLE },
+                                canPick = { it.tool != com.neddy.nnotes.core.tools.Tool.TABLE && it.tool != com.neddy.nnotes.core.tools.Tool.MARKUP },
                                 onRemove = editor::removeFromPencilcase,
                                 onMove = editor::movePencilcaseItem,
                                 onRename = editor::renamePencilcaseItem,
@@ -1901,7 +2107,7 @@ private fun EditorPane(
                         chrome,
                         fullscreen = actions.fullscreen,
                         onToggleFullscreen = actions.onToggleFullscreen,
-                        onImportTemplate = actions.onImportTemplate,
+                        onImportTemplate = { actions.onImportTemplate(com.neddy.nnotes.core.template.TemplateKind.PAGE) },
                         onHome = actions.onOpenBackstage,
                         onClose = onClose,
                         refocus = { runCatching { focusRequester.requestFocus() } },
@@ -1934,7 +2140,7 @@ private fun EditorPane(
                     val page: @Composable (Modifier) -> Unit = { m ->
                         Box(modifier = m.fillMaxHeight().clipToBounds().endsPageSelection(editor)) {
                             Box(Modifier.fillMaxSize().then(if (glassShown) Modifier.glassSource(backdrop) else Modifier)) {
-                                com.neddy.nnotes.ui.PagedCanvasHost(editor, Modifier.fillMaxSize())
+                                com.neddy.nnotes.ui.PagedCanvasHost(editor, Modifier.fillMaxSize().onPageTouch(editor, pageTakesKeys))
                             }
                             editor.editingField?.let { field ->
                                 com.neddy.nnotes.ui.TextEditorOverlay(editor, field)
@@ -1969,6 +2175,7 @@ private fun EditorPane(
                                     onSave = { editor.pencilcaseSnapshot()?.let(editor::addToPencilcase) },
                                     onPick = editor::armPencilcase,
                                     selected = editor.pencilcaseArmed,
+                                    canPick = { it.tool != com.neddy.nnotes.core.tools.Tool.MARKUP || editor.hasPdf },
                                     onRemove = editor::removeFromPencilcase,
                                     onMove = editor::movePencilcaseItem,
                                     onRename = editor::renamePencilcaseItem,
@@ -1984,7 +2191,7 @@ private fun EditorPane(
                     // The panel follows the toolbar: floating beside a floating bar, docked beside a docked one.
                     // Docked, it lies over the page's left edge and the pages keep clear of it as they do of the bar.
                     val floatingPanel = com.neddy.nnotes.ui.LocalToolbarLook.current.floating
-                    val panelPx = if (!floatingPanel && editor.sidebarVisible) with(LocalDensity.current) { com.neddy.nnotes.ui.SIDE_PANEL_WIDTH.toPx().toDouble() } else 0.0
+                    val panelPx = if (!floatingPanel && editor.sidebarVisible) with(LocalDensity.current) { editor.sidePanelWidthDp.dp.toPx().toDouble() } else 0.0
                     SideEffect { editor.setPanelCover(panelPx) }
                     Box(Modifier.fillMaxSize()) {
                         page(Modifier.fillMaxWidth())
@@ -2162,12 +2369,24 @@ private fun PdfBatchExportDialog(p: com.neddy.nnotes.platform.PdfBatch.Progress,
     )
 }
 
-/** Holds the screen awake while the app is open, or only while a sync runs, as Preferences say. */
+/**
+ * Holds the screen awake while the app is open, or only while a sync runs, as Preferences say.
+ * With a timeout set, the hold lets go that many minutes after the last touch ([activeAt]).
+ */
 @Composable
-fun KeepScreenOn(editor: Editor) {
+fun KeepScreenOn(editor: Editor, activeAt: androidx.compose.runtime.State<Long>) {
     val syncing = SyncManager.status.collectAsState().value.running
     editor.prefsVersion // re-read the preferences below whenever they change
-    val keepOn = editor.preferences.let { it.keepScreenOn || (it.syncKeepScreenOn && syncing) }
+    val prefs = editor.preferences
+    var expired by remember { mutableStateOf(false) }
+    LaunchedEffect(activeAt.value, prefs.keepScreenOn, prefs.keepScreenOnMinutes) {
+        expired = false
+        if (prefs.keepScreenOn && prefs.keepScreenOnMinutes > 0) {
+            kotlinx.coroutines.delay(prefs.keepScreenOnMinutes * 60_000L)
+            expired = true
+        }
+    }
+    val keepOn = (prefs.keepScreenOn && !expired) || (prefs.syncKeepScreenOn && syncing)
     if (keepOn) com.neddy.nnotes.platform.KeepScreenOn()
 }
 
@@ -2220,6 +2439,16 @@ private val MARKDOWN_EXTENSIONS = setOf("md", "markdown")
 
 /** What the import filters take: a PDF becomes a note on its pages, markdown a note of its text. */
 internal val IMPORT_TYPES = MARKDOWN_TYPES + "application/pdf"
+
+/** The name a file from "Open with" previews under, with an extension from its type when its name has none; null if it can't be shown. */
+private fun previewName(resolver: com.neddy.nnotes.platform.ContentResolver, uri: Uri): String? {
+    fun shown(name: String) = com.neddy.nnotes.core.util.ReaderKind.isReadable(name) ||
+        com.neddy.nnotes.core.util.DocumentKind.ofName(name) == com.neddy.nnotes.core.util.DocumentKind.PDF
+    val name = displayNameOf(resolver, uri) ?: uri.getLastPathSegment() ?: return null
+    if (shown(name)) return name
+    val ext = com.neddy.nnotes.platform.extensionOfMime(runCatching { resolver.getType(uri) }.getOrNull()) ?: return null
+    return "$name.$ext".takeIf(::shown)
+}
 
 internal fun displayNameOf(resolver: com.neddy.nnotes.platform.ContentResolver, uri: Uri): String? = runCatching {
     resolver.query(uri, arrayOf(com.neddy.nnotes.platform.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->

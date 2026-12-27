@@ -639,7 +639,7 @@ class ToolbarDrag(private val editor: Editor) {
                         .border(1.dp, (if (dragging && actionTarget?.first == sec) palette.accent else palette.border).toComposeColor(), MaterialTheme.shapes.small)
                         .padding(8.dp),
                 ) {
-                    Text(stringResource(title), color = palette.textDim.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                    Box(Modifier.padding(bottom = 6.dp)) { FieldLabel(stringResource(title)) }
                     if (entries.isEmpty()) Text(stringResource(Res.string.drop_here), color = palette.textDim.toComposeColor(), fontSize = 11.sp)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),

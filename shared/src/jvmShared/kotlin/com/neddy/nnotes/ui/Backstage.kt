@@ -386,7 +386,7 @@ private fun BackstageContent(
     val showRecent = prefs.sidebarRecent && editor.browseRoot != null
     val showHiddenNav = prefs.sidebarHidden && editor.browseRoot != null && prefs.hiddenItems.isNotEmpty()
     val showTemplatesNav = prefs.sidebarTemplates && editor.browseRoot != null
-    val showSync = prefs.sidebarSync && SyncManager.isConfigured(LocalContext.current)
+    val showSync = prefs.sidebarSync && SyncManager.isConfigured(LocalPlatformContext.current)
     val syncAtFoot = prefs.sidebarOrder.last() == "sync"
     val nav = remember(view, showSync, shownColors, activeColor, pins, editor.pinColors, activePin, trashCount, editor.browseRoot, showRecent, recentActive, showHiddenNav, hiddenActive, showTemplatesNav, templatesActive, compact, prefs) {
         SidebarNav(
@@ -603,43 +603,45 @@ private fun BackstageSidebar(modifier: Modifier, editor: Editor, nav: SidebarNav
         Box(Modifier.weight(1f)) { PanelPages(prefsNav != null, { if (it) 1 else 0 }) { inPrefs ->
         val p = lastPrefs.value
         if (inPrefs && p != null) PrefsNavItems(p) else Column(Modifier.dragVerticalScroll(rememberScrollState())) {
-            nav.recent?.let { on -> Command(NnotesIcons.clock, stringResource(Res.string.recent), selected = on) { nav.onRecent() } }
-            Command(NnotesIcons.home, stringResource(Res.string.home), selected = nav.homeSelected) { nav.onHome() }
-            nav.hidden?.let { on -> Command(NnotesIcons.eyeOff, stringResource(Res.string.hidden), selected = on) { nav.onHidden() } }
-            nav.templates?.let { on -> Command(NnotesIcons.pages, stringResource(Res.string.note_templates), selected = on) { nav.onTemplates() } }
-            if (nav.trashCount >= 0) {
-                Command(NnotesIcons.trash, stringResource(Res.string.trash), selected = nav.view == BackstageView.TRASH, count = nav.trashCount.takeIf { it > 0 }?.toString()) {
-                    nav.onSelectView(BackstageView.TRASH)
-                }
-            }
-            if (nav.pins.isNotEmpty()) {
-                var pinsOpen by nav.pinsOpen
-                Command(NnotesIcons.pin, stringResource(Res.string.pinned), folded = !pinsOpen) { pinsOpen = !pinsOpen }
-                if (pinsOpen) nav.pins.forEachIndexed { i, pin ->
-                    key(pin.uri) {
-                        PinnedCommand(pin.name, nav.pinColors[pin.uri], selected = i == nav.activePin, onClick = { nav.onOpenPin(pin) }, onUnpin = { nav.onUnpin(pin) })
+            nav.sections.forEachIndexed { at, section -> key(section) {
+                val above = nav.sections.getOrNull(at - 1)
+                if (above != null && (section == "files" || above == "colours" || (above == "files" && section != "colours"))) RailDivider()
+                when (section) {
+                    "recent" -> Command(NnotesIcons.clock, stringResource(Res.string.recent), selected = nav.recent) { nav.onRecent() }
+                    "home" -> Command(NnotesIcons.home, stringResource(Res.string.home), selected = nav.homeSelected) { nav.onHome() }
+                    "hidden" -> Command(NnotesIcons.eyeOff, stringResource(Res.string.hidden), selected = nav.hidden) { nav.onHidden() }
+                    "templates" -> Command(NnotesIcons.pages, stringResource(Res.string.note_templates), selected = nav.templates) { nav.onTemplates() }
+                    "trash" -> Command(NnotesIcons.trash, stringResource(Res.string.trash), selected = nav.view == BackstageView.TRASH, count = nav.trashCount.takeIf { it > 0 }?.toString()) {
+                        nav.onSelectView(BackstageView.TRASH)
+                    }
+                    "pinned" -> {
+                        var pinsOpen by nav.pinsOpen
+                        Command(NnotesIcons.pin, stringResource(Res.string.pinned), folded = !pinsOpen) { pinsOpen = !pinsOpen }
+                        if (pinsOpen) nav.pins.forEachIndexed { i, pin ->
+                            key(pin.uri) {
+                                PinnedCommand(pin.name, nav.pinColors[pin.uri], selected = i == nav.activePin, onClick = { nav.onOpenPin(pin) }, onUnpin = { nav.onUnpin(pin) })
+                            }
+                        }
+                    }
+                    "sync" -> SyncNowCommand(nav.onSyncSettings)
+                    "files" -> SidebarFileTree(editor, nav.onOpenFile, nav.onOpenFolder)
+                    "colours" -> {
+                        SidebarLabel(stringResource(Res.string.toolbar_colours))
+                        nav.colors.forEach { (color, name) ->
+                            key(color) {
+                                ColorCommand(
+                                    color, name, selected = color == nav.activeColor,
+                                    onClick = { nav.onOpenColor(color) }, onRename = { nav.onRenameColor(color) }, onForget = { nav.onForgetColor(color) },
+                                )
+                            }
+                        }
                     }
                 }
-            }
-            if (nav.showFiles) {
-                if (editor.browseRoot != null) RailDivider()
-                SidebarFileTree(editor, nav.onOpenFile, nav.onOpenFolder)
-            }
-            if (nav.colors.isNotEmpty()) {
-                SidebarLabel(stringResource(Res.string.toolbar_colours))
-                nav.colors.forEach { (color, name) ->
-                    key(color) {
-                        ColorCommand(
-                            color, name, selected = color == nav.activeColor,
-                            onClick = { nav.onOpenColor(color) }, onRename = { nav.onRenameColor(color) }, onForget = { nav.onForgetColor(color) },
-                        )
-                    }
-                }
-            }
+            } }
         }
         } }
         RailDivider()
-        if (nav.showSync) SyncNowCommand(nav.onSyncSettings)
+        if (nav.syncAtFoot) SyncNowCommand(nav.onSyncSettings)
         Command(NnotesIcons.sliders, stringResource(Res.string.preferences), selected = nav.view == BackstageView.PREFERENCES) { nav.onSelectView(BackstageView.PREFERENCES) }
         SyncSidebarStatus()
     }
@@ -668,25 +670,32 @@ private fun BackstageRail(modifier: Modifier, nav: SidebarNav, onExpand: () -> U
         }
         Spacer(Modifier.height(6.dp))
         Column(Modifier.weight(1f).dragVerticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            nav.recent?.let { on -> RailItem(NnotesIcons.clock, stringResource(Res.string.recent), selected = on) { nav.onRecent() } }
-            RailItem(NnotesIcons.home, stringResource(Res.string.home), selected = nav.homeSelected) { nav.onHome() }
-            nav.hidden?.let { on -> RailItem(NnotesIcons.eyeOff, stringResource(Res.string.hidden), selected = on) { nav.onHidden() } }
-            nav.templates?.let { on -> RailItem(NnotesIcons.pages, stringResource(Res.string.note_templates), selected = on) { nav.onTemplates() } }
-            if (nav.trashCount >= 0) RailItem(NnotesIcons.trash, stringResource(Res.string.trash), selected = nav.view == BackstageView.TRASH) { nav.onSelectView(BackstageView.TRASH) }
-            if (nav.pins.isNotEmpty()) Spacer(Modifier.height(8.dp))
-            nav.pins.forEachIndexed { i, pin ->
-                key(pin.uri) {
-                    var menuOpen by remember { mutableStateOf(false) }
-                    Box {
-                        RailItem(NnotesIcons.folder, pin.name, selected = i == nav.activePin, labelled = true, color = nav.pinColors[pin.uri], onLongClick = { menuOpen = true }) { nav.onOpenPin(pin) }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            MenuItem(stringResource(Res.string.unpin_from_sidebar), NnotesIcons.pin, onClick = { menuOpen = false; nav.onUnpin(pin) })
+            // Files and colours have no icon of their own, so the rail leaves them out.
+            val sections = nav.sections.filter { it != "files" && it != "colours" }
+            sections.forEachIndexed { at, section -> key(section) {
+                if (at > 0 && (section == "pinned" || sections[at - 1] == "pinned")) Spacer(Modifier.height(8.dp))
+                when (section) {
+                    "recent" -> RailItem(NnotesIcons.clock, stringResource(Res.string.recent), selected = nav.recent) { nav.onRecent() }
+                    "home" -> RailItem(NnotesIcons.home, stringResource(Res.string.home), selected = nav.homeSelected) { nav.onHome() }
+                    "hidden" -> RailItem(NnotesIcons.eyeOff, stringResource(Res.string.hidden), selected = nav.hidden) { nav.onHidden() }
+                    "templates" -> RailItem(NnotesIcons.pages, stringResource(Res.string.note_templates), selected = nav.templates) { nav.onTemplates() }
+                    "trash" -> RailItem(NnotesIcons.trash, stringResource(Res.string.trash), selected = nav.view == BackstageView.TRASH) { nav.onSelectView(BackstageView.TRASH) }
+                    "sync" -> SyncRailItem(nav.onSyncSettings)
+                    "pinned" -> nav.pins.forEachIndexed { i, pin ->
+                        key(pin.uri) {
+                            var menuOpen by remember { mutableStateOf(false) }
+                            Box {
+                                RailItem(NnotesIcons.folder, pin.name, selected = i == nav.activePin, labelled = true, color = nav.pinColors[pin.uri], onLongClick = { menuOpen = true }) { nav.onOpenPin(pin) }
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    MenuItem(stringResource(Res.string.unpin_from_sidebar), NnotesIcons.pin, onClick = { menuOpen = false; nav.onUnpin(pin) })
+                                }
+                            }
                         }
                     }
                 }
             } }
         }
-        if (nav.showSync) SyncRailItem(nav.onSyncSettings)
+        if (nav.syncAtFoot) SyncRailItem(nav.onSyncSettings)
         RailItem(NnotesIcons.sliders, stringResource(Res.string.preferences), selected = nav.view == BackstageView.PREFERENCES) { nav.onSelectView(BackstageView.PREFERENCES) }
     }
 }
@@ -1548,10 +1557,10 @@ private fun ExplorerSection(
     // Images go in as they are; the other reader files are printed to PDF first so the note looks like the reader.
     fun convertToNote(file: ReaderFile, parentDocId: String?) {
         opError = null
-        val name = e.name.substringBeforeLast('.')
+        val name = file.name.substringBeforeLast('.')
         val title = str(Res.string.convert_to_note)
-        if (ReaderKind.ofName(e.name) == ReaderKind.IMAGE) {
-            editor.requestImport(ImportKind.IMAGE, name, e.documentUri, e.name, "", e.parentDocId, title)
+        if (ReaderKind.ofName(file.name) == ReaderKind.IMAGE) {
+            editor.requestImport(ImportKind.IMAGE, name, file.uri, file.name, "", parentDocId, title)
             return
         }
         converting?.cancel()
@@ -1559,7 +1568,7 @@ private fun ExplorerSection(
             val pdf = readerFileToPdf(context, editor, file)
             converting = null
             if (pdf == null) opError = str(Res.string.err_convert_to_note)
-            else editor.requestImport(ImportKind.PDF, name, uriFromFile(pdf).toString(), pdf.name, "application/pdf", e.parentDocId, title)
+            else editor.requestImport(ImportKind.PDF, name, uriFromFile(pdf).toString(), pdf.name, "application/pdf", parentDocId, title)
         }
     }
     // The reader's gear hands its file down here, where the name prompt and the spinner live.
@@ -1586,7 +1595,7 @@ private fun ExplorerSection(
         val root = editor.browseRoot ?: return
         scope.launch {
             val ok = entries.all { e -> withContext(Dispatchers.IO) { editor.saveAsNoteTemplate(root, e.documentUri) } }
-            if (ok) editor.message = resources.getString(R.string.saved_as_template) else opError = resources.getString(R.string.err_save_template)
+            if (ok) editor.message = str(Res.string.saved_as_template) else opError = str(Res.string.err_save_template)
             refreshKey++
         }
     }
@@ -1644,13 +1653,7 @@ private fun ExplorerSection(
                 importInto = { callsNow.value.importInto(it.documentUri) },
                 syncConflict = { conflictOf = it },
                 toggleHidden = { e -> editor.setHidden(e.documentUri, !editor.isHidden(e.documentUri)); refreshKey++ },
-                saveAsTemplate = { e ->
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) { editor.saveAsNoteTemplate(root, e.documentUri) }
-                        if (ok) editor.message = str(Res.string.saved_as_template) else opError = str(Res.string.err_save_template)
-                        refreshKey++
-                    }
-                },
+                saveAsTemplate = { e -> saveTemplates(listOf(e)) },
             ),
         )
     }
@@ -2194,67 +2197,46 @@ private fun ExplorerSection(
                     ExplorerIcon(NnotesIcons.copy, stringResource(Res.string.copy), fg) { clipboard = ClipItem(selection.toList(), false); selection.clear() }
                     SelectionDivider()
                     ExplorerIcon(NnotesIcons.trash, if (prefs.trashDays == 0) stringResource(Res.string.delete) else stringResource(Res.string.move_to_trash), fg) { remove(selection.toList()) }
-                    // The rest wait in a menu, so the bar stays short enough to read at a glance.
+                    // The rest wait in a menu: a lone pick gets its own item menu, several get the parts of it that apply to all.
                     var moreOpen by remember { mutableStateOf(false) }
                     Box {
                         ExplorerIcon(NnotesIcons.more, stringResource(Res.string.more), fg) { moreOpen = true }
-                        DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                            if (colours) {
-                                ColorCodeMenuContent({ colours = false }) { c -> moreOpen = false; recolor(selection.toList(), c); selection.clear() }
-                            } else {
-                                // A lone item gets the rest of its own ⋮ here too, since the gallery, timeline and columns draw none.
-                                val one = selection.singleOrNull()
-                                if (one != null && !one.isDir) {
-                                    MenuItem(stringResource(Res.string.preview), NnotesIcons.eye, onClick = { moreOpen = false; selection.clear(); previewing = one })
-                                }
-                                MenuItem(stringResource(Res.string.cut), NnotesIcons.cut, onClick = {
-                                    moreOpen = false
-                                    clipboard = ClipItem(selection.toList(), true)
-                                    selection.clear()
-                                })
-                                MenuItem(stringResource(Res.string.colour_code), NnotesIcons.palette, more = true, onClick = { colours = true })
-                                if (one != null) {
-                                    one.color?.let { c ->
-                                        MenuItem(stringResource(Res.string.name_colour_ellipsis), NnotesIcons.text, onClick = { moreOpen = false; selection.clear(); namingColor = c })
-                                    }
-                                    val pinLabel = if (one.isDir) {
-                                        if (editor.isPinned(one.documentUri)) Res.string.unpin_from_sidebar else Res.string.pin_to_sidebar
-                                    } else {
-                                        if (editor.isNotePinned(one.documentUri)) Res.string.unpin_from_top else Res.string.pin_to_top
-                                    }
-                                    MenuItem(stringResource(pinLabel), NnotesIcons.pin, onClick = {
-                                        moreOpen = false
-                                        selection.clear()
-                                        if (one.isDir) host.menu.togglePin(one) else host.menu.toggleNotePin(one)
-                                    })
-                                    if (!one.isDir) MenuDivider()
-                                }
-                                MenuItem(stringResource(Res.string.share), NnotesIcons.share, enabled = files.size == selection.size, onClick = {
-                                    moreOpen = false
-                                    val uris = files.map { it.documentUri }
-                                    selection.clear()
-                                    if (uris.size == 1) calls.shareFile(uris[0]) else calls.shareFiles(uris)
-                                })
-                                if (one != null && !one.isDir) {
-                                    MenuItem(stringResource(Res.string.save_copy_ellipsis), NnotesIcons.save, onClick = { moreOpen = false; selection.clear(); calls.saveCopyFile(one.documentUri) })
-                                    MenuItem(stringResource(Res.string.export_pdf), NnotesIcons.pdfFile, onClick = { moreOpen = false; selection.clear(); calls.exportFilePdf(one.documentUri) })
-                                    convertLabel(one)?.let { label ->
-                                        MenuItem(stringResource(label), NnotesIcons.exportDoc, onClick = {
-                                            moreOpen = false
-                                            selection.clear()
-                                            editor.convertDocument(one.documentUri) { refreshKey++ }
-                                        })
-                                    }
-                                }
-                                // Notes and PDFs merge: a canvas has no pages, a folder no one order.
-                                val notes = selection.filter { !it.isDir && com.neddy.nnotes.core.util.DocumentKind.ofName(it.name).let { k -> k == com.neddy.nnotes.core.util.DocumentKind.NOTE || k == com.neddy.nnotes.core.util.DocumentKind.PDF } }
-                                if (notes.size >= 2 && notes.size == selection.size) {
-                                    MenuItem(stringResource(Res.string.merge_ellipsis), NnotesIcons.layers, onClick = {
-                                        moreOpen = false
-                                        merging = notes.toList()
-                                    })
-                                }
-                            }
+                        val one = selection.singleOrNull()
+                        if (one != null) {
+                            EntryMenuFor(body, one, moreOpen, onAction = { selection.clear() }) { moreOpen = false }
+                        } else {
+                            val picked = selection.toList()
+                            val hidden = picked.all { editor.isHidden(it.documentUri) }
+                            // Notes and PDFs merge: a canvas has no pages, a folder no one order.
+                            // An export row shows when it fits every pick, as it would for each one alone.
+                            val folderName = stringResource(Res.string.folder)
+                            val editable = picked.all { !it.isDir && DocumentKind.ofName(it.name) != null }
+                            val convertAs = picked.map { convertLabel(it) }.distinct().singleOrNull()
+                            val templatable = picked.all { !it.isDir && DocumentKind.ofName(it.name).let { k -> k == DocumentKind.NOTE || k == DocumentKind.CANVAS } }
+                            val mergeable = picked.filter { !it.isDir && DocumentKind.ofName(it.name).let { k -> k == DocumentKind.NOTE || k == DocumentKind.PDF } }
+                                .takeIf { it.size >= 2 && it.size == picked.size }
+                            EntryMenu(
+                                moreOpen, { moreOpen = false },
+                                onRename = null,
+                                onCopy = { clipboard = ClipItem(picked, false) },
+                                onCut = { clipboard = ClipItem(picked, true) },
+                                onDelete = { remove(picked) },
+                                onShare = if (files.size == picked.size) ({ calls.shareFiles(files.map { it.documentUri }) }) else null,
+                                onSaveCopy = if (editable) ({ calls.saveCopyFile(picked.map { it.documentUri }) }) else null,
+                                onExportPdf = if (editable) ({ calls.exportFilePdf(picked.map { it.documentUri }) }) else null,
+                                // Folders or reader files in the pick: one zip under the folder on screen, as the floating Export button does.
+                                onExportZip = if (editable) null else ({ calls.exportPdfs(picked, stack.lastOrNull()?.second ?: rootName ?: folderName) { selection.clear() } }),
+                                convertLabel = convertAs,
+                                onConvert = { convertAll(picked) },
+                                onSaveAsTemplate = if (templatable) ({ saveTemplates(picked) }) else null,
+                                onColor = { c -> recolor(picked, c) },
+                                onMoveTo = { moving = picked },
+                                deleteLabel = if (prefs.trashDays == 0) stringResource(Res.string.delete) else stringResource(Res.string.move_to_trash),
+                                hidden = hidden,
+                                onToggleHidden = if (hidden || picked.none { editor.isHidden(it.documentUri) }) ({ picked.forEach(host.menu.toggleHidden) }) else null,
+                                onMerge = mergeable?.let { m -> { merging = m } },
+                                onAction = { selection.clear() },
+                            )
                         }
                     }
                 }
@@ -2391,6 +2373,9 @@ private fun ExplorerSection(
                     }
                 }
             },
+            extra = if (pendingImport?.pickFolder == true) {
+                { FolderBrowser(editor, root, rootName ?: stringResource(Res.string.folder), pickPath, height = 220.dp) }
+            } else null,
             placeholder = if (isFolder) stringResource(Res.string.folder_name) else null,
             allowEmpty = !isFolder, // a folder needs a name; a blank note name becomes "untitled_N"
             error = fieldError,
@@ -2414,7 +2399,7 @@ private fun ExplorerSection(
                     }
                     createMode == CreateMode.CANVAS -> scope.launch {
                         val uri = withContext(Dispatchers.IO) { editor.createBlankCanvasFile(root, createDocId, n) }
-                        if (uri != null) { onCreateMode(CreateMode.NONE); refreshKey++; calls.openFile(uri) } else fieldError = str(Res.string.err_create_canvas)
+                        if (uri != null) { onCreateMode(CreateMode.NONE); refreshKey++; openCreated(uri) } else fieldError = str(Res.string.err_create_canvas)
                     }
                 }
             },
@@ -2427,7 +2412,7 @@ private fun ExplorerSection(
             scope.launch {
                 val uri = withContext(Dispatchers.IO) { editor.createFromNoteTemplate(root, createDocId, t) }
                 onCreateMode(CreateMode.NONE)
-                if (uri != null) { refreshKey++; callsNow.value.openFile(uri) } else opError = str(Res.string.err_create_note)
+                if (uri != null) { refreshKey++; openCreated(uri) } else opError = str(Res.string.err_create_note)
             }
         }
     }
@@ -2664,6 +2649,7 @@ internal fun EntryMenu(
     onShare: (() -> Unit)? = null,
     onSaveCopy: (() -> Unit)? = null,
     onExportPdf: (() -> Unit)? = null,
+    onExportZip: (() -> Unit)? = null,
     convertLabel: StringResource? = null,
     onConvert: (() -> Unit)? = null,
     onColor: ((Rgba?) -> Unit)? = null,
@@ -2696,14 +2682,16 @@ internal fun EntryMenu(
         onCopy?.let { EntryMenuRow(stringResource(Res.string.copy), NnotesIcons.copy, run(it)) },
         onCut?.let { EntryMenuRow(stringResource(Res.string.cut), NnotesIcons.cut, run(it)) },
         onToggleHidden?.let { EntryMenuRow(stringResource(if (hidden) Res.string.unhide else Res.string.hide_on_device), if (hidden) NnotesIcons.eye else NnotesIcons.eyeOff, run(it)) },
+        onMerge?.let { EntryMenuRow(stringResource(Res.string.merge_ellipsis), NnotesIcons.layers, run(it)) },
     )
     val colour = listOfNotNull(
         onColor?.let { EntryMenuRow(stringResource(Res.string.colour_code), NnotesIcons.palette) { showColors = true } },
         onNameColor?.let { EntryMenuRow(stringResource(Res.string.name_colour_ellipsis), NnotesIcons.tag, run(it)) },
     )
     val export = listOfNotNull(
-        onShare?.let { EntryMenuRow(stringResource(Res.string.save_copy_ellipsis), NnotesIcons.save, run { onSaveCopy?.invoke() }) },
-        onShare?.let { EntryMenuRow(stringResource(Res.string.export_pdf), NnotesIcons.pdf, run { onExportPdf?.invoke() }) },
+        onSaveCopy?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(Res.string.save_copy_ellipsis), NnotesIcons.save, run(it)) },
+        onExportPdf?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(Res.string.export_pdf), NnotesIcons.pdf, run(it)) },
+        onExportZip?.let { EntryMenuRow(stringResource(Res.string.export_pdf), NnotesIcons.pdf, run(it)) },
         convertLabel?.takeIf { onShare != null }?.let { EntryMenuRow(stringResource(it), NnotesIcons.convertText, run { onConvert?.invoke() }) },
         onConvertToNote?.let { EntryMenuRow(stringResource(Res.string.convert_to_note), NnotesIcons.convertText, run(it)) },
         onSaveAsTemplate?.let { EntryMenuRow(stringResource(Res.string.save_as_template), NnotesIcons.layers, run(it)) },
@@ -2729,7 +2717,7 @@ internal fun EntryMenu(
                 if (details != null) MenuItem(stringResource(Res.string.file_info), NnotesIcons.info, onClick = run(details))
                 if (onShare != null) MenuItem(stringResource(Res.string.share), NnotesIcons.share, onClick = run(onShare))
                 if (onSyncConflict != null || details != null || onShare != null) MenuDivider()
-                MenuItem(stringResource(Res.string.rename), NnotesIcons.rename, onClick = run { onRename?.invoke() })
+                if (onRename != null) MenuItem(stringResource(Res.string.rename), NnotesIcons.rename, onClick = run(onRename))
                 if (onDescribe != null) MenuItem(stringResource(Res.string.folder_description), NnotesIcons.text, onClick = run(onDescribe))
                 if (onTogglePin != null) MenuItem(stringResource(if (pinned) Res.string.unpin_from_sidebar else Res.string.pin_to_sidebar), NnotesIcons.pin, onClick = run(onTogglePin))
                 if (onToggleNotePin != null) MenuItem(stringResource(if (notePinned) Res.string.unpin_from_top else Res.string.pin_to_top), NnotesIcons.pin, onClick = run(onToggleNotePin))

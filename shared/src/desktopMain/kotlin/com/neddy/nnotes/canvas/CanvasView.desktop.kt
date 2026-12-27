@@ -75,6 +75,7 @@ actual class CanvasView actual constructor(private val context: PlatformContext)
 
     // shortcut: desktop turns pages with the slide, not the curl; port PageCurl to Skia for parity.
     actual var curlEdges = false
+    actual var pageNumbers = true
 
     private val sharpDebounce = Runnable { state?.requestSharpViewport() }
     private var width = 0

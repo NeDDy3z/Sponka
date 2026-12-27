@@ -54,12 +54,14 @@ class Tray internal constructor(private val store: JsonStore, val cast: Cast) {
         private set
 
     /** Every item in the order the user set, on or off, so ticking one never moves it. */
-    var ordered by mutableStateOf(TrayItem.entries.toList())
+    var ordered by mutableStateOf(TrayItem.entries.filter(::available))
         private set
 
     init {
         restore()
     }
+
+    private fun available(item: TrayItem) = item != TrayItem.CAST || com.neddy.nnotes.cast.castSupported
 
     fun has(item: TrayItem): Boolean = item in items
 
@@ -80,7 +82,7 @@ class Tray internal constructor(private val store: JsonStore, val cast: Cast) {
 
     /** Puts every item in [order]; the strip shows the ones in the tray in that order. */
     fun reorder(order: List<TrayItem>) {
-        ordered = order + TrayItem.entries.filter { it !in order }
+        ordered = (order + TrayItem.entries.filter { it !in order }).filter(::available)
         items = ordered.filter { it in items }
     }
 

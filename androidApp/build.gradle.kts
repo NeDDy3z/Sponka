@@ -139,7 +139,7 @@ android {
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
 }
 
@@ -171,6 +171,7 @@ dependencies {
     "playImplementation"(libs.mlkit.digital.ink)
     "githubImplementation"(libs.play.services.auth)
     "playImplementation"(libs.play.services.auth)
+    "playImplementation"(libs.play.app.update)
     "githubImplementation"(libs.onnxruntime.android)
     "playImplementation"(libs.onnxruntime.android)
 }

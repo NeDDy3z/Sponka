@@ -81,6 +81,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -92,6 +93,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import com.neddy.nnotes.platform.LocalPlatformContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,6 +108,7 @@ import com.neddy.nnotes.res.*
 import org.jetbrains.compose.resources.StringResource
 import com.neddy.nnotes.sync.SyncManager
 import com.neddy.nnotes.ui.CanvasToastPill
+import com.neddy.nnotes.ui.PillSnackbar
 import com.neddy.nnotes.ui.DialogButton
 import com.neddy.nnotes.ui.Editor
 import com.neddy.nnotes.ui.Pencilcase
@@ -120,7 +123,6 @@ import com.neddy.nnotes.ui.importIntoNoteFile
 import com.neddy.nnotes.ui.importIntoOpenNote
 import com.neddy.nnotes.ui.insertImagePage
 import com.neddy.nnotes.ui.keepOnlyTabs
-import com.neddy.nnotes.ui.pinTab
 import com.neddy.nnotes.ui.dropPreviews
 import com.neddy.nnotes.ui.moveTab
 import com.neddy.nnotes.ui.moveTabFirst

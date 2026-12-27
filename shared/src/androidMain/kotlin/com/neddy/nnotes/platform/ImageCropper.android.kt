@@ -52,3 +52,5 @@ private fun wholeThenCut(file: File, region: android.graphics.Rect, sample: Int)
     val h = (region.height() / sample).coerceIn(1, full.height - t)
     return Bitmap.createBitmap(full, l, t, w, h).also { if (it !== full) full.recycle() }
 }
+
+internal actual fun isAnimatedGif(image: ImageData): Boolean = com.neddy.nnotes.canvas.AnimatedGifs.movieOf(image) != null

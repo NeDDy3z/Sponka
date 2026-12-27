@@ -9,4 +9,6 @@ actual class InfiniteSurfaces actual constructor(context: PlatformContext, view:
         addView(view, FrameLayout.LayoutParams(-1, -1))
         addView(pad, FrameLayout.LayoutParams(-1, -1))
     }
+
+    actual fun hasFocus(): Boolean = root.hasFocus()
 }

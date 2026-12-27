@@ -30,7 +30,6 @@ import org.json.JSONObject
 class GoogleDriveDesktop(private val clientId: String, private val clientSecret: String) : CloudService {
     override val id = "gdrive"
     override val displayName = "Google Drive"
-    override val setupNotice = Res.string.sync_gdrive_verification
 
     private class Login(val refreshToken: String, val account: String)
 

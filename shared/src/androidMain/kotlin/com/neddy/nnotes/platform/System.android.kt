@@ -1,5 +1,6 @@
 package com.neddy.nnotes.platform
 
+import kotlinx.coroutines.channels.awaitClose
 import android.os.Build
 import android.content.Intent
 import android.content.res.Configuration
@@ -12,7 +13,7 @@ import android.view.Display
 import android.view.WindowManager
 
 actual fun openUrl(context: PlatformContext, url: String): Boolean = runCatching {
-    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url).normalizeScheme()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }.isSuccess
 
 actual fun systemInDarkMode(context: PlatformContext): Boolean =
@@ -92,10 +93,19 @@ actual fun deviceName(context: PlatformContext): String =
     runCatching { android.provider.Settings.Global.getString(context.contentResolver, android.provider.Settings.Global.DEVICE_NAME) }
         .getOrNull()?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL
 
-actual fun batteryState(context: PlatformContext): BatteryState? {
-    val battery = context.getSystemService(android.os.BatteryManager::class.java) ?: return null
-    return battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 }
-        ?.let { BatteryState(it, battery.isCharging) }
+actual fun batteryStates(context: PlatformContext): kotlinx.coroutines.flow.Flow<BatteryState?> = kotlinx.coroutines.flow.callbackFlow {
+    // Plugged rather than charging: the system reports charging only seconds after the cable goes in.
+    fun read(i: Intent?) {
+        val level = i?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = i?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        trySend(if (level < 0 || scale <= 0) null else BatteryState(level * 100 / scale, i!!.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0))
+    }
+    val receiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: Intent) = read(i)
+    }
+    // The broadcast is sticky, so registering hands back the current state at once.
+    read(androidx.core.content.ContextCompat.registerReceiver(context, receiver, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED))
+    awaitClose { context.unregisterReceiver(receiver) }
 }
 
 actual fun appInstallStamp(context: PlatformContext): Long = java.io.File(context.applicationInfo.sourceDir).lastModified()

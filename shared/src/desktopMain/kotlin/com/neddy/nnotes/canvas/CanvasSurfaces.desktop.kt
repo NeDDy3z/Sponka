@@ -11,6 +11,7 @@ actual class CanvasSurfaces actual constructor(context: PlatformContext, private
     actual var onSurfaceLost: (() -> Unit)? = null
     actual val hud: String = "front buffer: none"
     actual fun frontInk(state: CanvasState, canvasBusy: () -> Boolean): FrontInk? = null
+    actual fun hasFocus(): Boolean = false
     actual fun invalidate() = view.requestRender()
 }
 

@@ -64,6 +64,7 @@ latex-parser = { group = "io.github.huarangmeng", name = "latex-parser", version
 latex-renderer = { group = "io.github.huarangmeng", name = "latex-renderer", version.ref = "latex" }
 jcefmaven = { group = "me.friwi", name = "jcefmaven", version.ref = "jcefmaven" }
 onnxruntime-jvm = { group = "com.microsoft.onnxruntime", name = "onnxruntime", version.ref = "onnxruntime" }
+latex-fonts-katex = { group = "io.github.huarangmeng", name = "latex-fonts-katex", version.ref = "latex" }
 onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
 commonmark-core = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
 commonmark-tables = { group = "org.commonmark", name = "commonmark-ext-gfm-tables", version.ref = "commonmark" }

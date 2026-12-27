@@ -1,5 +1,6 @@
 package com.neddy.nnotes.platform
 
+import com.neddy.nnotes.core.util.ReaderKind
 import java.io.File
 import java.util.zip.ZipFile
 

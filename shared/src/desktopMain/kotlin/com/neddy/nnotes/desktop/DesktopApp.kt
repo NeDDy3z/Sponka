@@ -171,11 +171,12 @@ fun runDesktopApp(args: Array<String>) {
                     state.placement = beforeFullscreen
                 }
             }
-            KeepScreenOn(ed)
+            KeepScreenOn(ed, remember { mutableStateOf(0L) })
             LaunchedEffect(Unit) { SyncManager.reschedule(context) }
             var ready by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 ed.restoreSession()
+                if (ed.preferences.startsOn == "home") ed.leaveRestoredCanvas()
                 com.neddy.nnotes.platform.PdfExports.resume()
                 ready = true
                 SyncManager.syncOnAppOpen(context)
@@ -198,6 +199,7 @@ fun runDesktopApp(args: Array<String>) {
                                 onToggleFullscreen = ed::toggleFullscreen,
                                 importUris = pending,
                                 onImportConsumed = { pending = emptyList() },
+                                openLastNote = ed.preferences.startsOn == "note",
                             )
                             if (ed.onboardingOpen) com.neddy.nnotes.ui.Onboarding(ed)
                         }

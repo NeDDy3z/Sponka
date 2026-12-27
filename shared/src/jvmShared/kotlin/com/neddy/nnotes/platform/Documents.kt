@@ -112,3 +112,6 @@ const val URI_READ_WRITE = 3
 
 /** A URI another app may read [file] through, as a camera writes its photo. */
 expect fun contentUriFor(context: PlatformContext, file: java.io.File): Uri
+
+/** The usual file extension of [mime], or null where the platform knows none. */
+expect fun extensionOfMime(mime: String?): String?

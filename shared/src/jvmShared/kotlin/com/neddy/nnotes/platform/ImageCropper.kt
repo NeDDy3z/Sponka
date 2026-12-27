@@ -64,3 +64,6 @@ internal const val CROP_JPEG_QUALITY = 95
 
 /** The raster part [part] of the picture in [file], written in its own kind as a new file in [dir]. */
 internal expect fun cropRasterFile(file: File, part: Rect, dir: File): ImageData?
+
+/** Whether [image] is a GIF that moves, which a crop must leave whole. */
+internal expect fun isAnimatedGif(image: ImageData): Boolean

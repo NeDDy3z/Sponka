@@ -184,7 +184,7 @@ private fun MarksList(
             title = stringResource(Res.string.add_bookmark),
             onDismiss = { adding = false },
             foot = { ConfirmButtons(stringResource(Res.string.add), { adding = false }, onConfirm = add) },
-        ) { DialogField(label, { label = it }, onDone = add) }
+        ) { DialogField(field, { field = it }, autoFocus = true, onDone = add, onEscape = { adding = false }) }
     }
     renaming?.let { m ->
         val place = placeOf(m.at)

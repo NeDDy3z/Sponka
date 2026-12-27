@@ -195,3 +195,5 @@ internal actual fun findDocumentPath(resolver: ContentResolver, treeUri: Uri): L
 actual fun uriFromFile(file: File): Uri = file.toDocumentUri()
 
 actual fun contentUriFor(context: PlatformContext, file: File): Uri = file.toDocumentUri()
+
+actual fun extensionOfMime(mime: String?): String? = null

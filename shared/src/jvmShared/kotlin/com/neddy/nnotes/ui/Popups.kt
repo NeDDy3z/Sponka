@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -230,7 +231,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
         }
         MenuCard(buildList<MenuGroup> {
             if (tool == Tool.HIGHLIGHTER) add {
-                MenuSegmented(listOf(stringResource(R.string.tip_round), stringResource(R.string.tip_square)), if (squareTip) 1 else 0) { squareTip = it == 1; emit() }
+                MenuSegmented(listOf(stringResource(Res.string.tip_round), stringResource(Res.string.tip_square)), if (squareTip) 1 else 0) { squareTip = it == 1; emit() }
             }
             add {
                 StrokePreview(tool, current().copy(rgba = ink), editor, Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp))
@@ -249,9 +250,20 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             add {
                 MenuSlider(
                     stringResource(Res.string.caption_thickness), width,
-                    range.start.toFloat()..range.endInclusive.toFloat(), step = widthStep.toFloat(),
+                    range.start.toFloat()..range.endInclusive.toFloat(), step = ToolConversions.widthStep(wide).toFloat(),
+                    onType = {
+                        val typed = ToolConversions.snapWidth(tool, it.toDouble(), ToolConversions.FINE_WIDTH_STEP)
+                        wide = wide || ToolConversions.needsExpandedRange(tool, typed)
+                        width = typed.toFloat()
+                        emit()
+                    },
                 ) { width = it; emit() }
-                if (expandable) MenuSwitch(stringResource(Res.string.expand_range), wide) { wide = it }
+                MenuSwitch(stringResource(Res.string.expand_range), wide) {
+                    wide = it
+                    // The narrow slider draws the width it shows, not the finer one it was left on.
+                    if (!it) width = narrowWidth(tool, width.toDouble()).toFloat()
+                    emit()
+                }
             }
             if (tool == Tool.HIGHLIGHTER) add { MenuSlider(stringResource(Res.string.caption_intensity), intensity, 10f..100f) { intensity = it; emit() } }
             if (tool == Tool.DASHED) {
@@ -274,6 +286,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             if (tool == Tool.TAPER) add { MenuSlider(stringResource(Res.string.caption_tip_width), taperTip, 0f..100f) { taperTip = it; emit() } }
             // A straight-segment lock, for ruling and underlining.
             if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(Res.string.caption_straight_line), straight) { straight = it; emit() } }
+            if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(Res.string.caption_keep_behind), behind) { behind = it; emit() } }
             // STABILIZATION steadies the path while drawing; a straight line has nothing to steady.
             if (tool.isStroke && !(tool == Tool.HIGHLIGHTER && straight)) add {
                 MenuSwitch(stringResource(Res.string.caption_stabilization), steady) { steady = it; emit() }
@@ -299,8 +312,8 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             if (tool == Tool.HIGHLIGHTER) add { MenuSwitch(stringResource(Res.string.caption_inverse), inverse) { inverse = it; emit() } }
             // SCALE off: ink keeps a constant on-screen thickness whatever zoom you draw at.
             add { MenuSwitch(stringResource(Res.string.caption_scale), scale) { scale = it; emit() } }
-            // Global dwell shape detection (holding the pen still). Off for the highlighter, which never dwells.
-            if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
+            // Global dwell shape detection (holding the pen still), one switch for every tool. A straight line never snaps.
+            if (tool.isStroke && !(tool == Tool.HIGHLIGHTER && straight)) add {
                 MenuSwitch(stringResource(Res.string.caption_snap_to_shapes), snapShapes) { snapShapes = it; editor.snapHeldToShapes = it }
             }
             // Stored on the eraser, whose erase rules a scribble follows.
@@ -312,7 +325,7 @@ fun ToolConfigPopup(editor: ToolPopupHost, tool: Tool, onPick: ((Tool) -> Unit)?
             }
             // Stored on the lasso, whose selection rules a loop follows.
             if (tool.isStroke && tool != Tool.HIGHLIGHTER) add {
-                MenuSwitch(stringResource(R.string.caption_circle_lasso), circle) {
+                MenuSwitch(stringResource(Res.string.caption_circle_lasso), circle) {
                     circle = it
                     editor.updateToolConfig(Tool.LASSO, editor.toolConfig(Tool.LASSO).copy(circleLasso = it))
                 }
@@ -410,7 +423,7 @@ private fun templateValueGroups(
             val spacing = style.spacing ?: lower?.spacing ?: (sp.default * k)
             ParamSlider(
                 sp.label ?: stringResource(Res.string.caption_spacing), "%.1f mm".format(spacing / k), spacing.toFloat(), lo..hi,
-                own = style.spacing != null, onReset = { apply(style.copy(spacing = null)) },
+                own = style.spacing != null, typed = { (it * k).toFloat() }, onReset = { apply(style.copy(spacing = null)) },
             ) { apply(style.copy(spacing = it.toDouble())) }
         }
     }
@@ -652,6 +665,13 @@ fun SelectConfigPopup(editor: ToolPopupHost, tool: Tool = Tool.SELECT, onPick: (
             // cut, copy, duplicate) finishes, so a quick edit doesn't strand you in select.
             add { MenuSwitch(stringResource(Res.string.caption_switch_back), switchBack) { switchBack = it; emit() } }
             if (editor.hostIsPaged) add { MenuSwitch(stringResource(Res.string.caption_snap_to_margins), snap) { snap = it; emit() } }
+            add {
+                MenuSwitch(stringResource(Res.string.caption_snap_rotation), prefs.snapRotation) { setPrefs(prefs.copy(snapRotation = it)) }
+                if (prefs.snapRotation) MenuRow(stringResource(Res.string.caption_snap_step)) {
+                    val steps = com.neddy.nnotes.settings.Preferences.SNAP_ROTATION_STEPS
+                    ChoiceDropdown(steps.map { "$it°" }, steps.indexOf(prefs.snapRotationStep).coerceAtLeast(0)) { setPrefs(prefs.copy(snapRotationStep = steps[it])) }
+                }
+            }
         })
     }
 }
@@ -772,7 +792,8 @@ fun InsertSpaceConfigPopup(editor: ToolPopupHost, rooms: SwatchStore?, onDismiss
     }
 
     ToolMenu(stringResource(Res.string.tool_insert_space), onDismiss) {
-        PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 14.dp)) {
+        // A canvas has no rooms to colour, only what moves aside.
+        if (rooms != null) PanelCard(padding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 14.dp)) {
             PanelCaption(stringResource(Res.string.caption_colour))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -780,10 +801,10 @@ fun InsertSpaceConfigPopup(editor: ToolPopupHost, rooms: SwatchStore?, onDismiss
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 PanelChip(stringResource(Res.string.default_choice), color == null) { pick(null) }
-                SwatchCircles(editor, SwatchRole.PAPER, color) { pick(it) }
+                SwatchCircles(rooms, SwatchRole.PAPER, color) { pick(it) }
             }
         }
-        MenuCard(listOf<MenuGroup>({ MenuSwitch(stringResource(R.string.caption_split_items), split) { split = it; emit() } }))
+        MenuCard(listOf<MenuGroup>({ MenuSwitch(stringResource(Res.string.caption_split_items), split) { split = it; emit() } }))
     }
 }
 

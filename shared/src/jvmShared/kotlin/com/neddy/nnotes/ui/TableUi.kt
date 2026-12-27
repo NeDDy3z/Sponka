@@ -84,20 +84,20 @@ private fun SplitCellDialog(cell: CellSpan, onDismiss: () -> Unit, onSplit: (row
     var rows by remember { mutableStateOf(cell.rows.count()) }
     var cols by remember { mutableStateOf(if (cell.isSingle) 2 else cell.cols.count()) }
     SheetDialog(
-        title = stringResource(R.string.split_cells),
+        title = stringResource(Res.string.split_cells),
         onDismiss = onDismiss,
         width = 320.dp,
         gap = 8.dp,
-        foot = { ConfirmButtons(stringResource(R.string.split_cells), onDismiss) { onSplit(rows, cols) } },
+        foot = { ConfirmButtons(stringResource(Res.string.split_cells), onDismiss) { onSplit(rows, cols) } },
     ) {
         PanelCard(padding = PaddingValues(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Stepper(
-                    stringResource(R.string.table_columns), "$cols", Modifier.weight(1f),
+                    stringResource(Res.string.table_columns), "$cols", Modifier.weight(1f),
                     onMinus = { cols = (cols - 1).coerceAtLeast(1) }, onPlus = { cols = (cols + 1).coerceAtMost(TableDefaults.MAX_COLS) },
                 )
                 Stepper(
-                    stringResource(R.string.table_rows), "$rows", Modifier.weight(1f),
+                    stringResource(Res.string.table_rows), "$rows", Modifier.weight(1f),
                     onMinus = { rows = (rows - 1).coerceAtLeast(1) }, onPlus = { rows = (rows + 1).coerceAtMost(TableDefaults.MAX_ROWS) },
                 )
             }

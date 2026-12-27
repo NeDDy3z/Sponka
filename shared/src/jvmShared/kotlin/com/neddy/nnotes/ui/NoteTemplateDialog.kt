@@ -61,6 +61,15 @@ internal fun NoteTemplateDialog(editor: Editor, root: String, onDismiss: () -> U
         onDismiss = onDismiss,
         width = (with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } - 32.dp).coerceAtMost(640.dp),
         gap = 8.dp,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        action = {
+            Box(Modifier.width(96.dp)) {
+                PanelSegmented(2, if (grid) 0 else 1, { grid = it == 0; templatesAsGrid = grid }, height = 30.dp, sunken = false) { i, on ->
+                    val ink = (if (on) palette.selectionForeground else palette.textDim).toComposeColor()
+                    Icon(if (i == 0) NnotesIcons.layoutGrid else NnotesIcons.list, null, tint = ink, modifier = Modifier.size(18.dp))
+                }
+            }
+        },
         foot = { DialogButtons { DialogButton(stringResource(Res.string.cancel), onClick = onDismiss) } },
     ) {
         DialogField(query, { query = it }, placeholder = stringResource(Res.string.search))
@@ -80,6 +89,12 @@ internal fun NoteTemplateDialog(editor: Editor, root: String, onDismiss: () -> U
         when {
             list == null -> EmptyNote(stringResource(Res.string.loading))
             list.isEmpty() -> EmptyNote(stringResource(Res.string.note_templates_empty))
+            grid -> list.chunked(GRID_COLUMNS).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { t -> TemplateCard(editor, t, Modifier.weight(1f)) { onPick(t) } }
+                    repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
             else -> list.forEach { t ->
                 // Each template on a card of its own, as the new note screen's choices are.
                 Row(

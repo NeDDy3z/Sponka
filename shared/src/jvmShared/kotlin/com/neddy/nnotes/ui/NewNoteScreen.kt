@@ -122,6 +122,7 @@ import com.neddy.nnotes.core.template.Template
 import com.neddy.nnotes.core.template.TemplateKind
 import com.neddy.nnotes.platform.TemplateLibrary
 import com.neddy.nnotes.res.*
+import com.neddy.nnotes.settings.TemplateSort
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.ColorMath
 import com.neddy.nnotes.ui.theme.LocalPalette
@@ -572,25 +573,27 @@ internal fun NewNoteScreen(
                         )
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                if (face == Face.PAGES && tags.isNotEmpty()) {
-                    Box {
-                        var open by remember { mutableStateOf(false) }
-                        Row(
-                            Modifier
-                                .height(40.dp)
-                                .clip(MaterialTheme.shapes.medium)
-                                .clickable(role = Role.DropdownList) { open = true }
-                                .padding(start = 12.dp, end = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(tag?.let(::tagLabel) ?: allLabel, color = dim, fontSize = 13.sp, maxLines = 1)
-                            Icon(NnotesIcons.chevronDown, null, tint = dim, modifier = Modifier.size(16.dp))
-                        }
-                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                            ChoiceMenuItem(tag == null, onClick = { tag = null; open = false }) { fg -> Text(stringResource(Res.string.all_templates), color = fg) }
-                            for (t in tags) ChoiceMenuItem(tag == t, onClick = { tag = t; open = false }) { fg -> Text(tagLabel(t), color = fg) }
+                // What is left of the row, so a long tag is cut short before it pushes the buttons out.
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    if (face == Face.PAGES && tags.isNotEmpty()) {
+                        Box {
+                            var open by remember { mutableStateOf(false) }
+                            Row(
+                                Modifier
+                                    .height(40.dp)
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .clickable(role = Role.DropdownList) { open = true }
+                                    .padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(tag?.let(::tagLabel) ?: allLabel, color = dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                Icon(NnotesIcons.chevronDown, null, tint = dim, modifier = Modifier.size(16.dp))
+                            }
+                            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                                ChoiceMenuItem(tag == null, onClick = { tag = null; open = false }) { fg -> Text(stringResource(Res.string.all_templates), color = fg) }
+                                for (t in tags) ChoiceMenuItem(tag == t, onClick = { tag = t; open = false }) { fg -> Text(tagLabel(t), color = fg) }
+                            }
                         }
                     }
                 }
@@ -600,14 +603,13 @@ internal fun NewNoteScreen(
                     // Else a grid would follow the tile it had on top to wherever that moved.
                     pagesGrid.requestScrollToItem(0)
                     coverGrid.requestScrollToItem(0)
-                }) { open -> RoundButton(NnotesIcons.sort, stringResource(R.string.sort_by), buttonSize, onClick = open) }
+                }) { open -> RoundButton(NnotesIcons.sort, stringResource(Res.string.sort_by), buttonSize, onClick = open) }
                 Box {
                     var open by remember { mutableStateOf(false) }
-                    RoundButton(NnotesIcons.plus, stringResource(Res.string.add_template), 40.dp) { open = true }
+                    RoundButton(NnotesIcons.plus, stringResource(Res.string.add_template), buttonSize) { open = true }
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                        val kind = if (face == Face.COVER) TemplateKind.COVER else TemplateKind.PAGE
-                        MenuItem(stringResource(Res.string.import_template_file), NnotesIcons.importDoc) { open = false; onImportTemplate() }
-                        MenuItem(stringResource(if (kind == TemplateKind.COVER) Res.string.cover_from_image else Res.string.page_from_image), NnotesIcons.image) {
+                        MenuItem(stringResource(Res.string.import_template_file), NnotesIcons.importDoc) { open = false; onImportTemplate(faceKind) }
+                        MenuItem(stringResource(if (faceKind == TemplateKind.COVER) Res.string.cover_from_image else Res.string.page_from_image), NnotesIcons.image) {
                             open = false
                             onTemplateFromImage(faceKind)
                         }
@@ -867,11 +869,11 @@ internal fun NewNoteScreen(
                                 if (aiOpen) {
                                     AiHeader()
                                     AiTemplateTab(
-                                        coverOnly, wide = true, onImport = onImportTemplate,
+                                        coverOnly, wide = true, onImport = { onImportTemplate(faceKind) },
                                         modifier = Modifier.fillMaxSize().dragVerticalScroll(aiScroll).padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 40.dp),
                                     )
                                 } else {
-                                    Toolbar(220.dp, stringResource(Res.string.all_templates))
+                                    Toolbar(220.dp, 40.dp, stringResource(Res.string.all_templates))
                                     // Each face keeps its own scroll, and the first time one shows, its picked tile comes into view.
                                     val grid = if (face == Face.PAGES) pagesGrid else coverGrid
                                     LaunchedEffect(face) {
@@ -918,7 +920,7 @@ internal fun NewNoteScreen(
                                     FaceRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp))
                                 }
                             }
-                            item(span = { GridItemSpan(maxLineSpan) }) { if (aiOpen) AiHeader() else Toolbar(168.dp, stringResource(Res.string.tag_all)) }
+                            item(span = { GridItemSpan(maxLineSpan) }) { if (aiOpen) AiHeader() else Toolbar(168.dp, 36.dp, stringResource(Res.string.tag_all)) }
                             if (aiOpen) {
                                 item(span = { GridItemSpan(maxLineSpan) }) {
                                     AiTemplateTab(coverOnly, wide = false, onImport = { onImportTemplate(faceKind) }, modifier = Modifier.padding(top = 12.dp))

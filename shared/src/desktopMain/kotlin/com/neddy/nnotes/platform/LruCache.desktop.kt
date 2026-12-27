@@ -36,6 +36,11 @@ actual open class LruCache<K : Any, V : Any> actual constructor(private var maxS
 
     actual fun snapshot(): MutableMap<K, V> = synchronized(this) { LinkedHashMap(map) }
 
+    actual open fun resize(maxSize: Int) {
+        synchronized(this) { this.maxSize = maxSize }
+        trimToSize(maxSize)
+    }
+
     actual open fun trimToSize(maxSize: Int) {
         while (true) {
             val eldest = synchronized(this) {

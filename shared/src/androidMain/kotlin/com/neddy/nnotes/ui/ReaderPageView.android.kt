@@ -12,6 +12,10 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
@@ -489,6 +493,7 @@ internal actual fun ReaderPageView(
     zoomRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier,
     onCreated: (ReaderPageHandle) -> Unit,
+    onGone: () -> Unit,
     onEntered: () -> Unit,
     onEdge: (Int) -> Boolean,
     onTap: () -> Unit,
@@ -671,7 +676,7 @@ internal actual fun ReaderPageView(
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal actual fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int, view: String, inset: Int, onCount: (Int) -> Unit) {
+internal actual fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int, view: String, inset: Int, onGone: () -> Unit, onCount: (Int) -> Unit) {
     val onCountNow = rememberUpdatedState(onCount)
     val onGoneNow = rememberUpdatedState(onGone)
     AndroidView(

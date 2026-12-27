@@ -32,4 +32,3 @@ keystore.properties
 *.log
 /fastlane/*
 !/fastlane/metadata/
-.kotlin/

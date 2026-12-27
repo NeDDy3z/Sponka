@@ -213,10 +213,8 @@ fun SheetButton(
 
 /** A [SheetButton] on the raised fill, for a button standing on its own outside a dialog. */
 @Composable
-fun OutlinedSheetButton(label: String, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) {
-    val shape = MaterialTheme.shapes.medium
-    SheetButton(label, Modifier.border(1.dp, LocalPalette.current.border.toComposeColor(), shape), kind, enabled, onClick)
-}
+fun OutlinedSheetButton(label: String, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) =
+    SheetButton(label, modifier, kind, enabled, panelColors().raised, onClick)
 
 /** A row of a dialog's buttons, each as wide as the others. */
 @Composable
@@ -227,7 +225,7 @@ fun DialogButtons(content: @Composable RowScope.() -> Unit) {
 /** One button of [DialogButtons]. */
 @Composable
 fun RowScope.DialogButton(label: String, kind: ButtonKind = ButtonKind.PLAIN, enabled: Boolean = true, onClick: () -> Unit) {
-    SheetButton(label, Modifier.weight(1f), kind, enabled, onClick)
+    SheetButton(label, Modifier.weight(1f), kind, enabled, onClick = onClick)
 }
 
 /** The usual foot: Cancel beside the button that goes ahead. */

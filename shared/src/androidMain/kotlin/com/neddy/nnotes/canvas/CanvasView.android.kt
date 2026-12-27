@@ -10,6 +10,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
+import java.util.IdentityHashMap
 import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.model.CanvasItem
@@ -145,7 +146,7 @@ actual class CanvasView actual constructor(context: PlatformContext) : View(cont
     private var pageNumberRow = 0
     private var pageNumberMovedAt = Long.MIN_VALUE / 2
     private var pageNumberSeen = false
-    var pageNumbers = true
+    actual var pageNumbers = true
 
     /**
      * Low-rate repaint while the HUD is visible. The canvas only repaints on interaction,

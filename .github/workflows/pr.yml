@@ -1,5 +1,7 @@
 # Runs on every PR (and by hand): checks, a debug apk to try on a device, and a Linux x64 desktop build.
 # Started by hand, it can build every desktop platform.
+# Pushes to master run it too, only so the Gradle and ccache caches PRs read from stay warm.
+# A PR that only touches translations or docs runs lint alone.
 name: PR checks
 
 on:
@@ -21,17 +23,44 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: diff
+        run: |
+          # A PR checks out its merge commit, whose first parent is the base; a push compares with the previous head.
+          base=${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+          if git diff --name-only "$base" HEAD 2>/dev/null > changed.txt && [[ -s changed.txt ]] \
+            && ! grep -qvE '^(shared/src/commonMain/composeResources/values-[^/]+/strings\.xml|fastlane/.*|docs/.*|[^/]+\.md)$' changed.txt; then
+            echo code=false >> "$GITHUB_OUTPUT"
+          else
+            echo code=true >> "$GITHUB_OUTPUT"
+          fi
+
   checks:
     name: Checks
+    needs: changes
     uses: ./.github/workflows/checks.yml
+    with:
+      lint_only: ${{ needs.changes.outputs.code != 'true' }}
 
   android:
     name: Android
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     uses: ./.github/workflows/build-android.yml
 
   # No secrets: test builds go without the Google Drive client.
   desktop:
     name: Desktop
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     uses: ./.github/workflows/build-desktop.yml
     with:
       windows: ${{ inputs.all_desktop == true }}

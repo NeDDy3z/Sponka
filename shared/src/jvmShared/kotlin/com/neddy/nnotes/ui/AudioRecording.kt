@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.neddy.nnotes.core.audio.RecordingHome
+import com.neddy.nnotes.core.audio.RecordingScreens
 import com.neddy.nnotes.core.model.AudioData
 import com.neddy.nnotes.core.model.AudioItem
 import com.neddy.nnotes.platform.AudioFiles
@@ -132,8 +134,10 @@ object AudioRecording {
                 followHome()
             }
             if (++ticks % 100 == 0 && lowOnSpace()) {
-                stop()
-                s.owner.recordingMessage(app?.let { str(Res.string.err_storage_low) } ?: return)
+                // Nobody pressed Stop, so a closed note is not opened over what is on screen.
+                val owner = s.owner
+                if (owner != null) stop() else end()
+                tell(owner, app?.let { str(if (owner != null) Res.string.err_storage_low else Res.string.err_storage_low_waits) } ?: return)
                 return
             }
             main.postDelayed(this, TICK_MS)
@@ -193,7 +197,7 @@ object AudioRecording {
         if (!s.paused) return
         val r = recorder ?: AudioRecorder(app ?: return, s.file).also { recorder = it }
         if (!r.resume()) {
-            s.owner.recordingMessage(app?.let { str(Res.string.err_record_failed) } ?: return)
+            tell(s.owner, app?.let { str(Res.string.err_record_failed) } ?: return)
             return
         }
         s.runningSince = SystemClock.elapsedRealtime()
@@ -272,7 +276,7 @@ object AudioRecording {
                 writeSidecar(File(dir(app ?: return@Runnable), o.optString("file")), key, o.optInt("rid", 0), o.optString("name"))
             }
         }
-        if (Looper.myLooper() == main.looper) follow.run() else main.post(follow)
+        if (com.neddy.nnotes.platform.onMainThread()) follow.run() else main.post(follow)
     }
 
     private fun setHome(s: Session, home: RecordingHome) {
@@ -297,7 +301,7 @@ object AudioRecording {
         discarded = s
         main.postDelayed(forget, UNDO_MS)
         val ctx = app ?: return
-        s.owner.recordingMessage(str(Res.string.recording_discarded), str(Res.string.undo) to { restore() })
+        s.owner?.recordingMessage(str(Res.string.recording_discarded), str(Res.string.undo) to { restore() })
     }
 
     /** The app is being closed under the recording: close the file as it stands, for the next open of its note. */
@@ -322,7 +326,7 @@ object AudioRecording {
     /** What the notification shows, or null with nothing recording. */
     fun notice(): RecordingNotice? {
         val s = session ?: return null
-        return RecordingNotice(s.owner.recordingTitle, s.elapsedMs(), s.paused)
+        return RecordingNotice(s.home.title, s.elapsedMs(), s.paused)
     }
 
     private fun restore() {
@@ -334,7 +338,7 @@ object AudioRecording {
         recorder = null
         s.paused = true
         session = s
-        writeSidecar(s, s.owner.recordingKey)
+        writeSidecar(s.file, s.home.key, s.rid, s.name)
         RecordingKeepAlive.start(ctx)
     }
 
@@ -357,8 +361,8 @@ object AudioRecording {
         if (!s.file.exists() || s.file.length() == 0L || duration <= 0) return dropFile(s)
         val adts = moveOut(s.file, owner.recordingDir) ?: return
         sidecarOf(s.file).delete()
-        val item = s.owner.placeRecording(AudioData(adts, recordingExt, duration, peaksOf(s)), s.name, s.rid) ?: return
-        if (recordingExt == "aac") toM4a(s.owner, item, adts)
+        val item = owner.placeRecording(AudioData(adts, recordingExt, duration, peaksOf(s)), s.name, s.rid) ?: return
+        if (recordingExt == "aac") toM4a(owner, item, adts)
     }
 
     /** Moved beside the note's other assets, so the recordings folder only ever holds ones in progress. */
@@ -412,24 +416,13 @@ object AudioRecording {
             }
             val rid = o.optInt("rid", 0)
             val name = o.optString("name").ifBlank { str(Res.string.recording) }
-            val adts = moveOut(file, owner.recordingDir) ?: continue
+            screens.read(file, owner)
             worker.execute {
                 val duration = AudioFiles.durationOf(file)
                 main.post {
-                    if (duration == null || duration <= 0) {
-                        adts.delete()
-                        return@post
-                    }
-                    val audio = AudioData(adts, recordingExt, duration, ByteArray(0))
-                    val item = owner.placeRecording(audio, name, rid) ?: return@post
-                    com.neddy.nnotes.platform.AudioPeaks.readLater(adts, duration) { peaks ->
-                        main.post {
-                            if (item.audio.file === adts || item.audio.peaks.isEmpty()) {
-                                owner.recordingMoved(item, item.audio.withPeaks(peaks ?: ByteArray(AudioData.PEAK_BINS) { 40 }))
-                            }
-                        }
-                    }
-                    if (recordingExt == "aac") toM4a(owner, item, adts)
+                    if (!screens.doneReading(file, owner)) return@post
+                    if (duration != null && duration > 0) placeLeft(owner, file, side, name, rid, duration)
+                    else owner.recordingMessage(str(Res.string.err_audio_unplayable))
                 }
             }
         }
@@ -450,7 +443,7 @@ object AudioRecording {
     }
 
     /** Every sidecar in the recordings folder with what it says; one that cannot be read is deleted. */
-    private fun sidecars(context: Context): List<Pair<File, org.json.JSONObject>> =
+    private fun sidecars(context: PlatformContext): List<Pair<File, org.json.JSONObject>> =
         dir(context).listFiles { f -> f.name.endsWith(SIDECAR) }.orEmpty().mapNotNull { side ->
             val o = runCatching { org.json.JSONObject(side.readText()) }.getOrNull()
             if (o == null) side.delete()

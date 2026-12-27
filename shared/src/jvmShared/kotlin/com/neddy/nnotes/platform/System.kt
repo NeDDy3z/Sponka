@@ -60,7 +60,7 @@ expect fun deviceName(context: PlatformContext): String
 /** The battery's charge in percent and whether it is charging; null without a battery. */
 class BatteryState(val level: Int, val charging: Boolean)
 
-expect fun batteryState(context: PlatformContext): BatteryState?
+expect fun batteryStates(context: PlatformContext): kotlinx.coroutines.flow.Flow<BatteryState?>
 
 /** When the installed app last changed, to know when bundled files need copying out again. */
 expect fun appInstallStamp(context: PlatformContext): Long

@@ -29,5 +29,7 @@ actual class CanvasSurfaces actual constructor(context: PlatformContext, private
 
     actual fun frontInk(state: CanvasState, canvasBusy: () -> Boolean): FrontInk? = FrontInk(state, view, pad, canvasBusy)
 
+    actual fun hasFocus(): Boolean = root.hasFocus()
+
     actual fun invalidate() = root.postInvalidateOnAnimation()
 }

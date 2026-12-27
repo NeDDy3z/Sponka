@@ -103,7 +103,7 @@ import com.neddy.nnotes.ui.theme.Palette
 /** How near ink a finger tap during playback may land to play from it, in dp. */
 private const val INK_TAP_DP = 8.0
 
-class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHost, LongPressMenuHost, TextEditHost, ToastHost, ColorDropHost, AudioHost, CropHost, ZoomPillHost {
+class InfiniteEditor(context: PlatformContext, private val textMeasurer: com.neddy.nnotes.platform.SystemTextMeasurer = com.neddy.nnotes.platform.SystemTextMeasurer()) : ToolPopupHost, SelectionMenuHost, LongPressMenuHost, TextEditHost, ToastHost, ColorDropHost, AudioHost, CropHost, ZoomPillHost {
 
     private val appContext = context.applicationContext
 
@@ -580,7 +580,10 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
      * them to.
      */
     /** Only text needs a measurer to clone, and the canvas has none; this satisfies the signature. */
-    private val textMeasurer = com.neddy.nnotes.platform.SystemTextMeasurer()
+    // Boxes following the theme take the dark or light text that reads on this paper, as on a note.
+    init {
+        textMeasurer.autoTextColor = { if (view.paperColor.luminance() < 0.5) com.neddy.nnotes.core.text.TextFlow.DEFAULT_COLOR else Rgba(28, 28, 28, 255) }
+    }
 
     /** Where the floating menu sits, or null while a gesture is running or nothing is selected. */
     override var selectionMenuRect: Rect? by mutableStateOf(null)
@@ -784,7 +787,7 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         val image = item.image
         val source = com.neddy.nnotes.core.model.ImageCrop.sourceRect(item, image.width, image.height, part)
         decodeExecutor.execute {
-            val cut = if (com.neddy.nnotes.canvas.AnimatedGifs.movieOf(image) != null) image
+            val cut = if (com.neddy.nnotes.platform.isAnimatedGif(image)) image
             else com.neddy.nnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, dir)
             mainHandler.post {
                 if (cut == null || item.image !== image) {
@@ -2237,10 +2240,16 @@ class InfiniteEditor(context: PlatformContext) : ToolPopupHost, SelectionMenuHos
         get() = document.path.let { com.neddy.nnotes.core.audio.RecordingHome(if (it != null) "canvas|${com.neddy.nnotes.platform.PdfExports.keyOf(it)}" else "canvas-session", it, title) }
 
     /** Place recordings a crash left behind for this canvas, once it has a size to place them in the middle of. */
-    fun recoverRecordings(fromSession: Boolean, tries: Int = 0) {
+    fun recoverRecordings(fromSession: Boolean) {
+        // The bare path is what earlier versions filed a canvas's recording under.
+        AudioRecording.opened(this, listOfNotNull(recordingHome.key.takeIf { document.path != null }, document.path?.let { "canvas|$it" }, "canvas-session".takeIf { fromSession }))
+        placeLeftRecordings()
+    }
+
+    private fun placeLeftRecordings(tries: Int = 0) {
         mainHandler.postDelayed({
             if (viewport.widthPx <= 0 || viewport.heightPx <= 0) {
-                if (tries < 40) recoverRecordings(fromSession, tries + 1)
+                if (tries < 40) placeLeftRecordings(tries + 1)
                 return@postDelayed
             }
             AudioRecording.recover(this)

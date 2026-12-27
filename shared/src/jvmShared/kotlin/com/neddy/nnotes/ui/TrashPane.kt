@@ -1,6 +1,6 @@
 package com.neddy.nnotes.ui
 
-import androidx.activity.compose.BackHandler
+import com.neddy.nnotes.platform.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -134,7 +134,7 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
             BackHandler { selection.clear() }
             SelectionBar(selection.size, onClear = { selection.clear() }, onSelectAll = { selection.clear(); selection.addAll(shown) }) {
                 val fg = palette.selectionForeground.toComposeColor()
-                ExplorerIcon(NnotesIcons.restore, stringResource(R.string.restore), fg, enabled = !busy) {
+                ExplorerIcon(NnotesIcons.restore, stringResource(Res.string.restore), fg, enabled = !busy) {
                     val r = root ?: return@ExplorerIcon
                     val picked = selection.toList()
                     busy = true
@@ -143,13 +143,13 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                         busy = false
                         refresh++
                         when {
-                            failed.isNotEmpty() -> editor.say(resources.getString(R.string.err_restore_item, label(failed.first())))
-                            picked.size == 1 -> editor.say(resources.getString(R.string.restored_item, label(picked.first())))
+                            failed.isNotEmpty() -> editor.say(str(Res.string.err_restore_item, label(failed.first())))
+                            picked.size == 1 -> editor.say(str(Res.string.restored_item, label(picked.first())))
                         }
                     }
                 }
                 SelectionDivider()
-                ExplorerIcon(NnotesIcons.trash, stringResource(R.string.delete_permanently), fg) { confirmDelete = selection.toList() }
+                ExplorerIcon(NnotesIcons.trash, stringResource(Res.string.delete_permanently), fg) { confirmDelete = selection.toList() }
             }
         } else Row(
             Modifier.fillMaxWidth().clip(bannerShape).background(palette.surface.toComposeColor())
@@ -182,7 +182,7 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                 shown.isEmpty() -> EmptyPane(stringResource(Res.string.trash_no_match, query.trim()))
                 else -> Column(Modifier.fillMaxSize()) {
                     Row(Modifier.fillMaxWidth().height(36.dp).padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TrashHead(stringResource(Res.string.sort_name), Modifier.weight(1f).padding(start = 54.dp))
+                        TrashHead(stringResource(Res.string.sort_name), Modifier.weight(1f).padding(start = 54.dp + if (selection.isNotEmpty()) 32.dp else 0.dp))
                         if (wide) {
                             TrashHead(stringResource(Res.string.trash_was_in), Modifier.width(170.dp))
                             TrashHead(stringResource(Res.string.trash_deleted), Modifier.width(150.dp), on = true)
@@ -247,7 +247,8 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
         SheetDialog(
             title = stringResource(Res.string.delete_permanently_confirm),
             onDismiss = { confirmDelete = null },
-            text = stringResource(Res.string.delete_permanently_body, label(item)),
+            text = targets.singleOrNull()?.let { stringResource(Res.string.delete_permanently_body, label(it)) }
+                ?: pluralStringResource(Res.plurals.delete_items_confirm, targets.size, targets.size),
             foot = {
                 ConfirmButtons(stringResource(Res.string.delete), { confirmDelete = null }, ButtonKind.DESTROY) {
                     confirmDelete = null

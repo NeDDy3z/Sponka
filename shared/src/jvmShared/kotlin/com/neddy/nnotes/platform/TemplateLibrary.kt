@@ -308,11 +308,7 @@ object TemplateLibrary {
     }
 
     /** Whether [file] is a picture [packageFromImage] can read. */
-    fun isPicture(file: File): Boolean {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, bounds)
-        return bounds.outWidth > 0 && bounds.outHeight > 0
-    }
+    fun isPicture(file: File): Boolean = bitmapFileSize(file.path).let { it != null && it.width > 0 && it.height > 0 }
 
     /**
      * Adopt the first [count] pages of [pdf] as one template of [kind] each, named after [name];
@@ -354,9 +350,9 @@ object TemplateLibrary {
         } ?: throw TemplateFormatException("page ${index + 1} is not readable")
         val out = File.createTempFile("pdf", null, dir)
         try {
-            FileOutputStream(out).use { page.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            FileOutputStream(out).use { page.bitmap.compress(CompressFormat.PNG, 100, it) }
             if (out.length() > MAX_PDF_PAGE_PNG) {
-                FileOutputStream(out).use { page.bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                FileOutputStream(out).use { page.bitmap.compress(CompressFormat.JPEG, 92, it) }
             }
         } catch (e: Throwable) {
             out.delete()

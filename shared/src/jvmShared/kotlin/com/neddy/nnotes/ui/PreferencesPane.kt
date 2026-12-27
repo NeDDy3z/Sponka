@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +51,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -125,36 +126,36 @@ private enum class PrefCategory(val title: StringResource, val summary: StringRe
     GENERAL(Res.string.pref_general, Res.string.pref_general_summary, NnotesIcons.settings),
     APPEARANCE(Res.string.pref_appearance, Res.string.pref_appearance_summary, NnotesIcons.palette),
     INPUT(Res.string.pref_input, Res.string.pref_input_summary, NnotesIcons.edit),
+    TOOLBAR(Res.string.pref_toolbar, Res.string.pref_toolbar_summary, NnotesIcons.sliders),
     OCR(Res.string.pref_ocr, Res.string.pref_ocr_summary, NnotesIcons.scanText),
     NEW_NOTES(Res.string.pref_new_notes, Res.string.pref_new_notes_summary, NnotesIcons.addPage),
     HOME(Res.string.pref_home_explorer, Res.string.pref_home_summary, NnotesIcons.home),
     EXPORT_IMPORT(Res.string.pref_export_import, Res.string.pref_export_import_summary, NnotesIcons.share),
     PERFORMANCE(Res.string.pref_performance, Res.string.pref_performance_summary, NnotesIcons.gauge),
-    TOOLBAR(Res.string.pref_toolbar, Res.string.pref_toolbar_summary, NnotesIcons.sliders),
     CLOUD_SYNC(Res.string.pref_cloud_sync, Res.string.pref_cloud_sync_summary, NnotesIcons.cloud),
 }
 
 /** The Toolbar category's own pages, one for each bar or picker that is arranged by dragging. */
-internal enum class ToolbarSub(val title: Int) {
-    NOTE(R.string.pref_note_toolbar),
-    CANVAS(R.string.pref_canvas_toolbar),
-    SHAPES(R.string.pref_shapes_heading),
-    SELECTION(R.string.pref_selection_bar),
-    TABS(R.string.pref_tab_bar_tools),
+internal enum class ToolbarSub(val title: StringResource) {
+    NOTE(Res.string.pref_note_toolbar),
+    CANVAS(Res.string.pref_canvas_toolbar),
+    SHAPES(Res.string.pref_shapes_heading),
+    SELECTION(Res.string.pref_selection_bar),
+    TABS(Res.string.pref_tab_bar_tools),
 }
 
 /** Settings people often look for in the wrong category, listed under each one with where they live. */
 private val RELATED = mapOf(
-    PrefCategory.GENERAL to listOf(Res.string.pref_ui_theme to PrefCategory.APPEARANCE, Res.string.pref_backup to PrefCategory.EXPORT_IMPORT, Res.string.pref_cloud_sync to PrefCategory.CLOUD_SYNC),
-    PrefCategory.APPEARANCE to listOf(Res.string.pref_toolbar to PrefCategory.TOOLBAR, Res.string.pref_page_colour to PrefCategory.NEW_NOTES, Res.string.pref_language to PrefCategory.GENERAL),
-    PrefCategory.INPUT to listOf(Res.string.pref_toolbar to PrefCategory.TOOLBAR, Res.string.pref_ocr_math to PrefCategory.OCR, Res.string.pref_disable_front_buffering to PrefCategory.PERFORMANCE),
-    PrefCategory.OCR to listOf(Res.string.pref_card_stylus to PrefCategory.INPUT, Res.string.pref_language to PrefCategory.GENERAL),
-    PrefCategory.NEW_NOTES to listOf(Res.string.pref_default_layout to PrefCategory.HOME, Res.string.pref_pdf_export to PrefCategory.EXPORT_IMPORT, Res.string.pref_toolbar to PrefCategory.TOOLBAR),
-    PrefCategory.HOME to listOf(Res.string.pref_filename_template to PrefCategory.NEW_NOTES, Res.string.pref_sidebar_style to PrefCategory.APPEARANCE, Res.string.pref_cloud_sync to PrefCategory.CLOUD_SYNC),
-    PrefCategory.EXPORT_IMPORT to listOf(Res.string.pref_cloud_sync to PrefCategory.CLOUD_SYNC, Res.string.pref_import_pdfs to PrefCategory.HOME),
-    PrefCategory.PERFORMANCE to listOf(Res.string.pref_page_curl to PrefCategory.NEW_NOTES, Res.string.pref_liquid_glass to PrefCategory.APPEARANCE),
-    PrefCategory.TOOLBAR to listOf(Res.string.pref_card_stylus to PrefCategory.INPUT, Res.string.pref_card_gestures to PrefCategory.INPUT, Res.string.pref_sidebar_style to PrefCategory.APPEARANCE),
-    PrefCategory.CLOUD_SYNC to listOf(Res.string.pref_backup to PrefCategory.EXPORT_IMPORT, Res.string.pref_permissions to PrefCategory.GENERAL),
+    PrefCategory.GENERAL to listOf(Res.string.pref_ui_theme to PrefCategory.APPEARANCE, Res.string.pref_import_pdfs to PrefCategory.EXPORT_IMPORT, Res.string.pref_cloud_sync to PrefCategory.CLOUD_SYNC, Res.string.pref_app_opens_to to PrefCategory.HOME),
+    PrefCategory.APPEARANCE to listOf(Res.string.pref_toolbar to PrefCategory.TOOLBAR, Res.string.pref_page_colour to PrefCategory.NEW_NOTES, Res.string.pref_language to PrefCategory.GENERAL, Res.string.pref_colour_names to PrefCategory.HOME),
+    PrefCategory.INPUT to listOf(Res.string.pref_toolbar to PrefCategory.TOOLBAR, Res.string.pref_ocr_math to PrefCategory.OCR, Res.string.pref_disable_front_buffering to PrefCategory.PERFORMANCE, Res.string.pref_home_swipe_right to PrefCategory.HOME),
+    PrefCategory.OCR to listOf(Res.string.pref_card_stylus to PrefCategory.INPUT, Res.string.pref_language to PrefCategory.GENERAL, Res.string.pref_selection_bar to PrefCategory.TOOLBAR),
+    PrefCategory.NEW_NOTES to listOf(Res.string.pref_default_layout to PrefCategory.HOME, Res.string.pref_pdf_export to PrefCategory.EXPORT_IMPORT, Res.string.pref_toolbar to PrefCategory.TOOLBAR, Res.string.pref_ui_theme to PrefCategory.APPEARANCE),
+    PrefCategory.HOME to listOf(Res.string.pref_filename_template to PrefCategory.NEW_NOTES, Res.string.pref_import_pdfs to PrefCategory.EXPORT_IMPORT, Res.string.pref_sidebar_style to PrefCategory.APPEARANCE, Res.string.pref_start_fullscreen to PrefCategory.GENERAL),
+    PrefCategory.EXPORT_IMPORT to listOf(Res.string.pref_backup to PrefCategory.GENERAL, Res.string.pref_cloud_sync to PrefCategory.CLOUD_SYNC, Res.string.pref_filename_template to PrefCategory.NEW_NOTES, Res.string.pref_fonts to PrefCategory.APPEARANCE),
+    PrefCategory.PERFORMANCE to listOf(Res.string.pref_page_curl to PrefCategory.NEW_NOTES, Res.string.pref_liquid_glass to PrefCategory.APPEARANCE, Res.string.pref_keep_screen_on to PrefCategory.GENERAL, Res.string.tabs_settings to PrefCategory.TOOLBAR),
+    PrefCategory.TOOLBAR to listOf(Res.string.pref_card_stylus to PrefCategory.INPUT, Res.string.pref_card_gestures to PrefCategory.INPUT, Res.string.pref_sidebar_style to PrefCategory.APPEARANCE, Res.string.pref_new_note_tool to PrefCategory.NEW_NOTES),
+    PrefCategory.CLOUD_SYNC to listOf(Res.string.pref_backup to PrefCategory.GENERAL, Res.string.pref_permissions to PrefCategory.GENERAL, Res.string.pref_keep_deleted to PrefCategory.HOME),
 )
 
 /** The [RELATED] settings for [category] as plain links, each opening the category it lives in. */
@@ -209,7 +210,7 @@ fun PreferencesPane(
 ) {
     val palette = LocalPalette.current
     val focusManager = LocalFocusManager.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = com.neddy.nnotes.platform.LocalPlatformContext.current
     var prefs by remember { mutableStateOf(editor.preferences) }
     fun update(p: Preferences) {
         prefs = p
@@ -331,13 +332,13 @@ fun PreferencesPane(
             val open = category
             if (toolbarSub != null) {
                 IconButton(onClick = { toolbarSub = null }) {
-                    Icon(NnotesIcons.prev, stringResource(R.string.pref_toolbar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
+                    Icon(NnotesIcons.prev, stringResource(Res.string.pref_toolbar), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                 }
             } else if (open != null && compact) {
                 IconButton(onClick = { category = null }) {
                     Icon(NnotesIcons.prev, stringResource(Res.string.preferences), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
                 }
-            } else if (compact) {
+            } else if (compact && onClose == null) {
                 Tooltip(stringResource(Res.string.back_to_home)) {
                     IconButton(onClick = onBackToHome) {
                         Icon(NnotesIcons.prev, stringResource(Res.string.back_to_home), tint = palette.text.toComposeColor(), modifier = Modifier.size(24.dp))
@@ -351,13 +352,8 @@ fun PreferencesPane(
                     }
                 }
             }
-            if (compact && open != null) {
-                IconButton(onClick = { sectionsOpen = !sectionsOpen }) {
-                    Icon(NnotesIcons.sidebar, stringResource(Res.string.side_panel), tint = (if (sectionsOpen) palette.accent else palette.text).toComposeColor(), modifier = Modifier.size(22.dp))
-                }
-            }
             Spacer(Modifier.width(4.dp))
-            Text(open?.let { stringResource(it.title) } ?: stringResource(Res.string.preferences), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(toolbarSub?.let { stringResource(it.title) } ?: open?.let { stringResource(it.title) } ?: stringResource(Res.string.preferences), color = palette.text.toComposeColor(), fontWeight = FontWeight.Bold, fontSize = 20.sp)
             // Wide screens fit the search in the title row, beside its icon; phones drop it below.
             if (search.open && !compact) {
                 Spacer(Modifier.width(16.dp))
@@ -370,7 +366,7 @@ fun PreferencesPane(
             }
             if (onClose != null) {
                 IconButton(onClick = onClose) {
-                    Icon(NnotesIcons.close, stringResource(R.string.close), tint = palette.text.toComposeColor(), modifier = Modifier.size(22.dp))
+                    Icon(NnotesIcons.close, stringResource(Res.string.close), tint = palette.text.toComposeColor(), modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -414,17 +410,32 @@ fun PreferencesPane(
             }
             if (shown(PrefCategory.GENERAL)) {
                 header(PrefCategory.GENERAL)
-                PrefCard {
+                PrefCard(stringResource(Res.string.pref_card_screen)) {
                     CheckRow(stringResource(Res.string.pref_start_fullscreen), editor.fullscreen) { editor.setFullscreenPref(it) }
                     if (!com.neddy.nnotes.Flavor.desktop) {
-                        CheckRow(stringResource(Res.string.pref_keep_screen_on), prefs.keepScreenOn) { updateHome(prefs.copy(keepScreenOn = it)) }
+                        // Off, then minutes after the last touch; the last stop, 0, keeps it on forever.
+                        val screenStops = listOf(-1) + Preferences.KEEP_SCREEN_ON_STOPS + 0
+                        val screenStop = if (prefs.keepScreenOn) screenStops.lastIndexOf(prefs.keepScreenOnMinutes).coerceAtLeast(1) else 0
+                        PrefSlider(
+                            stringResource(Res.string.pref_keep_screen_on),
+                            when (screenStops[screenStop]) {
+                                -1 -> stringResource(Res.string.off)
+                                0 -> stringResource(Res.string.pref_keep_screen_on_forever)
+                                else -> stringResource(Res.string.tray_minutes, screenStops[screenStop])
+                            },
+                            screenStop.toFloat(),
+                            0f..screenStops.lastIndex.toFloat(),
+                            steps = screenStops.size - 2,
+                            onType = { typed ->
+                                val m = Preferences.KEEP_SCREEN_ON_STOPS.minBy { kotlin.math.abs(it - typed) }
+                                updateHome(prefs.copy(keepScreenOn = true, keepScreenOnMinutes = m))
+                            },
+                        ) {
+                            val m = screenStops[Math.round(it).coerceIn(0, screenStops.lastIndex)]
+                            updateHome(if (m < 0) prefs.copy(keepScreenOn = false) else prefs.copy(keepScreenOn = true, keepScreenOnMinutes = m))
+                        }
                         CheckRow(stringResource(Res.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedSheetButton(stringResource(Res.string.onboarding_restart)) { confirmOnboarding = true }
-                        OutlinedSheetButton(stringResource(Res.string.about), onClick = onOpenAbout)
-                    }
-                    CheckRow(stringResource(R.string.pref_disable_back_button), prefs.disableBackButton) { updateHome(prefs.copy(disableBackButton = it)) }
                 }
                 PrefCard(stringResource(Res.string.pref_language)) { LanguageSection() }
                 if (!com.neddy.nnotes.Flavor.desktop) {
@@ -432,9 +443,14 @@ fun PreferencesPane(
                         PrefCard(stringResource(Res.string.pref_permissions)) { PermissionsSection(syncOn = CloudServices.byId(prefs.cloudService) != null) }
                     }
                 }
-                Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_port))) {
-                    PrefCard(stringResource(Res.string.pref_port)) { PortSection(editor) }
+                PrefCard(stringResource(Res.string.pref_backup)) {
+                    PrefHelp(stringResource(Res.string.pref_backup_help))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedSheetButton(stringResource(Res.string.backup_export), modifier = Modifier.weight(1f)) { backupOpen = true }
+                        OutlinedSheetButton(stringResource(Res.string.import_settings), modifier = Modifier.weight(1f)) { onBackup(false, false) }
+                    }
                 }
+                if (backupOpen) BackupDialog(onDismiss = { backupOpen = false }) { onBackup(true, it) }
                 com.neddy.nnotes.Flavor.systemSection?.let { section ->
                     Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_system))) {
                         PrefCard(stringResource(Res.string.pref_system)) { section() }
@@ -443,13 +459,13 @@ fun PreferencesPane(
                 com.neddy.nnotes.Flavor.updateSection?.let { section ->
                     Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_update))) {
                         PrefCard(stringResource(Res.string.pref_updates)) {
-                            com.neddy.nnotes.Flavor.updateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
+                            section(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
                         }
                     }
                 }
                 PrefCard(spacing = 0.dp, vertical = 4.dp) {
-                    SubPageRow(stringResource(R.string.onboarding_restart)) { confirmOnboarding = true }
-                    SubPageRow(stringResource(R.string.about), onOpenAbout)
+                    SubPageRow(stringResource(Res.string.onboarding_restart)) { confirmOnboarding = true }
+                    SubPageRow(stringResource(Res.string.about), onOpenAbout)
                 }
                 PageReset(editor, GENERAL_RESETS)
                 if (confirmOnboarding) {
@@ -468,41 +484,32 @@ fun PreferencesPane(
             }
             if (shown(PrefCategory.APPEARANCE)) {
                 header(PrefCategory.APPEARANCE)
-                PrefCard { ThemeControls(prefs, ::update, ::updateHome) }
-                PrefCard {
-                    FieldLabel(stringResource(Res.string.pref_sidebar_style))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip(stringResource(Res.string.toolbar_docked), !prefs.sidebarFloating) { updateHome(prefs.copy(sidebarFloating = false)) }
-                        Chip(stringResource(Res.string.toolbar_floating), prefs.sidebarFloating) { updateHome(prefs.copy(sidebarFloating = true)) }
+                PrefCard(stringResource(Res.string.pref_card_interface)) {
+                    ThemeControls(prefs, ::update, ::updateHome)
+                    PrefRow(stringResource(Res.string.pref_sidebar_style)) {
+                        ChoiceDropdown(listOf(false to stringResource(Res.string.toolbar_docked), true to stringResource(Res.string.toolbar_floating)), prefs.sidebarFloating) {
+                            updateHome(prefs.copy(sidebarFloating = it))
+                        }
                     }
                 }
                 if (editor.treeSitterAvailable) {
                     PrefCard(stringResource(Res.string.pref_code_highlighting)) {
                         val langOptions = editor.scmLanguages().map { it to it }
-                        FieldLabel(stringResource(Res.string.pref_default_code_language))
-                        PrefHelp(stringResource(Res.string.pref_code_language_help))
-                        OptionDropdown(listOf("plain" to stringResource(Res.string.code_plain)) + langOptions, prefs.defaultCodeLanguage) {
-                            update(prefs.copy(defaultCodeLanguage = it))
-                        }
-                        FieldLabel(stringResource(Res.string.pref_code_theme))
-                        PrefHelp(stringResource(Res.string.pref_code_theme_help))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (editor.hasCustomCodeTheme) {
-                                Text(prefs.codeThemeName ?: stringResource(Res.string.custom_theme), color = palette.text.toComposeColor(), fontSize = 13.sp)
-                                OutlinedSheetButton(stringResource(Res.string.reset)) { editor.resetCodeTheme() }
+                        PrefRow(stringResource(Res.string.pref_default_code_language)) {
+                            OptionDropdown(listOf("plain" to stringResource(Res.string.code_plain)) + langOptions, prefs.defaultCodeLanguage) {
+                                update(prefs.copy(defaultCodeLanguage = it))
                             }
-                            OutlinedSheetButton(stringResource(Res.string.import_theme)) { onImportCodeTheme() }
                         }
-                        PrefHelp(stringResource(R.string.pref_code_language_help))
-                        PrefRow(stringResource(R.string.pref_code_theme)) {
+                        PrefHelp(stringResource(Res.string.pref_code_language_help))
+                        PrefRow(stringResource(Res.string.pref_code_theme)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (editor.hasCustomCodeTheme) {
-                                    Text(prefs.codeThemeName ?: stringResource(R.string.custom_theme), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
+                                    Text(prefs.codeThemeName ?: stringResource(Res.string.custom_theme), color = palette.textDim.toComposeColor(), fontSize = 13.sp)
                                 }
-                                OutlinedSheetButton(stringResource(R.string.import_theme)) { onImportCodeTheme() }
+                                OutlinedSheetButton(stringResource(Res.string.import_theme)) { onImportCodeTheme() }
                             }
                         }
-                        PrefHelp(stringResource(R.string.pref_code_theme_help))
+                        PrefHelp(stringResource(Res.string.pref_code_theme_help))
                     }
                 }
                 PrefCard(stringResource(Res.string.pref_fonts)) {
@@ -524,14 +531,13 @@ fun PreferencesPane(
                     }
                     OutlinedSheetButton(stringResource(Res.string.import_font)) { onImportFont() }
                 }
-                Row { OutlinedSheetButton(stringResource(Res.string.reset_to_defaults), ButtonKind.DISCARD) { update(Preferences()) } }
+                PageReset(editor, appearanceResets(code = editor.treeSitterAvailable))
             }
             if (shown(PrefCategory.INPUT)) {
                 header(PrefCategory.INPUT)
-                PrefCard(stringResource(Res.string.pref_card_touch)) { TouchControls(prefs, ::update) }
-                PrefCard(stringResource(Res.string.pref_card_stylus)) { StylusControls(prefs, ::update) }
-                PrefCard(stringResource(Res.string.pref_card_gestures)) { GestureControls(prefs, ::update) }
+                InputControls(editor, prefs, ::update)
                 if (com.neddy.nnotes.Flavor.desktop) PrefCard(stringResource(Res.string.pref_card_shortcuts)) { ShortcutControls(prefs, ::update) }
+                PageReset(editor, INPUT_RESETS)
             }
             if (shown(PrefCategory.OCR)) {
                 header(PrefCategory.OCR)
@@ -545,48 +551,50 @@ fun PreferencesPane(
                     PrefCard(stringResource(Res.string.pref_ocr_math)) {
                         MathAddonControls(prefs, ::update, onTrain = { mathPracticeOpen = true })
                     }
+                    PageReset(editor, OCR_RESETS)
                 } else if (!com.neddy.nnotes.Flavor.desktop) {
                     PrefCard { OcrUnavailableNote() }
                 }
             }
             if (shown(PrefCategory.NEW_NOTES)) {
                 header(PrefCategory.NEW_NOTES)
-                PrefCard {
-                    FieldLabel(stringResource(Res.string.pref_filename_template))
-                    PrefHelp(stringResource(Res.string.pref_filename_template_help))
-                    DialogField(
-                        prefs.newNoteNameTemplate,
-                        { update(prefs.copy(newNoteNameTemplate = it)) },
-                        placeholder = NameTemplate.DEFAULT,
-                        onDone = { focusManager.clearFocus() },
-                        outlined = true,
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NAME_TEMPLATE_PRESETS.forEach { t ->
-                            Chip(t, prefs.newNoteNameTemplate == t) { update(prefs.copy(newNoteNameTemplate = t)) }
+                PrefCard(stringResource(Res.string.kind_note)) {
+                    val nameTitle = stringResource(Res.string.pref_filename_template)
+                    Text(nameTitle, color = palette.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.searchAnchor(nameTitle))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            DialogField(
+                                prefs.newNoteNameTemplate,
+                                { update(prefs.copy(newNoteNameTemplate = it)) },
+                                placeholder = NameTemplate.DEFAULT,
+                                onDone = { focusManager.clearFocus() },
+                            )
                         }
                         // Custom is only listed, and shown, once the typed template matches no preset.
                         val template = prefs.newNoteNameTemplate.ifBlank { NameTemplate.DEFAULT }
                         val custom = template !in NAME_TEMPLATE_PRESETS
                         OptionDropdown(
-                            NAME_TEMPLATE_PRESETS.map { it to it } + (if (custom) listOf("" to stringResource(R.string.page_size_custom)) else emptyList()),
+                            NAME_TEMPLATE_PRESETS.map { it to it } + (if (custom) listOf("" to stringResource(Res.string.page_size_custom)) else emptyList()),
                             if (custom) "" else template,
                         ) { if (it.isNotEmpty()) update(prefs.copy(newNoteNameTemplate = it)) }
                     }
                     PrefHelp(stringResource(Res.string.pref_next_note_named, "${editor.newNoteStem(emptySet())}.xnote"))
-                    FieldLabel(stringResource(Res.string.pref_new_note_tool))
                     val toolOptions = listOf("" to stringResource(Res.string.pref_new_note_tool_last)) +
                         listOf(Tool.PAN, Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.LASSO, Tool.SELECT, Tool.SHAPE, Tool.TEXT)
                             .map { it.id to stringResource(it.labelRes) }
-                    OptionDropdown(toolOptions, prefs.newNoteTool) { update(prefs.copy(newNoteTool = it)) }
-                    FieldLabel(stringResource(Res.string.pref_open_tool))
-                    OptionDropdown(toolOptions, prefs.openTool) { update(prefs.copy(openTool = it)) }
+                    PrefRow(stringResource(Res.string.pref_new_note_tool)) {
+                        OptionDropdown(toolOptions, prefs.newNoteTool) { update(prefs.copy(newNoteTool = it)) }
+                    }
+                    PrefRow(stringResource(Res.string.pref_open_tool)) {
+                        OptionDropdown(toolOptions, prefs.openTool) { update(prefs.copy(openTool = it)) }
+                    }
                     CheckRow(stringResource(Res.string.pref_open_read_only), prefs.openReadOnly) { update(prefs.copy(openReadOnly = it)) }
                 }
                 PrefCard(stringResource(Res.string.pref_page)) {
-                    FieldLabel(stringResource(Res.string.pref_default_page_size))
-                    OptionDropdown(PageSize.entries.map { it.name to pageSizeLabel(it) }, prefs.defaultPageSize.name) {
-                        update(prefs.copy(defaultPageSize = PageSize.valueOf(it)))
+                    PrefRow(stringResource(Res.string.pref_default_page_size)) {
+                        OptionDropdown(PageSize.entries.map { it.name to pageSizeLabel(it) }, prefs.defaultPageSize.name) {
+                            update(prefs.copy(defaultPageSize = PageSize.valueOf(it)))
+                        }
                     }
                     if (prefs.defaultPageSize == PageSize.CUSTOM) {
                         // A custom page is taken as typed, so the orientation chips have nothing to say
@@ -600,14 +608,11 @@ fun PreferencesPane(
                             }
                         }
                     } else {
-                        FieldLabel(stringResource(Res.string.pref_orientation))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip(stringResource(Res.string.orientation_portrait), prefs.defaultPageOrientation == Orientation.PORTRAIT) {
-                                update(prefs.copy(defaultPageOrientation = Orientation.PORTRAIT))
-                            }
-                            Chip(stringResource(Res.string.orientation_landscape), prefs.defaultPageOrientation == Orientation.LANDSCAPE) {
-                                update(prefs.copy(defaultPageOrientation = Orientation.LANDSCAPE))
-                            }
+                        PrefRow(stringResource(Res.string.pref_orientation)) {
+                            ChoiceDropdown(
+                                listOf(Orientation.PORTRAIT to stringResource(Res.string.orientation_portrait), Orientation.LANDSCAPE to stringResource(Res.string.orientation_landscape)),
+                                prefs.defaultPageOrientation,
+                            ) { update(prefs.copy(defaultPageOrientation = it)) }
                         }
                     }
                     CheckRow(stringResource(Res.string.pref_hide_page_borders), prefs.hidePageBorders) {
@@ -622,63 +627,56 @@ fun PreferencesPane(
                     CheckRow(stringResource(Res.string.caption_free_movement), editor.viewDefaults.freeMovement) {
                         editor.updateViewDefaults(editor.viewDefaults.copy(freeMovement = it))
                     }
-                    FieldLabel(stringResource(Res.string.pref_page_colour))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SwatchCircles(editor, SwatchRole.PAPER, prefs.pageColor) { update(prefs.copy(pageColor = it)) }
-                    }
-                    CheckRow(stringResource(Res.string.pref_page_colour_follows_theme), prefs.pageColor == null) {
-                        update(prefs.copy(pageColor = if (it) null else editor.swatches(SwatchRole.PAPER).first()))
+                    // Auto follows the theme; the paper swatches wait in the picker as recents.
+                    val papers = editor.swatches(SwatchRole.PAPER)
+                    PrefRow(stringResource(Res.string.pref_page_colour)) {
+                        ColorOrNone(stringResource(Res.string.auto), prefs.pageColor, papers.first(), { update(prefs.copy(pageColor = it)) }) { dismiss, pick ->
+                            ColorPickerPopup(prefs.pageColor ?: papers.first(), papers, dismiss, pick)
+                        }
                     }
                 }
                 PageReset(editor, NEW_NOTE_RESETS)
             }
             if (shown(PrefCategory.HOME)) {
                 header(PrefCategory.HOME)
-                PrefCard { HomeLayoutControls(editor, prefs, ::updateHome) }
-                PrefCard(stringResource(Res.string.pref_card_visibility)) { ExplorerVisibilityControls(editor, prefs, ::updateHome) }
+                HomeExplorerControls(editor, prefs, ::updateHome, toolbarDrag.sidebar)
             }
             if (shown(PrefCategory.EXPORT_IMPORT)) {
                 header(PrefCategory.EXPORT_IMPORT)
+                PrefCard(stringResource(Res.string.import_title)) {
+                    PrefRow(stringResource(Res.string.pref_import_pdfs)) {
+                        OptionDropdown(
+                            listOf(
+                                "ask" to stringResource(Res.string.import_as_ask),
+                                "pdf" to stringResource(Res.string.import_as_pdf),
+                                "note" to stringResource(Res.string.import_as_note),
+                            ),
+                            prefs.importPdfAs,
+                        ) { updateHome(prefs.copy(importPdfAs = it)) }
+                    }
+                }
                 PrefCard(stringResource(Res.string.pref_pdf_export)) {
                     CheckRow(stringResource(Res.string.pref_pdf_heading_bookmarks), prefs.pdfHeadingBookmarks) {
                         updateHome(prefs.copy(pdfHeadingBookmarks = it))
                     }
                 }
-                PrefCard(stringResource(Res.string.pref_backup)) {
-                    PrefHelp(stringResource(Res.string.pref_backup_help))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedSheetButton(stringResource(Res.string.export_settings)) { onBackup(true, false) }
-                        OutlinedSheetButton(stringResource(Res.string.export_settings_with_notes)) { onBackup(true, true) }
-                        OutlinedSheetButton(stringResource(Res.string.import_settings)) { onBackup(false, false) }
-                    }
-                }
+                PageReset(editor, EXPORT_IMPORT_RESETS)
             }
             if (shown(PrefCategory.PERFORMANCE)) {
                 header(PrefCategory.PERFORMANCE)
-                PrefCard {
-                    // The first stop is Automatic; the rest run from the least a user may set to the most this device allows.
-                    val cacheMin = com.neddy.nnotes.canvas.CacheBudget.MIN_MB
-                    val cacheStep = com.neddy.nnotes.canvas.CacheBudget.STEP_MB
-                    val cacheStops = (editor.maxCacheMemoryMb() - cacheMin) / cacheStep + 1
-                    val cacheStop = if (prefs.cacheMemoryMb <= 0) 0 else ((prefs.cacheMemoryMb - cacheMin) / cacheStep + 1).coerceIn(1, cacheStops)
-                    FieldLabel(
-                        if (cacheStop == 0) stringResource(Res.string.pref_cache_memory_auto, (editor.automaticCacheBudget() shr 20).toInt())
-                        else stringResource(Res.string.pref_cache_memory_mb, cacheMin + (cacheStop - 1) * cacheStep),
-                    )
-                    StepSlider(
-                        value = cacheStop.toFloat(),
-                        onValueChange = {
-                            val stop = Math.round(it)
-                            update(prefs.copy(cacheMemoryMb = if (stop == 0) 0 else cacheMin + (stop - 1) * cacheStep))
-                        },
-                        valueRange = 0f..cacheStops.toFloat(),
-                        steps = (cacheStops - 1).coerceAtLeast(0),
-                        colors = NoTicks,
-                        modifier = Modifier.width(280.dp),
-                    )
+                PrefCard(stringResource(Res.string.pref_card_memory)) {
+                    MemorySlider(
+                        stringResource(Res.string.pref_cache_memory), prefs.cacheMemoryMb, (editor.automaticCacheBudget() shr 20).toInt(),
+                        com.neddy.nnotes.canvas.CacheBudget.MIN_MB, editor.maxCacheMemoryMb(), com.neddy.nnotes.canvas.CacheBudget.STEP_MB,
+                    ) { update(prefs.copy(cacheMemoryMb = it)) }
                     PrefHelp(stringResource(Res.string.pref_cache_help))
+                    MemorySlider(
+                        stringResource(Res.string.pref_tab_memory), prefs.tabMemoryMb, (editor.automaticTabBudget() shr 20).toInt(),
+                        com.neddy.nnotes.core.tabs.TabBudget.MIN_MB, editor.maxTabMemoryMb(), com.neddy.nnotes.core.tabs.TabBudget.STEP_MB,
+                    ) { update(prefs.copy(tabMemoryMb = it)) }
+                    PrefHelp(stringResource(Res.string.pref_tab_memory_help))
                 }
-                PrefCard {
+                PrefCard(stringResource(Res.string.pref_card_drawing)) {
                     CheckRow(stringResource(Res.string.pref_disable_front_buffering), prefs.disableFrontBuffering) {
                         update(prefs.copy(disableFrontBuffering = it))
                     }
@@ -688,20 +686,19 @@ fun PreferencesPane(
             }
             if (shown(PrefCategory.TOOLBAR)) {
                 header(PrefCategory.TOOLBAR)
-                PrefCard { ToolbarLookControls(editor, prefs, ::updateHome) }
-                PrefCard { ToolbarLayoutControls(toolbarDrag) }
-                PrefCard(stringResource(Res.string.pref_hidden_shapes)) { ShapeToolControls(prefs, ::updateHome, toolbarDrag) }
-                PrefCard(stringResource(Res.string.pref_selection_bar)) { SelectionBarControls(editor, toolbarDrag) }
-                PrefCard(stringResource(Res.string.pref_tab_bar_tools)) { TabBarToolControls(toolbarDrag) }
-                // Already a card of its own, shared with the tabs menu.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(Res.string.tabs_settings), color = palette.text.toComposeColor(), fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp).searchAnchor(stringResource(Res.string.tabs_settings)))
-                    TabWidthSettings(prefs, ::updateHome)
-                }
+                ToolbarPage(editor, prefs, ::updateHome, toolbarDrag, toolbarSub.takeIf { !searching }) { toolbarSub = it }
             }
             if (shown(PrefCategory.CLOUD_SYNC)) {
                 header(PrefCategory.CLOUD_SYNC)
-                Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_sync))) { CloudSyncSection(editor, onOpenLog = { onSyncLog(true) }) }
+                Box(Modifier.searchAnchor(stringResource(Res.string.search_keywords_sync))) {
+                    // The page, less the gap and spacer under the card.
+                    val pageHeight = if (searching) 0.dp else with(density) { viewport.height.toDp() } - 22.dp
+                    CloudSyncSection(
+                        editor, onOpenLog = { onSyncLog(true) }, onBackup = { onBackup(true, it) },
+                        framed = true, pageHeight = pageHeight, onCentered = { syncCentered = it },
+                    )
+                }
+                if (!syncCentered) PageReset(editor, SYNC_RESETS) { com.neddy.nnotes.sync.SyncManager.reschedule(context) }
             }
             category?.takeIf { !searching && toolbarSub == null && !(it == PrefCategory.CLOUD_SYNC && syncCentered) }?.let { open -> RelatedLinks(open) { category = it } }
             Spacer(Modifier.size(8.dp))
@@ -815,20 +812,20 @@ internal fun ToolbarPage(editor: Editor, prefs: Preferences, updateHome: (Prefer
     LaunchedEffect(sub) { sub?.let { drag.showTab(it == ToolbarSub.CANVAS) } }
         when (sub) {
             ToolbarSub.NOTE, ToolbarSub.CANVAS -> {
-                PrefCard(stringResource(R.string.opt_layout)) { ToolbarLayoutControls(drag, tabs = false) }
+                PrefCard(stringResource(Res.string.opt_layout)) { ToolbarLayoutControls(drag, tabs = false) }
             }
             ToolbarSub.SHAPES -> {
-                PrefCard(stringResource(R.string.pref_hidden_shapes)) { ShapeToolControls(prefs, updateHome, drag) }
+                PrefCard(stringResource(Res.string.pref_hidden_shapes)) { ShapeToolControls(prefs, updateHome, drag) }
             }
             ToolbarSub.SELECTION -> {
-                PrefCard(stringResource(R.string.opt_layout)) { SelectionBarControls(editor, drag) }
+                PrefCard(stringResource(Res.string.opt_layout)) { SelectionBarControls(editor, drag) }
             }
             ToolbarSub.TABS -> {
-                PrefCard(stringResource(R.string.opt_layout)) { TabBarToolControls(drag) }
-                PrefCard(stringResource(R.string.tabs_settings)) { TabWidthPrefs(prefs, updateHome) }
+                PrefCard(stringResource(Res.string.opt_layout)) { TabBarToolControls(drag) }
+                PrefCard(stringResource(Res.string.tabs_settings)) { TabWidthPrefs(prefs, updateHome) }
             }
             null -> {
-                PrefCard(stringResource(R.string.pref_appearance)) { ToolbarLookControls(editor, prefs, updateHome) }
+                PrefCard(stringResource(Res.string.pref_appearance)) { ToolbarLookControls(editor, prefs, updateHome) }
                 PrefCard(spacing = 0.dp, vertical = 4.dp) {
                     ToolbarSub.entries.forEach { s -> SubPageRow(stringResource(s.title)) { onSub(s) } }
                 }
@@ -851,7 +848,7 @@ private fun SubPageRow(title: String, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun PrefHelp(text: String) {
+fun PrefHelp(text: String) {
     Text(text, color = LocalPalette.current.textDim.toComposeColor(), fontSize = 12.sp)
 }
 
@@ -867,17 +864,11 @@ internal fun PenButtonRows(
     onTap: (String) -> Unit,
 ) {
     FieldLabel(title)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.pen_button_hold), color = dim, fontSize = 12.sp, modifier = Modifier.widthIn(min = 44.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                penButtonOptions.forEach { (id, label) -> Chip(stringResource(label), hold == id) { onHold(id) } }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.pen_button_tap), color = dim, fontSize = 12.sp, modifier = Modifier.widthIn(min = 44.dp))
-            OptionDropdown(tapOptions, tap, onSelect = onTap)
-        }
+    PrefRow(stringResource(Res.string.pen_button_hold)) {
+        OptionDropdown(penButtonOptions.map { (id, label) -> id to stringResource(label) }, hold, onSelect = onHold)
+    }
+    PrefRow(stringResource(Res.string.pen_button_tap)) {
+        OptionDropdown(tapOptions, tap, onSelect = onTap)
     }
 }
 
@@ -889,23 +880,12 @@ internal fun GlassIntensity(value: Int, onChange: (Int) -> Unit) {
         value < Preferences.GLASS_DEFAULT -> stringResource(Res.string.glass_more_clear)
         else -> stringResource(Res.string.glass_more_tinted)
     }
-    FieldLabel(stringResource(Res.string.pref_glass_intensity, name))
-    Column(Modifier.width(280.dp)) {
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { v ->
-                val at = Math.round(v)
-                onChange(if (kotlin.math.abs(at - Preferences.GLASS_DEFAULT) <= GLASS_DETENT) Preferences.GLASS_DEFAULT else at)
-            },
-            valueRange = 0f..100f,
-        )
-        Row(Modifier.fillMaxWidth()) {
-            Text(stringResource(Res.string.glass_more_clear), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-            Spacer(Modifier.weight(1f))
-            Text(stringResource(Res.string.glass_more_tinted), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
-        }
+    // Buttons step past the detent, or it would pull each press back to Default.
+    PrefSlider(stringResource(Res.string.caption_intensity), name, value.toFloat(), 0f..100f, buttonStep = 5f) { v ->
+        val at = Math.round(v)
+        onChange(if (kotlin.math.abs(at - Preferences.GLASS_DEFAULT) <= GLASS_DETENT) Preferences.GLASS_DEFAULT else at)
     }
-    if (sdkInt < 33) Text(stringResource(Res.string.glass_blur_only), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+    if (sdkInt < 33) PrefHelp(stringResource(Res.string.glass_blur_only))
 }
 
 /** How near the middle the glass slider holds at Default. */
@@ -931,32 +911,16 @@ internal fun CustomMaterialControls(prefs: Preferences, update: (Preferences) ->
     )
     // The light theme takes the accent as picked, so only a theme that can turn dark offers a style.
     if (prefs.uiAppearance != "light") {
-        FieldLabel(stringResource(Res.string.material_style))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            styles.forEach { (style, label) ->
-                Chip(stringResource(label), prefs.materialStyle == style) {
-                    update(prefs.copy(materialStyle = style))
-                }
-            }
+        PrefRow(stringResource(Res.string.material_style)) {
+            ChoiceDropdown(styles.map { it.first to stringResource(it.second) }, prefs.materialStyle) { update(prefs.copy(materialStyle = it)) }
         }
-        val description = when (prefs.materialStyle) {
-            MaterialStyle.TONAL_SPOT -> Res.string.material_style_soft_description
-            MaterialStyle.VIBRANT -> Res.string.material_style_vivid_description
-            MaterialStyle.FIDELITY -> Res.string.material_style_original_description
-            MaterialStyle.EXPRESSIVE -> Res.string.material_style_playful_description
-            MaterialStyle.FRUIT_SALAD -> Res.string.material_style_fresh_description
-            MaterialStyle.RAINBOW -> Res.string.material_style_clean_description
-            MaterialStyle.NEUTRAL -> Res.string.material_style_muted_description
-            MaterialStyle.MONOCHROME -> Res.string.material_style_grayscale_description
-        }
-        Text(stringResource(description), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
     }
     val percent = Math.round(prefs.materialContrast * 100).toInt()
-    FieldLabel(stringResource(Res.string.material_contrast, if (percent > 0) "+$percent%" else "$percent%"))
-    StepSlider(
-        value = prefs.materialContrast.toFloat(),
-        onValueChange = { update(prefs.copy(materialContrast = Math.round(it * 10) / 10.0)) },
-        valueRange = -1f..1f,
+    PrefSlider(
+        stringResource(Res.string.filter_contrast),
+        if (percent > 0) "+$percent%" else "$percent%",
+        prefs.materialContrast.toFloat(),
+        -1f..1f,
         steps = 19,
         onType = { update(prefs.copy(materialContrast = Math.round(it.coerceIn(-100f, 100f) / 10) / 10.0)) },
     ) { update(prefs.copy(materialContrast = Math.round(it * 10) / 10.0)) }
@@ -1199,10 +1163,108 @@ internal fun Modifier.prefRow(role: Role? = null, onClick: () -> Unit): Modifier
 
 private val PREF_ROW_BLEED = 8.dp
 
+/** A setting on one line, as [CheckRow] lays out a switch: the [label] at the start, its [control] (usually a dropdown) at the end. */
+@Composable
+internal fun PrefRow(label: String, control: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp).searchAnchor(label))
+        control()
+    }
+}
+
+/** A slider under its [label], with the [value] at the row's end as other settings have theirs; given [onType], a tap on it types another. */
+@Composable
+internal fun PrefSlider(
+    label: String,
+    value: String,
+    position: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int = 0,
+    buttonStep: Float? = null,
+    onType: ((Float) -> Unit)? = null,
+    onChange: (Float) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp).searchAnchor(label))
+            TypedValue(value, onType = onType)
+        }
+        StepSlider(
+            value = position,
+            onValueChange = onChange,
+            valueRange = range,
+            steps = steps,
+            colors = NoTicks,
+            modifier = Modifier.fillMaxWidth().height(32.dp),
+            buttonStep = buttonStep,
+        )
+    }
+}
+
+/** A memory budget of [mb]: the first stop, 0, is Automatic ([autoMb]); the rest run from [min] to the [max] this device allows. */
+@Composable
+private fun MemorySlider(label: String, mb: Int, autoMb: Int, min: Int, max: Int, step: Int, onSet: (Int) -> Unit) {
+    val stops = (max - min) / step + 1
+    val stop = if (mb <= 0) 0 else ((mb - min) / step + 1).coerceIn(1, stops)
+    PrefSlider(
+        label,
+        if (stop == 0) stringResource(Res.string.pref_memory_auto, autoMb) else stringResource(Res.string.pref_memory_mb, min + (stop - 1) * step),
+        stop.toFloat(),
+        0f..stops.toFloat(),
+        steps = (stops - 1).coerceAtLeast(0),
+        onType = { onSet(min + Math.round((it - min) / step).coerceIn(0, stops - 1) * step) },
+    ) {
+        val at = Math.round(it)
+        onSet(if (at == 0) 0 else min + (at - 1) * step)
+    }
+}
+
+/** Export a backup: the settings always, the notes folder when ticked. */
+@Composable
+internal fun BackupDialog(onDismiss: () -> Unit, onExport: (withNotes: Boolean) -> Unit) {
+    var notes by remember { mutableStateOf(true) }
+    SheetDialog(
+        title = stringResource(Res.string.pref_backup),
+        onDismiss = onDismiss,
+        foot = {
+            ConfirmButtons(stringResource(Res.string.menu_export), onCancel = onDismiss) {
+                onDismiss()
+                onExport(notes)
+            }
+        },
+    ) {
+        // The file is read back by its settings, so they always go in and only the notes are optional.
+        Box(Modifier.alpha(0.5f)) { CheckRow(stringResource(Res.string.settings), true) {} }
+        CheckRow(stringResource(Res.string.kind_notes), notes) { notes = it }
+    }
+}
+
+/** [BackupDialog] in reverse: what to take from a backup file, with the notes greyed out when it has none. */
+@Composable
+internal fun ImportBackupDialog(hasNotes: Boolean, onDismiss: () -> Unit, onImport: (settings: Boolean, notes: Boolean) -> Unit) {
+    var settings by remember { mutableStateOf(true) }
+    var notes by remember { mutableStateOf(hasNotes) }
+    SheetDialog(
+        title = stringResource(Res.string.import_settings_title),
+        onDismiss = onDismiss,
+        foot = {
+            ConfirmButtons(stringResource(Res.string.import_title), onCancel = onDismiss, enabled = settings || notes) {
+                onDismiss()
+                onImport(settings, notes)
+            }
+        },
+    ) {
+        CheckRow(stringResource(Res.string.settings), settings) { settings = it }
+        if (settings) PrefHelp(stringResource(Res.string.import_settings_confirm))
+        Box(Modifier.alpha(if (hasNotes) 1f else 0.5f)) { CheckRow(stringResource(Res.string.kind_notes), notes) { if (hasNotes) notes = it } }
+        PrefHelp(stringResource(if (hasNotes) Res.string.import_settings_notes else Res.string.backup_no_notes))
+    }
+}
+
 @Composable
 fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.prefRow(Role.Switch) { onChange(!checked) }.heightIn(min = 40.dp),
+        Modifier.prefRow(Role.Switch) { onChange(!checked) }.heightIn(min = 34.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = LocalPalette.current.text.toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp).searchAnchor(label))

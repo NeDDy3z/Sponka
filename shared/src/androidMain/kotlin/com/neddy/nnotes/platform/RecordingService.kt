@@ -86,7 +86,7 @@ class RecordingService : Service() {
         }
 
         private fun build(context: PlatformContext, state: RecordingNotice): Notification {
-            val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.setAction(ACTION_SHOW_NOTE)
                 ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
             fun action(name: String) = PendingIntent.getService(
                 context, name.hashCode(), Intent(context, RecordingService::class.java).setAction(name),

@@ -5,7 +5,14 @@ import org.lwjgl.system.JNI
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.windows.WindowsLibrary
 
-actual fun batteryState(context: PlatformContext): BatteryState? = runCatching {
+actual fun batteryStates(context: PlatformContext): kotlinx.coroutines.flow.Flow<BatteryState?> = kotlinx.coroutines.flow.flow {
+    while (true) {
+        emit(batteryState(context))
+        kotlinx.coroutines.delay(5_000L)
+    }
+}
+
+internal fun batteryState(context: PlatformContext): BatteryState? = runCatching {
     if (System.getProperty("os.name").startsWith("Windows")) windowsBattery() else linuxBattery(File("/sys/class/power_supply"))
 }.getOrNull()
 

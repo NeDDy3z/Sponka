@@ -72,7 +72,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v5
 
@@ -113,7 +113,7 @@ jobs:
             play-true) tasks="bundlePlayRelease" ;;
             play-false) tasks="assemblePlayDebug" ;;
           esac
-          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g --no-daemon $tasks
+          ./gradlew -Dorg.gradle.jvmargs=-Xmx6g -Pkotlin.daemon.jvmargs=-Xmx5g --no-daemon $tasks
           ccache -s
 
       - name: Collect outputs

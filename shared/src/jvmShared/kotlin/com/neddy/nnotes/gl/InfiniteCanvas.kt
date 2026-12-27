@@ -36,6 +36,7 @@ expect class InfiniteCanvasView(context: PlatformContext) {
     val failure: String?
     var minimapVisible: Boolean
     var minimapAt: Pt
+    var minimapScale: Double
     var contentBounds: Rect?
     var accent: Rgba
     var onTwoFingerTap: (() -> Unit)?
@@ -81,4 +82,7 @@ expect class GlWetPad(context: PlatformContext) {
 }
 
 /** The canvas and the pad stacked as one platform view, the pad on top. */
-expect class InfiniteSurfaces(context: PlatformContext, view: InfiniteCanvasView, pad: GlWetPad)
+expect class InfiniteSurfaces(context: PlatformContext, view: InfiniteCanvasView, pad: GlWetPad) {
+    /** Whether the canvas itself is taking typing. */
+    fun hasFocus(): Boolean
+}

@@ -83,6 +83,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -182,7 +183,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
     PanelGap()
     PanelCard {
         val numbers = remember(editor.prefsVersion) { editor.preferences.showPageNumbers }
-        PanelSwitch(stringResource(R.string.show_page_numbers), numbers, onChange = editor::setShowPageNumbers)
+        PanelSwitch(stringResource(Res.string.show_page_numbers), numbers, onChange = editor::setShowPageNumbers)
     }
     PanelGap()
     PanelCard {
@@ -276,7 +277,7 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
 @Composable
 private fun ConvertToNoteCard(name: String, onClick: () -> Unit) {
     PanelCard(padding = PaddingValues(0.dp)) {
-        NavRow(stringResource(R.string.convert_to_note), name, onClick = onClick) {
+        NavRow(stringResource(Res.string.convert_to_note), name, onClick = onClick) {
             Icon(NnotesIcons.convertText, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
         }
     }
@@ -447,7 +448,11 @@ private fun ColumnScope.FileHomePage(
         }
         CardDivider(60.dp)
         val view = readerViewOf(p, file)
-        NavRow(stringResource(Res.string.title_view), fileViewSubtitle(p, view), onClick = { go(FilePage.VIEW) }) { ViewPreview(fileViewingMode(view)) }
+        NavRow(stringResource(Res.string.title_view), fileViewSubtitle(p, view, com.neddy.nnotes.core.util.ReaderKind.isBook(file.name)), onClick = { go(FilePage.VIEW) }) { ViewPreview(fileViewingMode(view)) }
+    }
+    if (!isPreviewUri(file.uri)) {
+        Spacer(Modifier.height(10.dp))
+        ConvertToNoteCard(file.name, onConvertToNote)
     }
 }
 
@@ -964,7 +969,25 @@ private fun StylesPage(editor: Editor, s: StylesState, onImportTemplate: () -> U
     ))
 
     Spacer(Modifier.height(16.dp))
-    PanelCaption(stringResource(Res.string.caption_template))
+    val gridScroll = androidx.compose.foundation.rememberScrollState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    PanelCaption(stringResource(Res.string.caption_template)) {
+        TemplateSortMenu(s.templateSort, { sort ->
+            s.sortTemplates(editor, sort)
+            scope.launch { gridScroll.scrollTo(0) }
+        }) { open ->
+            val accent = palette.accent.toComposeColor()
+            val sortBy = stringResource(Res.string.sort_by)
+            Row(
+                Modifier.clip(MaterialTheme.shapes.extraSmall).clickable(onClickLabel = sortBy, role = Role.DropdownList, onClick = open).padding(start = 8.dp, end = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(NnotesIcons.sort, sortBy, tint = accent, modifier = Modifier.size(14.dp))
+                Text(templateSortLabel(s.templateSort), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+        }
+    }
     val libraryVersion = TemplateLibraryUi.version
     // On the cover, its own tab lists cover designs instead of page templates.
     val coverPage = s.tab == 1 && editor.currentPageIsCover
@@ -1019,8 +1042,8 @@ private fun StylesPage(editor: Editor, s: StylesState, onImportTemplate: () -> U
 @Composable
 private fun NewPageStyle(editor: Editor) {
     var copy by remember { mutableStateOf(editor.newPageCopiesStyle) }
-    PanelCaption(stringResource(R.string.caption_new_page_style))
-    PanelSegmented(listOf(stringResource(R.string.note_style), stringResource(R.string.same_as_previous)), if (copy) 1 else 0, { i ->
+    PanelCaption(stringResource(Res.string.caption_new_page_style))
+    PanelSegmented(listOf(stringResource(Res.string.note_style), stringResource(Res.string.same_as_previous)), if (copy) 1 else 0, { i ->
         copy = i == 1
         editor.setNewPageCopiesStyle(copy)
     })
@@ -1194,7 +1217,9 @@ private fun MarginsPage(editor: Editor, s: MarginsState, onBack: () -> Unit) {
 
     Spacer(Modifier.height(16.dp))
     PanelCaption(stringResource(s.edge.labelRes)) {
-        CaptionValue("${percent.roundToInt()}%" + if (own == null) stringResource(Res.string.default_suffix) else "")
+        CaptionValue("${percent.roundToInt()}%" + if (own == null) stringResource(Res.string.default_suffix) else "") {
+            s.apply(editor, margins.withEdge(s.edge, it.coerceIn(0f, 100f) / 100.0))
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PanelChip(stringResource(Res.string.default_choice), own == null) { s.apply(editor, margins.withEdge(s.edge, null)) }
@@ -1280,7 +1305,11 @@ private fun TextMargins(editor: Editor, s: MarginsState) {
     PanelSegmented(edges.map { e -> e?.let { stringResource(it.labelRes) } ?: stringResource(Res.string.edge_all) }, edges.indexOf(edge), { edge = edges[it] })
     Spacer(Modifier.height(12.dp))
     PanelCaption(stringResource(edge?.labelRes ?: Res.string.edge_all)) {
-        CaptionValue("%.0f mm (%d px)".format(mm, px) + if (tab == 1 && pageMargins == null) stringResource(Res.string.default_suffix) else "")
+        CaptionValue("%.0f mm (%d px)".format(mm, px) + if (tab == 1 && pageMargins == null) stringResource(Res.string.default_suffix) else "") {
+            val typed = it.roundToInt().toDouble().coerceIn(FlowMargins.MIN_MM, FlowMargins.MAX_MM)
+            if (typed > NARROW_MARGIN_MM) expanded = true
+            apply(margins.withMm(edge, typed))
+        }
     }
     StepSlider(
         value = mm.toFloat().coerceIn(FlowMargins.MIN_MM.toFloat(), maxMm.toFloat()),

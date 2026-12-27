@@ -121,8 +121,8 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
         }
         CardDivider(60.dp)
         NavRow(
-            stringResource(R.string.toolbar_minimap),
-            stringResource(if (editor.minimapVisible) R.string.on else R.string.off),
+            stringResource(Res.string.toolbar_minimap),
+            stringResource(if (editor.minimapVisible) Res.string.on else Res.string.off),
             onClick = { go(CanvasPage.MINIMAP) },
         ) {
             Icon(NnotesIcons.map, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
@@ -142,15 +142,15 @@ private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolea
 /** The minimap's own page: on or off, how big, and whether touching it navigates and moves it. */
 @Composable
 private fun MinimapPage(editor: InfiniteEditor, onBack: () -> Unit) {
-    PanelHeader(stringResource(R.string.toolbar_minimap), onBack)
+    PanelHeader(stringResource(Res.string.toolbar_minimap), onBack)
     PanelCard {
-        PanelToggle(stringResource(R.string.minimap_show), editor.minimapVisible) { if (it != editor.minimapVisible) editor.toggleMinimap() }
-        PanelToggle(stringResource(R.string.minimap_touch), editor.minimapTouchable) { editor.styleMinimap(editor.minimapScale, it) }
+        PanelToggle(stringResource(Res.string.minimap_show), editor.minimapVisible) { if (it != editor.minimapVisible) editor.toggleMinimap() }
+        PanelToggle(stringResource(Res.string.minimap_touch), editor.minimapTouchable) { editor.styleMinimap(editor.minimapScale, it) }
     }
     PanelGap()
     PanelCard {
         PanelSlider(
-            stringResource(R.string.caption_size),
+            stringResource(Res.string.caption_size),
             "${(editor.minimapScale * 100).roundToInt()}%",
             minimapSlider(editor.minimapScale),
             0f..1f,

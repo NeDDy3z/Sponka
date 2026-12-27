@@ -23,6 +23,7 @@ internal actual fun NativeField(
     modifier: Modifier,
     numeric: Boolean,
     decimal: Boolean,
+    signed: Boolean,
     maxLen: Int,
     hexOnly: Boolean,
     time: Boolean,
@@ -47,7 +48,7 @@ internal actual fun NativeField(
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, textSp)
                 inputType = when {
                     time -> InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
-                    decimal -> InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                    decimal -> InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or if (signed) InputType.TYPE_NUMBER_FLAG_SIGNED else 0
                     numeric -> InputType.TYPE_CLASS_NUMBER
                     else -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 }
@@ -72,7 +73,7 @@ internal actual fun NativeField(
                 onImeBack = { clearFocus() }
                 if (onBlur != null) setOnFocusChangeListener { _, has -> if (!has) onBlur() }
                 setOnEditorActionListener { _, actionId, _ ->
-                    if (actionId == EditorInfo.IME_ACTION_DONE) { onDone?.invoke(); clearFocus(); true } else false
+                    if (actionId == EditorInfo.IME_ACTION_DONE) { hideKeyboard(); onDone?.invoke(); clearFocus(); true } else false
                 }
                 addTextChangedListener(object : TextWatcher {
                     override fun afterTextChanged(s: Editable?) { if (hasFocus()) onText(s?.toString().orEmpty()) }
@@ -82,8 +83,7 @@ internal actual fun NativeField(
                 if (autoFocus) post {
                     requestFocus()
                     selectAll()
-                    val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                    imm.showSoftInput(this, 0)
+                    showKeyboard()
                 }
             }
         },
@@ -100,8 +100,32 @@ internal actual fun NativeField(
 
 /** [EditText] that reports a keyboard-dismissing BACK press so the caller can blur it (the platform
  *  otherwise keeps the field focused — and its caret blinking — after the keyboard slides away). */
+@android.annotation.SuppressLint("AppCompatCustomView")
 private class PickerEditText(context: PlatformContext) : EditText(context) {
     var onImeBack: (() -> Unit)? = null
+    private val keyboard = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+    private var keyboardDue = false
+
+    /** Brings the keyboard up, once this window has the focus it needs for one. */
+    fun showKeyboard() {
+        keyboardDue = !hasWindowFocus()
+        if (!keyboardDue) keyboard.showSoftInput(this, 0)
+    }
+
+    fun hideKeyboard() {
+        keyboard.hideSoftInputFromWindow(windowToken, 0)
+    }
+
+    /** A field that goes while typed in takes its keyboard along, unless something else is typed in by now. */
+    override fun onDetachedFromWindow() {
+        if (rootView.findFocus()?.onCheckIsTextEditor() != true) hideKeyboard()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus && keyboardDue) post { showKeyboard() }
+    }
 
     override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) onImeBack?.invoke()
@@ -109,3 +133,8 @@ private class PickerEditText(context: PlatformContext) : EditText(context) {
     }
 }
 
+@Composable
+internal actual fun nativeFieldFocused(): () -> Boolean {
+    val view = androidx.compose.ui.platform.LocalView.current
+    return { view.findFocus() is EditText }
+}

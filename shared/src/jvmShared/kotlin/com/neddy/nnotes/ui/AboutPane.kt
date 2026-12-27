@@ -47,12 +47,12 @@ private const val N_ROADMAP_URL = "https://github.com/users/NeDDy3z/projects/6"
 private const val SITE_URL = "https://sponka.neddy.dev"
 
 // GitHub logins shown on the About pane.
-private val TEAM = listOf("NeDDy3z" to R.string.about_role_owner, "failure-404" to R.string.about_role_manager)
+private val TEAM = listOf("NeDDy3z" to Res.string.about_role_owner, "failure-404" to Res.string.about_role_manager)
 private val THANKS = listOf(
-    "shardulvs" to R.string.about_role_xnotes,
-    "Luciana650" to R.string.about_role_tester,
-    "rrcccontreras" to R.string.about_role_tester,
-    "frpacificus" to R.string.about_role_tester,
+    "shardulvs" to Res.string.about_role_xnotes,
+    "Luciana650" to Res.string.about_role_tester,
+    "rrcccontreras" to Res.string.about_role_tester,
+    "frpacificus" to Res.string.about_role_tester,
 )
 
 /**
@@ -118,14 +118,22 @@ fun AboutPane() {
             // The fork's own feedback channel: issues land on the n-notes repo.
             LinkCard(
                 stringResource(Res.string.help_make_n_notes_better),
-                AboutLink(NnotesIcons.github, stringResource(Res.string.star_on_github)) { open(N_REPO_URL) },
+                AboutLink(NnotesIcons.star, stringResource(Res.string.star_on_github)) { open(N_REPO_URL) },
                 AboutLink(NnotesIcons.bug, stringResource(Res.string.report_bug)) { open(bugReportUrl(N_ISSUES_URL, version)) },
                 AboutLink(NnotesIcons.idea, stringResource(Res.string.request_feature)) { open(featureRequestUrl(N_ISSUES_URL)) },
             )
             for ((title, people) in listOf(Res.string.about_team to TEAM, Res.string.about_special_thanks to THANKS)) {
-                LinkCard(stringResource(title), *people.map { login -> AboutLink(NnotesIcons.github, "@$login") { open("https://github.com/$login") } }.toTypedArray())
+                LinkCard(
+                    stringResource(title),
+                    *people.map { (login, role) -> AboutLink(NnotesIcons.github, "@$login", stringResource(role)) { open("https://github.com/$login") } }.toTypedArray(),
+                )
             }
-            LinkCard(null, AboutLink(NnotesIcons.github, stringResource(Res.string.about_based_on) + "xnotes") { open(XNOTES_REPO_URL) })
+            LinkCard(
+                stringResource(Res.string.about_legal),
+                AboutLink(NnotesIcons.info, stringResource(Res.string.about_license)) { open("$N_REPO_URL/blob/master/LICENSE") },
+                AboutLink(NnotesIcons.info, stringResource(Res.string.about_privacy)) { open("$SITE_URL/privacy-policy") },
+                AboutLink(NnotesIcons.info, stringResource(Res.string.about_terms)) { open("$SITE_URL/tos") },
+            )
         }
     }
 }

@@ -11,6 +11,7 @@ internal expect fun NativeField(
     modifier: Modifier = Modifier,
     numeric: Boolean = false,
     decimal: Boolean = false,
+    signed: Boolean = false,
     maxLen: Int = 6,
     hexOnly: Boolean = false,
     time: Boolean = false,
@@ -21,3 +22,7 @@ internal expect fun NativeField(
     onDone: (() -> Unit)? = null,
     onBlur: (() -> Unit)? = null,
 )
+
+/** Whether a [NativeField] has the keyboard, so the editor leaves its keys alone. */
+@Composable
+internal expect fun nativeFieldFocused(): () -> Boolean

@@ -2,14 +2,14 @@ package com.neddy.nnotes.ui
 
 import com.neddy.nnotes.platform.FrameCallback
 import com.neddy.nnotes.platform.Handler
-import com.neddy.nnotes.platform.choreographer
-import com.neddy.nnotes.platform.mainLooper
 import com.neddy.nnotes.platform.MotionEvent
 import com.neddy.nnotes.platform.MotionEvents
 import com.neddy.nnotes.platform.actionIndex
 import com.neddy.nnotes.platform.actionMasked
+import com.neddy.nnotes.platform.choreographer
 import com.neddy.nnotes.platform.eventTime
 import com.neddy.nnotes.platform.historySize
+import com.neddy.nnotes.platform.mainLooper
 import com.neddy.nnotes.platform.pointerCount
 import com.neddy.nnotes.platform.x
 import com.neddy.nnotes.platform.y
@@ -592,7 +592,7 @@ class InfiniteInteraction(
             else -> null
         }
         val at = viewport.viewportToContent(Pt(vx, vy))
-        val drawing = (tool.isStroke || tool == Tool.SHAPE || tool == Tool.TAPE) && toolType != MotionEvents.TOOL_TYPE_FINGER
+        val drawing = (tool.isStroke || tool == Tool.SHAPE || tool == Tool.TAPE) && (toolType != MotionEvents.TOOL_TYPE_FINGER || tool == Tool.SHAPE)
         // Taken before a draft is finished below, since that selects its polygon.
         val selected = hasSelection()
         // With a connector armed, a press on a point it can glue to starts one, or only dismisses what is selected.
@@ -607,7 +607,7 @@ class InfiniteInteraction(
         // A drawing tool grabs a lone shape only by the shape itself; a finger grabs the whole box.
         val onSelection = if (drawing) drawingGrabsSelection(at) else hitsSelection(at)
         // The Text box tool, as on a note: the selection and any box are grabbed, and a tap on the selected box opens it.
-        val textGrab = tool == Tool.TEXT_BOX && toolType != MotionEvent.TOOL_TYPE_ERASER && buttonTool == null &&
+        val textGrab = tool == Tool.TEXT_BOX && toolType != MotionEvents.TOOL_TYPE_ERASER && buttonTool == null &&
             (onSelection || grabbableAt(at) is TextItem)
         textTapAt = Pt(vx, vy).takeIf { textGrab && onSelection && (selection()?.items?.singleOrNull() as? TextItem)?.math == false }
         // Off every box, a press with something selected only puts it away.
@@ -655,7 +655,7 @@ class InfiniteInteraction(
             effective == Tool.TAPE -> beginTape(vx, vy)
             effective == Tool.INSERT_SPACE -> beginTextDrag(at, CanvasPointerMode.INSERT_SPACE)
             // A pen (or a finger that draws) drags out a box; a finger that pans keeps panning, and taps one in.
-            effective == Tool.TEXT_BOX && (toolType != MotionEvent.TOOL_TYPE_FINGER || fingerDraws) -> if (!selected) beginTextDrag(at)
+            effective == Tool.TEXT_BOX && (toolType != MotionEvents.TOOL_TYPE_FINGER || fingerDraws) -> if (!selected) beginTextDrag(at)
             else -> beginPan(vx, vy, fromPenButton = buttonTool == Tool.PAN)
         }
     }

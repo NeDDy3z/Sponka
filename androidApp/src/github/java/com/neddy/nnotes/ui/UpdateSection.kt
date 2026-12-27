@@ -49,10 +49,7 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            stringResource(Res.string.update_intro),
-            color = palette.textDim.toComposeColor(), fontSize = 12.sp,
-        )
+        PrefHelp(stringResource(Res.string.update_intro))
         CheckRow(stringResource(Res.string.update_check_on_startup), checkOnStartup, onCheckOnStartup)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SheetButton(
@@ -77,7 +74,7 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
 
         when (val s = status) {
             is UpdateChecker.Status.UpToDate ->
-                Text(stringResource(Res.string.update_up_to_date, s.version), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                PrefHelp(stringResource(Res.string.update_up_to_date, s.version))
             is UpdateChecker.Status.Available -> {
                 Text(
                     stringResource(Res.string.update_available_version, s.version, currentVersion),
@@ -102,7 +99,7 @@ fun UpdateSection(checkOnStartup: Boolean, onCheckOnStartup: (Boolean) -> Unit) 
                     OutlinedSheetButton(stringResource(Res.string.update_view_release)) { open(s.releaseUrl) }
                 }
                 downloadProgress?.let {
-                    Text(stringResource(Res.string.update_downloading, (it * 100).toInt()), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                    PrefHelp(stringResource(Res.string.update_downloading, (it * 100).toInt()))
                 }
             }
             null -> {}

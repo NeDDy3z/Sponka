@@ -3,7 +3,11 @@ package com.neddy.nnotes.ui
 import com.neddy.nnotes.platform.PlatformContext
 import com.neddy.nnotes.platform.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -89,6 +93,7 @@ internal expect fun ReaderPageView(
     zoomRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier,
     onCreated: (ReaderPageHandle) -> Unit,
+    onGone: () -> Unit,
     onEntered: () -> Unit,
     onEdge: (Int) -> Boolean,
     onTap: () -> Unit,
@@ -101,7 +106,7 @@ internal expect fun ReaderPageView(
 
 /** A hidden page that lays out [html] as the reader would, only to count its pages. */
 @Composable
-internal expect fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int, view: String, inset: Int, onCount: (Int) -> Unit)
+internal expect fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int, view: String, inset: Int, onGone: () -> Unit, onCount: (Int) -> Unit)
 
 /** Opens a link tapped in the page: a [[wiki link]] in the app, a web or mail link outside it. */
 internal expect fun openReaderLink(context: PlatformContext, url: String, onWikiLink: (String) -> Unit)
@@ -123,6 +128,10 @@ internal fun ReaderScreen(
     val view = readerViewOf(prefs, file)
     val paged = view != "scroll"
     val slides = view == "slides"
+    // A book fills the screen as an e-reader's page, at its own size.
+    val book = ReaderKind.isBook(file.name)
+    // A workbook shows one sheet at a time, picked from tabs at the bottom.
+    val workbook = ReaderKind.ofName(file.name).let { it == ReaderKind.XLSX || it == ReaderKind.XLS }
     // The page script is the only one the page lets run, by this key.
     val nonce = remember(file.uri) { java.util.UUID.randomUUID().toString().replace("-", "") }
     val (colors, look) = remember(prefs.readerTheme, prefs.readerCustomPaper, prefs.readerCustomText, prefs.readerPaperLook, appPalette) {
@@ -137,9 +146,17 @@ internal fun ReaderScreen(
         // The book's zip is closed however this ends, even when the reader is left while it still loads.
         try {
             value = withContext(Dispatchers.IO) {
-                val c = runCatching { cachedReaderHtmlBody(context, editor, file, readerLabels(context), serveImages = true) }.getOrNull() ?: ReaderContent.Failed
-                read = c
-                c to ((c as? ReaderContent.Html)?.let { if (ReaderKind.isBook(file.name)) ReaderHtml.pageChunks(it.body, BOOK_PART, longest = 100_000) else ReaderHtml.pageChunks(it.body) } ?: listOf(""))
+                // Cutting a huge file into parts can run out of memory as reading it can.
+                runCatching {
+                    cachedReaderHtmlBody(context, editor, file, readerLabels(context), serveImages = true)?.let {
+                        read = it
+                        it to when {
+                            book -> ReaderHtml.pageChunks(it.body, BOOK_PART, longest = 100_000)
+                            workbook -> ReaderHtml.sheetParts(it.body)
+                            else -> ReaderHtml.pageChunks(it.body)
+                        }
+                    }
+                }.getOrNull() ?: (ReaderContent.Failed to listOf(""))
             }
             awaitCancellation()
         } finally { (read as? ReaderContent.Html)?.zip?.close() }
@@ -189,12 +206,16 @@ internal fun ReaderScreen(
     var enterAt by remember { mutableStateOf<Float?>(null) }
     // A deck counts its slides across all parts: where each part's first slide falls, and how many in all.
     val slideStarts = remember(chunks) { chunks.runningFold(0) { n, c -> n + SLIDE_TAG.findAll(c).count() } }
-    val paper = readerPaper(prefs)
+    val paper = if (book) "screen" else readerPaper(prefs)
+    val sheetNames = remember(chunks) { if (workbook && chunks.size > 1) chunks.map(ReaderHtml::sheetName) else emptyList() }
     var pageBox by remember { mutableStateOf(IntSize.Zero) }
     // Other pages are counted part by part on a hidden page, then the whole file counts them like a deck its slides.
-    var partPages by remember(chunks, view, paper, prefs.readerTextZoom, sideRoom, pageBox) { mutableStateOf(emptyList<Int>()) }
+    // The screen's size cuts pages only on "screen" paper; on a set paper size a fullscreen or side panel toggle keeps the count.
+    var partPages by remember(chunks, view, paper, prefs.readerTextZoom, if (paper == "screen") "$sideRoom|$pageBox" else "") { mutableStateOf(emptyList<Int>()) }
     // Counting waits for the page in view, so the first page is not slowed by the count beside it.
     var shown by remember(file.uri) { mutableStateOf(false) }
+    // A file too big for the WebView kills its renderer; the reader then says so rather than the app crashing.
+    var rendererGone by remember(file.uri) { mutableStateOf(false) }
     val counted = slides || (paged && partPages.size == chunks.size)
     val starts = remember(slides, slideStarts, partPages) { if (slides) slideStarts else partPages.runningFold(0, Int::plus) }
     // Pages in the whole file as the reader lays it out now; 0 while not known.
@@ -284,7 +305,7 @@ internal fun ReaderScreen(
                         val step = carry.toInt()
                         carry -= step
                         if (wv.scrollOn(step, across = view == "horizontal")) Unit
-                        else if (chunk < chunks.lastIndex) {
+                        else if (chunk < chunks.lastIndex && sheetNames.isEmpty()) {
                             enterAt = 0f; chunk++
                         } else autoscroll = false
                     }
@@ -318,7 +339,7 @@ internal fun ReaderScreen(
                 )
             }
             Box(Modifier.fillMaxSize().onSizeChanged { pageBox = it }) {
-                when (val c = content) {
+                when (val c = if (rendererGone) ReaderContent.Failed else content) {
                     null -> {
                         // Like a note opening: only a read slow enough to notice shows the spinner.
                         var slow by remember { mutableStateOf(false) }
@@ -330,27 +351,29 @@ internal fun ReaderScreen(
                         val part = chunk.coerceIn(0, chunks.lastIndex)
                         if (shown && paged && !slides && chunks.size > 1 && partPages.size < chunks.size) {
                             val next = partPages.size
-                            val countPage = remember(c, colors, look, view, next, paper) { ReaderHtml.readerPage(chunks[next], colors, view, paper, nonce, look, c.wide, false) }
-                            PageCounter(countPage, c.zip, prefs.readerTextZoom, view, sideRoom.value.roundToInt()) { n -> if (partPages.size == next) partPages = partPages + n }
+                            // Colours and the paper look change no page's size, so a theme change does not count again.
+                            val countPage = remember(c, view, next, paper) { ReaderHtml.readerPage(chunks[next], colors, view, paper, nonce, look, c.wide, false, book) }
+                            PageCounter(countPage, c.zip, prefs.readerTextZoom, view, sideRoom.value.roundToInt(), onGone = { rendererGone = true }) { n -> if (partPages.size == next) partPages = partPages + n }
                         }
                         // A curl is the turn's animation, so the page script turns at once under it.
                         val curl = prefs.pageCurl && prefs.readerTurnAnimation && (view == "single" || view == "double" || view == "cover")
                         val smooth = prefs.readerTurnAnimation && !curl
                         val html = remember(c, colors, look, view, part, paper, smooth, first) {
-                            ReaderHtml.readerPage(chunks[part], colors, view, paper, nonce, look, c.wide, smooth).replaceFirst("<body", "<body data-first=\"$first\"")
+                            ReaderHtml.readerPage(chunks[part], colors, view, paper, nonce, look, c.wide, smooth, book).replaceFirst("<body", "<body data-first=\"$first\"")
                         }
                         // Pages cut to the screen are cut for its width less the side panel, so either changing cuts them again.
                         val ownPages = remember(chunks, part) { "<article class=\"doc\" data-page=" in chunks[part] }
                         val cutFor = if (paged && !slides && paper == "screen" && !ownPages) "${sideRoom.value}|$pageBox" else ""
                         ReaderPageView(
                             html, c.zip, appPalette.bg, prefs.readerTextZoom, view, prefs.readerTapToTurn, smooth, curl, colors.background, enterAt, sideRoom.value.roundToInt(), cutFor,
-                            zoomSpec, zoomLocked, zoomRange,
+                            zoomSpec, zoomLocked || book, zoomRange,
                             modifier = Modifier.fillMaxSize(),
                             onCreated = { webView = it },
+                            onGone = { rendererGone = true },
                             onEntered = { enterAt = null },
                             onEdge = { d ->
                                 val next = part + d
-                                (next in chunks.indices).also { if (it) { enterAt = if (d > 0) 0f else 1f; chunk = next } }
+                                (sheetNames.isEmpty() && next in chunks.indices).also { if (it) { enterAt = if (d > 0) 0f else 1f; chunk = next } }
                             },
                             onTap = { awake = !awake },
                             onMove = { awake = false },
@@ -402,12 +425,14 @@ internal fun ReaderScreen(
                     prev = { webView?.turn(-1) },
                     next = { webView?.turn(1) },
                     goTo = { n -> if (pages > 1) showBook(n / (pages - 1f)) },
-                    zoom = if (paged && !slides && content is ReaderContent.Html) (zoomNow * 100).roundToInt() else null,
+                    zoom = if (paged && !slides && !book && content is ReaderContent.Html) (zoomNow * 100).roundToInt() else null,
                     zoomLocked = zoomLocked,
                     setZoom = ::setZoom,
                     toggleZoomLock = { zoomLocked = !zoomLocked },
                 )
-                FileReaderSettingsButton(editor, file, fullscreen, onToggleFullscreen, autoscroll, { autoscroll = it }, controls) { panelOpen = it }
+                // The home explorer converts it, so the reader and any open notes shut to show its name prompt.
+                val convert = { editor.readerToConvert = file; onClose(); editor.goHomeAll() }
+                FileReaderSettingsButton(editor, file, fullscreen, onToggleFullscreen, autoscroll, { autoscroll = it }, controls, convert) { panelOpen = it }
             },
         ) {
             val scrub = Modifier.weight(1f).padding(horizontal = SCRUBBER_ROOM)
@@ -432,7 +457,13 @@ internal fun ReaderScreen(
                     modifier = scrub,
                 )
             }
-            if (paged) {
+            if (sheetNames.isNotEmpty()) {
+                Row(Modifier.weight(1f).dragHorizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    sheetNames.forEachIndexed { i, name ->
+                        PanelChip(name, selected = i == chunk) { if (i != chunk) { enterAt = 0f; chunk = i } }
+                    }
+                }
+            } else if (paged) {
                 // Slides, and pages once counted, are numbered through the whole file.
                 ToolbarIcon(NnotesIcons.prev, stringResource(Res.string.previous_page), enabled = at > 0 || chunk > 0) { webView?.turn(-1) }
                 // The slide or page under the thumb is known before its part loads.

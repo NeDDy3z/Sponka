@@ -98,6 +98,10 @@ val com.neddy.nnotes.core.tools.SelectionAction.labelRes: StringResource
         com.neddy.nnotes.core.tools.SelectionAction.SIZE -> Res.string.selection_size
         com.neddy.nnotes.core.tools.SelectionAction.MIRROR -> Res.string.mirror
         com.neddy.nnotes.core.tools.SelectionAction.AUDIO_RENAME -> Res.string.audio_rename
+        com.neddy.nnotes.core.tools.SelectionAction.MERGE_CELLS -> Res.string.merge_cells
+        com.neddy.nnotes.core.tools.SelectionAction.SPLIT_CELLS -> Res.string.split_cells
+        com.neddy.nnotes.core.tools.SelectionAction.EVEN_ROWS -> Res.string.distribute_rows
+        com.neddy.nnotes.core.tools.SelectionAction.EVEN_COLUMNS -> Res.string.distribute_columns
         com.neddy.nnotes.core.tools.SelectionAction.AUDIO_SAVE -> Res.string.audio_save
         com.neddy.nnotes.core.tools.SelectionAction.AUDIO_SHARE -> Res.string.audio_share
         com.neddy.nnotes.core.tools.SelectionAction.AUDIO_UNLINK -> Res.string.audio_unlink
@@ -149,6 +153,7 @@ val ToolbarItem.labelRes: StringResource
         ToolbarItem.STOPWATCH -> Res.string.tray_stopwatch
         ToolbarItem.COLORS -> Res.string.toolbar_colours
         ToolbarItem.PENCILCASE -> Res.string.toolbar_pencilcase
+        ToolbarItem.CAST -> Res.string.tray_cast
     }
 
 val PageEdge.labelRes: StringResource

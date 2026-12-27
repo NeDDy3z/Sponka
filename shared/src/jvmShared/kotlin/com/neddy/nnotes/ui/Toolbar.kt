@@ -1,5 +1,6 @@
 package com.neddy.nnotes.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -264,6 +265,7 @@ private fun ToolButton(
             icon,
             stringResource(tool.labelRes),
             active = armed,
+            glideKey = glideKeyOf(tool),
             hint = if (armed && configurable) stringResource(Res.string.tip_tap_for_settings) else null,
             shortcut = PAGED_TOOL_KEYS[tool],
             onSecondaryClick = if (configurable) ({ if (!armed) editor.selectTool(tool); setConfigForTool(tool) }) else null,
@@ -619,7 +621,7 @@ private fun NoteInsertMenu(editor: Editor, onInsertImage: () -> Unit, onTakePhot
             InsertRow(NnotesIcons.camera, stringResource(Res.string.take_photo)) { onTakePhoto() },
             InsertRow(NnotesIcons.page, stringResource(Res.string.image_as_page)) { onImagePage() },
             InsertRow(NnotesIcons.paste, stringResource(Res.string.paste_image)) { editor.pasteImage() },
-            InsertRow(NnotesIcons.sticker, stringResource(Res.string.stickers), more = true) { stickersOpen = true },
+            InsertRow(NnotesIcons.sticker, stringResource(Res.string.stickers), page = { close -> StickersPage(editor, onAddStickers, close) }),
         ),
         onAudioFromFile = onInsertAudio,
         onRecord = onRecordAudio,
@@ -643,54 +645,38 @@ private val STICKER_GAP = 6.dp
  * [Editor.stickers]); each tile decodes its own small preview off the main thread.
  */
 @Composable
-private fun StickersMenu(editor: Editor, onAddStickers: () -> Unit, onDismiss: () -> Unit) {
-    val palette = LocalPalette.current
-    DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
-        DropdownMenuItem(
-            text = { Text(stringResource(Res.string.add_stickers)) },
-            leadingIcon = { Icon(NnotesIcons.plus, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            onClick = onAddStickers,
-        )
-        if (editor.stickers.isEmpty()) {
-            Text(
-                stringResource(Res.string.no_stickers),
-                color = palette.textDim.toComposeColor(),
-                fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            )
-        } else {
-            // Both dimensions must be fixed: the menu measures its content by intrinsics, which a
-            // lazy grid cannot answer (it crashes) — a fixed size short-circuits the query.
-            val rows = ((editor.stickers.size + 2) / 3).coerceAtMost(3)
-            val dragState = rememberLazyGridState()
-            LazyVerticalGrid(
-                state = dragState,
-                columns = GridCells.Fixed(3),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.dragScroll(dragState)
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                    .width(72.dp * 3 + 6.dp * 2)
-                    .height(72.dp * rows + 6.dp * (rows - 1)),
-            ) {
-                items(editor.stickers, key = { it.name }) { file ->
-                    StickerTile(
-                        file = editor.stickerThumb(file),
-                        onInsert = { editor.insertSticker(file); onDismiss() },
-                        onRemove = { editor.removeSticker(file) },
-                    )
-                }
+private fun StickersPage(editor: Editor, onAddStickers: () -> Unit, onClose: () -> Unit) {
+    PanelCard(padding = PaddingValues(0.dp)) {
+        InsertCardRow(NnotesIcons.plus, stringResource(Res.string.add_stickers), onClick = onAddStickers)
+    }
+    if (editor.stickers.isEmpty()) {
+        PanelCaption(stringResource(Res.string.no_stickers), Modifier.padding(start = 10.dp))
+        return
+    }
+    PanelCard(padding = PaddingValues(10.dp)) {
+        // The height must be fixed: the menu measures its content by intrinsics, which a lazy grid
+        // cannot answer (it crashes) - a fixed size short-circuits the query.
+        val rows = ((editor.stickers.size + 2) / 3).coerceAtMost(3)
+        val dragState = rememberLazyGridState()
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            horizontalArrangement = Arrangement.spacedBy(STICKER_GAP),
+            verticalArrangement = Arrangement.spacedBy(STICKER_GAP),
+            state = dragState,
+            modifier = Modifier.dragScroll(dragState).fillMaxWidth().height(STICKER_TILE * rows + STICKER_GAP * (rows - 1)),
+        ) {
+            items(editor.stickers, key = { it.name }) { file ->
+                StickerTile(
+                    file = editor.stickerThumb(file),
+                    onInsert = { editor.insertSticker(file); onClose() },
+                    onRemove = { editor.removeSticker(file) },
+                    modifier = Modifier.animateItem(),
+                )
             }
-            Text(
-                stringResource(Res.string.stickers_hint),
-                color = palette.textDim.toComposeColor(),
-                fontSize = 11.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
         }
     }
     Text(
-        stringResource(R.string.stickers_hint),
+        stringResource(Res.string.stickers_hint),
         color = LocalPalette.current.textDim.toComposeColor(),
         fontSize = 12.sp,
         modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp),

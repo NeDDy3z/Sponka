@@ -93,6 +93,7 @@ import com.neddy.nnotes.core.history.ReshapePages
 import com.neddy.nnotes.core.history.RestyleItems
 import com.neddy.nnotes.core.model.Bookmark
 import com.neddy.nnotes.core.model.CanvasItem
+import com.neddy.nnotes.core.model.DeletedPage
 import com.neddy.nnotes.core.model.Document
 import com.neddy.nnotes.core.model.DrawStyle
 import com.neddy.nnotes.core.model.FunctionSpec
@@ -154,6 +155,7 @@ import com.neddy.nnotes.core.text.FlowRange
 import com.neddy.nnotes.core.text.FlowTable
 import com.neddy.nnotes.core.text.InputRules
 import com.neddy.nnotes.core.text.ListKind
+import com.neddy.nnotes.core.text.MarkdownParser
 import com.neddy.nnotes.core.text.MathCaret
 import com.neddy.nnotes.core.text.PageBox
 import com.neddy.nnotes.core.text.ParaAlign
@@ -568,7 +570,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         pdfSource?.takeIf { doc.pdfFile != null && it.file == doc.pdfFile }?.pageGeometry(pdfPage)
     }
     /** Canvas boxes following the theme read their text colour off the canvas paper, not a note's. */
-    private val canvasTextMeasurer = AndroidTextMeasurer()
+    private val canvasTextMeasurer = com.neddy.nnotes.platform.SystemTextMeasurer()
     private val canvasCodec = com.neddy.nnotes.format.CanvasCodec(imageCodec, canvasTextMeasurer)
 
     /** One flow layout + snapshot: repainted from cache threads, so only the published frame is read. */
@@ -2207,7 +2209,15 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * where the view is. [fromSession]: this is the session the app came back to, which a recording
      * in an unsaved note can only be found by.
      */
-    private fun recoverRecordings(fromSession: Boolean, tries: Int = 0) {
+    private fun recoverRecordings(fromSession: Boolean) {
+        val keys = listOfNotNull(recordingHome.key.takeIf { currentUri != null }, "note-session|$pane".takeIf { fromSession })
+        // The app comes back to Home, over the session's note; one with no file to open it from is shown if a recording is for it.
+        if (fromSession && !recordingHome.outlivesScreen && AudioRecording.waitsFor(recordingHome.key)) noteOpen = true
+        AudioRecording.opened(this, keys, shown = noteOpen || !fromSession)
+        placeLeftRecordings()
+    }
+
+    private fun placeLeftRecordings(tries: Int = 0) {
         mainHandler.postDelayed({
             if (!state.didInitialFit || state.viewportW <= 0) {
                 if (tries < 40) placeLeftRecordings(tries + 1)
@@ -2459,7 +2469,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val source = com.neddy.nnotes.core.model.ImageCrop.sourceRect(item, image.width, image.height, part)
         autosaveScope.launch {
             val cut = withContext(Dispatchers.IO) {
-                if (com.neddy.nnotes.canvas.AnimatedGifs.movieOf(image) != null) image
+                if (com.neddy.nnotes.platform.isAnimatedGif(image)) image
                 else com.neddy.nnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, imageDir)
             }
             if (cut == null || item.image !== image) {
@@ -4460,7 +4470,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     }
 
     /** [page] as it is cast, [longPx] on its long side, rendered off the main thread. */
-    suspend fun castPage(page: Page, longPx: Int): android.graphics.Bitmap? = withContext(Dispatchers.Default) {
+    suspend fun castPage(page: Page, longPx: Int): com.neddy.nnotes.platform.Bitmap? = withContext(Dispatchers.Default) {
         val scale = longPx / maxOf(state.outerW(page), state.outerH(page))
         renderThumbnail(page, (state.outerW(page) * scale).roundToInt().coerceAtLeast(1), active = { isActive })?.let { rotateForView(it) }
     }
@@ -6130,10 +6140,6 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         return createNoteFile(treeUri, parentDocId, name) { codec.write(doc, it) { importCancelled.get() } }
     }
 
-    internal val porter by lazy {
-        com.neddy.nnotes.platform.NotePorter(appContext, imageCodec, textMeasurer, tempDir("port"), java.io.File(appContext.externalFilesDir ?: appContext.filesDir, "port-backups"))
-    }
-
     /** The text of the markdown file at [uri], or null when it cannot be read or is too big to be one. IO. */
     private fun readMarkdown(uri: String): String? = runCatching {
         appContext.contentResolver.openInputStream(parseUri(uri))?.use { input ->
@@ -6489,6 +6495,10 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             pdfTails.remove(oldUri)?.let { pdfTails[newUri] = it }
             com.neddy.nnotes.platform.PdfExports.moved(oldUri, newUri, newName ?: queryDisplayName(parseUri(newUri)).orEmpty())
             invalidateThumb(oldUri)
+        }
+        AudioRecording.documentMoved(from, to, newName?.let(DocumentKind::stripSuffix)) { key ->
+            if (key == to) newUri
+            else browseRoot?.let { DocumentsContract.buildDocumentUriUsingTree(parseUri(it), key.substringAfter('|')).toString() }
         }
         val tree = browseRoot?.let { parseUri(it) } ?: return
         fun follow(uri: String): String? {
@@ -7848,7 +7858,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val kind = com.neddy.nnotes.core.util.DocumentKind.ofName(template.name) ?: return null
         val name = uniqueDocumentName(root, parentDocId, "", kind)
         return createNoteFile(root, parentDocId, name) { out ->
-            appContext.contentResolver.openInputStream(parseUri(template.documentUri))!!.use { it.copyTo(out, copyBuffer) }
+            if (!copyWithoutDeletedPages(template.documentUri, out)) {
+                appContext.contentResolver.openInputStream(parseUri(template.documentUri))!!.use { it.copyTo(out, copyBuffer) }
+            }
         }
     }
 
@@ -8649,7 +8661,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
      * False, with nothing written, when it has none and its bytes can be copied as they are. IO.
      */
     private fun copyWithoutDeletedPages(srcUri: String, out: OutputStream): Boolean {
-        val uri = android.net.Uri.parse(srcUri)
+        val uri = parseUri(srcUri)
         val name = queryDisplayName(uri).orEmpty()
         val kind = DocumentKind.ofName(name)
         val pdf = kind == DocumentKind.PDF
@@ -8918,7 +8930,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         val used = recentDocs.associate { documentKey(it.uri) to it.opened }
         val gone = tabs.filter { !it.pinned && documentKey(it.uri) !in shown && !com.neddy.nnotes.core.util.ReaderKind.isReadable(it.name) }
             .sortedBy { used[documentKey(it.uri)] ?: 0L }.take(over)
-        gone.lastOrNull()?.let { say(appContext.getString(R.string.tab_cap_closed, it.name, com.neddy.nnotes.core.tabs.TabBudget.MAX_TABS)) }
+        gone.lastOrNull()?.let { say(str(Res.string.tab_cap_closed, it.name, com.neddy.nnotes.core.tabs.TabBudget.MAX_TABS)) }
         gone.forEach { if (isPreviewUri(it.uri)) deletePreview(appContext, it.uri) }
         return tabs - gone.toSet()
     }
@@ -10493,6 +10505,9 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
     /** A text field in the side panel has the keyboard: typing and its editing keys are its own. */
     var panelFieldFocused = false
 
+    /** True while anything in the window holds the focus; the screen sets it, and a pane takes the keys back when it goes. */
+    var focusHeld by mutableStateOf(true)
+
     fun handleKeyDown(e: KeyEvent): Boolean {
         if (shortcutRecording) return false
         // A canvas is on top: it owns the keyboard, but the window-wide shortcuts still work there.
@@ -11750,8 +11765,11 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         fontsChanged()
     }
 
-    /** Adopt the template file at [uri], plain or packaged, reporting the outcome as a message. */
-    fun importTemplate(uri: Uri) {
+    /**
+     * Adopt the template file at [uri], plain or packaged, reporting the outcome as a message. A
+     * PDF becomes a template of [kind] per page and a picture one; a template file says its own kind.
+     */
+    fun importTemplate(uri: Uri, kind: com.neddy.nnotes.core.template.TemplateKind) {
         val name = runCatching {
             appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
@@ -11800,14 +11818,14 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
         try {
             val pages = source.pageCount
             if (pages == 0) {
-                val why = if (source.openError == com.neddy.nnotes.platform.PdfOpenError.PASSWORD) R.string.err_pdf_password else R.string.err_read_file
-                throw com.neddy.nnotes.format.TemplateFormatException(appContext.getString(why))
+                val why = if (source.openError == com.neddy.nnotes.platform.PdfOpenError.PASSWORD) Res.string.err_pdf_password else Res.string.err_read_file
+                throw com.neddy.nnotes.format.TemplateFormatException(str(why))
             }
-            autosaveScope.launch { message = appContext.getString(R.string.importing_pdf) }
+            autosaveScope.launch { message = str(Res.string.importing_pdf) }
             val count = minOf(pages, TemplateLibrary.MAX_PDF_PAGES)
             val label = when {
-                pages > count -> appContext.getString(R.string.extract_name_run, name, 1, count)
-                count > 1 -> appContext.getString(R.string.extract_name_count, name, count)
+                pages > count -> str(Res.string.extract_name_run, name, 1, count)
+                count > 1 -> str(Res.string.extract_name_count, name, count)
                 else -> name
             }
             return TemplateLibrary.importPdf(source, kind, name, count) to label
@@ -11837,12 +11855,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             try {
                 appContext.contentResolver.openInputStream(uri)?.use { src -> java.io.FileOutputStream(image).use { src.copyTo(it) } }
                     ?: throw com.neddy.nnotes.format.TemplateFormatException(str(Res.string.err_read_file))
-                val pkg = TemplateLibrary.packageFromImage(image, kind, name)
-                try {
-                    TemplateLibrary.import(pkg, name)
-                } finally {
-                    pkg.delete()
-                }
+                importPictureTemplate(image, kind, name)
             } finally {
                 image.delete()
             }
@@ -11859,7 +11872,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching(work) }
             result
                 .onSuccess {
-                    message = str(Res.string.template_imported, it.template.name)
+                    message = str(Res.string.template_imported, label(it))
                     TemplateLibraryUi.version++
                     adoptedTemplate = it.key
                 }
@@ -12643,7 +12656,7 @@ class Editor(context: PlatformContext, val pane: Pane = Pane.PRIMARY) : ToolPopu
 
     /** The top bar's tray; one for the app, held by the primary editor. */
     val tray: Tray get() = (if (pane == Pane.PRIMARY) this else sibling ?: this).let { p ->
-        p.trayOrNull ?: Tray(com.neddy.nnotes.platform.JsonStore(java.io.File(appContext.filesDir, "tray.json")), com.neddy.nnotes.cast.Cast(p.view.context) { p.active }).also { p.trayOrNull = it }
+        p.trayOrNull ?: Tray(com.neddy.nnotes.platform.JsonStore(java.io.File(appContext.filesDir, "tray.json")), com.neddy.nnotes.cast.Cast(p.viewContext) { p.active }).also { p.trayOrNull = it }
     }
 
     /** Close every open pane, so the backstage is what's left. */

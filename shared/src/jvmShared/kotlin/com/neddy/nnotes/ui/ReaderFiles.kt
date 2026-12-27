@@ -15,13 +15,15 @@ import com.neddy.nnotes.platform.ReaderSheets
 import com.neddy.nnotes.platform.ReaderSlides
 import com.neddy.nnotes.platform.asZipRead
 import com.neddy.nnotes.platform.decodeText
+import com.neddy.nnotes.platform.realKind
 import com.neddy.nnotes.res.*
 import com.neddy.nnotes.ui.theme.Palette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.zip.ZipFile
 import kotlin.math.abs
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** A file open in the read-only reader. */
 data class ReaderFile(val uri: String, val name: String)
@@ -47,7 +49,12 @@ internal fun readerColors(p: Palette, background: String = Rgba.toHex(p.paper)) 
 
 /** Prints a reader file as the light reader shows it, into an A4 PDF in the cache (sideways when wide). Null if it will not open. Without [to], each call replaces the last file. */
 internal suspend fun readerFileToPdf(context: PlatformContext, editor: Editor, file: ReaderFile, to: File? = null, preview: Boolean = false): File? {
-    val content = withContext(Dispatchers.IO) { runCatching { readerHtmlBody(context, editor, file, readerLabels(context)) }.getOrNull() } ?: return null
+    // Chromium loads for the print while the file is read, rather than after.
+    val content = kotlinx.coroutines.coroutineScope {
+        val read = async(Dispatchers.IO) { runCatching { cachedReaderHtmlBody(context, editor, file, readerLabels(context)) }.getOrNull() }
+        withContext(Dispatchers.Main) { ReaderPrint.warmUp(context) }
+        read.await()
+    } ?: return null
     // A preview needs the first page only, so a long book prints just its start.
     val body = if (preview) ReaderHtml.previewCut(content.body, PREVIEW_CHARS) else content.body
     val html = ReaderHtml.printPage(body, readerColors(editor.readerPalette(dark = false), "#ffffff"), content.wide)
@@ -69,15 +76,15 @@ private fun raisedOnPaper(p: Palette): Rgba {
 
 /** Reader files already read, by uri and stamp, so a tab come back to or a convert after reading skips the read and the parse. */
 // shortcut: a fixed 8M-char budget (about 16 MB); size it from the memory class if big files still reload.
-private val readCache = object : android.util.LruCache<String, ReaderContent.Html>(8_000_000) {
+private val readCache = object : com.neddy.nnotes.platform.LruCache<String, ReaderContent.Html>(8_000_000) {
     override fun sizeOf(key: String, value: ReaderContent.Html) = value.body.length
 }
 
 /** [readerHtmlBody] through [readCache]; a body holding an open book zip is not kept, as its reader closes the zip. IO. */
-internal fun cachedReaderHtmlBody(context: Context, editor: Editor, file: ReaderFile, labels: ReaderHtml.Labels, serveImages: Boolean = false): ReaderContent.Html? {
+internal fun cachedReaderHtmlBody(context: PlatformContext, editor: Editor, file: ReaderFile, labels: ReaderHtml.Labels, serveImages: Boolean = false): ReaderContent.Html? {
     // A book's pictures come inlined or from its zip, and the labels in the app's language: each makes its own entry.
     val zipped = serveImages && ReaderKind.ofName(file.name) == ReaderKind.EPUB
-    val language = context.resources.configuration.locales[0].toLanguageTag()
+    val language = java.util.Locale.getDefault().toLanguageTag()
     val key = editor.stampOf(file.uri)?.let { "${file.uri}|$zipped|$language|${it.size}|${it.modified}" }
     key?.let { k -> readCache.get(k)?.let { return it } }
     val read = readerHtmlBody(context, editor, file, labels, serveImages)
@@ -176,15 +183,36 @@ private fun <T> withZip(context: PlatformContext, uri: Uri, block: (ReaderHtml.Z
     }
 }
 
-/** An image a Markdown file links to: first beside the file, then any file of that name in the vault, the way Obsidian finds it. */
-private fun readLinkedImage(context: PlatformContext, editor: Editor, md: Uri, path: String): ByteArray? {
+/** Finds files by name in a folder tree, nearest the top folder first. The walk goes only as far as a lookup needs and goes on
+ * from there for the next, so one link costs a few folder reads and many links one walk at most. Not thread-safe. */
+internal class LinkedFiles(rootId: String, private val children: (String) -> List<BrowseEntry>, private val folderId: (BrowseEntry) -> String) {
+    private val found = HashMap<String, BrowseEntry>()
+    private val seen = HashSet<String>()
+    private val queue = ArrayDeque<String>().apply { addLast(rootId) }
+
+    fun find(name: String): BrowseEntry? {
+        val key = name.lowercase()
+        while (key !in found && queue.isNotEmpty()) {
+            val id = queue.removeFirst()
+            if (!seen.add(id)) continue
+            val list = children(id)
+            list.forEach { if (!it.isDir) found.putIfAbsent(it.name.lowercase(), it) }
+            list.forEach { if (it.isDir) queue.addLast(folderId(it)) }
+        }
+        return found[key]
+    }
+}
+
+/** An image a Markdown file links to: first beside the file, then any file of that name in the [vault], the way Obsidian finds it. */
+private fun readLinkedImage(context: PlatformContext, md: Uri, path: String, vault: Lazy<LinkedFiles?>): ByteArray? {
     val besideMd = runCatching {
         val dir = DocumentsContract.getDocumentId(md).substringBeforeLast('/', "")
         val id = if (path.startsWith("/") || dir.isEmpty()) null else dir.substringBefore(':') + ":" + ReaderHtml.resolvePath(dir.substringAfter(':'), path)
         id?.let { readBytes(context, DocumentsContract.buildDocumentUriUsingTree(md, it)) }
     }.getOrNull()
     if (besideMd != null) return besideMd
-    val hit = editor.browseRoot?.let { editor.findLinkedFile(it, path) } ?: return null
+    val name = path.substringAfterLast('/').trim().lowercase().ifEmpty { return null }
+    val hit = vault.value?.find(name) ?: return null
     return runCatching { readBytes(context, parseUri(hit.documentUri)) }.getOrNull()
 }
 

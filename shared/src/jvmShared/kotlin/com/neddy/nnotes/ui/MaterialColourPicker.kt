@@ -1,6 +1,5 @@
 package com.neddy.nnotes.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,9 +72,10 @@ internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> U
     val coloured = light || prefs.materialStyle != MaterialStyle.MONOCHROME
     val tinted = coloured && prefs.materialStyle != MaterialStyle.RAINBOW
     val selected = colourPresets.firstOrNull { it.accent == prefs.materialAccent && it.surface == prefs.materialSurface }
-    Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.material_colour_presets), color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+    var picking by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(Res.string.material_colour_presets), color = palette.text.toComposeColor(), fontSize = 14.sp)
             Text(stringResource(selected?.name ?: Res.string.material_custom), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
         }
         FlowRow(
@@ -92,7 +96,7 @@ internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> U
             val accent = prefs.materialAccent.toComposeColor()
             val outline = palette.textDim.toComposeColor()
             Box {
-                Swatch(custom, coloured, stringResource(R.string.pref_accent_colour), Modifier.drawBehind {
+                Swatch(custom, coloured, stringResource(Res.string.pref_accent_colour), Modifier.drawBehind {
                     if (custom) drawRect(accent)
                     else drawCircle(outline, radius = size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))))
                 }) { picking = true }
@@ -100,19 +104,15 @@ internal fun MaterialColourPicker(prefs: Preferences, update: (Preferences) -> U
                 if (picking) ColorPickerPopup(prefs.materialAccent, emptyList(), { picking = false }) { update(prefs.copy(materialAccent = it)) }
             }
         }
-        CustomColourField(stringResource(Res.string.pref_accent_colour), prefs.materialAccent, coloured, Modifier.fillMaxWidth()) {
-            update(prefs.copy(materialAccent = it))
-        }
         if (!light) {
             // Auto takes the surfaces from the accent.
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.material_surface_colour), color = palette.text.toComposeColor(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+            PrefRow(stringResource(Res.string.material_surface_colour)) {
                 ColorOrNone(stringResource(Res.string.auto), prefs.materialSurface, Preferences.DEFAULT_MATERIAL_SURFACE, { update(prefs.copy(materialSurface = it)) }) { dismiss, pick ->
                     ColorPickerPopup(prefs.materialSurface ?: Preferences.DEFAULT_MATERIAL_SURFACE, emptyList(), dismiss, pick)
                 }
             }
             if (!tinted && prefs.materialSurface != null) {
-                Text(stringResource(Res.string.material_untinted_surfaces), color = palette.textDim.toComposeColor(), fontSize = 12.sp)
+                PrefHelp(stringResource(Res.string.material_untinted_surfaces))
             }
         }
     }

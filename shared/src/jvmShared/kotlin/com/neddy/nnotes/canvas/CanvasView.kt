@@ -30,6 +30,9 @@ expect class CanvasView(context: PlatformContext) {
     /** Pages turn sideways with a curl, so the side edges are kept from the system back swipe. */
     var curlEdges: Boolean
 
+    /** Each page shows its number while the note scrolls; Android only for now. */
+    var pageNumbers: Boolean
+
     fun toggleDebug()
 
     /** Repaint on the next frame. */

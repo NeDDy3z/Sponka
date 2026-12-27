@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
 import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatAlignJustify
 import androidx.compose.material.icons.filled.FormatBold
@@ -134,11 +135,14 @@ fun TextFormatBar(editor: Editor) {
             BarIcon(Icons.Filled.FormatStrikethrough, stringResource(Res.string.strikethrough), active = style.strike, shortcut = Keys.STRIKE) { editor.flowToggleStrike() }
             FontColorButton(editor, style.color)
             HighlightButton(editor, style.highlight)
-            BarIcon(Icons.Filled.FormatClear, stringResource(R.string.remove_formatting)) { editor.flowClearFormatting() }
+            BarIcon(Icons.Filled.FormatClear, stringResource(Res.string.remove_formatting)) { editor.flowClearFormatting() }
             BarDivider()
             if (!box) InsertButton(editor, enabled = editor.flowEditingActive && !inCell)
             LinkButton(editor, style.link)
             if (!box) CodeBlockButton(editor, para?.codeLang, enabled = !inCell)
+            BarIcon(Icons.Filled.DataObject, stringResource(Res.string.inline_code), active = style.code, enabled = !style.math && para?.codeLang == null) {
+                editor.flowToggleInlineCode()
+            }
             BarIcon(Icons.Filled.Functions, stringResource(Res.string.equation), active = style.math, enabled = editor.flowEditingActive) {
                 editor.flowToggleMath()
             }

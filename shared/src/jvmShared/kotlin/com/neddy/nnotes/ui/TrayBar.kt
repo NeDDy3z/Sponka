@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.neddy.nnotes.cast.Cast
 import com.neddy.nnotes.core.tray.Countdown
 import com.neddy.nnotes.core.tray.MINUTE_MS
 import com.neddy.nnotes.core.tray.Phase
@@ -68,6 +69,7 @@ import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.runtime.collectAsState
 
 /** A cell fills the strip down to its hairline, as a tab does. */
 private val CELL_H = STRIP_HEIGHT - 1.dp
@@ -106,7 +108,7 @@ internal fun TrayCells(tray: Tray) {
                     TrayItem.POMODORO -> PomodoroCell(tray, open == item, { open = item }, { open = null })
                     TrayItem.STOPWATCH -> StopwatchCell(tray, open == item, { open = item }, { open = null })
                     TrayItem.CAST -> {
-                        val name = stringResource(R.string.tray_cast)
+                        val name = stringResource(Res.string.tray_cast)
                         val on = tray.cast.url != null
                         Cell(name, lit = on, held = open == item, onClick = { open = item }, popup = { Popover(open == item, name, { open = null }) { CastPopover(tray.cast) } }) {
                             CellIcon(NnotesIcons.cast, lit = on)
@@ -125,6 +127,7 @@ internal fun TrayCells(tray: Tray) {
 /** A toolbar button for a tray tool: lit while it counts or casts, opening the same menu as its cell. */
 @Composable
 internal fun TrayToolButton(tray: Tray, item: com.neddy.nnotes.core.tools.ToolbarItem) {
+    if (item == com.neddy.nnotes.core.tools.ToolbarItem.CAST && !com.neddy.nnotes.cast.castSupported) return
     var open by remember { mutableStateOf(false) }
     val run = when (item) {
         com.neddy.nnotes.core.tools.ToolbarItem.TIMER -> tray.timer.run
@@ -154,7 +157,7 @@ internal fun TrayToolButton(tray: Tray, item: com.neddy.nnotes.core.tools.Toolba
                 Popover(open, name, close) { PomodoroPopover(tray) }
             }
             com.neddy.nnotes.core.tools.ToolbarItem.CAST -> {
-                val name = stringResource(R.string.tray_cast)
+                val name = stringResource(Res.string.tray_cast)
                 ToolbarIcon(NnotesIcons.cast, name, active = open || tray.cast.url != null) { open = true }
                 Popover(open, name, close) { CastPopover(tray.cast) }
             }
@@ -355,18 +358,7 @@ private fun ClockCell(tray: Tray, open: Boolean, onOpen: () -> Unit, onDismiss: 
 @Composable
 private fun batteryState(): BatteryState? {
     val context = LocalPlatformContext.current
-    val state by produceState<BatteryState?>(null) {
-        while (true) {
-            value = com.neddy.nnotes.platform.batteryState(context)
-            delay(5_000L)
-        }
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) = read(i)
-        }
-        // The broadcast is sticky, so registering hands back the current state at once.
-        read(ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED))
-        awaitDispose { context.unregisterReceiver(receiver) }
-    }
+    val state by remember(context) { com.neddy.nnotes.platform.batteryStates(context) }.collectAsState(null)
     return state
 }
 
@@ -399,6 +391,7 @@ internal fun trayLabel(item: TrayItem): String = stringResource(
         TrayItem.TIMER -> Res.string.tray_timer
         TrayItem.POMODORO -> Res.string.tray_pomodoro
         TrayItem.STOPWATCH -> Res.string.tray_stopwatch
+        TrayItem.CAST -> Res.string.tray_cast
         TrayItem.CLOCK -> Res.string.tray_clock
         TrayItem.HIDE_TOOLBAR -> Res.string.tray_hide_toolbar
     },
@@ -574,7 +567,7 @@ private fun CastPopover(cast: Cast) {
     MenuCard(buildList {
         if (url != null) add {
             Column(Modifier.padding(10.dp)) {
-                PanelCaption(stringResource(R.string.cast_watching, cast.viewers))
+                PanelCaption(stringResource(Res.string.cast_watching, cast.viewers))
                 SelectionContainer {
                     Text(url.removePrefix("http://"), color = LocalPalette.current.text.toComposeColor(), fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
@@ -582,17 +575,17 @@ private fun CastPopover(cast: Cast) {
         }
         add {
             Box(Modifier.padding(10.dp)) {
-                PanelSegmented(listOf(stringResource(R.string.caption_page), stringResource(R.string.cast_screen)), if (cast.wholePage) 0 else 1, { cast.wholePage = it == 0 })
+                PanelSegmented(listOf(stringResource(Res.string.caption_page), stringResource(Res.string.cast_screen)), if (cast.wholePage) 0 else 1, { cast.wholePage = it == 0 })
             }
         }
     })
     if (url == null) {
-        MenuAction(stringResource(R.string.tray_start), NnotesIcons.play, Modifier.fillMaxWidth()) { cast.start() }
+        MenuAction(stringResource(Res.string.tray_start), NnotesIcons.play, Modifier.fillMaxWidth()) { cast.start() }
     } else {
-        MenuAction(stringResource(R.string.recording_stop), NnotesIcons.close, Modifier.fillMaxWidth()) { cast.stop() }
+        MenuAction(stringResource(Res.string.recording_stop), NnotesIcons.close, Modifier.fillMaxWidth()) { cast.stop() }
     }
     Text(
-        stringResource(if (cast.failed) R.string.cast_failed else R.string.cast_note),
+        stringResource(if (cast.failed) Res.string.cast_failed else Res.string.cast_note),
         color = LocalPalette.current.textDim.toComposeColor(), fontSize = 12.sp, lineHeight = 16.sp,
         modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 6.dp),
     )

@@ -148,6 +148,13 @@ actual class InfiniteCanvasView(
             publish()
         }
 
+    /** How big the minimap is drawn, as [com.neddy.nnotes.core.infinite.Minimap.panel] takes it. */
+    actual var minimapScale: Double = 1.0
+        set(value) {
+            field = value
+            publish()
+        }
+
     actual var contentBounds: com.neddy.nnotes.core.geometry.Rect? = null
         set(value) {
             field = value
