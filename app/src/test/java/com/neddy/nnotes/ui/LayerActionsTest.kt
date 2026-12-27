@@ -172,6 +172,20 @@ class LayerActionsTest {
         assertEquals(setOf(1), sheet.hiddenLayers)
     }
 
+    @Test fun aDragOfTheOpacityIsOneStep() {
+        for (o in listOf(80, 55, 40)) actions.fade(1, o)
+        assertEquals(40, stack.byId(1)!!.opacity)
+        assertFalse(history.canUndo)
+        actions.endFade()
+        actions.endFade()
+        assertEquals(40, stack.byId(1)!!.opacity)
+        history.undo()
+        assertEquals(100, stack.byId(1)!!.opacity)
+        assertFalse(history.canUndo)
+        history.redo()
+        assertEquals(40, stack.byId(1)!!.opacity)
+    }
+
     @Test fun hidingThePdfIsUndoneAndRepaintsIt() {
         actions.setPdfVisible(false)
         assertFalse(stack.showsPdf(sheet))

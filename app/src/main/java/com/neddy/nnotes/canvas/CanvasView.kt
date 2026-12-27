@@ -546,7 +546,7 @@ class CanvasView @JvmOverloads constructor(
                         }
                     }
                 }
-                r.drawRaster(blit.ink, Rect(blit.dx, blit.dy, dw, dh))
+                st.drawInkRaster(r, blit.ink, blit.tint, Rect(blit.dx, blit.dy, dw, dh))
                 mainHandler.removeCallbacks(sharpDebounce)
                 // Off the exact rendered view (panned or zoomed): re-render for where we settle.
                 val exact = blit.scale == 1.0 && blit.dx == 0.0 && blit.dy == 0.0
@@ -584,7 +584,8 @@ class CanvasView @JvmOverloads constructor(
                     val gifs = IdentityHashMap<CanvasItem, Pt>()
                     for (item in page.items) {
                         if (item !is ImageItem || st.isLiftedItem(item) || st.hides(item, page) || !item.bounds().intersects(visLocal)) continue
-                        if (AnimatedGifs.movieOf(item.image) != null) gifs[item] = Pt.ZERO
+                        // shortcut: on a layer that fades or blends a GIF stays at its first frame, the one in the cache.
+                        if (st.document.layers.lookOf(item) == null && AnimatedGifs.movieOf(item.image) != null) gifs[item] = Pt.ZERO
                     }
                     if (gifs.isEmpty()) return@withSave
                     playing = true
@@ -783,12 +784,11 @@ class CanvasView @JvmOverloads constructor(
                             // Blit the pre-rendered opaque ribbon at the ink's alpha and blend,
                             // instead of re-tessellating the ribbon every frame.
                             val hc = st.highlighterCacheFor(item, page)
-                            val faint = if (st.fade?.fades(item) == true) com.neddy.nnotes.core.audio.InkFade.ALPHA else 1.0
                             // Composited over the finished page, so tape laid over it has to be cut out by hand.
                             val covers = coveringTapes(st, page, page.items, k, item.bounds())
                             r.withSave {
                                 if (covers != null) r.clipOutPolygons(covers)
-                                r.drawRasterBlended(hc.surface, hc.cover, item.renderColor.a / 255.0 * faint, item.blendMode)
+                                r.drawRasterBlended(hc.surface, hc.cover, item.renderColor.a / 255.0 * st.alphaOf(item), item.blendMode)
                             }
                         }
                     }

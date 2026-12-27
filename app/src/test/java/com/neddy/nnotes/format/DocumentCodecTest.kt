@@ -189,7 +189,7 @@ class DocumentCodecTest {
 
     @Test fun layersAndTheirItemsSurviveARoundTrip() {
         val doc = Document.blank(count = 1)
-        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(3, "Sketch", visible = false), Layer(5, locked = true))).also { it.active = 3; it.pdfHidden = true })
+        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(3, "Sketch", visible = false), Layer(5, locked = true, opacity = 35, multiply = true))).also { it.active = 3; it.pdfHidden = true })
         doc.pages[0].hiddenLayers = setOf(5, LayerStack.PDF)
         val bottom = Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0)))
         val sketch = Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(3.0, 4.0, 1.0))).also { it.layer = 3 }

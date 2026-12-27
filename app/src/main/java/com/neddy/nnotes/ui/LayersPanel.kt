@@ -55,6 +55,7 @@ import com.neddy.nnotes.core.pal.TextMeasurer
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
+import kotlin.math.roundToInt
 
 /**
  * The layer actions both editors offer, each one undo step. An editor says how its items are held
@@ -110,11 +111,15 @@ abstract class LayerActions {
     /** Shows or hides what is on the [toggled] layers; the paged editor repaints by itself. */
     protected open fun repaint(toggled: Set<Int>) {}
 
+    /** Layers may fade or blend another way now; the paged editor repaints an edit by itself, a [preview] of one it does not. */
+    protected open fun restyled(preview: Boolean) {}
+
     /** Saves a change no one undoes (the active layer). */
     protected abstract fun touched()
 
     fun changed(toggled: Set<Int> = emptySet()) {
         version++
+        restyled(preview = false)
         if (toggled.isNotEmpty()) repaint(toggled)
     }
 
@@ -154,6 +159,29 @@ abstract class LayerActions {
             s.update(id) { it.copy(visible = visible) }
             if (!visible) s.leave(id)
         }
+    }
+
+    fun setMultiply(id: Int, multiply: Boolean) = commit { edit { s -> s.update(id) { it.copy(multiply = multiply) } } }
+
+    /** The layer whose opacity is being dragged, and what it was before. */
+    private var fading: Pair<Int, Int>? = null
+
+    /** Shows layer [id] at [opacity] percent while a slider is dragged; [endFade] makes it one undo step. */
+    fun fade(id: Int, opacity: Int) {
+        val layer = stack.byId(id) ?: return
+        if (fading == null) fading = id to layer.opacity
+        if (layer.opacity == opacity) return
+        stack.update(id) { it.copy(opacity = opacity) }
+        version++
+        restyled(preview = true)
+    }
+
+    fun endFade() {
+        val (id, before) = fading ?: return
+        fading = null
+        val opacity = stack.byId(id)?.opacity ?: return
+        stack.update(id) { it.copy(opacity = before) }
+        if (opacity != before) commit { edit { s -> s.update(id) { it.copy(opacity = opacity) } } }
     }
 
     fun setPdfVisible(visible: Boolean) = commit { edit { it.pdfHidden = !visible } }
@@ -417,8 +445,9 @@ private fun PdfRow(actions: LayerActions, onMore: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.pdf_layer), color = (if (hidden) palette.textDim else palette.text).toComposeColor(), fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Box(Modifier.width(30.dp), contentAlignment = Alignment.Center) { Icon(NnotesIcons.lock, null, tint = palette.disabled.toComposeColor(), modifier = Modifier.size(18.dp)) }
         EyeButton(actions, LayerStack.PDF, !hidden, onActive = false) { actions.setPdfVisible(hidden) }
+        // Where a layer has its arrows, so the eyes line up.
+        Box(Modifier.width(60.dp), contentAlignment = Alignment.Center) { Icon(NnotesIcons.lock, null, tint = palette.disabled.toComposeColor(), modifier = Modifier.size(18.dp)) }
         RowButton(NnotesIcons.more, stringResource(R.string.layer_options), onActive = false, onClick = onMore)
     }
 }
@@ -536,6 +565,15 @@ private fun LayerOptions(actions: LayerActions, layers: List<Layer>, layer: Laye
         stringResource(if (layer.locked) R.string.unlock_layer else R.string.lock_layer),
     ) { onBack(); actions.setLocked(id, !layer.locked) }
     HideHereRow(actions, id, enabled = layer.visible, onBack)
+    MenuDivider()
+    DisposableEffect(id) { onDispose { actions.endFade() } }
+    Column(Modifier.padding(horizontal = 12.dp)) {
+        PanelSlider(
+            stringResource(R.string.caption_opacity), "${layer.opacity}%", layer.opacity.toFloat(), Layer.MIN_OPACITY.toFloat()..100f,
+            onChangeFinished = actions::endFade, buttonStep = 5f,
+        ) { actions.fade(id, it.roundToInt()) }
+        PanelToggle(stringResource(R.string.filter_multiply), layer.multiply) { actions.setMultiply(id, it) }
+    }
     MenuDivider()
     ListRow(NnotesIcons.cut, stringResource(R.string.cut), enabled = layers.size > 1) { onBack(); actions.copyLayer(id, cut = true) }
     ListRow(NnotesIcons.copy, stringResource(R.string.copy)) { onBack(); actions.copyLayer(id) }

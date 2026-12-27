@@ -206,7 +206,7 @@ class CanvasCodecTest {
 
     @Test fun layersAndTheirItemsSurviveARoundTrip() {
         val doc = InfiniteDocument()
-        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(2, "Ink", locked = true))).also { it.active = 0 })
+        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(2, "Ink", locked = true, opacity = 57))).also { it.active = 0 })
         doc.add(Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0), Sample(3.0, 4.0, 1.0))))
         doc.add(ImageItem(ImageData(imageFile(), 20, 10), Rect(0.0, 0.0, 20.0, 10.0)).apply { layer = 2 })
         val back = roundTrip(doc)

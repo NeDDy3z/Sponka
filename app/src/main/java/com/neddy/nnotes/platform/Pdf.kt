@@ -556,7 +556,8 @@ object PdfExporter {
         if (paper != null) fillPaper(renderer, page, cover, paper)
         paintRuling(page, renderer) // page ruling sits behind the ink
         renderer.endMark()
-        PageLayers.paint(page.items.forExport().shownOn(flow.layers, page), {
+        renderer.beginMark(Mark.Drawing) // what a layer that fades or blends is as a whole
+        PageLayers.paint(page.items.forExport().shownOn(flow.layers, page), renderer, flow.layers.looks(), cover, {
             flow.paint(page, renderer, cover, tagged = ctx.tags != null)
             for (link in flow.links(page)) renderer.addFlowLink(link)
         }) { item ->
@@ -573,6 +574,7 @@ object PdfExporter {
             }
             renderer.endMark()
         }
+        renderer.endMark()
         renderer.endPage()
     }
 
@@ -667,7 +669,7 @@ object PdfExporter {
                     MarkupPainter.paint(renderer, page.markups, doc.dpi / 72.0) // on bare paper, beneath the ruling
                 }
                 paintRuling(page, renderer) // ruling behind ink
-                PageLayers.paint(page.items.forExport().shownOn(flow.layers, page), { flow.paint(page, renderer, cover) }) { it.paint(renderer) }
+                PageLayers.paint(page.items.forExport().shownOn(flow.layers, page), renderer, flow.layers.looks(), cover, { flow.paint(page, renderer, cover) }) { it.paint(renderer) }
                 pdf.finishPage(pdfPage)
                 PdfItemRaster.releaseInkGeometry(page.items)
                 onProgress(index + 1, total)

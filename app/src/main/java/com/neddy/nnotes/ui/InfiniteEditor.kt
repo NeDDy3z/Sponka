@@ -11,6 +11,8 @@ import com.neddy.nnotes.canvas.InteractionController
 import com.neddy.nnotes.canvas.ItemClipboard
 import com.neddy.nnotes.canvas.isBehindHighlighter
 import com.neddy.nnotes.core.history.layerFor
+import com.neddy.nnotes.core.model.byLook
+import com.neddy.nnotes.core.model.composite
 import com.neddy.nnotes.core.model.layerless
 import com.neddy.nnotes.core.history.withLayer
 import com.neddy.nnotes.core.fill.ColorDrop
@@ -496,6 +498,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     /** Re-tessellate the whole document, after a load or a wholesale list replacement. */
     private fun rebuildScene() {
         scene.reset()
+        scene.looks = document.layers.looks()
         vectorMeshGen.clear()
         scene.batch { for (item in document.items) pushItem(item) }
         scene.setOrder(document.items)
@@ -669,6 +672,11 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         override fun repaint(toggled: Set<Int>) {
             scene.batch { for (item in document.items) if (item.layer in toggled && !item.layerless) pushItem(item) }
             scene.setOrder(document.items)
+            view.publish()
+        }
+
+        override fun restyled(preview: Boolean) {
+            scene.looks = stack.looks()
             view.publish()
         }
 
@@ -947,7 +955,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
             val period = spacing * com.neddy.nnotes.core.infinite.BackgroundPattern.levelMultiplier(spacing, res, bg.limitedGrid)
             com.neddy.nnotes.core.model.paintPagePattern(r, bg.pattern, bg.patternColor, period, bounds, bounds)
         }
-        for (item in items) item.paint(r)
+        items.byLook(document.layers.looks()) { run, look -> look.composite(r, bounds) { for (item in run) item.paint(r) } }
         return surface.bitmap
     }
 

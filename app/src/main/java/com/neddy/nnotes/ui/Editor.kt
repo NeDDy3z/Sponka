@@ -3,6 +3,8 @@ package com.neddy.nnotes.ui
 import com.neddy.nnotes.sync.OpenNotes
 import com.neddy.nnotes.sync.SyncManager
 import com.neddy.nnotes.ui.theme.audioLook
+import com.neddy.nnotes.core.model.byLook
+import com.neddy.nnotes.core.model.composite
 import com.neddy.nnotes.core.model.forExport
 import com.neddy.nnotes.core.model.shownOn
 import com.neddy.nnotes.core.model.addOnLayer
@@ -2613,7 +2615,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 }
                 val showFlow = only == null && local.w > 0.0 && local.h > 0.0
                 val items = itemsSnapshot(page).forExport().shownOn(state.document.layers, page).let { all -> if (only == null) all else all.filter { it in only } }
-                PageLayers.paint(items, { if (showFlow) state.paintFlow?.invoke(page, r, local) }) { it.paint(r) }
+                PageLayers.paint(items, r, state.document.layers.looks(), cover, { if (showFlow) state.paintFlow?.invoke(page, r, local) }) { it.paint(r) }
             }
         }
         return surface.bitmap
@@ -4507,17 +4509,16 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             paintBackground(page, r, scale, cover, lineFloor / scale)
         }
         val items = itemsSnapshot(page).shownOn(state.document.layers, page).let { if (forExport) it.forExport() else it }
-        val under = PageLayers.underText(items)
-        for (i in 0 until under) items[i].paint(r)
-        state.paintFlow?.invoke(page, r, cover)
-        (r as? com.neddy.nnotes.platform.AndroidRenderer)?.let { ar ->
-            ar.mathPace = com.neddy.nnotes.platform.MathRendering.Pace.STILL
-            state.paintMath?.invoke(page, ar, cover)
-            if (ar.standIns > 0) thumbsAwaitMath = true
-        }
-        for (i in under until items.size) {
+        PageLayers.paint(items, r, state.document.layers.looks(), cover, {
+            state.paintFlow?.invoke(page, r, cover)
+            (r as? com.neddy.nnotes.platform.AndroidRenderer)?.let { ar ->
+                ar.mathPace = com.neddy.nnotes.platform.MathRendering.Pace.STILL
+                state.paintMath?.invoke(page, ar, cover)
+                if (ar.standIns > 0) thumbsAwaitMath = true
+            }
+        }) {
             if (!active()) return null
-            items[i].paint(r)
+            it.paint(r)
         }
         // Painting built this page's ribbons, and the grid renders pages nowhere near the viewport.
         // Register it so the frame loop's sweep reclaims them like any other off-band page.
@@ -4618,6 +4619,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
         override fun repaint(toggled: Set<Int>) {
             if (com.neddy.nnotes.core.model.LayerStack.PDF in toggled) state.invalidateAllBackgrounds()
+        }
+
+        override fun restyled(preview: Boolean) {
+            if (!preview) return
+            state.previewInk()
+            view.requestRender()
         }
 
         override val holdsLayers get() = controller.holdsLayers
@@ -5350,7 +5357,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (page.pdfPage == null) MarkupPainter.paint(r, page.markups, doc.dpi / 72.0)
         // A closed note's flow is laid out locally (the published snapshot serves the open note only),
         // and only as far as this page, so a tile never sets the formulas further on.
-        PageLayers.paint(itemsSnapshot(page).shownOn(doc.layers, page), {
+        PageLayers.paint(itemsSnapshot(page).shownOn(doc.layers, page), r, doc.layers.looks(), Rect(0.0, 0.0, page.width, page.height), {
             if (!doc.flow.isEmpty) {
                 val frame = themedFlowLayout(doc)
                     .layout(doc.flow, doc.pages.map { PageBox(it.sourceWidth, it.sourceHeight, it.textMargins) }, doc.dpi, throughPage = index, firstPage = flowStart(doc))
@@ -5396,7 +5403,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             )
             r.scale(scale, scale)
             r.translate(-bounds.left, -bounds.top)
-            for (item in doc.items.toList().shownOn(doc.layers)) item.paint(r)
+            doc.items.toList().shownOn(doc.layers).byLook(doc.layers.looks()) { run, look ->
+                look.composite(r, bounds) { for (item in run) item.paint(r) }
+            }
         }
         return surface.bitmap
     }

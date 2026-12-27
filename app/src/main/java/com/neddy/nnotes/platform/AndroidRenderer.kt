@@ -53,6 +53,7 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
         return when (blend) {
             BlendMode.MULTIPLY -> android.graphics.BlendMode.MULTIPLY
             BlendMode.SCREEN -> android.graphics.BlendMode.SCREEN
+            BlendMode.PLUS -> android.graphics.BlendMode.PLUS
             BlendMode.SRC_OVER -> null
         }
     }
@@ -95,6 +96,20 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
         layerPaint.reset()
         layerPaint.alpha = (alpha.coerceIn(0.0, 1.0) * 255).toInt()
         layerPaint.blendMode = native
+        canvas.saveLayer(
+            bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(),
+            layerPaint,
+        )
+        scaleStack.addLast(scaleX)
+        scaleStack.addLast(scaleY)
+    }
+
+    override val blends: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
+    override fun saveLayerShade(bounds: Rect, alpha: Double) {
+        layerPaint.reset()
+        layerPaint.alpha = (alpha.coerceIn(0.0, 1.0) * 255).toInt()
+        layerPaint.colorFilter = BLACKEN
         canvas.saveLayer(
             bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(),
             layerPaint,
@@ -530,6 +545,9 @@ class AndroidRenderer(private val canvas: Canvas) : Renderer {
     }
 
     companion object {
+        /** Keeps only how opaque a pixel is. */
+        private val BLACKEN = android.graphics.PorterDuffColorFilter(android.graphics.Color.BLACK, PorterDuff.Mode.SRC_IN)
+
         /** Long-edge cap (device px) for an on-screen image decode, so extreme zoom can't OOM. */
         private const val DECODE_CAP_PX = 4096
     }

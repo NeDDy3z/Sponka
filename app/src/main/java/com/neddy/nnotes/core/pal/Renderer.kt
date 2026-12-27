@@ -17,8 +17,9 @@ enum class FillRule { NONZERO, EVEN_ODD }
  * blending; `MULTIPLY` darkens (the highlighter — it can't lighten dark ink, so
  * text stays legible). `SCREEN` is its mirror image, lightening instead, which is what
  * highlights a dark page. A renderer without real separable blends falls back to `SRC_OVER`.
+ * `PLUS` adds the colours up; only [Renderer.drawRasterBlended] takes it.
  */
-enum class BlendMode { SRC_OVER, MULTIPLY, SCREEN }
+enum class BlendMode { SRC_OVER, MULTIPLY, SCREEN, PLUS }
 
 /**
  * An outline pen. When [cosmetic] is true the [width] is in *device* pixels and
@@ -108,6 +109,12 @@ interface Renderer {
      * and preserves dark ink. Default falls back to plain alpha compositing.
      */
     fun saveLayerBlended(bounds: Rect, alpha: Double, blend: BlendMode) = saveLayerAlpha(bounds, alpha)
+
+    /** Whether [saveLayerBlended] and [drawRasterBlended] really blend here. */
+    val blends: Boolean get() = true
+
+    /** Like [saveLayerAlpha], but all the layer paints comes out black: how much of what is under it is left, and nothing more. */
+    fun saveLayerShade(bounds: Rect, alpha: Double) = saveLayerAlpha(bounds, alpha)
 
     /** Begin an offscreen layer over [bounds] that shows only where something is already painted, over it. Pair with [restore]. */
     fun saveLayerAtop(bounds: Rect) = saveLayerAlpha(bounds, 1.0)

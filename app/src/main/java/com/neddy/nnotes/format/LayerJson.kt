@@ -2,6 +2,7 @@ package com.neddy.nnotes.format
 
 import com.neddy.nnotes.core.model.Layer
 import com.neddy.nnotes.core.model.LayerStack
+import kotlin.math.roundToInt
 
 /** The manifest's "layers", "active_layer" and "pdf_hidden" keys, shared by notes and canvases. Written only once layers were used. */
 internal object LayerJson {
@@ -14,6 +15,8 @@ internal object LayerJson {
             if (l.name.isNotEmpty()) j.name("name").value(l.name)
             if (!l.visible) j.name("visible").value(false)
             if (l.locked) j.name("locked").value(true)
+            if (l.opacity < 100) j.name("opacity").value(l.opacity / 100.0)
+            if (l.multiply) j.name("blend").value("multiply")
             j.endObject()
         }
         j.endArray()
@@ -38,6 +41,8 @@ internal object LayerJson {
             var name = ""
             var visible = true
             var locked = false
+            var opacity = 100
+            var multiply = false
             p.beginObject()
             while (p.hasNext()) {
                 when (p.nextName()) {
@@ -45,11 +50,13 @@ internal object LayerJson {
                     "name" -> name = if (p.peek() == JsonPull.Token.STRING) p.nextString() else "".also { p.skipValue() }
                     "visible" -> visible = if (p.peek() == JsonPull.Token.BOOLEAN) p.nextBoolean() else true.also { p.skipValue() }
                     "locked" -> locked = if (p.peek() == JsonPull.Token.BOOLEAN) p.nextBoolean() else false.also { p.skipValue() }
+                    "opacity" -> if (p.peek() == JsonPull.Token.NUMBER) opacity = (p.nextDouble() * 100).roundToInt().coerceIn(Layer.MIN_OPACITY, 100) else p.skipValue()
+                    "blend" -> if (p.peek() == JsonPull.Token.STRING) multiply = p.nextString() == "multiply" else p.skipValue()
                     else -> p.skipValue()
                 }
             }
             p.endObject()
-            if (id != null && out.none { it.id == id }) out.add(Layer(id, name, visible, locked))
+            if (id != null && out.none { it.id == id }) out.add(Layer(id, name, visible, locked, opacity, multiply))
         }
         p.endArray()
         return out

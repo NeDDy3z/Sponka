@@ -13,6 +13,7 @@ class EditLayers(
 ) : Command {
     private val toggled = before.layers.filter { l -> after.byId(l.id)?.let { it.visible != l.visible } == true }.mapTo(HashSet()) { it.id }
         .also { if (before.pdfHidden != after.pdfHidden) it += LayerStack.PDF }
+    private val restyled = before.layers.any { l -> after.byId(l.id)?.let { it.opacity != l.opacity || it.multiply != l.multiply } == true }
 
     override fun redo() {
         stack.restore(after)
@@ -24,8 +25,8 @@ class EditLayers(
         onChange(toggled)
     }
 
-    /** Only showing or hiding a layer looks different by itself; a reorder's items move in a step of their own. */
-    override fun touched(locate: (CanvasItem) -> Page?): List<Pair<Page, CanvasItem>>? = if (toggled.isEmpty()) emptyList() else null
+    /** Only showing, hiding, fading or blending a layer looks different by itself; a reorder's items move in a step of their own. */
+    override fun touched(locate: (CanvasItem) -> Page?): List<Pair<Page, CanvasItem>>? = if (toggled.isEmpty() && !restyled) emptyList() else null
 }
 
 /** What one page hides on its own changed. [onChange] is told which layers were shown or hidden there. */

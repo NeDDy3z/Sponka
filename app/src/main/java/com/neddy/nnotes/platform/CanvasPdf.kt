@@ -1,6 +1,8 @@
 package com.neddy.nnotes.platform
 
 import com.neddy.nnotes.core.geometry.Rect
+import com.neddy.nnotes.core.model.byLook
+import com.neddy.nnotes.core.model.composite
 import com.neddy.nnotes.core.model.forExport
 import com.neddy.nnotes.core.model.shownOn
 import android.content.Context
@@ -115,25 +117,32 @@ object CanvasPdfExporter {
         r.beginMark(Mark.Decoration)
         paintRuling(doc, r, layout)
         r.endMark()
-        items.forEachIndexed { index, item ->
-            if (isCancelled()) return false
-            r.beginMark(PdfTags.markOf(item))
-            if (PdfItemRaster.needsRaster(item)) {
-                PdfItemRaster.item(item, cover)?.let { raster ->
-                    r.drawItemBitmap(raster.bmp, raster.rect)
-                    raster.bmp.recycle()
+        var done = 0
+        r.beginMark(Mark.Drawing) // what a layer that fades or blends is as a whole
+        items.byLook(doc.layers.looks()) { run, look ->
+            look.composite(r, cover) {
+                for (item in run) {
+                    if (isCancelled()) return false
+                    r.beginMark(PdfTags.markOf(item))
+                    if (PdfItemRaster.needsRaster(item)) {
+                        PdfItemRaster.item(item, cover)?.let { raster ->
+                            r.drawItemBitmap(raster.bmp, raster.rect)
+                            raster.bmp.recycle()
+                        }
+                        if (item is ShapeItem) item.paintLabel(r)
+                        if (item is ConnectorItem) item.paintLabel(r)
+                    } else {
+                        item.paint(r)
+                    }
+                    r.endMark()
+                    // Let the ribbon go the moment the single pass is past it, so a dense canvas's whole
+                    // worth of geometry is never resident at once — least of all during the write below.
+                    PdfItemRaster.releaseInkGeometry(item)
+                    onProgress(++done, items.size)
                 }
-                if (item is ShapeItem) item.paintLabel(r)
-                if (item is ConnectorItem) item.paintLabel(r)
-            } else {
-                item.paint(r)
             }
-            r.endMark()
-            // Let the ribbon go the moment the single pass is past it, so a dense canvas's whole
-            // worth of geometry is never resident at once — least of all during the write below.
-            PdfItemRaster.releaseInkGeometry(item)
-            onProgress(index + 1, items.size)
         }
+        r.endMark()
         r.endPage()
         return !isCancelled()
     }

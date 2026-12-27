@@ -1,11 +1,31 @@
 package com.neddy.nnotes.core.model
 
-/** One user layer. A blank [name] shows as "Layer N" in the user's language. */
-data class Layer(val id: Int, val name: String = "", val visible: Boolean = true, val locked: Boolean = false) {
+import com.neddy.nnotes.core.geometry.Rect
+import com.neddy.nnotes.core.pal.BlendMode
+import com.neddy.nnotes.core.pal.Renderer
+
+/** One user layer. A blank [name] shows as "Layer N" in the user's language. [opacity] is in percent. */
+data class Layer(
+    val id: Int,
+    val name: String = "",
+    val visible: Boolean = true,
+    val locked: Boolean = false,
+    val opacity: Int = 100,
+    val multiply: Boolean = false,
+) {
+    /** Painted item by item, with nothing done to the layer as a whole. */
+    val plain: Boolean get() = opacity >= 100 && !multiply
+
+    val alpha: Double get() = opacity / 100.0
+    val blend: BlendMode get() = if (multiply) BlendMode.MULTIPLY else BlendMode.SRC_OVER
+
     /** How a tool kept to this layer remembers it, in every file: by name, or by number while it has none. */
     val key: String get() = name.ifBlank { numberKey(id) }
 
     companion object {
+        /** The least a layer fades to: hiding it is what the eye is for. */
+        const val MIN_OPACITY = 10
+
         fun numberKey(id: Int) = "#${id + 1}"
     }
 }
@@ -34,6 +54,14 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
 
     /** True for a note or canvas that never had layers touched: nothing to save. */
     val isDefault: Boolean get() = layers.size == 1 && layers[0] == Layer(DEFAULT_ID) && !pdfHidden
+
+    /** This stack as a painter off the main thread can read it, or null when every layer paints [Layer.plain]. */
+    fun looks(): LayerStack? = if (layers.all { it.plain }) null else copy()
+
+    /** The layer [item] is on, when that fades or blends as a whole. */
+    fun lookOf(item: CanvasItem): Layer? = if (item.layerless || isPaper(item)) null else byId(item.layer)?.takeUnless { it.plain }
+
+    val multiplies: Boolean get() = layers.any { it.multiply }
 
     fun byId(id: Int): Layer? = layers.firstOrNull { it.id == id }
 
@@ -188,6 +216,27 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
 /** [this], a canvas's items or those of [page], without the ones on hidden layers: what every painter and export draws. */
 fun List<CanvasItem>.shownOn(stack: LayerStack, page: Page? = null): List<CanvasItem> =
     if (stack.layers.all { it.visible } && page?.hiddenLayers.isNullOrEmpty()) this else filter { stack.shows(it, page) }
+
+/** Gives [paint] these items in runs, each with the layer that fades or blends it as a whole under [looks], or null. */
+inline fun List<CanvasItem>.byLook(looks: LayerStack?, paint: (run: List<CanvasItem>, look: Layer?) -> Unit) {
+    if (looks == null) return paint(this, null)
+    var from = 0
+    while (from < size) {
+        val look = looks.lookOf(this[from])
+        var to = from + 1
+        while (to < size && looks.lookOf(this[to]) === look) to++
+        paint(subList(from, to), look)
+        from = to
+    }
+}
+
+/** [paint] through one layer over [area] with this layer's opacity and blend, or straight on [r] without one. */
+inline fun Layer?.composite(r: Renderer, area: Rect, paint: () -> Unit) {
+    if (this == null) return paint()
+    r.saveLayerBlended(area, alpha, blend)
+    paint()
+    r.restore()
+}
 
 fun Page.hidesLayer(id: Int): Boolean = hiddenLayers.isNotEmpty() && id in hiddenLayers
 
