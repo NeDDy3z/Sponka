@@ -447,11 +447,10 @@ fun PreferencesPane(
                     }
                 }
                 if (backupOpen) BackupDialog(onDismiss = { backupOpen = false }) { onBackup(true, it) }
-                if (com.neddy.nnotes.BuildConfig.FLAVOR != "fdroid") {
-                    Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_update))) {
-                        PrefCard(stringResource(R.string.pref_updates)) {
-                            UpdateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
-                        }
+                Box(Modifier.searchAnchor(stringResource(R.string.search_keywords_update))) {
+                    PrefCard(stringResource(R.string.pref_updates)) {
+                        if (com.neddy.nnotes.BuildConfig.FLAVOR == "fdroid") UpdateSection(prefs.checkFdroidUpdates) { updateHome(prefs.copy(checkFdroidUpdates = it)) }
+                        else UpdateSection(prefs.checkUpdatesOnStartup) { updateHome(prefs.copy(checkUpdatesOnStartup = it)) }
                     }
                 }
                 PrefCard(spacing = 0.dp, vertical = 4.dp) {

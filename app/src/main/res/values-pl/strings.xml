@@ -1719,6 +1719,7 @@
     <string name="download">Pobierz</string>
     <string name="failed_reason">Niepowodzenie: %1$s</string>
     <string name="update_intro">Sprawdź na GitHub, czy jest nowsza wersja Sponka.</string>
+    <string name="update_intro_fdroid">Sprawdź na F-Droid, czy jest nowsza wersja Sponka.</string>
     <string name="update_check_on_startup">Sprawdzaj aktualizacje przy uruchomieniu aplikacji</string>
     <string name="update_check_failed">Nie udało się sprawdzić aktualizacji</string>
     <string name="update_check">Sprawdź aktualizacje</string>

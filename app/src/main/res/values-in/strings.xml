@@ -1647,6 +1647,7 @@
     <string name="download">Unduh</string>
     <string name="failed_reason">Gagal: %1$s</string>
     <string name="update_intro">Periksa GitHub untuk rilis Sponka yang lebih baru.</string>
+    <string name="update_intro_fdroid">Periksa F-Droid untuk rilis Sponka yang lebih baru.</string>
     <string name="update_check_on_startup">Periksa pembaruan saat aplikasi dimulai</string>
     <string name="update_check_failed">Gagal memeriksa pembaruan</string>
     <string name="update_check">Periksa pembaruan</string>

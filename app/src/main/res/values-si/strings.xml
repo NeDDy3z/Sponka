@@ -1672,6 +1672,7 @@
     <string name="download">බාගත කරන්න</string>
     <string name="failed_reason">අසාර්ථකයි: %1$s</string>
     <string name="update_intro">නවතම Sponka නිකුතුවක් සඳහා GitHub පරීක්ෂා කරන්න.</string>
+    <string name="update_intro_fdroid">නවතම Sponka නිකුතුවක් සඳහා F-Droid පරීක්ෂා කරන්න.</string>
     <string name="update_check_on_startup">යෙදුම ආරම්භ වන විට යාවත්කාලීන පරීක්ෂා කරන්න</string>
     <string name="update_check_failed">යාවත්කාලීන පරීක්ෂාව අසාර්ථකයි</string>
     <string name="update_check">යාවත්කාලීන පරීක්ෂා කරන්න</string>

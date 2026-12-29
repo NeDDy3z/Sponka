@@ -1648,6 +1648,7 @@
     <string name="download">ดาวน์โหลด</string>
     <string name="failed_reason">ล้มเหลว: %1$s</string>
     <string name="update_intro">ตรวจหา Sponka รุ่นใหม่บน GitHub</string>
+    <string name="update_intro_fdroid">ตรวจหา Sponka รุ่นใหม่บน F-Droid</string>
     <string name="update_check_on_startup">ตรวจหาอัปเดตเมื่อเริ่มแอป</string>
     <string name="update_check_failed">ตรวจหาอัปเดตไม่สำเร็จ</string>
     <string name="update_check">ตรวจหาอัปเดต</string>

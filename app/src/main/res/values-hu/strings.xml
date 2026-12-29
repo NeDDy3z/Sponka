@@ -1672,6 +1672,7 @@
     <string name="download">Letöltés</string>
     <string name="failed_reason">Sikertelen: %1$s</string>
     <string name="update_intro">Újabb Sponka-kiadás keresése a GitHubon.</string>
+    <string name="update_intro_fdroid">Újabb Sponka-kiadás keresése az F-Droidon.</string>
     <string name="update_check_on_startup">Frissítések keresése az alkalmazás indításakor</string>
     <string name="update_check_failed">Nem sikerült frissítést keresni</string>
     <string name="update_check">Frissítések keresése</string>

@@ -1697,6 +1697,7 @@
     <string name="download">Transferir</string>
     <string name="failed_reason">Falhou: %1$s</string>
     <string name="update_intro">Procure no GitHub uma versão mais recente do Sponka.</string>
+    <string name="update_intro_fdroid">Procure no F-Droid uma versão mais recente do Sponka.</string>
     <string name="update_check_on_startup">Procurar atualizações ao iniciar a aplicação</string>
     <string name="update_check_failed">Falha ao procurar atualizações</string>
     <string name="update_check">Procurar atualizações</string>

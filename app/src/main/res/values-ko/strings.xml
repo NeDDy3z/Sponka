@@ -1648,6 +1648,7 @@
     <string name="download">다운로드</string>
     <string name="failed_reason">실패: %1$s</string>
     <string name="update_intro">GitHub에서 최신 Sponka 릴리스를 확인합니다.</string>
+    <string name="update_intro_fdroid">F-Droid에서 최신 Sponka 릴리스를 확인합니다.</string>
     <string name="update_check_on_startup">앱을 시작할 때 업데이트 확인</string>
     <string name="update_check_failed">업데이트 확인 실패</string>
     <string name="update_check">업데이트 확인</string>

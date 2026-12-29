@@ -1668,6 +1668,7 @@
     <string name="download">Stáhnout</string>
     <string name="failed_reason">Selhalo: %1$s</string>
     <string name="update_intro">Zkontroluje na GitHubu, jestli je k dispozici novější verze Sponka.</string>
+    <string name="update_intro_fdroid">Zkontroluje na F-Droidu, jestli je k dispozici novější verze Sponka.</string>
     <string name="update_check_on_startup">Kontrolovat aktualizace při spuštění aplikace</string>
     <string name="update_check_failed">Kontrola aktualizací se nezdařila</string>
     <string name="update_check">Zkontrolovat aktualizace</string>

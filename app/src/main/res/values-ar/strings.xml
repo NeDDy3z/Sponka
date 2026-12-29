@@ -1768,6 +1768,7 @@
     <string name="download">تنزيل</string>
     <string name="failed_reason">فشل: %1$s</string>
     <string name="update_intro">تحقق من وجود إصدار أحدث من Sponka على GitHub.</string>
+    <string name="update_intro_fdroid">تحقق من وجود إصدار أحدث من Sponka على F-Droid.</string>
     <string name="update_check_on_startup">التحقق من وجود تحديثات عند بدء التطبيق</string>
     <string name="update_check_failed">فشل التحقق من وجود تحديثات</string>
     <string name="update_check">التحقق من وجود تحديثات</string>

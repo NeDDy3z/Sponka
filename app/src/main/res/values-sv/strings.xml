@@ -1672,6 +1672,7 @@
     <string name="download">Ladda ner</string>
     <string name="failed_reason">Misslyckades: %1$s</string>
     <string name="update_intro">Sök efter en nyare Sponka-version på GitHub.</string>
+    <string name="update_intro_fdroid">Sök efter en nyare Sponka-version på F-Droid.</string>
     <string name="update_check_on_startup">Sök efter uppdateringar när appen startar</string>
     <string name="update_check_failed">Det gick inte att söka efter uppdateringar</string>
     <string name="update_check">Sök efter uppdateringar</string>

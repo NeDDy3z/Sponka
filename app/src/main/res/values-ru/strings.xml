@@ -1668,6 +1668,7 @@
     <string name="download">Скачать</string>
     <string name="failed_reason">Ошибка: %1$s</string>
     <string name="update_intro">Проверить на GitHub наличие новой версии Sponka.</string>
+    <string name="update_intro_fdroid">Проверить на F-Droid наличие новой версии Sponka.</string>
     <string name="update_check_on_startup">Проверять обновления при запуске приложения</string>
     <string name="update_check_failed">Не удалось проверить обновления</string>
     <string name="update_check">Проверить обновления</string>

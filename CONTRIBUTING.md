@@ -28,7 +28,7 @@ There are three build flavors, one per channel:
 | ----- | ----- | ----- |
 | `github` | `assembleGithubRelease` | Built-in updater. ONNX Runtime is downloaded with the math add-on |
 | `play` | `bundlePlayRelease` | No updater. ONNX Runtime is bundled, since Play does not allow downloading native code |
-| `fdroid` | `assembleFdroidRelease` | No updater, no handwriting or math recognition (ML Kit is not free software) |
+| `fdroid` | `assembleFdroidRelease` | Optional check for a newer version on F-Droid, off by default. No handwriting or math recognition (ML Kit is not free software) |
 
 ## Testing
 

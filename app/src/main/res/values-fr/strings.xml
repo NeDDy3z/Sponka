@@ -1621,6 +1621,7 @@
     <string name="download">Télécharger</string>
     <string name="failed_reason">Échec : %1$s</string>
     <string name="update_intro">Rechercher sur GitHub une version plus récente de Sponka.</string>
+    <string name="update_intro_fdroid">Rechercher sur F-Droid une version plus récente de Sponka.</string>
     <string name="update_check_on_startup">Rechercher des mises à jour au démarrage de l\'application</string>
     <string name="update_check_failed">Échec de la recherche de mises à jour</string>
     <string name="update_check">Rechercher des mises à jour</string>

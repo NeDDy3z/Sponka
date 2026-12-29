@@ -1508,6 +1508,7 @@
     <string name="download">下载</string>
     <string name="failed_reason">失败：%1$s</string>
     <string name="update_intro">在 GitHub 上检查是否有更新的 Sponka 版本。</string>
+    <string name="update_intro_fdroid">在 F-Droid 上检查是否有更新的 Sponka 版本。</string>
     <string name="update_check_on_startup">应用启动时检查更新</string>
     <string name="update_check_failed">检查更新失败</string>
     <string name="update_check">检查更新</string>

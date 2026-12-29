@@ -36,7 +36,7 @@ internal val GENERAL_RESETS = listOfNotNull(
         it.copy(startFullscreen = D.startFullscreen, keepScreenOn = D.keepScreenOn, keepScreenOnMinutes = D.keepScreenOnMinutes, disableBackButton = D.disableBackButton)
     },
     ResetSection(R.string.pref_language, act = { _, context -> AppLanguage.set(context, "") }),
-    ResetSection(R.string.pref_updates) { it.copy(checkUpdatesOnStartup = D.checkUpdatesOnStartup) }.takeIf { com.neddy.nnotes.BuildConfig.FLAVOR != "fdroid" },
+    ResetSection(R.string.pref_updates) { it.copy(checkUpdatesOnStartup = D.checkUpdatesOnStartup, checkFdroidUpdates = D.checkFdroidUpdates) },
 )
 
 private val CODE_RESET = ResetSection(R.string.pref_code_highlighting, act = { editor, _ -> editor.resetCodeTheme() }) { it.copy(defaultCodeLanguage = D.defaultCodeLanguage) }

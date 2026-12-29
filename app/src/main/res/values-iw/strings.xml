@@ -1696,6 +1696,7 @@
     <string name="download">הורדה</string>
     <string name="failed_reason">הפעולה נכשלה: %1$s</string>
     <string name="update_intro">בדיקה ב-GitHub אם יש גרסה חדשה יותר של Sponka.</string>
+    <string name="update_intro_fdroid">בדיקה ב-F-Droid אם יש גרסה חדשה יותר של Sponka.</string>
     <string name="update_check_on_startup">בדיקת עדכונים בהפעלת האפליקציה</string>
     <string name="update_check_failed">בדיקת העדכונים נכשלה</string>
     <string name="update_check">בדיקת עדכונים</string>

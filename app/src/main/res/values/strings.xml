@@ -1675,6 +1675,7 @@
     <string name="download">Download</string>
     <string name="failed_reason">Failed: %1$s</string>
     <string name="update_intro">Check GitHub for a newer Sponka release.</string>
+    <string name="update_intro_fdroid">Check F-Droid for a newer Sponka release.</string>
     <string name="update_check_on_startup">Check for updates when the app starts</string>
     <string name="update_check_failed">Update check failed</string>
     <string name="update_check">Check for updates</string>

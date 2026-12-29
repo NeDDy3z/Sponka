@@ -1674,6 +1674,7 @@
     <string name="download">İndir</string>
     <string name="failed_reason">Başarısız: %1$s</string>
     <string name="update_intro">Daha yeni bir Sponka sürümü için GitHub\'ı kontrol edin.</string>
+    <string name="update_intro_fdroid">Daha yeni bir Sponka sürümü için F-Droid\'i kontrol edin.</string>
     <string name="update_check_on_startup">Uygulama başlarken güncellemeleri kontrol et</string>
     <string name="update_check_failed">Güncelleme kontrolü başarısız</string>
     <string name="update_check">Güncellemeleri kontrol et</string>

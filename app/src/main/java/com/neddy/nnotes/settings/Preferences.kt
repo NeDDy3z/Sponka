@@ -118,6 +118,8 @@ data class Preferences(
     val disableBackButton: Boolean = false,
     /** Look for a newer release on GitHub each time the app starts. */
     val checkUpdatesOnStartup: Boolean = true,
+    /** The same on F-Droid, in the F-Droid build only: off unless asked for. */
+    val checkFdroidUpdates: Boolean = false,
     /** Whether the hairline outline around every page is left undrawn. */
     val hidePageBorders: Boolean = false,
     /** Whole pages of read-only files roll over like paper; notes keep theirs in their View settings. */
@@ -323,6 +325,7 @@ data class Preferences(
         .put("tabs_fill_bar", tabsFillBar)
         .put("disable_back_button", disableBackButton)
         .put("check_updates_on_startup", checkUpdatesOnStartup)
+        .put("check_fdroid_updates", checkFdroidUpdates)
         .put("hide_page_borders", hidePageBorders)
         .put("page_curl", pageCurl)
         .put("show_zoom_bar", showZoomBar)
@@ -579,6 +582,7 @@ data class Preferences(
                 tabsFillBar = o.optBoolean("tabs_fill_bar", false),
                 disableBackButton = o.optBoolean("disable_back_button", false),
                 checkUpdatesOnStartup = o.optBoolean("check_updates_on_startup", true),
+                checkFdroidUpdates = o.optBoolean("check_fdroid_updates", false),
                 hidePageBorders = o.optBoolean("hide_page_borders", false),
                 pageCurl = o.optBoolean("page_curl", false),
                 showZoomBar = o.optBoolean("show_zoom_bar", false),
