@@ -602,6 +602,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
     /** Turn [by] pages or spreads on from [from] (the page in view by default); past either end the script reports an edge. */
     fun turn(by: Int, from: Int? = null) {
         // A tap or key rolls the page over only once the page script has turned, so the last page never rolls and comes back.
+        if (curlBusy) return
         if (from == null && abs(by) == 1 && startCurl(by, null)) {
             curlAuto = true
             return
@@ -711,8 +712,6 @@ internal class ReaderWebView(context: Context) : WebView(context) {
     private var captureTicket = 0
     /** The turn is asked of the page script; the screen it turns to is not caught yet. */
     private var curlWaits = false
-    /** The turn ran into another part, which is loading; until it lands nothing has moved yet. */
-    private var curlLoading = false
     /** A tap or key began the curl: it rolls over by itself once the new page is caught. */
     private var curlAuto = false
     /** The turn was let go short: the page goes back to [curlFrom], from [revertLoads] loads on when it crossed into another part. */
@@ -725,6 +724,12 @@ internal class ReaderWebView(context: Context) : WebView(context) {
     private var curlDragAt = 0L
     private var capturing = false
 
+    /** The page is on its way back, from the finger letting it go to the page script showing [curlFrom] again. */
+    private var curlBack = false
+
+    /** Whether a turn is still being asked for or taken back: where the reader is is not settled, so no other turn may begin. */
+    val curlBusy get() = curlWaits || curlBack
+
     /** Begin a curl turning [by] (1 or -1), held at [grabY] or, with none, a little below the middle. False when pages do not curl. */
     fun startCurl(by: Int, grabY: Float?): Boolean {
         if (!curl || !turnsWhole || !ready || width == 0 || height == 0) return false
@@ -735,25 +740,25 @@ internal class ReaderWebView(context: Context) : WebView(context) {
         curlGrab = grabY?.let { it / height } ?: 0.62f
         curlLift = 0f
         curlProgress = 0f
+        curlTarget = 0f
         curlDragged = 0f
         curlSpeed = 0f
         curlDragAt = android.os.SystemClock.uptimeMillis()
         curlWaits = true
-        curlLoading = false
         curlAuto = false
         val ticket = ++curlTicket
         readBox { rects ->
             if (ticket != curlTicket) return@readBox
             curlOld = com.neddy.nnotes.canvas.PageCurl.View(capture(), rects)
             evaluateJavascript("window.R&&R.turn($by)", null)
-            // Past the file's first or last page nothing turns: the page settles back. A part still loading gets longer.
+            // The script answers every turn, past the file's ends too; this is only for one that never does.
             fun giveUp() {
-                if (ticket == curlTicket && curlWaits && !curlMoved()) {
-                    curlWaits = false
-                    settleCurl(false)
-                }
+                if (ticket != curlTicket || !curlWaits) return
+                if (!ready) { postDelayed(::giveUp, 1000); return }
+                if (curlMoved()) return clearCurl()
+                curlWaits = false
+                settleCurl(false)
             }
-            postDelayed({ if (!curlLoading) giveUp() }, 450)
             postDelayed(::giveUp, 5000)
             invalidate()
         }
@@ -764,16 +769,27 @@ internal class ReaderWebView(context: Context) : WebView(context) {
     fun dragCurl(x: Float, dx: Float, dy: Float) {
         if (curlAnim != null) return
         val dragged = if ((dx < 0) == curlForward) abs(dx) / width else 0f
-        val target = if (dragged > 0f) curlUnder(x) else 0f
+        curlTarget = if (dragged > 0f) curlUnder(x) else 0f
         val now = android.os.SystemClock.uptimeMillis()
         val dt = (now - curlDragAt).coerceAtLeast(1L) / 1000f
         // The flick is the finger's speed, in screen widths a second, not the eased roll's.
         curlSpeed = curlSpeed * 0.5f + (dragged - curlDragged) / dt * 0.5f
         curlDragAt = now
         curlDragged = dragged
-        // Eased in, so a grab mid-page rolls from the edge to the finger over a few frames rather than jumping.
-        curlProgress += (target - curlProgress) * 0.4f
         curlLift = dy / height
+        rollToFinger()
+    }
+
+    /** Where the finger holds the turn, which [curlProgress] is eased to. */
+    private var curlTarget = 0f
+    private val rollStep = Runnable { rollToFinger() }
+
+    /** Eased in, so a grab mid-page or a page caught late rolls from the edge to the finger over a few frames rather than jumping. */
+    private fun rollToFinger() {
+        removeCallbacks(rollStep)
+        if (curlOld == null || curlNew == null || curlAnim != null || curlBack) return
+        curlProgress += (curlTarget - curlProgress) * 0.4f
+        if (abs(curlTarget - curlProgress) > 0.002f) postOnAnimation(rollStep)
         invalidate()
     }
 
@@ -804,6 +820,10 @@ internal class ReaderWebView(context: Context) : WebView(context) {
     }
 
     fun settleCurl(turnOver: Boolean) {
+        // Let go before the page it turns to is caught: it rolls over once it is.
+        if (turnOver && curlWaits) { curlAuto = true; return }
+        curlAuto = false
+        curlBack = !turnOver
         curlAnim?.cancel()
         val to = if (turnOver) 1f else 0f
         val ticket = curlTicket
@@ -820,12 +840,22 @@ internal class ReaderWebView(context: Context) : WebView(context) {
                     } else {
                         curlReverting = true
                         curlReport()
-                        postDelayed({ if (ticket == curlTicket) clearCurl() }, 1500)
+                        awaitRevert(ticket, 4)
                     }
                 }
             })
             start()
         }
+    }
+
+    /** Keep the old page shown until the script is back on it, asking again when it is slow; cleared before that, the wrong page would show. */
+    private fun awaitRevert(ticket: Int, tries: Int) {
+        postDelayed({
+            if (ticket != curlTicket) return@postDelayed
+            if (tries == 0 || (ready && !curlMoved())) return@postDelayed clearCurl()
+            if (ready && loads == curlLoads) showPage(curlFrom)
+            awaitRevert(ticket, tries - 1)
+        }, 1500)
     }
 
     /** Whether the page script has left the page the curl began on. */
@@ -851,8 +881,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
                 curlWaits = false
                 when {
                     curlAuto -> { curlAuto = false; settleCurl(true) }
-                    curlProgress >= 1f && curlAnim == null -> clearCurl()
-                    else -> invalidate()
+                    else -> rollToFinger()
                 }
             }
         }
@@ -865,8 +894,8 @@ internal class ReaderWebView(context: Context) : WebView(context) {
         curlOld = null
         curlNew = null
         curlWaits = false
-        curlLoading = false
         curlAuto = false
+        curlBack = false
         curlReverting = false
         revertAsked = false
         revertLoads = -1
@@ -937,9 +966,9 @@ internal class ReaderWebView(context: Context) : WebView(context) {
         if (parts.size >= 4) {
             val loading = onEdge(parts[2])
             // Past the file's very end nothing loads: a curl waiting on it settles back at once.
-            if (curlWaits && !curlReverting) {
-                if (loading) curlLoading = true
-                else { curlWaits = false; settleCurl(false) }
+            if (curlWaits && !loading) {
+                curlWaits = false
+                if (!curlReverting) settleCurl(false)
             }
         }
         curlReport()
@@ -1094,7 +1123,7 @@ private fun ReaderWebView(
                         MotionEvent.ACTION_MOVE -> {
                             val dx = e.x - downX
                             if (!moved && (abs(dx) > slop || abs(e.y - downY) > slop)) { moved = true; onMoveNow.value() }
-                            if (turnsWhole && !pannable && !pinched && !swiping && abs(dx) > slop && abs(dx) > abs(e.y - downY)) {
+                            if (turnsWhole && !pannable && !pinched && !swiping && !curlBusy && abs(dx) > slop && abs(dx) > abs(e.y - downY)) {
                                 swiping = true
                                 curling = startCurl(if (dx < 0) 1 else -1, downY)
                                 // Without the slide, the page under the finger lets go of the press, so no link fires on lifting.
