@@ -2,10 +2,8 @@ package com.neddy.nnotes.ui
 
 import android.content.Context
 import android.net.Uri
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,22 +43,24 @@ fun Editor.dropPreviews(context: Context) {
     previewDir(context).deleteRecursively()
 }
 
-/** The strip over a preview that says it is not in the notes, with the way to save it there. */
+/** What a gear says of the file at [uri] while it is a preview, else null. */
 @Composable
-fun PreviewBar(onSave: () -> Unit) {
-    val palette = LocalPalette.current
-    Row(
-        Modifier.fillMaxWidth().background(palette.selectionBackground.toComposeColor()).padding(start = 16.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(R.string.preview), color = palette.selectionForeground.toComposeColor(), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Text(
-            stringResource(R.string.preview_not_saved),
-            color = palette.selectionForeground.toComposeColor(),
-            fontSize = 13.sp,
-            maxLines = 1,
-            modifier = Modifier.weight(1f).padding(start = 12.dp),
-        )
-        TextButton(onClick = onSave) { Text(stringResource(R.string.save_preview), color = palette.selectionForeground.toComposeColor(), fontWeight = FontWeight.Bold) }
+internal fun previewNotice(uri: String?): String? = if (uri != null && isPreviewUri(uri)) stringResource(R.string.preview_not_saved) else null
+
+/** The first item of a preview's gear panel: says the file at [uri] is not in the notes, and saves it there. Nothing for any other file. */
+@Composable
+internal fun PreviewCard(editor: Editor, uri: String?, close: () -> Unit) {
+    if (uri == null || !isPreviewUri(uri)) return
+    PanelCard(padding = PaddingValues(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.preview_not_saved),
+                color = LocalPalette.current.text.toComposeColor(),
+                fontSize = 14.sp,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { close(); editor.savePreview?.invoke(uri) }) { Text(stringResource(R.string.save_preview), fontWeight = FontWeight.Bold) }
+        }
     }
+    PanelGap()
 }

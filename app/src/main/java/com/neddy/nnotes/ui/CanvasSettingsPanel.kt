@@ -63,11 +63,11 @@ private enum class CanvasPage(val depth: Int) { HOME(0), STYLES(1), MINIMAP(1), 
 @Composable
 internal fun CanvasSettingsButton(editor: InfiniteEditor, owner: Editor, fullscreen: Boolean, onToggleFullscreen: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    SettingsButton(open, { open = it }) {
+    SettingsButton(open, { open = it }, notice = previewNotice(owner.shownUri)) {
         var page by remember { mutableStateOf(CanvasPage.HOME) }
         PanelPages(page, { it.depth }) { p ->
             when (p) {
-                CanvasPage.HOME -> CanvasHome(editor, owner, fullscreen, onToggleFullscreen) { page = it }
+                CanvasPage.HOME -> CanvasHome(editor, owner, fullscreen, onToggleFullscreen, { page = it }) { open = false }
                 CanvasPage.STYLES -> CanvasStylesPage(editor) { page = CanvasPage.HOME }
                 CanvasPage.MINIMAP -> MinimapPage(editor) { page = CanvasPage.HOME }
                 CanvasPage.WAYPOINTS -> WaypointsPage(editor, onJumped = { open = false }) { page = CanvasPage.HOME }
@@ -77,7 +77,8 @@ internal fun CanvasSettingsButton(editor: InfiniteEditor, owner: Editor, fullscr
 }
 
 @Composable
-private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolean, onToggleFullscreen: () -> Unit, go: (CanvasPage) -> Unit) {
+private fun CanvasHome(editor: InfiniteEditor, owner: Editor, fullscreen: Boolean, onToggleFullscreen: () -> Unit, go: (CanvasPage) -> Unit, close: () -> Unit) {
+    PreviewCard(owner, owner.shownUri, close)
     PanelCard {
         PanelCaption(stringResource(R.string.title_zoom))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

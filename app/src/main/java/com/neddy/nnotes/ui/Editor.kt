@@ -9913,6 +9913,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Opens a stored note in this pane, guarded like a tap in the explorer; the screen around it installs it. */
     var openInPane: ((String) -> Unit)? = null
 
+    /** Saves the preview this pane shows into the notes, through the import name prompt on Home. */
+    var savePreview: ((String) -> Unit)? = null
+
     /** A file this editor made: its uri and the name it got. */
     class MadeFile(val uri: String, val name: String)
 

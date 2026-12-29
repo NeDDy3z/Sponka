@@ -114,7 +114,7 @@ internal fun NoteSettingsButton(
         onOpenChange(open)
         onDispose { if (open) onOpenChange(false) }
     }
-    SettingsButton(open, ::show, pinned = pinned) {
+    SettingsButton(open, ::show, pinned = pinned, notice = previewNotice(editor.shownUri)) {
         NotePanel(editor, fullscreen, onToggleFullscreen, onImportTemplate, onPage = { pinned = it == NotePage.MARGINS }) { show(false) }
     }
 }
@@ -178,6 +178,7 @@ private fun NotePanel(
 private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFullscreen: () -> Unit, go: (NotePage) -> Unit, close: () -> Unit) {
     val vs = editor.viewSettings
     PanelCloseRow(close)
+    PreviewCard(editor, editor.shownUri, close)
     PageCard(editor.pageIndex, editor.pageCount, editor::prevPage, editor::nextPage, editor::goToPage)
     PanelGap()
     PanelCard {
@@ -320,7 +321,7 @@ internal fun FileReaderSettingsButton(
         onOpenChange(open)
         onDispose { if (open) onOpenChange(false) }
     }
-    SettingsButton(open, { open = it }) {
+    SettingsButton(open, { open = it }, notice = previewNotice(file.uri)) {
         FileReaderPanel(editor, file, fullscreen, onToggleFullscreen, autoscroll, onAutoscroll, controls, { open = false; onConvertToNote() }) { open = false }
     }
 }
@@ -382,6 +383,7 @@ private fun ColumnScope.FileHomePage(
     val p = remember(editor.prefsVersion) { editor.preferences }
     fun set(next: com.neddy.nnotes.settings.Preferences) = editor.applyHomePreferences(next)
     PanelCloseRow(close)
+    PreviewCard(editor, file.uri, close)
     if (c.pages > 0) {
         PageCard(c.page, c.pages, c.prev, c.next, c.goTo)
         Spacer(Modifier.height(10.dp))

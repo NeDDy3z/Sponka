@@ -537,6 +537,11 @@ private fun EditorScreen(
         if (pane.recordingUnsaved) com.neddy.nnotes.ui.AudioRecording.stop()
         if (pane.dirty) pane.saveToThen(shown) { ok -> if (ok) importPreview(shown) } else importPreview(shown)
     }
+    // A preview no pane shows is a file in the reader, which has nothing of its own to save first.
+    val panes = editor.openPanes
+    SideEffect {
+        for (pane in panes + editor) pane.savePreview = { uri -> if (pane.shownUri == uri) savePreview(pane, uri) else importPreview(uri) }
+    }
     val importPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         when {
             uris.isEmpty() -> Unit
@@ -1727,12 +1732,6 @@ private fun EditorScreen(
                         drop = tabDrop,
                         onDropOut = { t, first -> tabActions.splitTab(t.uri, before = first) },
                     )
-                }
-                // Saving goes through the import name prompt on Home, as an imported file would.
-                (reader?.uri ?: pane.shownUri)?.takeIf { com.neddy.nnotes.ui.isPreviewUri(it) }?.let { shown ->
-                    com.neddy.nnotes.ui.PreviewBar {
-                        if (reader == null) savePreview(pane, shown) else importPreview(shown)
-                    }
                 }
             }
             SplitHost(editor, actions, readerSplit, tabStrip, tabDrop, tabActions::swapSides) { file, modifier ->

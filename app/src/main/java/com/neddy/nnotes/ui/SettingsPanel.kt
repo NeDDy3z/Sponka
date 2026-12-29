@@ -97,12 +97,15 @@ internal fun SettingsButton(
     icon: ImageVector = NnotesIcons.settings,
     label: String = stringResource(R.string.settings),
     pinned: Boolean = false,
+    /** Marks the button with a dot and adds this to its name, for something in the panel that wants attention. */
+    notice: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Pinned, the panel lets the page be used and only the gear or Back closes it.
     BackHandler(enabled = open && pinned) { onOpen(false) }
     Box {
-        ToolbarIcon(icon, label, active = open) { onOpen(!open) }
+        ToolbarIcon(icon, if (notice == null) label else "$label, $notice", active = open) { onOpen(!open) }
+        if (notice != null) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(8.dp).background(LocalPalette.current.accent.toComposeColor(), CircleShape))
         DropdownMenu(
             expanded = open,
             onDismissRequest = { if (!pinned) onOpen(false) },
