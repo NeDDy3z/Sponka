@@ -128,6 +128,7 @@ import com.neddy.nnotes.core.model.TemplateSettings
 import com.neddy.nnotes.core.model.withTemplate
 import com.neddy.nnotes.core.template.Template
 import com.neddy.nnotes.core.template.TemplateKind
+import com.neddy.nnotes.core.template.firstPages
 import com.neddy.nnotes.platform.TemplateLibrary
 import com.neddy.nnotes.settings.TemplateSort
 import com.neddy.nnotes.ui.icons.NnotesIcons
@@ -235,7 +236,7 @@ internal fun NewNoteScreen(
         val pageTweaks = remember { HashMap<String, TemplateSettings>() }
         val version = TemplateLibraryUi.version
         val all = remember(version) { TemplateLibrary.all() }
-        val pages = remember(all) { all.filter { it.template.kind == TemplateKind.PAGE } }
+        val pages = remember(all) { all.filter { it.template.kind == TemplateKind.PAGE }.firstPages { it.template } }
         val covers = remember(all) { all.filter { it.template.kind == TemplateKind.COVER } }
         var sort by remember { mutableStateOf(editor.templateSort) }
         val order = remember(sort) { templateComparator(sort, editor.templateUsage) }
@@ -297,14 +298,15 @@ internal fun NewNoteScreen(
         // A cover draws in its own colours, on the pages' paper unless it has its own.
         val coverPaper = coverStyle.pageColor ?: look.paper
         val pageKey = style.template ?: PageTemplates.NONE
-        val pageT = pages.firstOrNull { it.key == pageKey }?.template
+        val pageEntry = pages.firstOrNull { it.key == pageKey }
+        val pageT = pageEntry?.template
         val coverKey = coverStyle.template
         val coverT = covers.firstOrNull { it.key == coverKey }?.template
         val hasCover = coverOn && coverT != null
         val canCustomize = face == Face.PAGES || hasCover
         LaunchedEffect(canCustomize) { if (!canCustomize) customOpen = false }
         val faceTitle = when {
-            face == Face.PAGES -> pageT?.name ?: stringResource(R.string.plain_paper)
+            face == Face.PAGES -> pageEntry?.let(editor::templateLabel) ?: stringResource(R.string.plain_paper)
             hasCover -> coverT!!.name
             else -> stringResource(R.string.no_cover)
         }
@@ -708,7 +710,7 @@ internal fun NewNoteScreen(
                         editor.removeTemplate(e.key)
                         if (pageKey == e.key) pickPage(PageTemplates.NONE)
                     }
-                    Tile(e.template.name, pageKey == e.key, { pickPage(e.key) }, remove.takeIf { e.source == TemplateLibrary.Source.IMPORTED }) { w, h -> PageThumb(e, w, h) }
+                    Tile(editor.templateLabel(e), pageKey == e.key, { pickPage(e.key) }, remove.takeIf { e.source == TemplateLibrary.Source.IMPORTED }) { w, h -> PageThumb(e, w, h) }
                 }
                 if (tag == null) item(key = "none") {
                     Tile(sNone, pageKey == PageTemplates.NONE, { pickPage(PageTemplates.NONE) }, null) { w, h -> Thumb(null, PageTemplates.NONE, TemplateSettings(), look.paper, w, h, keep = true) }

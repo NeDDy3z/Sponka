@@ -22,6 +22,8 @@ class Template(
     val root: TNode.Group,
     /** Where hosts offer it (SPEC §1 `kind`); never changes how it draws. */
     val kind: TemplateKind = TemplateKind.PAGE,
+    /** The run of pages it belongs to, when it was made with others from one file. */
+    val set: TemplateSet? = null,
 ) {
     /** The parameter the host's spacing control drives (SPEC §4 `role`), if any. */
     val spacingParam: TemplateParam? = params.firstOrNull { it.role == TemplateParam.ROLE_SPACING }
@@ -56,6 +58,15 @@ class Template(
             else -> s == TColor.Ink || f == TColor.Ink
         }
     }
+}
+
+/** One [page] (from 1) of the templates called [name] together, all with the same [id]. An addition to the spec, which other readers skip. */
+class TemplateSet(val id: String, val name: String, val page: Int)
+
+/** This list with only the first page of each set left to stand for it. */
+fun <T> List<T>.firstPages(template: (T) -> Template): List<T> {
+    val first = mapNotNull { template(it).set }.groupingBy { it.id }.fold(Int.MAX_VALUE) { a, s -> minOf(a, s.page) }
+    return filter { e -> template(e).set.let { it == null || it.page == first[it.id] } }
 }
 
 /** SPEC §1 `kind`: paper for every page, or a notebook's cover. An unknown value reads as [PAGE]. */

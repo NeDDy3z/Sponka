@@ -998,13 +998,15 @@ private fun StylesPage(editor: Editor, s: StylesState, onImportTemplate: () -> U
     }
     TemplateGrid(
         entries = choices,
-        selected = style.template,
+        // Any page of a set lights up the one tile the set has.
+        selected = style.template?.let { key -> editor.templateFor(key)?.set?.let { set -> choices.firstOrNull { it.template.set?.id == set.id }?.key } ?: key },
         withDefault = s.tab == 1,
         inheritedKey = s.docStyle.template ?: PageTemplates.NONE,
         paper = v.look.paper,
         pageMm = editor.currentPageMm,
         drawing = ::drawing,
-        onSelect = { s.pick(editor, it) },
+        label = editor::templateLabel,
+        onSelect = { if (it != null && editor.insertTemplateSet(it)) s.synced(editor) else s.pick(editor, it) },
         onImport = onImportTemplate,
         onRemove = { editor.removeTemplate(it) },
         onKeep = { editor.keepNoteTemplate(it) },

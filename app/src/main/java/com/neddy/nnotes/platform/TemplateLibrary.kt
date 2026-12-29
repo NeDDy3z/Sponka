@@ -26,6 +26,7 @@ import com.neddy.nnotes.core.template.TemplateKind
 import com.neddy.nnotes.core.template.TemplateLayoutCache
 import com.neddy.nnotes.core.template.TemplatePage
 import com.neddy.nnotes.core.template.TemplatePainter
+import com.neddy.nnotes.core.template.TemplateSet
 import com.neddy.nnotes.core.template.TemplateValues
 import com.neddy.nnotes.format.TemplateFormatException
 import com.neddy.nnotes.format.TemplatePackage
@@ -120,6 +121,13 @@ object TemplateLibrary {
     fun all(): List<Entry> = bundled + imported.values.sortedBy { it.template.name.lowercase() }
 
     fun entry(key: String): Entry? = bundled.firstOrNull { it.key == key } ?: imported[key]
+
+    /** The library's pages of the set [key] is in, in order; only [key] itself when it is in none. */
+    fun setOf(key: String): List<Entry> {
+        val e = entry(key) ?: return emptyList()
+        val id = e.template.set?.id ?: return listOf(e)
+        return all().filter { it.template.set?.id == id }.sortedBy { it.template.set?.page }
+    }
 
     /** The key of a plain template that is not built in: a hash of its text. */
     fun keyOf(text: String): String = hex(MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)))
@@ -258,9 +266,9 @@ object TemplateLibrary {
      * Write a one-picture package of [kind] from [image], the picture filling the page (`fit:
      * "cover"`). PNG, JPEG and WebP are kept as they are; anything else, a picture turned by its
      * EXIF data, or one longer than the spec's 8192 px is decoded and saved again upright. With
-     * [whole] the picture is never cropped: it sits on white, scaled to fit the page. IO.
+     * [whole] the picture is never cropped: it sits on white, scaled to fit the page. [set] is written along. IO.
      */
-    fun packageFromImage(image: File, kind: TemplateKind, name: String, whole: Boolean = false): File {
+    fun packageFromImage(image: File, kind: TemplateKind, name: String, whole: Boolean = false, set: TemplateSet? = null): File {
         val dir = cacheDir ?: throw TemplateFormatException("template storage is unavailable")
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(image.path, bounds)
@@ -304,11 +312,12 @@ object TemplateLibrary {
         } else {
             """{ "type": "image", "src": "$src", "fit": "cover" }"""
         }
+        val setJson = set?.let { """"set": { "id": ${org.json.JSONObject.quote(it.id)}, "name": ${org.json.JSONObject.quote(it.name)}, "page": ${it.page} },""" }.orEmpty()
         val json = """
             |{
             |  "xtemplate": 1,
             |  "name": ${org.json.JSONObject.quote(name.ifBlank { "Picture" })},
-            |  "kind": "${if (kind == TemplateKind.COVER) "cover" else "page"}",
+            |  "kind": "${if (kind == TemplateKind.COVER) "cover" else "page"}",$setJson
             |  "items": [
             |    $items
             |  ]
@@ -331,10 +340,10 @@ object TemplateLibrary {
     }
 
     /**
-     * Adopt the first [count] pages of [pdf] as one template of [kind] each, named after [name];
-     * returns the first page's. All or none: when a page fails, the ones this call added are taken out. IO.
+     * Adopt the first [count] pages of [pdf] as one template of [kind] each, named after [name], page
+     * templates as one set known by [setId]; returns the first page's. All or none: when a page fails, the ones this call added are taken out. IO.
      */
-    fun importPdf(pdf: PdfSource, kind: TemplateKind, name: String, count: Int): Entry {
+    fun importPdf(pdf: PdfSource, kind: TemplateKind, name: String, count: Int, setId: String): Entry {
         val known = imported.keys
         val added = ArrayList<Entry>()
         try {
@@ -342,7 +351,8 @@ object TemplateLibrary {
                 val title = TemplatePackage.pageName(name, page + 1, count)
                 val picture = pdfPagePicture(pdf, page)
                 try {
-                    val pkg = packageFromImage(picture, kind, title, whole = true)
+                    val set = if (count > 1 && kind == TemplateKind.PAGE) TemplateSet(setId, name, page + 1) else null
+                    val pkg = packageFromImage(picture, kind, title, whole = true, set)
                     try {
                         added += import(pkg, title)
                     } finally {

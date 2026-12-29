@@ -16,6 +16,7 @@ import com.neddy.nnotes.core.template.TStyle
 import com.neddy.nnotes.core.template.Template
 import com.neddy.nnotes.core.template.TemplateKind
 import com.neddy.nnotes.core.template.TemplateParam
+import com.neddy.nnotes.core.template.TemplateSet
 import com.neddy.nnotes.core.template.TextPart
 import java.io.StringReader
 
@@ -108,7 +109,14 @@ object TemplateReader {
                 params = params,
                 root = root,
                 kind = if (top["kind"] == "cover") TemplateKind.COVER else TemplateKind.PAGE,
+                set = (top["set"] as? Map<*, *>)?.let(::set),
             )
+        }
+
+        private fun set(m: Map<*, *>): TemplateSet? {
+            val id = (m["id"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+            val page = (m["page"] as? Double)?.toInt()?.takeIf { it >= 1 } ?: return null
+            return TemplateSet(id, (m["name"] as? String)?.takeIf { it.isNotBlank() } ?: "Untitled", page)
         }
 
         private fun params(m: Map<*, *>?): List<TemplateParam> {

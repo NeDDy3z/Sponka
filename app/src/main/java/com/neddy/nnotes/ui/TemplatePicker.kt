@@ -98,6 +98,7 @@ internal fun TemplateGrid(
     paper: Rgba,
     pageMm: Pair<Double, Double>,
     drawing: (TemplateLibrary.Entry) -> TemplateDrawing,
+    label: (TemplateLibrary.Entry) -> String,
     onSelect: (String?) -> Unit,
     onImport: () -> Unit,
     onRemove: (String) -> Unit,
@@ -145,7 +146,7 @@ internal fun TemplateGrid(
                             var menu by remember { mutableStateOf(false) }
                             val removable = e.source == TemplateLibrary.Source.IMPORTED || e.source == TemplateLibrary.Source.NOTE
                             Box {
-                                GridCell(e.template.name, isSelected(t), thumbH, onClick = { onSelect(e.key) }, onLongClick = if (removable) ({ menu = true }) else null) {
+                                GridCell(label(e), isSelected(t), thumbH, onClick = { onSelect(e.key) }, onLongClick = if (removable) ({ menu = true }) else null) {
                                     TemplateThumb(e, pageMm, drawing(e), wPx, thumbH)
                                 }
                                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {

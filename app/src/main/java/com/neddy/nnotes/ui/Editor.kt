@@ -103,6 +103,7 @@ import com.neddy.nnotes.core.model.sourceWidth
 import com.neddy.nnotes.core.model.paintPaperStrips
 import com.neddy.nnotes.core.model.paperStrips
 import com.neddy.nnotes.core.model.resolvedPageColor
+import com.neddy.nnotes.core.template.firstPages
 import com.neddy.nnotes.core.text.CellIndex
 import com.neddy.nnotes.core.text.CharStyle
 import com.neddy.nnotes.core.text.DeadKeyLatch
@@ -4022,6 +4023,30 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         return doc
     }
 
+    /** Give the blank [doc] the other pages of the set its All Pages template opens, so it starts with all of them. */
+    private fun addSetPages(doc: Document) {
+        val set = doc.style.template?.let(TemplateLibrary::setOf).orEmpty()
+        if (set.firstOrNull()?.key == doc.style.template) doc.pages += setPages(doc, set.drop(1), doc.pages.last())
+    }
+
+    /** A blank page the size of [like] for each of [set], which [doc] then carries. */
+    private fun setPages(doc: Document, set: List<TemplateLibrary.Entry>, like: Page): List<Page> = set.map { e ->
+        TemplateLibrary.embed(doc, e.key, imageDir)
+        Page(like.width, like.height, style = PageStyle(template = e.key))
+    }
+
+    /** When [key] is in a set, put all its pages in after the current one, as one undo step; false when it is not. */
+    fun insertTemplateSet(key: String): Boolean {
+        val id = templateFor(key)?.set?.id ?: return false
+        val set = offeredTemplates(com.neddy.nnotes.core.template.TemplateKind.PAGE).filter { it.template.set?.id == id }.sortedBy { it.template.set?.page }
+        val page = currentPage ?: return false
+        if (set.size < 2) return false
+        rememberTemplateUse(key)
+        controller.clearSelection()
+        landPages(setPages(state.document, set, page), state.currentPageIndex(), emptyList())
+        return true
+    }
+
     /** Replace the document-wide ("All Pages") style override, and with it the own styles in [pages]. */
     fun setDocumentStyle(style: PageStyle, pages: Map<Page, PageStyle> = emptyMap()) {
         val prev = state.document.style
@@ -5966,7 +5991,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     /** Creates a blank `.xnote` under [parentDocId]; returns its URI, or null. IO — call off-thread. */
     fun createBlankNoteFile(treeUri: String, parentDocId: String, rawName: String): String? {
         val name = uniqueDocumentName(treeUri, parentDocId, rawName, com.neddy.nnotes.core.util.DocumentKind.NOTE)
-        val blank = blankDocument().also { stampNewNoteDefaults(it) }
+        val blank = blankDocument().also { stampNewNoteDefaults(it); addSetPages(it) }
         return createNoteFile(treeUri, parentDocId, name) { codec.write(blank, it) }
     }
 
@@ -5982,6 +6007,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val doc = Document.blankPixels(Document.DEFAULT_NEW_PAGES, w, h, dpi).also { it.created = System.currentTimeMillis() }
         doc.style = setup.style
         TemplateLibrary.embed(doc, setup.style.template, imageDir)
+        addSetPages(doc)
         (settings.newNoteFlow ?: factoryFlow).applyTo(doc.flow)
         setup.cover?.let { style ->
             // The cover's design runs to the paper's edge, whatever margins the pages get later.
@@ -11826,7 +11852,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 count > 1 -> appContext.getString(R.string.extract_name_count, name, count)
                 else -> name
             }
-            return TemplateLibrary.importPdf(source, kind, name, count) to label
+            return TemplateLibrary.importPdf(source, kind, name, count, setId = TemplateLibrary.keyOf("${TemplateLibrary.keyOf(file)} $name")) to label
         } finally {
             source.close()
         }
@@ -11895,28 +11921,44 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         saveSettingsSoon()
     }
 
-    /** Forget an imported template. Notes that use it keep drawing it from their own copy. */
+    /** Forget an imported template, and the rest of its set. Notes that use it keep drawing it from their own copy. */
     fun removeTemplate(key: String) {
-        settings = settings.copy(templateUsage = settings.templateUsage - key)
+        val keys = TemplateLibrary.setOf(key).map { it.key }
+        settings = settings.copy(templateUsage = settings.templateUsage - keys)
         saveSettingsSoon()
         autosaveScope.launch {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { TemplateLibrary.remove(key) }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { keys.forEach(TemplateLibrary::remove) }
             TemplateLibraryUi.version++
         }
     }
 
-    /** Add a template this note carries, but the library lacks, to the library. */
+    /** Add a template this note carries, but the library lacks, to the library, with the pages of its set the note has. */
     fun keepNoteTemplate(key: String) {
-        val pkg = state.document.templatePackages[key]
-        val text = state.document.templates[key]
+        val doc = state.document
+        val set = templateFor(key)?.set
+        val pkgs = if (set == null) listOfNotNull(doc.templatePackages[key]) else doc.templatePackages.mapNotNull { (k, f) ->
+            templateFor(k)?.set?.takeIf { it.id == set.id }?.let { it.page to f }
+        }.sortedBy { it.first }.map { it.second }
+        val text = doc.templates[key]
         when {
-            pkg != null -> adoptTemplate { TemplateLibrary.import(pkg, null) }
+            pkgs.isNotEmpty() -> adoptTemplate(::templateLabel) { pkgs.map { TemplateLibrary.import(it, null) }.first() }
             text != null -> adoptTemplate { TemplateLibrary.importText(text) }
         }
     }
 
-    /** The templates of [kind] to offer: the library's, then any this note carries that the library lacks. */
-    fun templateChoices(kind: com.neddy.nnotes.core.template.TemplateKind = com.neddy.nnotes.core.template.TemplateKind.PAGE): List<TemplateLibrary.Entry> {
+    /** What a picker calls [e]: its name, or its set's with the number of pages. */
+    fun templateLabel(e: TemplateLibrary.Entry): String {
+        val set = e.template.set ?: return e.template.name
+        val known = if (e.source == TemplateLibrary.Source.NOTE) state.document.templatePackages.keys.count { templateFor(it)?.set?.id == set.id }
+        else TemplateLibrary.setOf(e.key).size
+        return if (known > 1) appContext.getString(R.string.extract_name_count, set.name, known) else e.template.name
+    }
+
+    /** The templates of [kind] to offer, a set by its first page: the library's, then any this note carries that the library lacks. */
+    fun templateChoices(kind: com.neddy.nnotes.core.template.TemplateKind = com.neddy.nnotes.core.template.TemplateKind.PAGE): List<TemplateLibrary.Entry> =
+        offeredTemplates(kind).firstPages { it.template }
+
+    private fun offeredTemplates(kind: com.neddy.nnotes.core.template.TemplateKind): List<TemplateLibrary.Entry> {
         val lib = TemplateLibrary.all().filter { it.template.kind == kind }
         val known = TemplateLibrary.all().mapTo(HashSet()) { it.key }
         val doc = state.document
@@ -12538,7 +12580,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         saveViewState()
         flushAutosave()
         autosaveUri = null
-        state.document = blankDocument().also { stampNewNoteDefaults(it) }
+        state.document = blankDocument().also { stampNewNoteDefaults(it); addSetPages(it) }
         shownUri = null
         rebuildPdfSource() // close the outgoing note's PDF source (a blank note has none)
         adoptOpenPdf(state.document) // and reclaim its temp PDF file now it's released
