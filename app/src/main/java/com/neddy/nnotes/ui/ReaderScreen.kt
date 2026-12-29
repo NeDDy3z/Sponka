@@ -120,6 +120,11 @@ internal fun ReaderScreen(
         } finally { (read as? ReaderContent.Html)?.zip?.close() }
     }
     val content = loaded?.first
+    // Chromium starts while the first file is read, rather than after.
+    LaunchedEffect(Unit) {
+        if (!chromiumStarted) runCatching { WebView(context).destroy() }
+        chromiumStarted = true
+    }
 
     var webView by remember { mutableStateOf<ReaderWebView?>(null) }
     // The islands: a tap shows or hides them, moving the page hides them.
@@ -314,7 +319,7 @@ internal fun ReaderScreen(
                             val next = partPages.size
                             // Colours and the paper look change no page's size, so a theme change does not count again.
                             val countPage = remember(c, view, next, paper) { ReaderHtml.readerPage(chunks[next], colors, view, paper, nonce, look, c.wide, false, book) }
-                            PageCounter(countPage, c.zip, prefs.readerTextZoom, view, sideRoom.value.roundToInt(), onGone = { rendererGone = true }) { n -> if (partPages.size == next) partPages = partPages + n }
+                            PageCounter(countPage, c, prefs.readerTextZoom, view, sideRoom.value.roundToInt(), onGone = { rendererGone = true }) { n -> if (partPages.size == next) partPages = partPages + n }
                         }
                         // A curl is the turn's animation, so the page script turns at once under it.
                         val curl = prefs.pageCurl && prefs.readerTurnAnimation && (view == "single" || view == "double" || view == "cover")
@@ -326,7 +331,7 @@ internal fun ReaderScreen(
                         val ownPages = remember(chunks, part) { "<article class=\"doc\" data-page=" in chunks[part] }
                         val cutFor = if (paged && !slides && paper == "screen" && !ownPages) "${sideRoom.value}|$pageBox" else ""
                         ReaderWebView(
-                            html, c.zip, appPalette.bg, prefs.readerTextZoom, view, prefs.readerTapToTurn, smooth, curl, colors.background, enterAt, sideRoom.value.roundToInt(), cutFor,
+                            html, c, appPalette.bg, prefs.readerTextZoom, view, prefs.readerTapToTurn, smooth, curl, colors.background, enterAt, sideRoom.value.roundToInt(), cutFor,
                             zoomSpec, zoomLocked || book, zoomRange,
                             modifier = Modifier.fillMaxSize(),
                             onCreated = { webView = it },
@@ -534,6 +539,8 @@ private fun ReaderMessage(message: String, palette: Palette) {
     }
 }
 
+private var chromiumStarted = false
+
 /** A WebView that reports the reader's position: scroll depth, or the page in view when paged.
  * In paged views the page script reports the page through the page title. */
 internal class ReaderWebView(context: Context) : WebView(context) {
@@ -563,18 +570,20 @@ internal class ReaderWebView(context: Context) : WebView(context) {
     private var pages = 0
     private var pageAt = 0
 
-    /** The open book whose pictures the page asks for. */
-    var zip: java.util.zip.ZipFile? = null
+    /** The open file whose pictures the page asks for. */
+    var source: ReaderContent.Html? = null
 
-    /** A book's picture from [zip], or null to let any other request through to the blocked network. */
+    /** A picture from [source], or null to let any other request through to the blocked network. */
     fun bookImage(request: WebResourceRequest): WebResourceResponse? {
         val url = request.url.toString()
         if (!url.startsWith(ReaderHtml.BOOK_IMAGES)) return null
         val path = Uri.decode(url.removePrefix(ReaderHtml.BOOK_IMAGES))
         // The book may be closed while the page is still asking; it then gets no picture.
-        val bytes = runCatching { zip?.readEntry(path) }.getOrNull()
+        val data = runCatching {
+            source?.picture?.let { context.contentResolver.openInputStream(it) } ?: source?.zip?.readEntry(path)?.inputStream()
+        }.getOrNull()
         val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(path.substringAfterLast('.').lowercase())
-        return WebResourceResponse(mime ?: "image/*", null, bytes?.inputStream())
+        return WebResourceResponse(mime ?: "image/*", null, data)
     }
 
     val paged get() = view != "scroll"
@@ -965,7 +974,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
 @Composable
 private fun ReaderWebView(
     html: String,
-    zip: java.util.zip.ZipFile?,
+    source: ReaderContent.Html,
     background: Rgba,
     textZoom: Int,
     view: String,
@@ -1131,7 +1140,7 @@ private fun ReaderWebView(
             }
         },
         update = { wv ->
-            wv.zip = zip
+            wv.source = source
             wv.setBackgroundColor(background.toComposeColor().toArgb())
             wv.curl = curl
             wv.paper = runCatching { android.graphics.Color.parseColor(paper) }.getOrDefault(background.toComposeColor().toArgb())
@@ -1165,7 +1174,7 @@ private fun ReaderWebView(
 /** A hidden page that lays out [html] as the reader would, only to count its pages. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int, view: String, inset: Int, onGone: () -> Unit, onCount: (Int) -> Unit) {
+private fun PageCounter(html: String, source: ReaderContent.Html, textZoom: Int, view: String, inset: Int, onGone: () -> Unit, onCount: (Int) -> Unit) {
     val onCountNow = rememberUpdatedState(onCount)
     val onGoneNow = rememberUpdatedState(onGone)
     AndroidView(
@@ -1191,7 +1200,7 @@ private fun PageCounter(html: String, zip: java.util.zip.ZipFile?, textZoom: Int
             }
         },
         update = { wv ->
-            wv.zip = zip
+            wv.source = source
             if (wv.settings.textZoom != textZoom) wv.settings.textZoom = textZoom
             val tag = "$view|$textZoom|$inset|${html.hashCode()}"
             if (wv.tag != tag) {

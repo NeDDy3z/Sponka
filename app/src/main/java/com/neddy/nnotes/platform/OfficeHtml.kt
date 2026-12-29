@@ -2,6 +2,7 @@ package com.neddy.nnotes.platform
 
 import com.neddy.nnotes.platform.ReaderHtml.attr
 import com.neddy.nnotes.platform.ReaderHtml.local
+import com.neddy.nnotes.platform.ReaderHtml.scan
 import org.xmlpull.v1.XmlPullParser
 
 /** Plain text, XML, RTF, ODT and old binary PPT as HTML bodies. PPT slide text is read from its record stream; old DOC and XLS are [LegacyWord] and [LegacyExcel]. */
@@ -50,15 +51,15 @@ object OfficeHtml {
         if (text.isBlank()) return empty(labels)
         val out = Blocks("<pre class=\"code tex\">")
         var last = 0
-        for (m in texToken.findAll(text)) {
-            out.text(text.substring(last, m.range.first))
+        for (m in texToken.scan(text)) {
+            out.text(text.substring(last, m.start()))
             val cls = when {
-                m.groups[1] != null -> "x-c"
-                m.groups[2] != null -> "x-t"
+                m.group(1) != null -> "x-c"
+                m.group(2) != null -> "x-t"
                 else -> "x-a"
             }
-            out.html("<span class=\"$cls\">${ReaderHtml.esc(m.value)}</span>")
-            last = m.range.last + 1
+            out.html("<span class=\"$cls\">${ReaderHtml.esc(m.group())}</span>")
+            last = m.end()
         }
         return out.text(text.substring(last)).done()
     }

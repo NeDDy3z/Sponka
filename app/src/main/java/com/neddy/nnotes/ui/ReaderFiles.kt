@@ -27,8 +27,8 @@ import kotlin.math.abs
 data class ReaderFile(val uri: String, val name: String)
 
 internal sealed interface ReaderContent {
-    /** [zip] is a book kept open for its pictures, which the page asks for by [ReaderHtml.BOOK_IMAGES] URLs; the reader closes it. */
-    class Html(val body: String, val wide: Boolean, val zip: ZipFile? = null) : ReaderContent
+    /** [zip] is a book kept open for its pictures, which the page asks for by [ReaderHtml.BOOK_IMAGES] URLs; the reader closes it. [picture] is a picture file the page asks for the same way. */
+    class Html(val body: String, val wide: Boolean, val zip: ZipFile? = null, val picture: Uri? = null) : ReaderContent
     object Failed : ReaderContent
 }
 
@@ -82,10 +82,10 @@ private val readCache = object : android.util.LruCache<String, ReaderContent.Htm
 
 /** [readerHtmlBody] through [readCache]; a body holding an open book zip is not kept, as its reader closes the zip. IO. */
 internal fun cachedReaderHtmlBody(context: Context, editor: Editor, file: ReaderFile, labels: ReaderHtml.Labels, serveImages: Boolean = false): ReaderContent.Html? {
-    // A book's pictures come inlined or from its zip, and the labels in the app's language: each makes its own entry.
-    val zipped = serveImages && ReaderKind.ofName(file.name) == ReaderKind.EPUB
+    // Pictures come inlined or served, and the labels in the app's language: each makes its own entry.
+    val served = serveImages && ReaderKind.ofName(file.name).let { it == ReaderKind.EPUB || it == ReaderKind.IMAGE }
     val language = context.resources.configuration.locales[0].toLanguageTag()
-    val key = editor.stampOf(file.uri)?.let { "${file.uri}|$zipped|$language|${it.size}|${it.modified}" }
+    val key = editor.stampOf(file.uri)?.let { "${file.uri}|$served|$language|${it.size}|${it.modified}" }
     key?.let { k -> readCache.get(k)?.let { return it } }
     val read = readerHtmlBody(context, editor, file, labels, serveImages)
     // A body past the whole budget would push every other file out, and then itself.
@@ -93,7 +93,7 @@ internal fun cachedReaderHtmlBody(context: Context, editor: Editor, file: Reader
     return read
 }
 
-/** The HTML body of a reader file; null for an unknown kind. [serveImages] leaves an EPUB's pictures in its open zip rather than inlined. */
+/** The HTML body of a reader file; null for an unknown kind. [serveImages] leaves an EPUB's pictures in its open zip, and a picture in its file, rather than inlined. */
 internal fun readerHtmlBody(context: Context, editor: Editor, file: ReaderFile, labels: ReaderHtml.Labels, serveImages: Boolean = false): ReaderContent.Html? {
     val uri = Uri.parse(file.uri)
     if (serveImages && ReaderKind.ofName(file.name) == ReaderKind.EPUB) return openEpub(context, uri, labels)
@@ -107,7 +107,9 @@ internal fun readerHtmlBody(context: Context, editor: Editor, file: ReaderFile, 
                 ReaderHtml.markdown(readText(context, uri), labels, formulaMemo()) { readLinkedImage(context, uri, it, vault) }, wide = false,
             )
         }
-        ReaderKind.IMAGE -> ReaderContent.Html(ReaderHtml.image(readBytes(context, uri), file.name), wide = false)
+        // Its own address each time it is read, so the WebView never shows an older picture it kept.
+        ReaderKind.IMAGE -> if (serveImages) ReaderContent.Html(ReaderHtml.image("${ReaderHtml.BOOK_IMAGES}${System.nanoTime()}/${Uri.encode(file.name)}", file.name), wide = false, picture = uri)
+        else ReaderContent.Html(ReaderHtml.image(readBytes(context, uri), file.name), wide = false)
         ReaderKind.CSV -> ReaderContent.Html(ReaderHtml.csv(readText(context, uri), labels), wide = true)
         ReaderKind.DOCX -> ReaderContent.Html(withZip(context, uri) { ReaderHtml.docx(it, ReaderHtml::newParser, labels) }, wide = false)
         ReaderKind.PPTX -> ReaderContent.Html(withZip(context, uri) { ReaderSlides.pptx(it, ReaderHtml::newParser, labels) }, wide = false)

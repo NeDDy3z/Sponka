@@ -75,6 +75,12 @@ object ReaderHtml {
         else shell("<div id=\"src\">${balanced(body)}</div><div id=\"pages\"></div>$script", c, true, pagesCss(c), attrs, nonce, minScale = true, look = look)
     }
 
+    /** Every match in [text], as one Matcher moving along it. Regex.findAll makes a new one for each match, which on Android copies all of [text] every time. */
+    internal fun Regex.scan(text: CharSequence): Sequence<java.util.regex.Matcher> {
+        val m = toPattern().matcher(text)
+        return generateSequence { if (m.find()) m else null }
+    }
+
     private val tagToken = Regex("<!--.*?-->|<(/?)([a-zA-Z][\\w:-]*)[^>]*>", RegexOption.DOT_MATCHES_ALL)
     internal val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
 
@@ -84,14 +90,14 @@ object ReaderHtml {
         val open = ArrayList<String>()
         val out = StringBuilder(html.length + 64)
         var last = 0
-        for (m in tagToken.findAll(html)) {
-            val name = m.groupValues[2].lowercase()
-            if (name.isEmpty() || name in voidTags || m.value.endsWith("/>")) continue
-            if (m.groupValues[1].isEmpty()) { open += name; continue }
+        for (m in tagToken.scan(html)) {
+            val name = m.group(2).orEmpty().lowercase()
+            if (name.isEmpty() || name in voidTags || m.group().endsWith("/>")) continue
+            if (m.group(1).isNullOrEmpty()) { open += name; continue }
             val at = open.lastIndexOf(name)
-            out.append(html, last, m.range.first)
-            if (at >= 0) { out.append(m.value); while (open.size > at) open.removeAt(open.lastIndex) }
-            last = m.range.last + 1
+            out.append(html, last, m.start())
+            if (at >= 0) { out.append(m.group()); while (open.size > at) open.removeAt(open.lastIndex) }
+            last = m.end()
         }
         out.append(html, last, html.length)
         for (i in open.indices.reversed()) out.append("</").append(open[i]).append('>')
@@ -207,15 +213,15 @@ object ReaderHtml {
         var weighed = 0
         var weight = 0
         var depth = 0
-        for (m in tagToken.findAll(html)) {
+        for (m in tagToken.scan(html)) {
             if (left <= max) break
-            val name = m.groupValues[2].lowercase()
-            val closing = m.groupValues[1].isNotEmpty()
+            val name = m.group(2).orEmpty().lowercase()
+            val closing = !m.group(1).isNullOrEmpty()
             if (name in boxTags) { depth += if (closing) -1 else 1; continue }
             // Only a paragraph or text block outside any table, list or quote ends a piece, so none is split between parts.
             if (!closing || (name != "p" && name != "pre") || depth > 0) continue
-            val end = m.range.first
-            val cut = m.range.last + 1
+            val end = m.start()
+            val cut = m.end()
             if (cut >= html.length) break
             // A paragraph ending at or past [max] ends the piece.
             weight += textWeight(html.subSequence(weighed, end))
@@ -231,7 +237,7 @@ object ReaderHtml {
     private val dataUri = Regex("data:[^\"')\\s]+")
 
     /** [html]'s length without its pictures' data. */
-    private fun textWeight(html: CharSequence): Int = html.length - dataUri.findAll(html).sumOf { it.value.length }
+    private fun textWeight(html: CharSequence): Int = html.length - dataUri.scan(html).sumOf { it.end() - it.start() }
 
     private fun pagesCss(c: Colors) = """
         body{max-width:none;margin:0;padding:0;overflow-wrap:break-word;background:transparent}
@@ -734,8 +740,10 @@ object ReaderHtml {
     // --- Images ---
 
     /** A picture file shown on its own, at any size (the embed budget is for images inside documents). */
-    fun image(bytes: ByteArray, name: String): String =
-        "<img src=\"data:${mimeOf(name)};base64,${Base64.getEncoder().encodeToString(bytes)}\" alt=\"${esc(name)}\">"
+    fun image(bytes: ByteArray, name: String): String = image("data:${mimeOf(name)};base64,${Base64.getEncoder().encodeToString(bytes)}", name)
+
+    /** The same picture, loaded from [url]. */
+    fun image(url: String, name: String): String = "<img src=\"$url\" alt=\"${esc(name)}\">"
 
     // --- CSV ---
 
