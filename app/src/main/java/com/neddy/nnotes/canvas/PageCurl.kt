@@ -221,7 +221,8 @@ class PageCurl {
             val edge = w - 2 * w * p
             val a = (edge + w - PI * r) / 2
             ax = a
-            var phi = ((grab - 0.5) * 0.8 + lift * 1.1).coerceIn(-0.6, 0.6) * sqrt(sin(PI * p))
+            // Tilting that way lifts the held edge, so a finger moving down tilts it back.
+            var phi = ((grab - 0.5) * 0.8 - lift * 1.1).coerceIn(-0.6, 0.6) * sqrt(sin(PI * p))
             // The binding never lifts: the axis may not cross it inside the sheet.
             val reach = max(ay, h - ay)
             val most = if (a <= 0) 0.0 else atan(a / reach)
@@ -262,21 +263,32 @@ class PageCurl {
         }
     }
 
-    private companion object {
-        const val COLS = 24
-        const val ROWS = 32
-        const val COUNT = (COLS + 1) * (ROWS + 1)
-        const val SHOW_THROUGH = 46
-        const val AMBIENT = 0.55
-        const val DIFFUSE = 0.45
-        const val LIGHT_X = -0.34
-        const val LIGHT_X_MIRRORED = 0.34
-        const val LIGHT_Y = -0.42
-        val LIGHT_Z = sqrt(1 - LIGHT_X * LIGHT_X - LIGHT_Y * LIGHT_Y)
+    companion object {
+        /** The progress that puts the turning sheet's free edge at [x]: the sheet lies between [left] and [right], bound in the middle of a [spread]. */
+        internal fun progressAt(x: Float, left: Float, right: Float, spread: Boolean, forward: Boolean): Float {
+            val w = (right - left).coerceAtLeast(1f)
+            val p = when {
+                forward -> (right - x) / (2 * w)
+                spread -> (x - left) / (2 * w)
+                else -> (x - left + w) / (2 * w)
+            }
+            return p.coerceIn(0f, 1f)
+        }
 
-        fun same(a: RectF, b: RectF) =
+        private const val COLS = 24
+        private const val ROWS = 32
+        private const val COUNT = (COLS + 1) * (ROWS + 1)
+        private const val SHOW_THROUGH = 46
+        private const val AMBIENT = 0.55
+        private const val DIFFUSE = 0.45
+        private const val LIGHT_X = -0.34
+        private const val LIGHT_X_MIRRORED = 0.34
+        private const val LIGHT_Y = -0.42
+        private val LIGHT_Z = sqrt(1 - LIGHT_X * LIGHT_X - LIGHT_Y * LIGHT_Y)
+
+        private fun same(a: RectF, b: RectF) =
             abs(a.left - b.left) < 3 && abs(a.top - b.top) < 3 && abs(a.right - b.right) < 3 && abs(a.bottom - b.bottom) < 3
 
-        fun union(rects: List<RectF>): RectF? = rects.fold(null as RectF?) { acc, r -> acc?.apply { union(r) } ?: RectF(r) }
+        private fun union(rects: List<RectF>): RectF? = rects.fold(null as RectF?) { acc, r -> acc?.apply { union(r) } ?: RectF(r) }
     }
 }

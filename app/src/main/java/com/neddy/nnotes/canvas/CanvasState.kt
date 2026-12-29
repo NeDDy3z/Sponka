@@ -329,9 +329,14 @@ class CanvasState(
     /** Paginated turns roll the page over like paper instead of sliding it (the page curl preference). */
     var pageCurl: Boolean = false
 
-    /** Where the finger took hold of a turn and where it is now (viewport y); NaN while no finger drives it. */
+    /** Where the finger took hold of a turn and where it is now (viewport); NaN while no finger drives it. */
     var flipGrabY: Double = Double.NaN
     var flipFingerY: Double = Double.NaN
+    var flipFingerX: Double = Double.NaN
+
+    /** The [flipOffsetX] the running turn started from and ends at. */
+    var flipAnimFrom: Double = 0.0
+    var flipAnimTo: Double = 0.0
 
     /** True while a turn shows as a page curl: [pageCurl] on and a row to turn to. */
     fun curling(): Boolean = pageCurl && linkedNeighbourRow() != null

@@ -103,4 +103,11 @@ class PaginatedFlipPolicyTest {
         assertTrue(PaginatedFlipPolicy.shouldFlip(225.0, 1600, 2.0))
         assertTrue(PaginatedFlipPolicy.shouldFlip(-225.0, 1600, 2.0))
     }
+
+    @Test fun aPullStartsOnlyOnAClearlySidewaysDrag() {
+        assertFalse(PaginatedFlipPolicy.mayStartPull(-10.0, 0.0, 2.0))
+        assertTrue(PaginatedFlipPolicy.mayStartPull(-40.0, 10.0, 2.0))
+        assertTrue(PaginatedFlipPolicy.mayStartPull(40.0, -30.0, 2.0))
+        assertFalse(PaginatedFlipPolicy.mayStartPull(-40.0, 300.0, 2.0))
+    }
 }

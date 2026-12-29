@@ -26,6 +26,7 @@ import com.neddy.nnotes.platform.AndroidRenderer
 import com.neddy.nnotes.platform.MathRendering
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /**
  * The on-screen canvas. Draws the document in immediate mode each frame
@@ -68,6 +69,9 @@ class CanvasView @JvmOverloads constructor(
     private var turnNew: Bitmap? = null
     private var turnKey: Any? = null
     private var turnStale = false
+    /** How far the turn was last drawn, and where the finger let it go; null while it is held. */
+    private var turnShown = 0f
+    private var turnReleasedAt: Float? = null
     private var turnRows = emptyList<IntRange>()
 
     /** Single background thread that builds page caches; lives while the view is attached. */
@@ -653,6 +657,8 @@ class CanvasView @JvmOverloads constructor(
                 turnOld = null
                 turnNew = null
                 turnKey = null
+                turnShown = 0f
+                turnReleasedAt = null
                 pageCurl.release()
             }
             return false
@@ -663,7 +669,8 @@ class CanvasView @JvmOverloads constructor(
         val rest = Pt(o.x + st.flipOffsetX, o.y)
         val landing = st.flipLandingScroll(target).let { Pt(-it.x, -it.y) }
         val landingZoom = st.flipLandingZoom(target)
-        val key = listOf(current, target, rest, landing, st.zoom, landingZoom, st.viewportW, st.viewportH)
+        // To a fraction of a pixel: the finger's own rounding would otherwise draw both pages again on every frame.
+        val key = listOf(current, target, (rest.x * 8).roundToInt(), (rest.y * 8).roundToInt(), landing, st.zoom, landingZoom, st.viewportW, st.viewportH)
         if (key != turnKey || turnStale || turnOld == null || turnNew == null) {
             turnStale = false
             turnOld = snapshotRow(st, current, rest, st.zoom, turnOld)
@@ -676,18 +683,39 @@ class CanvasView @JvmOverloads constructor(
         val grabY = st.flipGrabY
         val grab = if (grabY.isNaN()) 0.62f else ((grabY - sheet.top) / sheet.height()).toFloat()
         val lift = if (grabY.isNaN() || st.flipFingerY.isNaN()) 0f else ((st.flipFingerY - grabY) / sheet.height()).toFloat()
-        val progress = (kotlin.math.abs(st.flipOffsetX) / st.linkedPageTravel(target).coerceAtLeast(1.0)).toFloat()
+        val newPages = screenRects(st, rows[target], landing, landingZoom)
+        val forward = target > st.currentRow
+        val progress = turnProgress(st, oldPages, newPages, sheet, target, forward)
+        turnShown = progress
         pageCurl.draw(
             canvas,
             PageCurl.View(turnOld!!, oldPages),
-            PageCurl.View(turnNew!!, screenRects(st, rows[target], landing, landingZoom)),
-            forward = target > st.currentRow,
+            PageCurl.View(turnNew!!, newPages),
+            forward = forward,
             progress = progress,
             grab = grab,
             lift = lift,
             paper = st.paperColor(st.document.pages[current.first]).toArgb(),
         )
         return true
+    }
+
+    /** How far the page is turned: its edge under the finger that holds it, and rolling on from there once let go. */
+    private fun turnProgress(st: CanvasState, oldPages: List<RectF>, newPages: List<RectF>, sheet: RectF, target: Int, forward: Boolean): Float {
+        val pull = kotlin.math.abs(st.flipOffsetX)
+        if (st.pageFlipAnimating) {
+            val from = turnReleasedAt ?: turnShown.also { turnReleasedAt = it }
+            val span = st.flipAnimTo - st.flipAnimFrom
+            val t = if (span == 0.0) 1f else ((st.flipOffsetX - st.flipAnimFrom) / span).toFloat().coerceIn(0f, 1f)
+            return from + ((if (st.flipAnimTo != 0.0) 1f else 0f) - from) * t
+        }
+        turnReleasedAt = null
+        if (st.flipFingerX.isNaN()) return (pull / st.linkedPageTravel(target).coerceAtLeast(1.0)).toFloat()
+        val spread = oldPages.size == 2 && newPages.size == 2
+        val leaf = if (!spread) sheet else if (forward) oldPages[1] else oldPages[0]
+        val under = PageCurl.progressAt(st.flipFingerX.toFloat(), leaf.left, leaf.right, spread, forward)
+        // Held mid-page, the edge catches up with the finger over the first stretch of the drag.
+        return under * (pull / (leaf.width() * CATCH_UP)).toFloat().coerceAtMost(1f)
     }
 
     /** Where [row]'s pages show on screen with the content at [origin], cut to the viewport. */
@@ -1090,6 +1118,8 @@ class CanvasView @JvmOverloads constructor(
 
         /** Max centroid drift (viewport px) the four fingers may wander and still tap. */
         private const val TAP_SLOP = 40.0
+        /** The share of a page's width a drag takes to bring the page's edge under the finger. */
+        private const val CATCH_UP = 0.15
 
         /** How long the view must be still before the sharp viewport is rendered (ms). */
         private const val SHARP_SETTLE_MS = 90L

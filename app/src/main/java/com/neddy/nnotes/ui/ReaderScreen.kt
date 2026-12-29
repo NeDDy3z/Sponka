@@ -788,13 +788,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
             spread -> if (curlForward) pages[1] else pages[0]
             else -> pages.reduceOrNull { a, b -> android.graphics.RectF(a).apply { union(b) } } ?: android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat())
         }
-        val w = sheet.width().coerceAtLeast(1f)
-        val p = when {
-            curlForward -> (sheet.right - x) / (2 * w)
-            spread -> (x - sheet.left) / (2 * w)
-            else -> (x - sheet.left + w) / (2 * w)
-        }
-        return p.coerceIn(0f, 1f)
+        return com.neddy.nnotes.canvas.PageCurl.progressAt(x, sheet.left, sheet.right, spread, curlForward)
     }
 
     /** The finger lifted: a flick turns the page, or uncurls it when flicked back.

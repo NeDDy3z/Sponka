@@ -9425,8 +9425,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun fitWidth() { state.fitWidth(); afterView() }
     fun fitHeight() { state.fitHeight(); afterView() }
     fun fitPage() { state.fitPage(); afterView() }
-    fun prevPage() = turnTo(state.prevPageIndex(state.currentPageIndex()))
-    fun nextPage() = turnTo(state.nextPageIndex(state.currentPageIndex()))
+    fun prevPage() {
+        controller.landPageFlip()
+        turnTo(state.prevPageIndex(state.currentPageIndex()))
+    }
+    fun nextPage() {
+        controller.landPageFlip()
+        turnTo(state.nextPageIndex(state.currentPageIndex()))
+    }
 
     /** Page-nav stepping: a paginated view turns (sliding when set to), a scrolling one jumps. */
     private fun turnTo(index: Int) {

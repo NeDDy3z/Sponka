@@ -13,6 +13,7 @@ import kotlin.math.max
 internal object PaginatedFlipPolicy {
     const val MIN_PULL_DP = 75.0
     const val VIEWPORT_FRACTION = 0.09
+    private const val PULL_SLOP_DP = 12.0
     private const val FAST_PULL_FRACTION = 0.55
     private const val FAST_FLICK_DP_PER_SECOND = 850.0
     private const val REVERSE_VETO_DP_PER_SECOND = 170.0
@@ -34,6 +35,10 @@ internal object PaginatedFlipPolicy {
         val zoomFactor = 1.0 + ((zoom - 1.25) / 1.25).coerceIn(0.0, 1.0) * 0.20
         return max(MIN_PULL_DP * density.coerceAtLeast(1.0), viewportWidthPx * VIEWPORT_FRACTION) * zoomFactor
     }
+
+    /** Whether a drag of [dragX], [dragY] px since the finger went down is far enough and sideways enough to start pulling a page. */
+    fun mayStartPull(dragX: Double, dragY: Double, density: Double): Boolean =
+        abs(dragX) >= PULL_SLOP_DP * density.coerceAtLeast(1.0) && abs(dragX) > abs(dragY)
 
     /** A pull past the threshold turns the page unless the finger is flicking back or moving mostly vertically as it lifts. */
     fun shouldCommitOnRelease(

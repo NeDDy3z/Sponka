@@ -411,6 +411,8 @@ class InteractionController(
 
     // Animate the incoming spread from the side after a paginated swipe.
     private var pageFlipAnimating = false
+    /** Which way this drag pulls the pages, 1 or -1; 0 until it does. */
+    private var pullDirection = 0
     private var pageFlipStartMs = 0L
     private var pageFlipStartOffset = 0.0
     private var pageFlipTargetOffset = 0.0
@@ -1335,6 +1337,8 @@ class InteractionController(
                         textCleared || linkHandled || cornerHandled -> Unit
                         state.overscrollY > 0.0 -> releaseOverscroll()
                         tap && hasSelection && selectionChromeBox()?.contains(content) != true -> clearSelection()
+                        // The tap itself turned the page; ending the drag here would take the turn back.
+                        pageFlipAnimating -> Unit
                         !state.verticalScroll -> endPanPaginated()
                         else -> startPanFling()
                     }
@@ -4876,7 +4880,7 @@ class InteractionController(
         val dx = pan.x
         var dy = pan.y
         if (!state.verticalScroll) {
-            extendPanPaginated(dx, dy, vy)
+            extendPanPaginated(dx, dy, Pt(vx, vy))
             lastPan = Pt(vx, vy)
             onViewChanged()
             requestRender()
@@ -4926,7 +4930,7 @@ class InteractionController(
      * existing and incoming rows attached to the finger without elastic resistance.
      * Only the document ends retain a damped pull.
      */
-    private fun extendPanPaginated(dx0: Double, dy: Double, fingerY: Double) {
+    private fun extendPanPaginated(dx0: Double, dy: Double, finger: Pt) {
         var dx = dx0
         val pull = state.flipOffsetX
         // A curling page is held by the finger: up and down tilt the curl instead of scrolling.
@@ -4940,8 +4944,12 @@ class InteractionController(
         val beforeX = state.scrollX
         state.scrollBy(dx, if (curling) 0.0 else dy)
         val leftover = dx - (state.scrollX - beforeX)
-        if (leftover != 0.0) {
-            val direction = if (leftover > 0.0) 1 else -1
+        val direction = if (leftover > 0.0) 1 else -1
+        // One drag pulls one way: brought back, the page rests, and only a new drag pulls the other way.
+        val pulls = if (pullDirection != 0) direction == pullDirection
+        else PaginatedFlipPolicy.mayStartPull(finger.x - panDownViewport.x, finger.y - panDownViewport.y, state.devicePxPerDp)
+        if (leftover != 0.0 && pulls) {
+            pullDirection = direction
             val hasNeighbour = state.currentRow + direction in state.rowRanges().indices
             val previous = state.flipOffsetX
             val cap = if (hasNeighbour) {
@@ -4956,8 +4964,9 @@ class InteractionController(
             } else pageFlipThreshold()
             if (abs(previous) < threshold && abs(state.flipOffsetX) >= threshold) onHaptic()
         }
-        if (pull == 0.0 && state.flipOffsetX != 0.0) state.flipGrabY = fingerY
-        state.flipFingerY = fingerY
+        if (pull == 0.0 && state.flipOffsetX != 0.0) state.flipGrabY = finger.y
+        state.flipFingerY = finger.y
+        state.flipFingerX = finger.x
     }
 
     /** Share of finger travel past the row edge that becomes pull: all of it toward a neighbour, damped at the note's ends. */
@@ -5007,10 +5016,15 @@ class InteractionController(
     /** Whether paginated turns slide; off, a turn lands at once, the e-ink way. */
     var animateTurns: Boolean = true
 
+    /** Land a turn still running, so what is asked next counts from the page it turns to. */
+    fun landPageFlip() {
+        if (pageFlipAnimating) finishPageFlip()
+    }
+
     /** Turn the paginated view to [rowIndex]: a slide to a neighbouring row, a jump to any other. */
     fun turnToRow(rowIndex: Int) {
         if (state.verticalScroll) return
-        if (pageFlipAnimating) finishPageFlip()
+        landPageFlip()
         val rows = state.rowRanges()
         if (rowIndex !in rows.indices || rowIndex == state.currentRow) return
         if (abs(rowIndex - state.currentRow) == 1) {
@@ -5068,6 +5082,8 @@ class InteractionController(
         pageFlipTargetOffset = to
         pageFlipDestinationRow = destination
         state.flipOffsetX = from
+        state.flipAnimFrom = from
+        state.flipAnimTo = to
         pageFlipStartMs = System.nanoTime() / 1_000_000L
         // The release continues the drag instead of feeling like a second, fixed-duration
         // transition. A near-complete pull settles almost immediately; a shorter flick
@@ -5101,6 +5117,8 @@ class InteractionController(
 
     private fun startTrackingVelocity(vx: Double, vy: Double) {
         stopFling()
+        pullDirection = 0
+        state.flipFingerX = Double.NaN
         lastPan = Pt(vx, vy)
         lastMoveMs = System.nanoTime() / 1_000_000L
         panVel = Pt.ZERO
