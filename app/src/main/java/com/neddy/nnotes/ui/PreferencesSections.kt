@@ -420,38 +420,23 @@ private fun nativeName(tag: String): String {
     return locale.getDisplayName(locale).replaceFirstChar { it.titlecase(locale) }
 }
 
-/** Supported languages. Android 13+ sets the app language directly and rebuilds the activity.
- * Older versions follow the system language, so this list is for reference only. */
+/** The app's language; picking one rebuilds the activity. */
 @Composable
 internal fun LanguageSection() {
-    val palette = LocalPalette.current
     val context = LocalContext.current
     PrefHelp(stringResource(R.string.pref_language_disclaimer))
-    if (Build.VERSION.SDK_INT >= 33) {
-        val manager = context.getSystemService(android.app.LocaleManager::class.java)
-        // The full tag, so the two Portuguese entries stay apart; "" is the system default.
-        val current = remember { manager.applicationLocales.get(0)?.toLanguageTag() ?: "" }
-        val options = listOf("" to stringResource(R.string.pref_language_system_default)) +
-            APP_LANGUAGES.map { java.util.Locale.forLanguageTag(it).toLanguageTag() to nativeName(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OptionDropdown(options, current, dividerBefore = options[1].first, modifier = Modifier.weight(1f)) { tag ->
-                manager.applicationLocales =
-                    if (tag.isEmpty()) android.os.LocaleList.getEmptyLocaleList() else android.os.LocaleList.forLanguageTags(tag)
-            }
-            RequestLanguageButton(Modifier.weight(1f))
-        }
-    } else {
-        PrefHelp(stringResource(R.string.pref_language_system))
-        Text(
-            stringResource(R.string.pref_language_supported, APP_LANGUAGES.joinToString(", ") { nativeName(it) }),
-            color = palette.text.toComposeColor(), fontSize = 12.sp,
-        )
-        RequestLanguageButton()
+    // The full tag, so the two Portuguese entries stay apart; "" is the system default.
+    val current = remember { AppLanguage.current(context) }
+    val options = listOf("" to stringResource(R.string.pref_language_system_default)) +
+        APP_LANGUAGES.map { java.util.Locale.forLanguageTag(it).toLanguageTag() to nativeName(it) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OptionDropdown(options, current, dividerBefore = options[1].first, modifier = Modifier.weight(1f)) { AppLanguage.set(context, it) }
+        RequestLanguageButton(Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun RequestLanguageButton(modifier: Modifier = Modifier) {
+private fun RequestLanguageButton(modifier: Modifier) {
     val context = LocalContext.current
     OutlinedSheetButton(stringResource(R.string.pref_language_request), modifier = modifier) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LANGUAGE_REQUEST_URL))) }

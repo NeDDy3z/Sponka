@@ -194,6 +194,11 @@ class EditorActivity : ComponentActivity() {
     // Whether the editor has composed; the first frame, and with it the system splash, waits for it.
     private var launched = false
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(newBase)
+        com.neddy.nnotes.ui.AppLanguage.applyTo(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.neddy.nnotes.platform.FontCatalog.init(this)
@@ -339,6 +344,7 @@ class EditorActivity : ComponentActivity() {
     // uiMode is in configChanges, so a system dark/light flip lands here instead of recreating us.
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        com.neddy.nnotes.ui.AppLanguage.reapplyToApp(this)
         val night = newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         editor?.onSystemDarkModeChanged(night == android.content.res.Configuration.UI_MODE_NIGHT_YES)
     }

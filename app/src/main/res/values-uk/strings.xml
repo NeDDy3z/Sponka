@@ -528,7 +528,6 @@
     <string name="use_default">Використовувати типове</string>
     <string name="pref_general">Загальні</string>
     <string name="pref_language">Мова</string>
-    <string name="pref_language_system">Застосунок використовує мову системи.</string>
     <string name="pref_language_disclaimer">Повністю підтримується лише англійська. Інші мови перекладено за допомогою LLM. Якщо переклад виглядає неправильно, повідомте про помилку на GitHub, і її буде виправлено.</string>
     <string name="pref_appearance">Вигляд</string>
     <string name="pref_ui_theme">Тема</string>
@@ -1780,7 +1779,6 @@
     <string name="onboarding_skip_message">Усе можна налаштувати пізніше в налаштуваннях або запустити це налаштування знову із розділу \"Загальні\".</string>
     <string name="onboarding_train_reminder">Не забудьте навчити модель для математики вашого почерку після її завантаження. Це можна зробити будь-коли в розділі %1$s.</string>
     <string name="pref_language_system_default">Системна</string>
-    <string name="pref_language_supported">Підтримувані мови: %1$s</string>
     <string name="pref_language_request">Запропонувати мову</string>
     <string name="onboarding_storage_folder_text">Папка на вашому пристрої. Інші застосунки бачать ваші нотатки.</string>
     <string name="onboarding_storage_app_text">Приватно. Нотатки буде видалено разом із застосунком.</string>

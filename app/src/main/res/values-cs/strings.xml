@@ -511,7 +511,6 @@
     <string name="use_default">Použít výchozí</string>
     <string name="pref_general">Obecné</string>
     <string name="pref_language">Jazyk</string>
-    <string name="pref_language_system">Aplikace používá jazyk systému.</string>
     <string name="pref_language_disclaimer">Plně podporována je jen angličtina. Ostatní jazyky jsou přeloženy pomocí LLM. Pokud ti překlad připadá chybný, nahlas chybu na GitHubu a bude opravena.</string>
     <string name="pref_appearance">Vzhled</string>
     <string name="pref_ui_theme">Motiv</string>
@@ -1780,7 +1779,6 @@
     <string name="onboarding_skip_message">Vše můžete nastavit později v Předvolbách nebo toto nastavení spustit znovu v sekci Obecné.</string>
     <string name="onboarding_train_reminder">Až se model stáhne, nezapomeňte ho naučit svůj rukopis. Kdykoli to uděláte v %1$s.</string>
     <string name="pref_language_system_default">Podle systému</string>
-    <string name="pref_language_supported">Podporované jazyky: %1$s</string>
     <string name="pref_language_request">Požádat o jazyk</string>
     <string name="onboarding_storage_folder_text">Složka v zařízení. Poznámky uvidí i jiné aplikace.</string>
     <string name="onboarding_storage_app_text">Soukromé. Poznámky se smažou při odinstalaci aplikace.</string>

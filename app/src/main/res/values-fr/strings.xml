@@ -511,7 +511,6 @@
     <string name="use_default">Utiliser la valeur par défaut</string>
     <string name="pref_general">Général</string>
     <string name="pref_language">Langue</string>
-    <string name="pref_language_system">L\'application suit la langue du système.</string>
     <string name="pref_language_disclaimer">Seul l\'anglais est entièrement pris en charge. Les autres langues sont traduites par un LLM. Si une traduction vous semble incorrecte, ouvrez un ticket sur GitHub et elle sera corrigée.</string>
     <string name="pref_appearance">Apparence</string>
     <string name="pref_ui_theme">Thème</string>
@@ -1731,7 +1730,6 @@
     <string name="onboarding_skip_message">Vous pourrez tout régler plus tard dans les Préférences ou relancer cette configuration depuis Général.</string>
     <string name="onboarding_train_reminder">Pensez à entraîner le modèle de maths à votre écriture une fois téléchargé. Vous pouvez le faire à tout moment dans %1$s.</string>
     <string name="pref_language_system_default">Langue du système</string>
-    <string name="pref_language_supported">Langues disponibles : %1$s</string>
     <string name="pref_language_request">Demander une langue</string>
     <string name="onboarding_storage_folder_text">Dossier sur votre appareil. Les autres apps peuvent voir vos notes.</string>
     <string name="onboarding_storage_app_text">Privé. Les notes sont supprimées à la désinstallation de l\'app.</string>

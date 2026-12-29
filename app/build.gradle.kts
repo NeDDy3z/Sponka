@@ -134,6 +134,11 @@ android {
         buildConfig = true
     }
 
+    // Play would install only the device's languages, and the app's own picker needs them all.
+    bundle {
+        language { enableSplit = false }
+    }
+
     // Lists every values-* translation in the manifest so Android 13+ offers a per-app language.
     androidResources {
         generateLocaleConfig = true

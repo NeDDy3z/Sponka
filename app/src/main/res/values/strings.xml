@@ -527,7 +527,6 @@
     <string name="use_default">Use the default</string>
     <string name="pref_general">General</string>
     <string name="pref_language">Language</string>
-    <string name="pref_language_system">The app follows the system language.</string>
     <string name="pref_language_disclaimer">Only English is fully supported. Other languages are translated with an LLM. If a translation looks wrong, open a bug on GitHub and it will be fixed.</string>
     <string name="pref_appearance">Appearance</string>
     <string name="pref_ui_theme">Theme</string>
@@ -1785,7 +1784,6 @@
     <string name="onboarding_skip_message">You can set everything up later in Preferences, or run this setup again from General.</string>
     <string name="onboarding_train_reminder">Remember to train the math model to your handwriting once it is downloaded. You can do it any time in %1$s.</string>
     <string name="pref_language_system_default">System default</string>
-    <string name="pref_language_supported">Supported languages: %1$s</string>
     <string name="pref_language_request">Request a language</string>
     <string name="onboarding_storage_folder_text">Folder on your device. Other apps can see your notes.</string>
     <string name="onboarding_storage_app_text">Private. Notes will be deleted with app uninstallation.</string>

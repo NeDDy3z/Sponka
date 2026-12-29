@@ -525,7 +525,6 @@
     <string name="use_default">기본값 사용</string>
     <string name="pref_general">일반</string>
     <string name="pref_language">언어</string>
-    <string name="pref_language_system">앱이 시스템 언어를 따릅니다.</string>
     <string name="pref_language_disclaimer">영어만 완전히 지원됩니다. 다른 언어는 LLM으로 번역되었습니다. 번역이 잘못된 것 같으면 GitHub에 버그를 등록해 주세요. 수정하겠습니다.</string>
     <string name="pref_appearance">모양</string>
     <string name="pref_ui_theme">테마</string>
@@ -1757,7 +1756,6 @@
     <string name="onboarding_skip_message">나중에 환경설정에서 모두 설정하거나 일반에서 이 설정을 다시 실행할 수 있습니다.</string>
     <string name="onboarding_train_reminder">수식 모델을 다운로드한 후 잊지 말고 내 손글씨를 학습시키세요. %1$s에서 언제든지 할 수 있습니다.</string>
     <string name="pref_language_system_default">시스템 기본값</string>
-    <string name="pref_language_supported">지원되는 언어: %1$s</string>
     <string name="pref_language_request">언어 요청</string>
     <string name="onboarding_storage_folder_text">기기의 폴더입니다. 다른 앱에서 노트를 볼 수 있습니다.</string>
     <string name="onboarding_storage_app_text">비공개입니다. 앱을 제거하면 노트도 삭제됩니다.</string>

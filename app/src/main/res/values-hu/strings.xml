@@ -526,7 +526,6 @@
     <string name="use_default">Alapértelmezett használata</string>
     <string name="pref_general">Általános</string>
     <string name="pref_language">Nyelv</string>
-    <string name="pref_language_system">Az alkalmazás a rendszer nyelvét követi.</string>
     <string name="pref_language_disclaimer">Csak az angol nyelv támogatott teljes mértékben. A többi nyelvet LLM fordítja. Ha hibás fordítást találsz, jelezd a GitHubon, és kijavítjuk.</string>
     <string name="pref_appearance">Megjelenés</string>
     <string name="pref_ui_theme">Téma</string>
@@ -1782,7 +1781,6 @@
     <string name="onboarding_skip_message">Később mindent beállíthatsz a Beállításokban, vagy újra futtathatod ezt az Általános részből.</string>
     <string name="onboarding_train_reminder">A letöltés után ne felejtsd el megtanítani a kézírásodat a képletfelismerő modellnek. Ezt bármikor megteheted itt: %1$s.</string>
     <string name="pref_language_system_default">Rendszer alapértelmezése</string>
-    <string name="pref_language_supported">Támogatott nyelvek: %1$s</string>
     <string name="pref_language_request">Nyelv kérése</string>
     <string name="onboarding_storage_folder_text">Mappa az eszközödön. Más alkalmazások is láthatják a jegyzeteidet.</string>
     <string name="onboarding_storage_app_text">Privát. Az alkalmazás eltávolításakor a jegyzetek is törlődnek.</string>

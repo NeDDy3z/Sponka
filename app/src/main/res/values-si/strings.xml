@@ -526,7 +526,6 @@
     <string name="use_default">පෙරනිමිය භාවිත කරන්න</string>
     <string name="pref_general">සාමාන්‍ය</string>
     <string name="pref_language">භාෂාව</string>
-    <string name="pref_language_system">යෙදුම පද්ධති භාෂාව අනුගමනය කරයි.</string>
     <string name="pref_language_disclaimer">සම්පූර්ණයෙන් සහාය දක්වන්නේ ඉංග්‍රීසි පමණි. අනෙක් භාෂා LLM එකක් මගින් පරිවර්තනය කර ඇත. පරිවර්තනයක් වැරදි ලෙස පෙනේ නම්, GitHub හි දෝෂයක් විවෘත කරන්න, එය නිවැරදි කරනු ඇත.</string>
     <string name="pref_appearance">පෙනුම</string>
     <string name="pref_ui_theme">තේමාව</string>
@@ -1782,7 +1781,6 @@
     <string name="onboarding_skip_message">ඔබට පසුව මනාප තුළ සියල්ල සැකසිය හැක, නැතහොත් සාමාන්‍ය වෙතින් මෙම සැකසීම නැවත ධාවනය කළ හැක.</string>
     <string name="onboarding_train_reminder">ගණිත ආකෘතිය බාගත කළ පසු එය ඔබේ අත් අකුරුවලට පුහුණු කිරීමට මතක තබා ගන්න. ඔබට එය ඕනෑම වේලාවක %1$s හි කළ හැක.</string>
     <string name="pref_language_system_default">පද්ධති පෙරනිමිය</string>
-    <string name="pref_language_supported">සහාය දක්වන භාෂා: %1$s</string>
     <string name="pref_language_request">භාෂාවක් ඉල්ලන්න</string>
     <string name="onboarding_storage_folder_text">ඔබේ උපාංගයේ ෆෝල්ඩරයක්. අනෙක් යෙදුම්වලට ඔබේ සටහන් දැකිය හැක.</string>
     <string name="onboarding_storage_app_text">පෞද්ගලිකයි. යෙදුම අස්ථාපනය කරන විට සටහන් මැකේ.</string>

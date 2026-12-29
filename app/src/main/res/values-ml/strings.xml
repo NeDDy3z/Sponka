@@ -526,7 +526,6 @@
     <string name="use_default">ഡിഫോൾട്ട് ഉപയോഗിക്കുക</string>
     <string name="pref_general">പൊതുവായവ</string>
     <string name="pref_language">ഭാഷ</string>
-    <string name="pref_language_system">ആപ്പ് സിസ്റ്റം ഭാഷ പിന്തുടരുന്നു.</string>
     <string name="pref_language_disclaimer">ഇംഗ്ലീഷ് മാത്രമേ പൂർണ്ണമായി പിന്തുണയ്ക്കുന്നുള്ളൂ. മറ്റ് ഭാഷകൾ ഒരു LLM ഉപയോഗിച്ച് വിവർത്തനം ചെയ്തതാണ്. ഒരു വിവർത്തനം തെറ്റാണെന്ന് തോന്നിയാൽ, GitHub-ൽ ഒരു ബഗ് തുറക്കുക, അത് പരിഹരിക്കും.</string>
     <string name="pref_appearance">രൂപഭാവം</string>
     <string name="pref_ui_theme">തീം</string>
@@ -1782,7 +1781,6 @@
     <string name="onboarding_skip_message">നിങ്ങൾക്ക് എല്ലാം പിന്നീട് മുൻഗണനകളിൽ സജ്ജീകരിക്കാം, അല്ലെങ്കിൽ പൊതുവായവയിൽ നിന്ന് ഈ സജ്ജീകരണം വീണ്ടും പ്രവർത്തിപ്പിക്കാം.</string>
     <string name="onboarding_train_reminder">ഗണിത മോഡൽ ഡൗൺലോഡ് ചെയ്തുകഴിഞ്ഞാൽ അതിനെ നിങ്ങളുടെ കൈയക്ഷരത്തിന് പരിശീലിപ്പിക്കാൻ ഓർക്കുക. %1$s-ൽ എപ്പോൾ വേണമെങ്കിലും ഇത് ചെയ്യാം.</string>
     <string name="pref_language_system_default">സിസ്റ്റം ഡിഫോൾട്ട്</string>
-    <string name="pref_language_supported">പിന്തുണയുള്ള ഭാഷകൾ: %1$s</string>
     <string name="pref_language_request">ഒരു ഭാഷ അഭ്യർത്ഥിക്കുക</string>
     <string name="onboarding_storage_folder_text">നിങ്ങളുടെ ഉപകരണത്തിലെ ഫോൾഡർ. മറ്റ് ആപ്പുകൾക്ക് നിങ്ങളുടെ നോട്ടുകൾ കാണാം.</string>
     <string name="onboarding_storage_app_text">സ്വകാര്യം. ആപ്പ് അൺഇൻസ്റ്റാൾ ചെയ്യുമ്പോൾ നോട്ടുകൾ ഇല്ലാതാകും.</string>

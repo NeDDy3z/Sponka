@@ -38,10 +38,13 @@ object HandwritingOcr {
         "el", "tr", "ru", "uk", "ja", "ko",
     ).filter { DigitalInkRecognitionModelIdentifier.fromLanguageTag(it) != null }
 
-    /** Language tags whose model is on the device. Blocks; call off the main thread. */
-    fun downloadedLanguages(): Set<String> =
-        Tasks.await(RemoteModelManager.getInstance().getDownloadedModels(DigitalInkRecognitionModel::class.java))
+    /** The [LANGUAGES] whose model is on the device. Blocks; call off the main thread. */
+    fun downloadedLanguages(): Set<String> {
+        val models = Tasks.await(RemoteModelManager.getInstance().getDownloadedModels(DigitalInkRecognitionModel::class.java))
             .mapTo(HashSet()) { it.modelIdentifier.languageTag }
+        // ML Kit names some models by region only: "tr" is its "tr-TR".
+        return LANGUAGES.filterTo(HashSet()) { modelFor(it).modelIdentifier.languageTag in models }
+    }
 
     /** Delete the [tag] model. Blocks; call off the main thread. */
     @Synchronized

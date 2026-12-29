@@ -525,7 +525,6 @@
     <string name="use_default">ใช้ค่าเริ่มต้น</string>
     <string name="pref_general">ทั่วไป</string>
     <string name="pref_language">ภาษา</string>
-    <string name="pref_language_system">แอปใช้ภาษาตามระบบ</string>
     <string name="pref_language_disclaimer">รองรับภาษาอังกฤษอย่างสมบูรณ์เพียงภาษาเดียว ภาษาอื่นแปลด้วย LLM หากพบคำแปลที่ผิด ให้แจ้งข้อบกพร่องบน GitHub แล้วจะได้รับการแก้ไข</string>
     <string name="pref_appearance">ลักษณะที่ปรากฏ</string>
     <string name="pref_ui_theme">ธีม</string>
@@ -1757,7 +1756,6 @@
     <string name="onboarding_skip_message">ตั้งค่าทุกอย่างทีหลังได้ในค่ากำหนด หรือทำการตั้งค่านี้อีกครั้งจาก \"ทั่วไป\"</string>
     <string name="onboarding_train_reminder">อย่าลืมฝึกโมเดลคณิตศาสตร์ให้รู้จักลายมือเมื่อดาวน์โหลดเสร็จแล้ว ทำได้ทุกเมื่อใน %1$s</string>
     <string name="pref_language_system_default">ค่าเริ่มต้นของระบบ</string>
-    <string name="pref_language_supported">ภาษาที่รองรับ: %1$s</string>
     <string name="pref_language_request">ขอเพิ่มภาษา</string>
     <string name="onboarding_storage_folder_text">โฟลเดอร์บนอุปกรณ์ แอปอื่นเห็นโน้ตได้</string>
     <string name="onboarding_storage_app_text">ส่วนตัว โน้ตจะถูกลบเมื่อถอนการติดตั้งแอป</string>

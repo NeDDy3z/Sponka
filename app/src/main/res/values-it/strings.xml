@@ -527,7 +527,6 @@
     <string name="use_default">Usa il valore predefinito</string>
     <string name="pref_general">Generali</string>
     <string name="pref_language">Lingua</string>
-    <string name="pref_language_system">L’app segue la lingua di sistema.</string>
     <string name="pref_language_disclaimer">Solo l’inglese è supportato completamente. Le altre lingue sono tradotte con un LLM. Se una traduzione sembra sbagliata, segnala un bug su GitHub e verrà corretta.</string>
     <string name="pref_appearance">Aspetto</string>
     <string name="pref_ui_theme">Tema</string>
@@ -1807,7 +1806,6 @@
     <string name="onboarding_skip_message">Puoi configurare tutto più tardi nelle Preferenze, o ripetere questa configurazione da Generali.</string>
     <string name="onboarding_train_reminder">Ricorda di addestrare il modello per le formule sulla tua scrittura dopo averlo scaricato. Puoi farlo in qualsiasi momento in %1$s.</string>
     <string name="pref_language_system_default">Predefinita di sistema</string>
-    <string name="pref_language_supported">Lingue supportate: %1$s</string>
     <string name="pref_language_request">Richiedi una lingua</string>
     <string name="onboarding_storage_folder_text">Cartella sul dispositivo. Le altre app possono vedere le tue note.</string>
     <string name="onboarding_storage_app_text">Privata. Le note vengono eliminate se disinstalli l’app.</string>

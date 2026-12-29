@@ -443,7 +443,6 @@
     <string name="use_default">使用默认值</string>
     <string name="pref_general">常规</string>
     <string name="pref_language">语言</string>
-    <string name="pref_language_system">应用跟随系统语言。</string>
     <string name="pref_language_disclaimer">仅完整支持英语。其他语言由 LLM 翻译。如果发现翻译有误，请在 GitHub 上提交问题，我们会进行修复。</string>
     <string name="pref_appearance">外观</string>
     <string name="pref_ui_theme">主题</string>
@@ -1702,7 +1701,6 @@
     <string name="onboarding_skip_message">以后可以在偏好设置中完成设置，或在“常规”中重新运行此设置。</string>
     <string name="onboarding_train_reminder">模型下载完成后，记得用你的笔迹训练它。你可以随时在 %1$s 中进行。</string>
     <string name="pref_language_system_default">跟随系统</string>
-    <string name="pref_language_supported">支持的语言：%1$s</string>
     <string name="pref_language_request">申请新语言</string>
     <string name="onboarding_storage_folder_text">设备上的文件夹。其他应用可以看到你的笔记。</string>
     <string name="onboarding_storage_app_text">私有。卸载应用时笔记会被删除。</string>

@@ -530,7 +530,6 @@
     <string name="use_default">استخدام الافتراضي</string>
     <string name="pref_general">عام</string>
     <string name="pref_language">اللغة</string>
-    <string name="pref_language_system">يتبع التطبيق لغة النظام.</string>
     <string name="pref_language_disclaimer">الإنجليزية وحدها مدعومة بالكامل. تُترجم اللغات الأخرى بنموذج لغوي كبير. إذا بدت ترجمة ما خاطئة، فأبلِغ عن خطأ على GitHub وسيتم إصلاحه.</string>
     <string name="pref_appearance">المظهر</string>
     <string name="pref_ui_theme">السمة</string>
@@ -1882,7 +1881,6 @@
     <string name="onboarding_skip_message">يمكنك إعداد كل شيء لاحقًا من التفضيلات، أو تشغيل هذا الإعداد مجددًا من قسم عام.</string>
     <string name="onboarding_train_reminder">تذكّر تدريب نموذج الرياضيات على خط يدك بعد تنزيله. يمكنك ذلك في أي وقت من %1$s.</string>
     <string name="pref_language_system_default">لغة النظام الافتراضية</string>
-    <string name="pref_language_supported">اللغات المدعومة: %1$s</string>
     <string name="pref_language_request">طلب لغة</string>
     <string name="onboarding_storage_folder_text">مجلد على جهازك. يمكن للتطبيقات الأخرى رؤية ملاحظاتك.</string>
     <string name="onboarding_storage_app_text">خاص. تُحذف الملاحظات عند إلغاء تثبيت التطبيق.</string>

@@ -527,7 +527,6 @@
     <string name="use_default">שימוש בברירת המחדל</string>
     <string name="pref_general">כללי</string>
     <string name="pref_language">שפה</string>
-    <string name="pref_language_system">האפליקציה משתמשת בשפת המערכת.</string>
     <string name="pref_language_disclaimer">רק אנגלית נתמכת באופן מלא. שאר השפות תורגמו באמצעות LLM. אם תרגום נראה שגוי, אפשר לדווח על באג ב-GitHub והוא יתוקן.</string>
     <string name="pref_appearance">מראה</string>
     <string name="pref_ui_theme">עיצוב</string>
@@ -1807,7 +1806,6 @@
     <string name="onboarding_skip_message">אפשר להגדיר הכול מאוחר יותר בהעדפות, או להפעיל שוב את ההגדרה הזו מהקטע \"כללי\".</string>
     <string name="onboarding_train_reminder">אחרי ההורדה כדאי לאמן את מודל המתמטיקה לזיהוי כתב היד שלך. אפשר לעשות זאת בכל עת ב-%1$s.</string>
     <string name="pref_language_system_default">ברירת המחדל של המערכת</string>
-    <string name="pref_language_supported">שפות נתמכות: %1$s</string>
     <string name="pref_language_request">בקשת שפה</string>
     <string name="onboarding_storage_folder_text">תיקייה במכשיר. אפליקציות אחרות יכולות לראות את הפתקים.</string>
     <string name="onboarding_storage_app_text">פרטי. הפתקים יימחקו עם הסרת האפליקציה.</string>

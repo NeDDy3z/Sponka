@@ -1,8 +1,6 @@
 package com.neddy.nnotes.ui
 
 import android.content.Context
-import android.os.Build
-import android.os.LocaleList
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,9 +35,7 @@ internal val GENERAL_RESETS = listOfNotNull(
     ResetSection(R.string.pref_general) {
         it.copy(startFullscreen = D.startFullscreen, keepScreenOn = D.keepScreenOn, keepScreenOnMinutes = D.keepScreenOnMinutes, disableBackButton = D.disableBackButton)
     },
-    ResetSection(R.string.pref_language, act = { _, context ->
-        if (Build.VERSION.SDK_INT >= 33) context.getSystemService(android.app.LocaleManager::class.java).applicationLocales = LocaleList.getEmptyLocaleList()
-    }).takeIf { Build.VERSION.SDK_INT >= 33 },
+    ResetSection(R.string.pref_language, act = { _, context -> AppLanguage.set(context, "") }),
     ResetSection(R.string.pref_updates) { it.copy(checkUpdatesOnStartup = D.checkUpdatesOnStartup) }.takeIf { com.neddy.nnotes.BuildConfig.FLAVOR != "fdroid" },
 )
 

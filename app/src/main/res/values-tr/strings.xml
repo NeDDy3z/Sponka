@@ -526,7 +526,6 @@
     <string name="use_default">Varsayılanı kullan</string>
     <string name="pref_general">Genel</string>
     <string name="pref_language">Dil</string>
-    <string name="pref_language_system">Uygulama sistem dilini takip eder.</string>
     <string name="pref_language_disclaimer">Yalnızca İngilizce tam olarak desteklenir. Diğer diller bir yapay zeka (LLM) ile çevrilmiştir. Yanlış görünen bir çeviri varsa GitHub\'da hata bildirin, düzeltilecektir.</string>
     <string name="pref_appearance">Görünüm</string>
     <string name="pref_ui_theme">Tema</string>
@@ -1784,7 +1783,6 @@
     <string name="onboarding_skip_message">Her şeyi daha sonra Tercihler\'den ayarlayabilir veya bu kurulumu Genel bölümünden tekrar çalıştırabilirsiniz.</string>
     <string name="onboarding_train_reminder">Matematik modeli indirildikten sonra el yazınızla eğitmeyi unutmayın. Bunu istediğiniz zaman %1$s içinden yapabilirsiniz.</string>
     <string name="pref_language_system_default">Sistem varsayılanı</string>
-    <string name="pref_language_supported">Desteklenen diller: %1$s</string>
     <string name="pref_language_request">Dil iste</string>
     <string name="onboarding_storage_folder_text">Cihazınızda bir klasör. Diğer uygulamalar notlarınızı görebilir.</string>
     <string name="onboarding_storage_app_text">Özel. Uygulama kaldırıldığında notlar silinir.</string>

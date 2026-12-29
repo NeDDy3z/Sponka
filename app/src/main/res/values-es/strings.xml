@@ -511,7 +511,6 @@
     <string name="use_default">Usar el predeterminado</string>
     <string name="pref_general">General</string>
     <string name="pref_language">Idioma</string>
-    <string name="pref_language_system">La app usa el idioma del sistema.</string>
     <string name="pref_language_disclaimer">Solo el inglés tiene soporte completo. Los demás idiomas se traducen con un LLM. Si una traducción parece incorrecta, abre una incidencia en GitHub y se corregirá.</string>
     <string name="pref_appearance">Apariencia</string>
     <string name="pref_ui_theme">Tema</string>
@@ -1755,7 +1754,6 @@
     <string name="onboarding_skip_message">Puedes configurarlo todo más tarde en Preferencias o repetir esta configuración desde General.</string>
     <string name="onboarding_train_reminder">Recuerda entrenar el modelo de matemáticas con tu letra cuando termine de descargarse. Puedes hacerlo cuando quieras en %1$s.</string>
     <string name="pref_language_system_default">Predeterminado del sistema</string>
-    <string name="pref_language_supported">Idiomas disponibles: %1$s</string>
     <string name="pref_language_request">Solicitar un idioma</string>
     <string name="onboarding_storage_folder_text">Carpeta en tu dispositivo. Otras apps pueden ver tus notas.</string>
     <string name="onboarding_storage_app_text">Privado. Las notas se borran al desinstalar la app.</string>

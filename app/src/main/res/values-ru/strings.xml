@@ -528,7 +528,6 @@
     <string name="use_default">Использовать по умолчанию</string>
     <string name="pref_general">Общие</string>
     <string name="pref_language">Язык</string>
-    <string name="pref_language_system">Приложение использует язык системы.</string>
     <string name="pref_language_disclaimer">Полностью поддерживается только английский. Остальные языки переведены с помощью LLM. Если перевод выглядит неверно, создайте issue на GitHub, и его исправят.</string>
     <string name="pref_appearance">Оформление</string>
     <string name="pref_ui_theme">Тема</string>
@@ -1780,7 +1779,6 @@
     <string name="onboarding_skip_message">Всё можно настроить позже в настройках или снова запустить эту настройку в разделе «Общие».</string>
     <string name="onboarding_train_reminder">Не забудьте обучить модель формул под ваш почерк после её скачивания. Это можно сделать в любое время: %1$s.</string>
     <string name="pref_language_system_default">Как в системе</string>
-    <string name="pref_language_supported">Поддерживаемые языки: %1$s</string>
     <string name="pref_language_request">Запросить язык</string>
     <string name="onboarding_storage_folder_text">Папка на вашем устройстве. Другие приложения видят ваши заметки.</string>
     <string name="onboarding_storage_app_text">Приватно. Заметки будут удалены вместе с приложением.</string>

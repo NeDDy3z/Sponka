@@ -526,7 +526,6 @@
     <string name="use_default">Använd standard</string>
     <string name="pref_general">Allmänt</string>
     <string name="pref_language">Språk</string>
-    <string name="pref_language_system">Appen följer systemspråket.</string>
     <string name="pref_language_disclaimer">Endast engelska stöds fullt ut. Andra språk är översatta med en LLM. Om en översättning ser fel ut kan du rapportera en bugg på GitHub så rättas den.</string>
     <string name="pref_appearance">Utseende</string>
     <string name="pref_ui_theme">Tema</string>
@@ -1782,7 +1781,6 @@
     <string name="onboarding_skip_message">Du kan ställa in allt senare i Inställningar eller köra den här konfigurationen igen från Allmänt.</string>
     <string name="onboarding_train_reminder">Kom ihåg att träna mattemodellen på din handstil när den har laddats ner. Du kan göra det när som helst i %1$s.</string>
     <string name="pref_language_system_default">Systemstandard</string>
-    <string name="pref_language_supported">Språk som stöds: %1$s</string>
     <string name="pref_language_request">Begär ett språk</string>
     <string name="onboarding_storage_folder_text">Mapp på din enhet. Andra appar kan se dina anteckningar.</string>
     <string name="onboarding_storage_app_text">Privat. Anteckningarna raderas när appen avinstalleras.</string>
