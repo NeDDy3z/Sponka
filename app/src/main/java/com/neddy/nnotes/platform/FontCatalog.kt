@@ -88,6 +88,17 @@ object FontCatalog {
         for (c in custom.values.sortedBy { it.face.id.lowercase() }) add(Choice(c.face, c.face.id, c.mono))
     }
 
+    /** The styles [face] has files for, as (bold, italic) and where each is: null for the system's own. A variable file holds every weight. */
+    class FontFiles(val variable: Boolean, val italic: Boolean, val bold: Boolean, val open: (bold: Boolean, italic: Boolean) -> java.io.InputStream?)
+
+    fun filesOf(face: FontFace): FontFiles? {
+        custom[face.id]?.let { c -> return FontFiles(variable = false, italic = false, bold = false) { _, _ -> c.file.inputStream() } }
+        val f = byId[face.id] ?: return null
+        return FontFiles(f.variable, f.hasItalic, bold = !f.variable) { bold, italic ->
+            assets?.open("fonts/${f.slug}/${if (f.variable) (if (italic) "italic" else "regular") else staticName(bold, italic)}.ttf")
+        }
+    }
+
     /** The files of the user's imported fonts, for a settings export to carry. */
     /** The file of the imported font [face], or null when it is not one. */
     fun customFile(face: FontFace): File? = custom[face.id]?.file
@@ -271,12 +282,13 @@ object FontCatalog {
                 Resolved(Typeface.createFromAsset(am, path), fakeBold = bold, fakeItalic = slantFake)
             }
         }
-        val name = when {
-            bold && italic -> "bolditalic"
-            bold -> "bold"
-            italic -> "italic"
-            else -> "regular"
-        }
-        return Resolved(Typeface.createFromAsset(am, "$dir/$name.ttf"), false, fakeItalic = slantFake)
+        return Resolved(Typeface.createFromAsset(am, "$dir/${staticName(bold, italic)}.ttf"), false, fakeItalic = slantFake)
+    }
+
+    private fun staticName(bold: Boolean, italic: Boolean) = when {
+        bold && italic -> "bolditalic"
+        bold -> "bold"
+        italic -> "italic"
+        else -> "regular"
     }
 }

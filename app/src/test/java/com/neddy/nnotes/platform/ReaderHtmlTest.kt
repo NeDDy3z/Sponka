@@ -423,4 +423,19 @@ class ReaderHtmlTest {
     fun plainTextKeepsInvalidCodePoints() {
         assertEquals("a&#x110000;b&#9999999;&#65;", ReaderHtml.plainText("a&#x110000;b&#9999999;&#x41;").replace("A", "&#65;"))
     }
+
+    @Test fun onlyABookLosesTheLineByItsQuotes() {
+        val c = ReaderHtml.Colors("#ffffff", "#000000", "#666666", "#0000ff", "#eeeeee", "#cccccc")
+        fun page(look: ReaderHtml.Look) = ReaderHtml.readerPage("<blockquote>q</blockquote>", c, "single", "screen", "n", look)
+        assertFalse("border-left:0" in page(ReaderHtml.Look("#fff")))
+        assertTrue("border-left:0" in page(ReaderHtml.Look("#fff", book = ReaderHtml.bookCss(null))))
+    }
+
+    @Test fun aBookFontAsksOnlyForTheFilesItHas() {
+        fun files(css: String) = Regex("url\\(([^)]*)\\)").findAll(css).map { it.groupValues[1].removePrefix(ReaderHtml.BOOK_FONT) }.toList()
+        assertEquals(emptyList<String>(), files(ReaderHtml.bookCss("serif")))
+        assertEquals(listOf(""), files(ReaderHtml.bookCss("BookFont", files = true)))
+        assertEquals(listOf("", "i"), files(ReaderHtml.bookCss("BookFont", files = true, variable = true, italic = true)))
+        assertEquals(listOf("", "b", "i", "bi"), files(ReaderHtml.bookCss("BookFont", files = true, bold = true, italic = true)))
+    }
 }

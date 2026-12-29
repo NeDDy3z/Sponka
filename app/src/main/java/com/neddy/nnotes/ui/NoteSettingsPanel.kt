@@ -1,5 +1,6 @@
 package com.neddy.nnotes.ui
 
+import com.neddy.nnotes.core.pal.FontFace
 import com.neddy.nnotes.core.text.FlowMargins
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -449,7 +450,7 @@ private fun ColumnScope.FileHomePage(
         }
         CardDivider(60.dp)
         val view = readerViewOf(p, file)
-        NavRow(stringResource(R.string.title_view), fileViewSubtitle(p, view, com.neddy.nnotes.core.util.ReaderKind.isBook(file.name)), onClick = { go(FilePage.VIEW) }) { ViewPreview(fileViewingMode(view)) }
+        NavRow(stringResource(R.string.title_view), fileViewSubtitle(p, view), onClick = { go(FilePage.VIEW) }) { ViewPreview(fileViewingMode(view)) }
     }
     if (!isPreviewUri(file.uri)) {
         Spacer(Modifier.height(10.dp))
@@ -490,6 +491,18 @@ private fun ColumnScope.FileLookPage(editor: Editor, file: ReaderFile, onBack: (
                 }
             }
         }
+        if (com.neddy.nnotes.core.util.ReaderKind.isBook(file.name)) {
+            Spacer(Modifier.height(4.dp))
+            PanelCaption(stringResource(R.string.font))
+            var open by remember { mutableStateOf(false) }
+            val face = p.readerBookFont.takeIf { it.isNotEmpty() }?.let(::FontFace)
+            Box {
+                PanelChip(face?.let { fontLabel(it) } ?: stringResource(R.string.default_choice), selected = face != null) { open = true }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    FontMenuItems(current = face, withDefault = true) { set(p.copy(readerBookFont = it?.id.orEmpty())); open = false }
+                }
+            }
+        }
     }
     Spacer(Modifier.height(10.dp))
     PanelCard {
@@ -512,8 +525,7 @@ private fun ColumnScope.FileViewPage(editor: Editor, file: ReaderFile, autoscrol
     fun set(next: com.neddy.nnotes.settings.Preferences) = editor.applyHomePreferences(next)
     val kind = com.neddy.nnotes.core.util.ReaderKind.ofName(file.name)
     val deck = kind in READER_SLIDE_KINDS
-    // A book is only read a page at a time; a deck's slides are its pages already, so it only scrolls.
-    val choosesView = !deck && !com.neddy.nnotes.core.util.ReaderKind.isBook(file.name)
+    val book = com.neddy.nnotes.core.util.ReaderKind.isBook(file.name)
     val view = readerViewOf(p, file)
     val paged = view == "single" || view == "double" || view == "cover"
     // This file keeps its own view, by name so it follows the file to other devices.
@@ -523,7 +535,8 @@ private fun ColumnScope.FileViewPage(editor: Editor, file: ReaderFile, autoscrol
     PanelHeader(stringResource(R.string.reader_settings), onBack, onReset = {
         set(p.copy(readerFileViews = p.readerFileViews - file.name, readerTurnAnimation = true, readerTapToTurn = true, readerPageFormat = "screen", readerLandscape = false))
     })
-    if (choosesView) {
+    // A deck's slides are its pages already, so it only scrolls.
+    if (!deck) {
         PanelCaption(stringResource(R.string.caption_viewing_mode))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (m in ViewingMode.entries) {
@@ -566,8 +579,8 @@ private fun ColumnScope.FileViewPage(editor: Editor, file: ReaderFile, autoscrol
             PanelSwitch(stringResource(R.string.caption_page_curl), p.pageCurl, enabled = paged && p.readerTurnAnimation) { set(p.copy(pageCurl = it)) }
         }
     }
-    // A Word or OpenDocument file brings its own page size; a book fills the screen.
-    if (!deck && view != "scroll" && kind !in READER_DOC_KINDS && !com.neddy.nnotes.core.util.ReaderKind.isBook(file.name)) {
+    // A Word or OpenDocument file brings its own page size.
+    if (!deck && view != "scroll" && kind !in READER_DOC_KINDS) {
         Spacer(Modifier.height(16.dp))
         PanelCaption(stringResource(R.string.page_size))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -580,7 +593,8 @@ private fun ColumnScope.FileViewPage(editor: Editor, file: ReaderFile, autoscrol
             PanelToggle(stringResource(R.string.orientation_landscape), p.readerLandscape) { set(p.copy(readerLandscape = it)) }
         }
     }
-    if (choosesView) {
+    // Books keep to a page at a time unless told otherwise one by one.
+    if (!deck && !book) {
         Spacer(Modifier.height(6.dp))
         PanelCheck(stringResource(R.string.default_for_all_files), view == p.readerView) { on ->
             set(p.copy(readerView = if (on) view else openedDefault.takeIf { it != view } ?: "scroll", readerFileViews = withFileView(view)))
@@ -596,9 +610,9 @@ private fun fileViewingMode(view: String) = when (view) {
 }
 
 @Composable
-private fun fileViewSubtitle(p: com.neddy.nnotes.settings.Preferences, view: String, book: Boolean): String {
+private fun fileViewSubtitle(p: com.neddy.nnotes.settings.Preferences, view: String): String {
     val parts = mutableListOf(readerViewLabel(view))
-    if (p.readerPageFormat != "screen" && view != "scroll" && !book) parts += readerFormatLabel(p.readerPageFormat)
+    if (p.readerPageFormat != "screen" && view != "scroll") parts += readerFormatLabel(p.readerPageFormat)
     return parts.joinToString(" · ")
 }
 

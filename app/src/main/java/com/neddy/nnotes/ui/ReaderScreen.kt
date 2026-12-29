@@ -53,6 +53,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.neddy.nnotes.R
 import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.util.ReaderKind
+import com.neddy.nnotes.core.pal.FontFace
+import com.neddy.nnotes.platform.FontCatalog
 import com.neddy.nnotes.platform.ReaderHtml
 import com.neddy.nnotes.settings.Preferences
 import com.neddy.nnotes.settings.ReaderMark
@@ -86,14 +88,16 @@ internal fun ReaderScreen(
     val view = readerViewOf(prefs, file)
     val paged = view != "scroll"
     val slides = view == "slides"
-    // A book fills the screen as an e-reader's page, at its own size.
     val book = ReaderKind.isBook(file.name)
+    val paper = readerPaper(prefs)
+    // A book read a page at a time fills the screen as an e-reader's page, at its own size.
+    val fills = book && view == "single" && paper == "screen"
     // A workbook shows one sheet at a time, picked from tabs at the bottom.
     val workbook = ReaderKind.ofName(file.name).let { it == ReaderKind.XLSX || it == ReaderKind.XLS }
     // The page script is the only one the page lets run, by this key.
     val nonce = remember(file.uri) { java.util.UUID.randomUUID().toString().replace("-", "") }
-    val (colors, look) = remember(prefs.readerTheme, prefs.readerCustomPaper, prefs.readerCustomText, prefs.readerPaperLook, appPalette) {
-        readerTheme(editor, prefs, appPalette)
+    val (colors, look) = remember(prefs.readerTheme, prefs.readerCustomPaper, prefs.readerCustomText, prefs.readerPaperLook, prefs.readerBookFont, book, appPalette) {
+        readerTheme(editor, prefs, appPalette, book)
     }
     // Disable back button covers the back swipe too; Back is still taken so it can't leave the app.
     BackHandler { if (!prefs.disableBackButton) onClose() }
@@ -169,7 +173,6 @@ internal fun ReaderScreen(
     var enterAt by remember { mutableStateOf<Float?>(null) }
     // A deck counts its slides across all parts: where each part's first slide falls, and how many in all.
     val slideStarts = remember(chunks) { chunks.runningFold(0) { n, c -> n + SLIDE_TAG.findAll(c).count() } }
-    val paper = if (book) "screen" else readerPaper(prefs)
     val sheetNames = remember(chunks) { if (workbook && chunks.size > 1) chunks.map(ReaderHtml::sheetName) else emptyList() }
     var pageBox by remember { mutableStateOf(IntSize.Zero) }
     // Other pages are counted part by part on a hidden page, then the whole file counts them like a deck its slides.
@@ -318,21 +321,21 @@ internal fun ReaderScreen(
                         if (shown && paged && !slides && chunks.size > 1 && partPages.size < chunks.size) {
                             val next = partPages.size
                             // Colours and the paper look change no page's size, so a theme change does not count again.
-                            val countPage = remember(c, view, next, paper) { ReaderHtml.readerPage(chunks[next], colors, view, paper, nonce, look, c.wide, false, book) }
-                            PageCounter(countPage, c, prefs.readerTextZoom, view, sideRoom.value.roundToInt(), onGone = { rendererGone = true }) { n -> if (partPages.size == next) partPages = partPages + n }
+                            val countPage = remember(c, view, next, paper) { ReaderHtml.readerPage(chunks[next], colors, view, paper, nonce, look, c.wide, false, fills) }
+                            PageCounter(countPage, c, prefs.readerBookFont, prefs.readerTextZoom, view, sideRoom.value.roundToInt(), onGone = { rendererGone = true }) { n -> if (partPages.size == next) partPages = partPages + n }
                         }
                         // A curl is the turn's animation, so the page script turns at once under it.
                         val curl = prefs.pageCurl && prefs.readerTurnAnimation && (view == "single" || view == "double" || view == "cover")
                         val smooth = prefs.readerTurnAnimation && !curl
                         val html = remember(c, colors, look, view, part, paper, smooth, first) {
-                            ReaderHtml.readerPage(chunks[part], colors, view, paper, nonce, look, c.wide, smooth, book).replaceFirst("<body", "<body data-first=\"$first\"")
+                            ReaderHtml.readerPage(chunks[part], colors, view, paper, nonce, look, c.wide, smooth, fills).replaceFirst("<body", "<body data-first=\"$first\"")
                         }
                         // Pages cut to the screen are cut for its width less the side panel, so either changing cuts them again.
                         val ownPages = remember(chunks, part) { "<article class=\"doc\" data-page=" in chunks[part] }
                         val cutFor = if (paged && !slides && paper == "screen" && !ownPages) "${sideRoom.value}|$pageBox" else ""
                         ReaderWebView(
-                            html, c, appPalette.bg, prefs.readerTextZoom, view, prefs.readerTapToTurn, smooth, curl, colors.background, enterAt, sideRoom.value.roundToInt(), cutFor,
-                            zoomSpec, zoomLocked || book, zoomRange,
+                            html, c, prefs.readerBookFont, appPalette.bg, prefs.readerTextZoom, view, prefs.readerTapToTurn, smooth, curl, colors.background, enterAt, sideRoom.value.roundToInt(), cutFor,
+                            zoomSpec, zoomLocked || fills, zoomRange,
                             modifier = Modifier.fillMaxSize(),
                             onCreated = { webView = it },
                             onGone = { rendererGone = true },
@@ -391,7 +394,7 @@ internal fun ReaderScreen(
                     prev = { webView?.turn(-1) },
                     next = { webView?.turn(1) },
                     goTo = { n -> if (pages > 1) showBook(n / (pages - 1f)) },
-                    zoom = if (paged && !slides && !book && content is ReaderContent.Html) (zoomNow * 100).roundToInt() else null,
+                    zoom = if (paged && !slides && !fills && content is ReaderContent.Html) (zoomNow * 100).roundToInt() else null,
                     zoomLocked = zoomLocked,
                     setZoom = ::setZoom,
                     toggleZoomLock = { zoomLocked = !zoomLocked },
@@ -474,12 +477,15 @@ internal val READER_SLIDE_KINDS = setOf(ReaderKind.PPTX, ReaderKind.PPT, ReaderK
 /** Files that bring their own page size and margins. */
 internal val READER_DOC_KINDS = setOf(ReaderKind.DOCX, ReaderKind.ODT)
 
-/** How [file] is shown: a deck as slides and a book a page at a time; else its own choice, else documents their pages, else the default for all files. */
+/** How [file] is shown: a deck as slides; else its own choice, else a book a page at a time and documents their pages, else the default for all files. */
 internal fun readerViewOf(p: Preferences, file: ReaderFile): String {
     val kind = ReaderKind.ofName(file.name)
     if (kind in READER_SLIDE_KINDS) return "slides"
-    if (ReaderKind.isBook(file.name)) return "single"
-    return p.readerFileViews[file.name] ?: if (kind in READER_DOC_KINDS) "vertical" else p.readerView
+    return p.readerFileViews[file.name] ?: when {
+        ReaderKind.isBook(file.name) -> "single"
+        kind in READER_DOC_KINDS -> "vertical"
+        else -> p.readerView
+    }
 }
 
 /** The paper a flowing file is paged on, in cm as "width height top right bottom left", or "screen". */
@@ -508,7 +514,7 @@ private fun luma(argb: Int) = (((argb shr 16) and 0xff) * 299 + ((argb shr 8) an
 
 /** Colours for the reader's theme, including how a document's white pages and book paper follow it.
  * What sits behind the content always keeps the app's own theme. */
-private fun readerTheme(editor: Editor, p: Preferences, app: Palette): Pair<ReaderHtml.Colors, ReaderHtml.Look> {
+private fun readerTheme(editor: Editor, p: Preferences, app: Palette, book: Boolean): Pair<ReaderHtml.Colors, ReaderHtml.Look> {
     val accent = Rgba.toHex(app.accent)
     fun preset(paper: Int, text: Int) = ReaderHtml.Colors(hex(paper), hex(text), hex(mix(text, paper, 0.4f)), accent, hex(mix(paper, text, 0.08f)), hex(mix(paper, text, 0.2f)))
     val colors = when (p.readerTheme) {
@@ -529,7 +535,22 @@ private fun readerTheme(editor: Editor, p: Preferences, app: Palette): Pair<Read
         imageFilter = if (dark && !docPaper) "invert(1) hue-rotate(180deg)" else "",
         paperLook = ReaderHtml.paperLookCss(p.readerPaperLook),
         docPaper = docPaper,
+        book = if (book) bookCss(p.readerBookFont) else "",
     )
+}
+
+/** A book's CSS in the font [id] names, the reader's own when it is "" or no longer there. */
+private fun bookCss(id: String): String {
+    val face = FontFace(id)
+    val files = FontCatalog.filesOf(face)
+    val family = when (face) {
+        FontFace.SANS -> "sans-serif"
+        FontFace.SERIF -> "serif"
+        FontFace.MONO -> "monospace"
+        FontFace.HAND -> "cursive"
+        else -> files?.let { "BookFont" }
+    }
+    return ReaderHtml.bookCss(family, files != null, files?.variable == true, files?.bold == true, files?.italic == true)
 }
 
 @Composable
@@ -573,9 +594,18 @@ internal class ReaderWebView(context: Context) : WebView(context) {
     /** The open file whose pictures the page asks for. */
     var source: ReaderContent.Html? = null
 
-    /** A picture from [source], or null to let any other request through to the blocked network. */
+    /** The id of the font books are read in. */
+    var bookFont = ""
+
+    /** A picture from [source], or the book's font, or null to let any other request through to the blocked network. */
     fun bookImage(request: WebResourceRequest): WebResourceResponse? {
         val url = request.url.toString()
+        if (url.startsWith(ReaderHtml.BOOK_FONT)) {
+            val style = url.removePrefix(ReaderHtml.BOOK_FONT)
+            val font = runCatching { FontCatalog.filesOf(FontFace(bookFont))?.open?.invoke('b' in style, 'i' in style) }.getOrNull()
+            // A page loaded from text has no origin of its own, so a font needs leave to be used by any.
+            return WebResourceResponse("font/ttf", null, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*"), font ?: ByteArray(0).inputStream())
+        }
         if (!url.startsWith(ReaderHtml.BOOK_IMAGES)) return null
         val path = Uri.decode(url.removePrefix(ReaderHtml.BOOK_IMAGES))
         // The book may be closed while the page is still asking; it then gets no picture.
@@ -621,8 +651,24 @@ internal class ReaderWebView(context: Context) : WebView(context) {
         if (paged) showPage((f * (pageCount() - 1)).roundToInt()) else showPermille((f * PERMILLE).roundToInt())
     }
 
+    /** What was on screen before the page now loading, shown until that has drawn. */
+    private var held: android.graphics.Bitmap? = null
+
+    private fun letGo() {
+        val shown = held ?: return
+        // The scripts asked for before this one, going to the right place, run first.
+        evaluateJavascript("0") {
+            postVisualStateCallback(0, object : VisualStateCallback() {
+                override fun onComplete(requestId: Long) { if (held === shown) { held = null; invalidate() } }
+            })
+        }
+    }
+
     /** A new page is loading: its pages are not counted yet. */
-    fun reset() { pages = 0; pageAt = 0; ready = false; loads++ }
+    fun reset() {
+        if (ready && curlOld == null && width > 0 && height > 0) held = capture()
+        pages = 0; pageAt = 0; ready = false; loads++
+    }
 
     // --- page zoom ---
     // Pages on paper zoom as a whole in the page script (R.zoom); a scroll and a deck flow, and zoom as the WebView does.
@@ -954,6 +1000,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
         val f = restoreAt
         restoreAt = null
         if (script != null) evaluateJavascript(script, null) else f?.let { showFraction(it) }
+        letGo()
     }
 
     /** The page script's "count|page" report, with "|edge|n" when a turn ran past either end. */
@@ -978,6 +1025,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
     override fun onDraw(canvas: android.graphics.Canvas) {
         super.onDraw(canvas)
         // The curl covers the whole view; the WebView still draws beneath, so it keeps reporting what it shows.
+        if (!capturing) held?.let { canvas.drawBitmap(it, scrollX.toFloat(), scrollY.toFloat(), null) }
         val old = curlOld
         if (old != null && !capturing) {
             canvas.save()
@@ -998,6 +1046,7 @@ internal class ReaderWebView(context: Context) : WebView(context) {
 private fun ReaderWebView(
     html: String,
     source: ReaderContent.Html,
+    bookFont: String,
     background: Rgba,
     textZoom: Int,
     view: String,
@@ -1164,6 +1213,7 @@ private fun ReaderWebView(
         },
         update = { wv ->
             wv.source = source
+            wv.bookFont = bookFont
             wv.setBackgroundColor(background.toComposeColor().toArgb())
             wv.curl = curl
             wv.paper = runCatching { android.graphics.Color.parseColor(paper) }.getOrDefault(background.toComposeColor().toArgb())
@@ -1197,7 +1247,7 @@ private fun ReaderWebView(
 /** A hidden page that lays out [html] as the reader would, only to count its pages. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun PageCounter(html: String, source: ReaderContent.Html, textZoom: Int, view: String, inset: Int, onGone: () -> Unit, onCount: (Int) -> Unit) {
+private fun PageCounter(html: String, source: ReaderContent.Html, bookFont: String, textZoom: Int, view: String, inset: Int, onGone: () -> Unit, onCount: (Int) -> Unit) {
     val onCountNow = rememberUpdatedState(onCount)
     val onGoneNow = rememberUpdatedState(onGone)
     AndroidView(
@@ -1224,6 +1274,7 @@ private fun PageCounter(html: String, source: ReaderContent.Html, textZoom: Int,
         },
         update = { wv ->
             wv.source = source
+            wv.bookFont = bookFont
             if (wv.settings.textZoom != textZoom) wv.settings.textZoom = textZoom
             val tag = "$view|$textZoom|$inset|${html.hashCode()}"
             if (wv.tag != tag) {

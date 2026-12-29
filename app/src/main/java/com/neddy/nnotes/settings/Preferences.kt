@@ -255,6 +255,8 @@ data class Preferences(
     val readerFileViews: Map<String, String> = emptyMap(),
     /** Whether a book's pages are turned sideways. */
     val readerLandscape: Boolean = false,
+    /** The font books are read in, by its [com.neddy.nnotes.core.pal.FontFace] id; "" for the reader's own. */
+    val readerBookFont: String = "",
     /** A book's text size, in percent. */
     val readerTextZoom: Int = 100,
     /** Whether an exported PDF gets a bookmark for each heading of the note's text. */
@@ -431,6 +433,7 @@ data class Preferences(
         .put("reader_view", readerView)
         .put("reader_file_views", JSONObject(readerFileViews))
         .put("reader_landscape", readerLandscape)
+        .put("reader_book_font", readerBookFont)
         .put("reader_text_zoom", readerTextZoom)
         .put("pdf_heading_bookmarks", pdfHeadingBookmarks)
         .put("pdf_include_expand", pdfIncludeExpand)
@@ -685,6 +688,7 @@ data class Preferences(
                     f.keys().asSequence().mapNotNull { k -> f.optString(k).takeIf { it in READER_VIEWS }?.let { k to it } }.toMap()
                 }.orEmpty(),
                 readerLandscape = o.optBoolean("reader_landscape", false),
+                readerBookFont = o.optString("reader_book_font"),
                 readerTextZoom = o.optInt("reader_text_zoom", 100).coerceIn(25, 300),
                 pdfHeadingBookmarks = o.optBoolean("pdf_heading_bookmarks", true),
                 pdfIncludeExpand = o.optBoolean("pdf_include_expand", true),

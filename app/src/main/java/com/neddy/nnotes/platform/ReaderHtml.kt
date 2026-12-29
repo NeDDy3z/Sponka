@@ -41,6 +41,9 @@ object ReaderHtml {
     /** Where a book's pictures are asked for by the page, the path in the book following; the reader serves them. */
     const val BOOK_IMAGES = "https://book.local/"
 
+    /** Where the page asks for the font books are read in, "b" and "i" following for bold and italic. */
+    const val BOOK_FONT = "https://font.local/"
+
     /** Link scheme for Obsidian [[wikilinks]]; the reader resolves the target by file name. */
     const val WIKI_SCHEME = "nnotes-wiki"
 
@@ -64,8 +67,19 @@ object ReaderHtml {
 
     // --- page shell ---
 
-    /** How the reader dresses a file beyond its colours: what is behind it, tints for a document's pages and pictures, and the paper a book is printed on. */
-    class Look(val around: String, val docFilter: String = "", val imageFilter: String = "", val paperLook: String = "", val docPaper: Boolean = false)
+    /** How the reader dresses a file beyond its colours: what is behind it, tints for a document's pages and pictures, the paper it is printed on, and a [book]'s own CSS. */
+    class Look(val around: String, val docFilter: String = "", val imageFilter: String = "", val paperLook: String = "", val docPaper: Boolean = false, val book: String = "")
+
+    /** A book's look in the font the CSS [family] names, or in one with files: [variable], with [bold] and [italic] ones or not. */
+    fun bookCss(family: String?, files: Boolean = false, variable: Boolean = false, bold: Boolean = false, italic: Boolean = false): String {
+        val quote = "blockquote{border-left:0;color:inherit}"
+        if (family == null) return quote
+        if (!files) return "$quote body{font-family:$family}"
+        fun face(b: Boolean, i: Boolean) = "@font-face{font-family:BookFont;src:url($BOOK_FONT${if (b) "b" else ""}${if (i) "i" else ""});" +
+            "font-weight:${if (variable) "100 900" else if (b) "700" else "400"};font-style:${if (i) "italic" else "normal"}}"
+        val faces = listOfNotNull(face(false, false), if (bold) face(true, false) else null, if (italic) face(false, true) else null, if (bold && italic) face(true, true) else null)
+        return "${faces.joinToString("")} $quote body{font-family:BookFont,sans-serif}"
+    }
 
     /** [body] as the reader shows it in [view], cut to [paper] ("w h top right bottom left" in cm, or "screen") unless it has its own page. */
     fun readerPage(body: String, c: Colors, view: String, paper: String, nonce: String, look: Look, wide: Boolean = false, smooth: Boolean = true, book: Boolean = false): String {
@@ -453,7 +467,12 @@ object ReaderHtml {
           var a=e.target.closest&&e.target.closest('a[href^="#"]'),el=a&&document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
           if(el){e.preventDefault();reveal(el);}
         });
-        if(document.readyState==='complete')run();else addEventListener('load',run);
+        // Pages are cut by how the text measures, so a font of the book's own comes first.
+        function start(){
+          var f=/^"?BookFont/.test(getComputedStyle(b).fontFamily)&&document.fonts;if(!f)return run();
+          Promise.all(['','italic ','bold ','italic bold '].map(function(s){return f.load(s+'17px BookFont');})).then(function(){run();},function(){run();});
+        }
+        if(document.readyState==='complete')start();else addEventListener('load',start);
         })();
     """.trimIndent()
 
@@ -531,6 +550,7 @@ object ReaderHtml {
             .x-v{color:${c.muted}}
             .x-c{color:${c.muted};font-style:italic}
             .poem{margin:.8em 0 .8em 1.5em}
+            ${look.book}
             html{background:${look.around}}
             body{min-height:100vh;box-sizing:border-box}
             body:has(> article.doc),body:has(section.slide){background:transparent}
@@ -548,7 +568,7 @@ object ReaderHtml {
             .doc th,.doc td{border-color:#999}
         """.trimIndent()
         // Only the reader's own script may run; anything a file brings stays inert.
-        val policy = "default-src 'none'; img-src data: $BOOK_IMAGES; style-src 'unsafe-inline'; script-src " + (nonce?.let { "'nonce-$it'" } ?: "'none'")
+        val policy = "default-src 'none'; img-src data: $BOOK_IMAGES; font-src $BOOK_FONT; style-src 'unsafe-inline'; script-src " + (nonce?.let { "'nonce-$it'" } ?: "'none'")
         return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1${if (minScale) ", minimum-scale=1" else ""}\">" +
             "<meta http-equiv=\"Content-Security-Policy\" content=\"$policy\">" +
             "<style>$css\n$extraCss</style></head><body$bodyAttrs>$body</body></html>"
