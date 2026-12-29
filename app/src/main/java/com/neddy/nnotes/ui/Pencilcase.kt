@@ -51,7 +51,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -506,13 +505,10 @@ private fun CaseButton(
     )
 }
 
-/** A saved tool: its icon in its colour, a pen's width as a dot or a number per [widthMark], and a light backdrop when the colour blends into the bar. */
+/** A saved tool: its icon in its colour, a pen's width as a dot or a number per [widthMark], on a light backdrop that keeps any colour apart from the bar. */
 @Composable
 private fun ItemButton(item: PencilcaseItem, widthMark: String, description: String, tint: Color, enabled: Boolean, selected: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    val bar = MenuDefaults.containerColor.luminance()
-    val lum = tint.luminance()
-    val blends = (maxOf(lum, bar) + 0.05f) / (minOf(lum, bar) + 0.05f) < 1.6f
     val selectedBg = palette.selectionBackground.toComposeColor()
     Box(
         Modifier
@@ -524,7 +520,7 @@ private fun ItemButton(item: PencilcaseItem, widthMark: String, description: Str
             contentDescription = description,
             tint = tint,
             modifier = Modifier
-                .then(if (blends) Modifier.background(palette.text.toComposeColor().copy(alpha = 0.3f), CircleShape) else Modifier)
+                .background(palette.text.toComposeColor().copy(alpha = 0.3f), CircleShape)
                 .size(18.dp),
         )
         if (item.tool.isStroke && widthMark == "dot") {
@@ -535,7 +531,7 @@ private fun ItemButton(item: PencilcaseItem, widthMark: String, description: Str
                     .align(Alignment.BottomEnd)
                     .offset(4.dp, 4.dp)
                     .size(3.dp + 6.dp * f)
-                    .then(if (blends) Modifier.border(1.dp, palette.textDim.toComposeColor(), CircleShape) else Modifier)
+                    .border(1.dp, palette.textDim.toComposeColor(), CircleShape)
                     .background(tint, CircleShape),
             )
         }
