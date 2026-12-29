@@ -2468,20 +2468,22 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         cropFrame = CropFrame(
             c.x.toFloat(), c.y.toFloat(), (item.rect.w * state.zoom).toFloat(), (item.rect.h * state.zoom).toFloat(),
             (Math.toDegrees(item.angle) + state.rotationDeg).toFloat(),
+            shapes = com.neddy.nnotes.canvas.AnimatedGifs.movieOf(item.image) == null,
         )
     }
 
-    override fun finishCrop(part: Rect?) {
+    override fun finishCrop(part: Rect?, outline: List<Pt>?) {
         val item = cropping ?: return
         cropping = null
         cropFrame = null
-        if (part == null || com.neddy.nnotes.core.model.ImageCrop.isWhole(part)) return
+        if (part == null || (outline == null && com.neddy.nnotes.core.model.ImageCrop.isWhole(part))) return
         val image = item.image
         val source = com.neddy.nnotes.core.model.ImageCrop.sourceRect(item, image.width, image.height, part)
+        val cutLine = outline?.let { com.neddy.nnotes.core.model.ImageCrop.sourceOutline(item, image.width, image.height, it) }
         autosaveScope.launch {
             val cut = withContext(Dispatchers.IO) {
                 if (com.neddy.nnotes.canvas.AnimatedGifs.movieOf(image) != null) image
-                else com.neddy.nnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, imageDir)
+                else com.neddy.nnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, imageDir, cutLine)
             }
             if (cut == null || item.image !== image) {
                 if (cut == null) message = appContext.getString(R.string.err_crop)

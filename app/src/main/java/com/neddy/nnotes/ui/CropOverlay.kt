@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,13 +20,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -35,7 +40,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.neddy.nnotes.R
+import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.geometry.Rect
+import com.neddy.nnotes.core.model.ImageCrop
+import com.neddy.nnotes.core.shapes.ShapeKind
+import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
 import kotlin.math.abs
@@ -43,25 +52,31 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** A picture being cropped as it shows on screen: its box's centre and sides in px, and how far it is turned. */
-class CropFrame(val centerX: Float, val centerY: Float, val width: Float, val height: Float, val angleDeg: Float)
+/** A picture being cropped as it shows on screen: its box's centre and sides in px, how far it is turned, and whether it can be cut to other [shapes] than a rectangle. */
+class CropFrame(val centerX: Float, val centerY: Float, val width: Float, val height: Float, val angleDeg: Float, val shapes: Boolean)
 
 /** What the crop frame works on: a picture in crop mode, which either canvas can be in. */
 interface CropHost {
     /** The picture being cropped, or null outside crop mode. */
     val cropFrame: CropFrame?
 
-    /** End crop mode, keeping the part [part] (fractions of the picture's box) for good, or nothing with null. */
-    fun finishCrop(part: Rect?)
+    /** End crop mode, keeping the part [part] (fractions of the picture's box) for good, only inside [outline] if given; or changing nothing with null. */
+    fun finishCrop(part: Rect?, outline: List<Pt>? = null)
 }
+
+private enum class CropShape { RECTANGLE, ELLIPSE, FREE }
+
+/** The least a freehand outline smooths away of the hand's shake. */
+private val SHAKE = 3.dp
 
 /** The smallest part a crop keeps, as a fraction of each side. */
 private const val MIN_PART = 0.05
 
 /**
  * Crop mode: the whole picture with what will be cut off dimmed, a frame to drag by its edges,
- * corners or middle, turned with the picture, and Done and Cancel under it. A tap off the picture
- * is Done; nothing beneath takes a touch until it ends.
+ * corners or middle, turned with the picture, and Done and Cancel under it. The frame cuts a
+ * rectangle or the ellipse in it; freehand, a drag draws the outline instead and another replaces
+ * it. A tap off the picture is Done; nothing beneath takes a touch until it ends.
  */
 @Composable
 fun CropOverlay(host: CropHost) {
@@ -69,6 +84,15 @@ fun CropOverlay(host: CropHost) {
     val palette = LocalPalette.current
     val density = LocalDensity.current
     var part by remember(frame) { mutableStateOf(Rect.ltrb(0.0, 0.0, 1.0, 1.0)) }
+    var shape by remember(frame) { mutableStateOf(CropShape.RECTANGLE) }
+    // What a freehand drag drew, as fractions of the picture; open while it is still drawn.
+    var drawn by remember(frame) { mutableStateOf(emptyList<Pt>()) }
+    var drawing by remember(frame) { mutableStateOf(false) }
+    fun finish() = when (shape) {
+        CropShape.RECTANGLE -> host.finishCrop(part)
+        CropShape.ELLIPSE -> host.finishCrop(part, ImageCrop.ellipse(part))
+        CropShape.FREE -> if (drawn.isEmpty()) Unit else host.finishCrop(Rect.bounding(drawn), drawn)
+    }
     BoxWithConstraints(
         // One handler for the whole pane, so a side can be taken from just outside the picture too.
         Modifier.fillMaxSize().pointerInput(frame) {
@@ -79,6 +103,35 @@ fun CropOverlay(host: CropHost) {
                 down.consume()
                 val start = frame.toLocal(down.position)
                 val from = part
+                if (shape == CropShape.FREE) {
+                    val line = ArrayList<Pt>()
+                    fun add(at: Offset) {
+                        val p = frame.toLocal(at)
+                        line += Pt(p.x.coerceIn(0f, frame.width).toDouble(), p.y.coerceIn(0f, frame.height).toDouble())
+                    }
+                    fun fractions(points: List<Pt>) = points.map { Pt((it.x / frame.width).coerceIn(0.0, 1.0), (it.y / frame.height).coerceIn(0.0, 1.0)) }
+                    val before = drawn
+                    while (true) {
+                        val e = awaitPointerEvent()
+                        e.changes.forEach { it.consume() }
+                        val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!drawing && (c.position - down.position).getDistance() < viewConfiguration.touchSlop) {
+                            if (c.pressed) continue else break
+                        }
+                        if (!drawing) { drawing = true; add(down.position) }
+                        c.historical.forEach { add(it.position) }
+                        add(c.position)
+                        drawn = fractions(line)
+                        if (!c.pressed) break
+                    }
+                    if (drawing) {
+                        drawing = false
+                        val loop = fractions(ImageCrop.smoothLoop(line, SHAKE.toPx().toDouble()))
+                        val box = Rect.bounding(loop)
+                        drawn = if (box.w >= MIN_PART && box.h >= MIN_PART) loop else before
+                    } else if (start.x !in 0f..frame.width || start.y !in 0f..frame.height) finish()
+                    return@awaitEachGesture
+                }
                 val sides = grabbedSides(start, from, frame.width, frame.height, grab)
                 var moved = false
                 while (true) {
@@ -92,7 +145,7 @@ fun CropOverlay(host: CropHost) {
                     if (sides != null) part = dragged(from, sides, (p.x - start.x).toDouble() / frame.width, (p.y - start.y).toDouble() / frame.height)
                 }
                 val onPicture = start.x in 0f..frame.width && start.y in 0f..frame.height
-                if (!moved && !onPicture) host.finishCrop(part)
+                if (!moved && !onPicture) finish()
             }
         },
     ) {
@@ -103,16 +156,31 @@ fun CropOverlay(host: CropHost) {
                 .size(with(density) { frame.width.toDp() }, with(density) { frame.height.toDp() })
                 .graphicsLayer { rotationZ = frame.angleDeg }
                 .drawBehind {
+                    val dim = Color.Black.copy(alpha = 0.55f)
+                    val line = 2.dp.toPx()
+                    fun outline(points: List<Pt>, closed: Boolean) {
+                        val path = Path().apply {
+                            points.forEachIndexed { i, p -> (p.x * size.width).toFloat().let { x -> (p.y * size.height).toFloat().let { y -> if (i == 0) moveTo(x, y) else lineTo(x, y) } } }
+                            if (closed) close()
+                        }
+                        if (closed) clipPath(path, ClipOp.Difference) { drawRect(dim) }
+                        drawPath(path, Color.Black.copy(alpha = 0.6f), style = Stroke(line * 2f))
+                        drawPath(path, Color.White, style = Stroke(line))
+                    }
+                    if (shape == CropShape.FREE) {
+                        if (drawn.isEmpty()) drawRect(dim) else outline(drawn, closed = !drawing)
+                        return@drawBehind
+                    }
                     val l = (part.left * size.width).toFloat()
                     val t = (part.top * size.height).toFloat()
                     val r = (part.right * size.width).toFloat()
                     val b = (part.bottom * size.height).toFloat()
-                    val dim = Color.Black.copy(alpha = 0.55f)
-                    drawRect(dim, Offset.Zero, Size(size.width, t))
-                    drawRect(dim, Offset(0f, b), Size(size.width, size.height - b))
-                    drawRect(dim, Offset(0f, t), Size(l, b - t))
-                    drawRect(dim, Offset(r, t), Size(size.width - r, b - t))
-                    val line = 2.dp.toPx()
+                    if (shape == CropShape.ELLIPSE) outline(ImageCrop.ellipse(part), closed = true) else {
+                        drawRect(dim, Offset.Zero, Size(size.width, t))
+                        drawRect(dim, Offset(0f, b), Size(size.width, size.height - b))
+                        drawRect(dim, Offset(0f, t), Size(l, b - t))
+                        drawRect(dim, Offset(r, t), Size(size.width - r, b - t))
+                    }
                     drawRect(Color.Black.copy(alpha = 0.6f), Offset(l, t), Size(r - l, b - t), style = Stroke(line * 2f))
                     drawRect(Color.White, Offset(l, t), Size(r - l, b - t), style = Stroke(line))
                     val knob = 5.dp.toPx()
@@ -135,9 +203,17 @@ fun CropOverlay(host: CropHost) {
                 .onSizeChanged { bar = it }
                 .floatingBar()
                 .padding(horizontal = BAR_END),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (frame.shapes) Box(Modifier.width(132.dp)) {
+                IconSegmented(
+                    listOf(ShapeIcons.of(ShapeKind.RECTANGLE), ShapeIcons.of(ShapeKind.ELLIPSE), NnotesIcons.lasso),
+                    listOf(stringResource(R.string.shape_rectangle), stringResource(R.string.shape_ellipse), stringResource(R.string.tape_freehand)),
+                    shape.ordinal,
+                ) { shape = CropShape.entries[it] }
+            }
             TextButton(onClick = { host.finishCrop(null) }) { Text(stringResource(R.string.cancel)) }
-            TextButton(onClick = { host.finishCrop(part) }) { Text(stringResource(R.string.done)) }
+            TextButton(onClick = ::finish, enabled = shape != CropShape.FREE || (drawn.isNotEmpty() && !drawing)) { Text(stringResource(R.string.done)) }
         }
     }
 }

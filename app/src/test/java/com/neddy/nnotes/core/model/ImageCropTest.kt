@@ -1,6 +1,7 @@
 package com.neddy.nnotes.core.model
 
 import com.neddy.nnotes.core.geometry.Flip
+import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.history.ReplaceImage
 import org.junit.Assert.assertEquals
@@ -40,6 +41,48 @@ class ImageCropTest {
         assertEquals(50.0, turned.y, 1e-9)
         assertEquals(50.0, turned.w, 1e-9)
         assertEquals(100.0, turned.h, 1e-9)
+    }
+
+    private fun assertPt(x: Double, y: Double, p: Pt) {
+        assertEquals(x, p.x, 1e-9)
+        assertEquals(y, p.y, 1e-9)
+    }
+
+    @Test fun anOutlineLandsOnThePixelsItWasDrawnOver() {
+        val corner = listOf(Pt(0.25, 0.0))
+        assertPt(25.0, 0.0, ImageCrop.sourceOutline(picture(), 100, 200, corner).single())
+        assertPt(75.0, 0.0, ImageCrop.sourceOutline(picture(flip = Flip.X), 100, 200, corner).single())
+        // Turned a quarter clockwise, the box's top edge is the picture's left one, bottom first.
+        assertPt(0.0, 150.0, ImageCrop.sourceOutline(picture(orientation = 90), 100, 200, corner).single())
+        val part = picture().also { it.part = Rect.ltrb(0.5, 0.5, 1.0, 1.0) }
+        assertPt(62.5, 100.0, ImageCrop.sourceOutline(part, 100, 200, corner).single())
+    }
+
+    @Test fun anOutlineStaysInsideThePartCutForIt() {
+        for (o in listOf(0, 90, 180, 270)) for (f in listOf(Flip.NONE, Flip.X, Flip.Y)) {
+            val item = picture(orientation = o, flip = f)
+            val r = ImageCrop.sourceRect(item, 100, 200, bottomHalfOfLeft)
+            for (p in ImageCrop.sourceOutline(item, 100, 200, ImageCrop.ellipse(bottomHalfOfLeft))) {
+                assertTrue("$o $f $p", p.x in r.left - 1e-9..r.right + 1e-9 && p.y in r.top - 1e-9..r.bottom + 1e-9)
+            }
+        }
+    }
+
+    @Test fun aShakyLoopComesOutSmoothAndClosed() {
+        val circle = (0..200).map { val a = 2 * Math.PI * it / 200; val r = 100.0 + if (it % 2 == 0) 1.0 else -1.0; Pt(r * Math.cos(a), r * Math.sin(a)) }
+        val loop = ImageCrop.smoothLoop(circle, 3.0)
+        for (p in loop) assertEquals(100.0, Math.hypot(p.x, p.y), 6.0)
+        val longest = loop.indices.maxOf { loop[it].distanceTo(loop[(it + 1) % loop.size]) }
+        assertTrue("a gap of $longest", longest < 20.0)
+    }
+
+    @Test fun aLoopClosedNearItsStartMeetsItWithoutAKnot() {
+        val square = listOf(Pt(0.0, 0.0), Pt(100.0, 0.0), Pt(100.0, 100.0), Pt(0.0, 100.0), Pt(0.0, 9.0))
+        assertEquals(ImageCrop.smoothLoop(square.dropLast(1), 3.0), ImageCrop.smoothLoop(square, 3.0))
+    }
+
+    @Test fun aStraightDragIsNoLoop() {
+        assertTrue(ImageCrop.smoothLoop((0..50).map { Pt(it.toDouble(), 0.0) }, 3.0).isEmpty())
     }
 
     @Test fun theWholePictureIsNothingToCrop() {

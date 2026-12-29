@@ -2,6 +2,7 @@ package com.neddy.nnotes.core.model
 
 import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.geometry.Rect
+import com.neddy.nnotes.core.tape.TapeGeometry
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -34,6 +35,43 @@ object ImageCrop {
         fun y(v: Double) = p.top + (v + 0.5) * p.h
         return Rect.ltrb(x(minOf(a.x, b.x)), y(minOf(a.y, b.y)), x(maxOf(a.x, b.x)), y(maxOf(a.y, b.y)))
     }
+
+    /** [outline], points of [item]'s box as fractions of it, in the pixels of its picture, [w] by [h]. */
+    fun sourceOutline(item: ImageItem, w: Int, h: Int, outline: List<Pt>): List<Pt> {
+        val p = item.part ?: WHOLE
+        return outline.map {
+            val q = toPicture(item, it.x - 0.5, it.y - 0.5)
+            Pt((p.left + (q.x + 0.5) * p.w) * w, (p.top + (q.y + 0.5) * p.h) * h)
+        }
+    }
+
+    /** The ellipse filling [f], as an outline with too many corners to see any. */
+    fun ellipse(f: Rect): List<Pt> = List(ELLIPSE_POINTS) {
+        val a = 2.0 * PI * it / ELLIPSE_POINTS
+        Pt(f.center.x + f.w / 2.0 * cos(a), f.center.y + f.h / 2.0 * sin(a))
+    }
+
+    /** The loop a hand drew through [points], its shake under [tolerance] smoothed away and its ends joined; empty when it is no loop. */
+    fun smoothLoop(points: List<Pt>, tolerance: Double): List<Pt> {
+        // An end brought back near the start is meant to meet it; kept as a corner of its own it leaves a knot.
+        val c = TapeGeometry.simplify(points, tolerance).let { p -> p.dropLastWhile { it !== p.first() && it.distanceTo(p.first()) <= tolerance * JOIN } }
+        if (c.size < 3) return emptyList()
+        return c.indices.flatMap { i ->
+            val p0 = c[(i + c.size - 1) % c.size]
+            val p1 = c[i]
+            val p2 = c[(i + 1) % c.size]
+            val p3 = c[(i + 2) % c.size]
+            // Catmull-Rom, which passes through every point.
+            List(LOOP_STEPS) {
+                val t = it.toDouble() / LOOP_STEPS
+                (p1 * 2.0 + (p2 - p0) * t + (p0 * 2.0 - p1 * 5.0 + p2 * 4.0 - p3) * (t * t) + (p1 * 3.0 - p0 - p2 * 3.0 + p3) * (t * t * t)) * 0.5
+            }
+        }
+    }
+
+    private const val ELLIPSE_POINTS = 256
+    private const val LOOP_STEPS = 12
+    private const val JOIN = 5.0
 
     /** All of a picture, as a part. */
     val WHOLE = Rect(0.0, 0.0, 1.0, 1.0)
