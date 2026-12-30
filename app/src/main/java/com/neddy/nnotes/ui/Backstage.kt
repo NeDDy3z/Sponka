@@ -106,7 +106,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalConfiguration
@@ -1845,17 +1844,13 @@ private fun ExplorerSection(
     // A finger swept on from the long-press that picked a tile picks every tile from that one to the finger
     // in reading order, as a lasso would: down a grid that is whole rows, and back to the start just the start.
     var sweepPos by remember(root) { mutableStateOf<Offset?>(null) }
-    val sweep = remember(root) { arrayOfNulls<SweepRange>(1) }
+    val sweep = remember(root) { arrayOfNulls<SweepRange<BrowseEntry>>(1) }
     fun sweepOver(pos: Offset) {
         val s = sweep[0] ?: return
         val uri = (fileSpots.entries + folderSpots.entries).firstOrNull { it.value.isAttached && it.value.boundsInWindow().contains(pos) }?.key ?: return
-        val at = s.list.indexOfFirst { it.documentUri == uri }
-        if (at < 0 || at == s.last) return
-        s.last = at
-        val range = s.list.subList(minOf(s.from, at), maxOf(s.from, at) + 1)
-        val kept = s.base.filter { b -> range.none { it.documentUri == b.documentUri } }
+        val picks = s.over(s.list.indexOfFirst { it.documentUri == uri }) ?: return
         selection.clear()
-        selection.addAll(kept + range)
+        selection.addAll(picks)
     }
     LaunchedEffect(sweepPos != null) {
         while (sweepPos != null) {
@@ -1898,51 +1893,27 @@ private fun ExplorerSection(
                 // Drag-to-move lives on the container (not the tiles) so the gesture keeps running while
                 // the body auto-scrolls and the picked-up tile scrolls out of view. We can't reuse the
                 // tiles' clickable for the long-press because a child consuming it (consumeUntilUp) would
-                // starve this ancestor, so this is a hand-rolled long-press that hit-tests the file tiles
+                // starve this ancestor, so this is a hand-rolled long-press that hit-tests the tiles
                 // and consumes in the Initial pass (ahead of the tiles) to claim the gesture cleanly.
                 .pointerInput(root) {
                     awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        // Long-press gate: only a held, near-stationary single finger qualifies. A quick
-                        // lift (tap), an early move (scroll) or a second finger (pinch) returns from the
-                        // timeout normally so the body keeps those; holding past it throws, which is the signal.
-                        val longPress = try {
-                            withTimeout(viewConfiguration.longPressTimeoutMillis) {
-                                while (true) {
-                                    val e = awaitPointerEvent()
-                                    val c = e.changes.firstOrNull { it.id == down.id }
-                                    if (c == null || !c.pressed || c.isConsumed) return@withTimeout false
-                                    if (e.changes.any { it.id != down.id && it.pressed }) return@withTimeout false
-                                    if ((c.position - down.position).getDistance() > viewConfiguration.touchSlop) return@withTimeout false
-                                }
-                                @Suppress("UNREACHABLE_CODE") false
-                            }
-                        } catch (_: PointerEventTimeoutCancellationException) {
-                            true
-                        }
-                        if (!longPress) return@awaitEachGesture
-                        // Long-press fired. Find the file tile under the finger; ignore folders/empty.
+                        // A folder's own long-press picks it too, so what was picked is read before that can run.
+                        var before = emptyList<BrowseEntry>()
+                        val down = awaitHold { before = selection.toList() } ?: return@awaitEachGesture
                         val winDown = boxCoords?.localToWindow(down.position) ?: return@awaitEachGesture
-                        val hitUri = fileSpots.entries.firstOrNull { it.value.isAttached && it.value.boundsInWindow().contains(winDown) }?.key
+                        val hitUri = (fileSpots.entries + folderSpots.entries).firstOrNull { it.value.isAttached && it.value.boundsInWindow().contains(winDown) }?.key
                         if (hitUri == null) return@awaitEachGesture
-                        if (selection.none { it.documentUri == hitUri }) {
+                        if (before.none { it.documentUri == hitUri }) {
                             // First long-press selects, and a sweep from there picks the range up to the finger.
-                            // Consume to the up (Initial pass, ahead of the tiles) so no click toggles one back.
                             val list = listOf(filesNow.value, pinnedNow.value, timeline?.files.orEmpty()).firstOrNull { l -> l.any { it.documentUri == hitUri } }
                                 ?: return@awaitEachGesture
                             renaming = null; opError = null
-                            sweep[0] = SweepRange(selection.toList(), list, list.indexOfFirst { it.documentUri == hitUri })
+                            sweep[0] = SweepRange(before, list, list.indexOfFirst { it.documentUri == hitUri }) { it.documentUri }
                             var pos = winDown
                             sweepOver(pos)
                             sweepPos = pos
                             try {
-                                while (true) {
-                                    val e = awaitPointerEvent(PointerEventPass.Initial)
-                                    val c = e.changes.firstOrNull { it.id == down.id } ?: break
-                                    // Read the delta before consuming: positionChange() reports zero once consumed.
-                                    val delta = c.positionChange()
-                                    e.changes.forEach { it.consume() }
-                                    if (!c.pressed) break
+                                followHeld(down) { delta ->
                                     pos += delta
                                     sweepPos = pos
                                     sweepOver(pos)
@@ -3095,9 +3066,4 @@ private fun ConflictCopyDialog(editor: Editor, e: BrowseEntry, onDismiss: () -> 
                 }
             }
     }
-}
-
-/** A sweep select in progress: what was picked before it, the tiles it runs along, where it began and the tile last under the finger. */
-private class SweepRange(val base: List<BrowseEntry>, val list: List<BrowseEntry>, val from: Int) {
-    var last = -1
 }

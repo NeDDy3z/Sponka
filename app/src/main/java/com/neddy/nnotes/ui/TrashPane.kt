@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,22 +28,27 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -60,6 +67,7 @@ import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.theme.LocalPalette
 import com.neddy.nnotes.ui.theme.toComposeColor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
@@ -194,7 +202,55 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                     Hairline()
                     // The keyboard slides over the rows; its height joins the end padding so the last ones scroll clear.
                     val endPad = WindowInsets.ime.exclude(WindowInsets.systemBars).add(WindowInsets(bottom = 16.dp)).asPaddingValues()
-                    LazyColumn(Modifier.weight(1f), contentPadding = endPad) {
+                    val listState = rememberLazyListState()
+                    val shownNow = rememberUpdatedState(shown)
+                    var sweep by remember { mutableStateOf<SweepRange<TrashItem>?>(null) }
+                    var sweepY by remember { mutableFloatStateOf(0f) }
+                    fun rowAt(y: Float) = listState.layoutInfo.visibleItemsInfo.firstOrNull { y >= it.offset && y < it.offset + it.size }?.index ?: -1
+                    fun sweepOver() {
+                        val picks = sweep?.over(rowAt(sweepY)) ?: return
+                        selection.clear()
+                        selection.addAll(picks)
+                    }
+                    // A finger held near the top or bottom of the list keeps it scrolling.
+                    val edge = with(LocalDensity.current) { 72.dp.toPx() }
+                    LaunchedEffect(sweep != null) {
+                        while (sweep != null) {
+                            val end = listState.layoutInfo.viewportSize.height
+                            val by = when {
+                                sweepY < edge -> (sweepY - edge).coerceAtLeast(-edge)
+                                sweepY > end - edge -> (sweepY - end + edge).coerceAtMost(edge)
+                                else -> 0f
+                            }
+                            // Only once the finger has left the row it began on, so holding an edge row scrolls nothing.
+                            if (by != 0f && selection.size > 1) {
+                                listState.scrollBy(by)
+                                sweepOver()
+                            }
+                            delay(16L)
+                        }
+                    }
+                    val sweeping = Modifier.pointerInput(Unit) {
+                        awaitEachGesture {
+                            var before = emptyList<TrashItem>()
+                            val down = awaitHold { before = selection.toList() } ?: return@awaitEachGesture
+                            val list = shownNow.value
+                            val from = rowAt(down.position.y)
+                            if (from !in list.indices || list[from] in before) return@awaitEachGesture
+                            sweepY = down.position.y
+                            sweep = SweepRange(before, list, from) { it.wrapperDocId }
+                            sweepOver()
+                            try {
+                                followHeld(down) {
+                                    sweepY += it.y
+                                    sweepOver()
+                                }
+                            } finally {
+                                sweep = null
+                            }
+                        }
+                    }
+                    LazyColumn(Modifier.weight(1f).then(sweeping), listState, contentPadding = endPad) {
                         items(shown, key = { it.wrapperDocId }) { item ->
                             TrashRow(
                                 editor, item, wide, rootName ?: stringResource(R.string.the_top_folder), now, clock24, zone, prefs.trashDays,
@@ -211,6 +267,7 @@ internal fun TrashPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () -
                                 selecting = selection.isNotEmpty(),
                                 selected = item in selection,
                                 onToggle = { if (!selection.remove(item)) selection.add(item) },
+                                onHold = { if (item !in selection) selection.add(item) },
                             )
                             Hairline()
                         }
@@ -295,19 +352,21 @@ private fun TrashRow(
     selecting: Boolean,
     selected: Boolean,
     onToggle: () -> Unit,
+    onHold: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val words = rememberExplorerWords()
     val e = item.entry
     val kind = entryKind(e)
-    val dim = palette.textDim.toComposeColor()
+    val fg = (if (selected) palette.selectionForeground else palette.text).toComposeColor()
+    val dim = if (selected) fg.copy(alpha = 0.72f) else palette.textDim.toComposeColor()
     val wasIn = item.path.lastOrNull() ?: rootName
     val deleted = formatWhen(words, item.deleted, now, "day", true, clock24, zone)
     val left = trashDaysLeft(item.deleted, now, days)
     Row(
         Modifier.fillMaxWidth().height(60.dp)
             .background(if (selected) palette.selectionBackground.toComposeColor() else androidx.compose.ui.graphics.Color.Transparent)
-            .combinedClickable(onClick = { if (selecting) onToggle() }, onLongClick = onToggle)
+            .combinedClickable(onClick = { if (selecting) onToggle() }, onLongClick = onHold)
             .padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -318,13 +377,13 @@ private fun TrashRow(
         val shape = MaterialTheme.shapes.small
         if (e.isDir) {
             Box(Modifier.size(40.dp).clip(shape).background(palette.surface.toComposeColor()), contentAlignment = Alignment.Center) {
-                FolderGlyph(e.icon, e.color?.let { codeTint(it, palette) } ?: dim, 22.dp)
+                FolderGlyph(e.icon, e.color?.let { codeTint(it, palette) } ?: palette.textDim.toComposeColor(), 22.dp)
             }
         } else {
             EntryThumb(editor, e, ThumbShape.TOP, Modifier.size(40.dp).clip(shape).border(1.dp, palette.border.toComposeColor(), shape))
         }
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(label(item), color = palette.text.toComposeColor(), fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label(item), color = fg, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(kindIcon(kind), null, tint = dim, modifier = Modifier.size(12.dp))
                 val sub = if (wide) kindLabel(kind) else stringResource(R.string.trash_row_sub, kindLabel(kind), wasIn, deleted)
@@ -339,7 +398,7 @@ private fun TrashRow(
             Text(deleted, color = dim, fontSize = 13.sp, maxLines = 1, modifier = Modifier.width(150.dp))
             Text(
                 when (left) { null -> stringResource(R.string.never); 0 -> stringResource(R.string.today); else -> pluralStringResource(R.plurals.days_count, left, left) },
-                color = if (left != null && left <= 3) palette.danger.toComposeColor() else palette.text.toComposeColor(),
+                color = if (!selected && left != null && left <= 3) palette.danger.toComposeColor() else fg,
                 fontSize = 13.sp, maxLines = 1, modifier = Modifier.width(110.dp),
             )
         }

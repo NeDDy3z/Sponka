@@ -625,7 +625,8 @@ internal fun ListRow(b: ExplorerBody, e: BrowseEntry, wide: Boolean) {
         if (e.isDir || compact) {
             Box(Modifier.size(box).clip(shape).background(palette.surface.toComposeColor()), contentAlignment = Alignment.Center) {
                 val size = if (compact) 17.dp else 22.dp
-                if (e.isDir) FolderGlyph(e.icon, code ?: dim, size) else Icon(kindIcon(kind), null, tint = code ?: dim, modifier = Modifier.size(size))
+                val tint = code ?: palette.textDim.toComposeColor()
+                if (e.isDir) FolderGlyph(e.icon, tint, size) else Icon(kindIcon(kind), null, tint = tint, modifier = Modifier.size(size))
             }
         } else {
             EntryThumb(b.editor, e, ThumbShape.TOP, Modifier.size(box).clip(shape).border(1.dp, palette.border.toComposeColor(), shape))
