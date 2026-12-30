@@ -868,12 +868,6 @@
         <item quantity="many">Wklej %d elementów</item>
         <item quantity="other">Wklej %d elementu</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">Wklej tutaj %d element</item>
-        <item quantity="few">Wklej tutaj %d elementy</item>
-        <item quantity="many">Wklej tutaj %d elementów</item>
-        <item quantity="other">Wklej tutaj %d elementu</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">Utworzono %1$d notatkę w %2$s</item>
         <item quantity="few">Utworzono %1$d notatki w %2$s</item>

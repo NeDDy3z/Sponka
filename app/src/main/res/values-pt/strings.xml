@@ -864,11 +864,6 @@
         <item quantity="many">Colar %d itens</item>
         <item quantity="other">Colar %d itens</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">Colar %d item aqui</item>
-        <item quantity="many">Colar %d itens aqui</item>
-        <item quantity="other">Colar %d itens aqui</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d nota criada em %2$s</item>
         <item quantity="many">%1$d notas criadas em %2$s</item>

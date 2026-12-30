@@ -757,7 +757,7 @@ private fun BackstageMain(
         Box(Modifier.weight(1f).fillMaxWidth().padding(start = if (flush) 0.dp else PANE_GUTTER, end = PANE_GUTTER, top = if (flush) 0.dp else 4.dp, bottom = if (flush) 0.dp else 12.dp)) {
             when (view) {
                 BackstageView.HOME -> HomePane(editor, calls, createMode, onCreateMode, sidebarOpen, onShowSidebar, onHideSidebar, link)
-                BackstageView.PREFERENCES -> PreferencesPane(editor, compact, sidebarOpen, onShowSidebar, onBackToHome, onImportCodeTheme, onImportFont, focusSync, onSyncFocused, onBackup, syncLogOpen, onSyncLog, onOpenAbout, onPrefsSidebar, canHostNav, onSidebarNav)
+                BackstageView.PREFERENCES -> PreferencesPane(editor, compact, sidebarOpen, onShowSidebar, onBackToHome, onImportCodeTheme, onImportFont, focusSync, onSyncFocused, onBackup, syncLogOpen, onSyncLog, onOpenAbout, onPrefsSidebar, canHostNav, onSidebarNav, onPickRoot = calls.pickRoot)
                 BackstageView.TRASH -> TrashPane(editor, sidebarOpen, onShowSidebar, onOpenPreferences)
                 BackstageView.ABOUT -> AboutPane()
             }
@@ -2169,19 +2169,6 @@ private fun ExplorerSection(
                                 onShowExtensions = { editor.applyHomePreferences(editor.preferences.copy(showExtensions = it)) },
                                 onDismiss = { optionsOpen = false },
                             )
-                        }
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    var moreOpen by remember { mutableStateOf(false) }
-                    Box(Modifier.floatingBacking(liftNow, CircleShape, floatFill, floatEdge)) {
-                        ExplorerIcon(NnotesIcons.more, stringResource(R.string.more)) { moreOpen = true }
-                        DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                            clipboard?.let { clip ->
-                                MenuItem(pluralStringResource(R.plurals.paste_items_here, clip.entries.size, clip.entries.size), NnotesIcons.paste, onClick = { moreOpen = false; paste(clip) })
-                            }
-                            MenuItem(stringResource(R.string.select_all), NnotesIcons.selectAll, onClick = { moreOpen = false; selection.clear(); selection.addAll(arranged.orEmpty()) })
-                            MenuItem(stringResource(R.string.change_folder), NnotesIcons.folder, onClick = { moreOpen = false; calls.pickRoot() })
-                            MenuItem(stringResource(R.string.forget_folder), NnotesIcons.close, onClick = { moreOpen = false; editor.clearBrowseRoot() })
                         }
                     }
                 }

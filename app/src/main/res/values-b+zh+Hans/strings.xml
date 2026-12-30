@@ -719,9 +719,6 @@
     <plurals name="paste_items">
         <item quantity="other">粘贴 %d 个项目</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="other">在此处粘贴 %d 个项目</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="other">%2$s创建了 %1$d 篇笔记</item>
     </plurals>

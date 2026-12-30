@@ -859,10 +859,6 @@
         <item quantity="one">අයිතම %d ක් අලවන්න</item>
         <item quantity="other">අයිතම %d ක් අලවන්න</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">අයිතම %d ක් මෙහි අලවන්න</item>
-        <item quantity="other">අයිතම %d ක් මෙහි අලවන්න</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%2$s හි සටහන් %1$d ක් සෑදුවා</item>
         <item quantity="other">%2$s හි සටහන් %1$d ක් සෑදුවා</item>

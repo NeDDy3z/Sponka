@@ -879,14 +879,6 @@
         <item quantity="many">لصق %d عنصرًا</item>
         <item quantity="other">لصق %d عنصر</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="zero">لصق %d عنصر هنا</item>
-        <item quantity="one">لصق عنصر واحد (%d) هنا</item>
-        <item quantity="two">لصق عنصرين (%d) هنا</item>
-        <item quantity="few">لصق %d عناصر هنا</item>
-        <item quantity="many">لصق %d عنصرًا هنا</item>
-        <item quantity="other">لصق %d عنصر هنا</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="zero">أُنشئت %1$d ملاحظة في %2$s</item>
         <item quantity="one">أُنشئت ملاحظة واحدة (%1$d) في %2$s</item>

@@ -207,6 +207,8 @@ fun PreferencesPane(
     onSidebarNav: (State<PrefsNav>?) -> Unit = {},
     /** Over an open note there is no Home to go back to, so the title row ends in an X instead. */
     onClose: (() -> Unit)? = null,
+    /** Picks another notes folder; null over an open note, which lives in the one there is. */
+    onPickRoot: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     val focusManager = LocalFocusManager.current
@@ -621,6 +623,14 @@ fun PreferencesPane(
             }
             if (shown(PrefCategory.HOME)) {
                 header(PrefCategory.HOME)
+                val root = editor.browseRoot
+                if (onPickRoot != null && root != null) PrefCard(stringResource(R.string.folder)) {
+                    PrefHelp(editor.cachedRootName(root) ?: readablePath(root))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedSheetButton(stringResource(R.string.change_folder), modifier = Modifier.weight(1f), onClick = onPickRoot)
+                        OutlinedSheetButton(stringResource(R.string.forget_folder), modifier = Modifier.weight(1f)) { editor.clearBrowseRoot() }
+                    }
+                }
                 HomeExplorerControls(editor, prefs, ::updateHome, toolbarDrag.sidebar)
             }
             if (shown(PrefCategory.EXPORT_IMPORT)) {

@@ -853,9 +853,6 @@
     <plurals name="paste_items">
         <item quantity="other">Tempel %d item</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="other">Tempel %d item di sini</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="other">%1$d catatan dibuat di %2$s</item>
     </plurals>

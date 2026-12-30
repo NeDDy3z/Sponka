@@ -859,10 +859,6 @@
         <item quantity="one">%d öğeyi yapıştır</item>
         <item quantity="other">%d öğeyi yapıştır</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">%d öğeyi buraya yapıştır</item>
-        <item quantity="other">%d öğeyi buraya yapıştır</item>
-    </plurals>
     <plurals name="notes_created_in">%2$s içinde
         <item quantity="one">%2$s içinde %1$d not oluşturuldu</item>
         <item quantity="other">%2$s içinde %1$d not oluşturuldu</item>

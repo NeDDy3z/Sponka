@@ -859,10 +859,6 @@
         <item quantity="one">%d elem beillesztése</item>
         <item quantity="other">%d elem beillesztése</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">%d elem beillesztése ide</item>
-        <item quantity="other">%d elem beillesztése ide</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d jegyzet létrehozva (%2$s)</item>
         <item quantity="other">%1$d jegyzet létrehozva (%2$s)</item>

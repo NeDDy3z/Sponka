@@ -788,11 +788,6 @@
         <item quantity="many">Pegar %d elementos</item>
         <item quantity="other">Pegar %d elementos</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">Pegar %d elemento aquí</item>
-        <item quantity="many">Pegar %d elementos aquí</item>
-        <item quantity="other">Pegar %d elementos aquí</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d nota creada en %2$s</item>
         <item quantity="many">%1$d notas creadas en %2$s</item>

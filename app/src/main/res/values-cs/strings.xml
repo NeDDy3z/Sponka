@@ -792,12 +792,6 @@
         <item quantity="many">Vložit %d položky</item>
         <item quantity="other">Vložit %d položek</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">Vložit sem %d položku</item>
-        <item quantity="few">Vložit sem %d položky</item>
-        <item quantity="many">Vložit sem %d položky</item>
-        <item quantity="other">Vložit sem %d položek</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d poznámka vytvořena v %2$s</item>
         <item quantity="few">%1$d poznámky vytvořeny v %2$s</item>

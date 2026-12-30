@@ -854,9 +854,6 @@
     <plurals name="paste_items">
         <item quantity="other">วาง %d รายการ</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="other">วาง %d รายการที่นี่</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="other">สร้างโน้ต %1$d รายการในเดือน%2$s</item>
     </plurals>

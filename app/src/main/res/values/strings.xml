@@ -860,10 +860,6 @@
         <item quantity="one">Paste %d item</item>
         <item quantity="other">Paste %d items</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">Paste %d item here</item>
-        <item quantity="other">Paste %d items here</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d note created in %2$s</item>
         <item quantity="other">%1$d notes created in %2$s</item>

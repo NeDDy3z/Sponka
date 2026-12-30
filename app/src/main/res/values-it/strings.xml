@@ -864,11 +864,6 @@
         <item quantity="many">Incolla %d elementi</item>
         <item quantity="other">Incolla %d elementi</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">Incolla qui %d elemento</item>
-        <item quantity="many">Incolla qui %d elementi</item>
-        <item quantity="other">Incolla qui %d elementi</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d nota creata in %2$s</item>
         <item quantity="many">%1$d note create in %2$s</item>

@@ -784,10 +784,6 @@
         <item quantity="one">Coller %d élément</item>
         <item quantity="other">Coller %d éléments</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">Coller %d élément ici</item>
-        <item quantity="other">Coller %d éléments ici</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d note créée dans %2$s</item>
         <item quantity="other">%1$d notes créées dans %2$s</item>

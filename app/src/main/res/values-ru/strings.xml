@@ -816,12 +816,6 @@
         <item quantity="many">Вставить %d элементов</item>
         <item quantity="other">Вставить %d элемента</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">Вставить %d элемент сюда</item>
-        <item quantity="few">Вставить %d элемента сюда</item>
-        <item quantity="many">Вставить %d элементов сюда</item>
-        <item quantity="other">Вставить %d элемента сюда</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%2$s: создана %1$d заметка</item>
         <item quantity="few">%2$s: создано %1$d заметки</item>

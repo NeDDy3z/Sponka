@@ -859,10 +859,6 @@
         <item quantity="one">%d Element einfügen</item>
         <item quantity="other">%d Elemente einfügen</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">%d Element hier einfügen</item>
-        <item quantity="other">%d Elemente hier einfügen</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d Notiz in %2$s erstellt</item>
         <item quantity="other">%1$d Notizen in %2$s erstellt</item>

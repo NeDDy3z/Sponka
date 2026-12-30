@@ -859,10 +859,6 @@
         <item quantity="one">%d ഇനം ഒട്ടിക്കുക</item>
         <item quantity="other">%d ഇനങ്ങൾ ഒട്ടിക്കുക</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">%d ഇനം ഇവിടെ ഒട്ടിക്കുക</item>
-        <item quantity="other">%d ഇനങ്ങൾ ഇവിടെ ഒട്ടിക്കുക</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%2$s-ൽ %1$d നോട്ട് സൃഷ്ടിച്ചു</item>
         <item quantity="other">%2$s-ൽ %1$d നോട്ടുകൾ സൃഷ്ടിച്ചു</item>

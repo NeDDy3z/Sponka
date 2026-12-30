@@ -859,10 +859,6 @@
         <item quantity="one">Klistra in %d objekt</item>
         <item quantity="other">Klistra in %d objekt</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">Klistra in %d objekt här</item>
-        <item quantity="other">Klistra in %d objekt här</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">%1$d anteckning skapades i %2$s</item>
         <item quantity="other">%1$d anteckningar skapades i %2$s</item>

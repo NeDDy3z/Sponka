@@ -864,11 +864,6 @@
         <item quantity="two">הדבקת %d פריטים</item>
         <item quantity="other">הדבקת %d פריטים</item>
     </plurals>
-    <plurals name="paste_items_here">
-        <item quantity="one">הדבקת פריט %d כאן</item>
-        <item quantity="two">הדבקת %d פריטים כאן</item>
-        <item quantity="other">הדבקת %d פריטים כאן</item>
-    </plurals>
     <plurals name="notes_created_in">
         <item quantity="one">פתק %1$d נוצר ב%2$s</item>
         <item quantity="two">%1$d פתקים נוצרו ב%2$s</item>
