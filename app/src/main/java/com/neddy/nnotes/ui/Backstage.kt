@@ -1382,13 +1382,14 @@ private fun ExplorerSection(
         if (showTemplates) value = withContext(Dispatchers.IO) { editor.noteTemplateEntries(root) }
     }
     val recentByUri = remember(recents) { recents.orEmpty().associateBy { it.entry.documentUri } }
-    // Pinned notes head the top folder in the layouts that read top to bottom, nowhere else.
-    val showPinned = stack.isEmpty() && !flat &&
+    // Pinned notes head the top folder, and those lying in a subfolder head it too, in the layouts that read top to bottom.
+    val showPinned = !flat &&
         (layout == ExplorerLayout.GRID || layout == ExplorerLayout.GALLERY || layout == ExplorerLayout.LIST)
     val pinnedRaw by produceState(emptyList<BrowseEntry>(), root, showPinned, editor.notePins, refreshKey, editor.noteOpen, editor.treeVersion) {
         value = if (showPinned && editor.notePins.isNotEmpty()) withContext(Dispatchers.IO) { editor.pinnedEntries(root) } else emptyList()
     }
-    val pinnedUris = remember(pinnedRaw) { pinnedRaw.mapTo(HashSet()) { it.documentUri } }
+    val pinnedHere = remember(pinnedRaw, currentDocId, stack.isEmpty()) { if (stack.isEmpty()) pinnedRaw else pinnedRaw.filter { it.parentDocId == currentDocId } }
+    val pinnedUris = remember(pinnedHere) { pinnedHere.mapTo(HashSet()) { it.documentUri } }
     val source: List<BrowseEntry>? = when {
         showRecent -> recents?.map { it.entry }
         showHiddenList -> hiddenList
@@ -1430,7 +1431,7 @@ private fun ExplorerSection(
                 .sortedWith(explorerComparator(view.sortKey, view.descending) { it.created })
         }
     }
-    val pinned = remember(pinnedRaw, arrange, showPinned) { if (showPinned) arrange(pinnedRaw).filterNot { it.isDir } else emptyList() }
+    val pinned = remember(pinnedHere, arrange, showPinned) { if (showPinned) arrange(pinnedHere).filterNot { it.isDir } else emptyList() }
     val now = remember(arranged) { System.currentTimeMillis() }
     val folderRow = remember(arranged, view.folders, layout) {
         if (view.folders == FolderPlacement.TOP && layout != ExplorerLayout.TIMELINE) arranged.orEmpty().filter { it.isDir } else emptyList()
@@ -1658,8 +1659,8 @@ private fun ExplorerSection(
     val folderNames = timeline?.folderNames
     val clock24 = is24Hour(context, prefs.clock)
     // Kept while what it describes holds, so a drag (which recomposes this every frame) leaves the tiles be.
-    val restLabel = stringResource(R.string.in_folder, rootName ?: stringResource(R.string.folder))
-    val body = remember(view, folderRow, groups, metas, counts, now, clock24, prefs, host, showRecent, recentByUri, folderNames, layout, words, pinned, restLabel, shelves, rootDocId) { ExplorerBody(
+    val restLabel = stringResource(R.string.in_folder, stack.lastOrNull()?.second ?: rootName ?: stringResource(R.string.folder))
+    val body = remember(view, folderRow, groups, metas, counts, now, clock24, prefs, host, showRecent, recentByUri, folderNames, layout, words, pinned, restLabel, shelves, rootDocId, currentDocId) { ExplorerBody(
         editor = editor,
         view = view,
         folders = folderRow,
@@ -1667,7 +1668,7 @@ private fun ExplorerSection(
         // Home's shelves, when they're up, take the pinned notes in among their own.
         pinned = if (shelves) emptyList() else pinned,
         restLabel = restLabel,
-        pinnedWhere = { e -> e.parentDocId.takeIf { it != rootDocId }?.removePrefix("$rootDocId/")?.replace("/", " / ") },
+        pinnedWhere = { e -> e.parentDocId.takeIf { it != rootDocId && it != currentDocId }?.removePrefix("$rootDocId/")?.replace("/", " / ") },
         metas = metas,
         counts = counts,
         now = now,

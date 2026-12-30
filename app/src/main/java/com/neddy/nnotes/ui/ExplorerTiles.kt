@@ -129,7 +129,7 @@ internal class ExplorerBody(
     /** Folders drawn in their own row above the files; empty when they're mixed in or hidden. */
     val folders: List<BrowseEntry>,
     val groups: List<EntryGroup>,
-    /** Notes pinned to the top of the top folder, on a shelf above everything there; empty elsewhere. */
+    /** The pinned notes the open folder heads, on a shelf above everything else in it. */
     val pinned: List<BrowseEntry> = emptyList(),
     /** The heading over the folder's own items below [pinned]. */
     val restLabel: String = "",
