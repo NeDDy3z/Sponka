@@ -1351,7 +1351,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         flow = { state.document.flow },
         frame = { publishedFlow?.frame },
         slotHeight = { flowLayout.defaultSlotHeight(state.document.flow) },
-        blankPageSize = { state.document.blankPageSize(preferences.defaultPageChoice) },
+        blankPageSize = { state.document.let { it.blankPageSize(it.pages.lastOrNull(), preferences.defaultPageChoice) } },
         onChanged = { live -> onFlowChanged(live) },
         onFlushed = { onFlowFlushed() },
         onSessionChanged = { active -> onFlowSessionChanged(active) },
@@ -2924,7 +2924,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val doc = state.document
         val oldFlow = publishedFlow
         val oldPages = publishedPageList
-        val (addedW, addedH) = doc.blankPageSize(preferences.defaultPageChoice)
+        val (addedW, addedH) = doc.blankPageSize(doc.pages.lastOrNull(), preferences.defaultPageChoice)
         val frame = flowLayout.layout(
             doc.flow, doc.pages.map { PageBox(it.sourceWidth, it.sourceHeight, it.textMargins) }, doc.dpi,
             firstPage = flowStart(doc), addedPage = PageBox(addedW, addedH),
@@ -6184,7 +6184,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         var passes = 0
         while (extra > 0 && passes++ < MARKDOWN_PAGE_PASSES) {
             repeat(extra) {
-                val (w, h) = doc.blankPageSize(preferences.defaultPageChoice)
+                val (w, h) = doc.blankPageSize(doc.pages.lastOrNull(), preferences.defaultPageChoice)
                 doc.pages.add(Page(w, h))
             }
             extra = frame().extraPagesNeeded
@@ -9575,13 +9575,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /**
      * Insert a blank page at [index] (clamped into range), at the note's new page size or else the
-     * Preferences default. Undoable; relayouts and refreshes. Returns the new page's final index.
+     * size of the page before it. Undoable; relayouts and refreshes. Returns the new page's final index.
      */
     /** Insert a blank page at [index]; with [copyStyle] it takes the style of the page before it (never the cover's), else the note's. */
     private fun insertBlankPageAt(index: Int, copyStyle: Boolean = state.document.newPageCopiesStyle): Int {
         val pages = state.document.pages
-        val (w, h) = state.document.blankPageSize(preferences.defaultPageChoice)
         val at = index.coerceIn(0, pages.size)
+        val (w, h) = state.document.blankPageSize(pages.getOrNull(at - 1) ?: pages.firstOrNull(), preferences.defaultPageChoice)
         val style = pages.getOrNull(at - 1)?.takeIf { copyStyle && !it.cover }?.style ?: PageStyle()
         val page = Page(w, h, style = style)
         controller.clearSelection() // inserting shifts later page indices; drop any stale item selection

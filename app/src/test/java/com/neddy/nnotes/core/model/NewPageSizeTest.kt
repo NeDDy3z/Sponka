@@ -27,13 +27,16 @@ class NewPageSizeTest {
         assertEquals(1500.0 to 750.0, odd.pixels(150).let { (x, y) -> Math.round(x).toDouble() to Math.round(y).toDouble() })
     }
 
-    @Test fun aBlankPageTakesTheNotesNewPageSizeElseTheDefault() {
+    @Test fun aBlankPageTakesTheNotesNewPageSizeElseThePreviousPagesElseTheDefault() {
         val doc = Document(dpi = 150)
         val default = PageSizeChoice(PageSize.A4, Orientation.PORTRAIT)
-        assertEquals(PageSize.A4.pixels(Orientation.PORTRAIT, 150), doc.blankPageSize(default))
+        assertEquals(PageSize.A4.pixels(Orientation.PORTRAIT, 150), doc.blankPageSize(null, default))
+
+        val (w, h) = PageSize.A5.pixels(Orientation.PORTRAIT, 150)
+        assertEquals(w to h, doc.blankPageSize(Page(w, h), default))
 
         doc.newPageSize = PageSizeChoice(PageSize.LETTER, Orientation.LANDSCAPE)
-        assertEquals(PageSize.LETTER.pixels(Orientation.LANDSCAPE, 150), doc.blankPageSize(default))
+        assertEquals(PageSize.LETTER.pixels(Orientation.LANDSCAPE, 150), doc.blankPageSize(Page(w, h), default))
     }
 
     @Test fun copiesKeepTheNewPageSize() {
