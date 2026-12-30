@@ -658,6 +658,9 @@
     <string name="new_canvas">Nuevo lienzo</string>
     <string name="about">Acerca de</string>
     <string name="new_note_menu">Nueva nota</string>
+    <string name="temporary_note">Nota temporal</string>
+    <string name="keep_temporary_note">Guardar como nota normal</string>
+    <string name="temporary_note_hint">Permanece en la papelera hasta que la guardes</string>
     <string name="new_canvas_menu">Nuevo lienzo</string>
     <string name="import_pdf">Importar PDF</string>
     <string name="create_new">Nuevo</string>

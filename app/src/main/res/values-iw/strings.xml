@@ -726,6 +726,9 @@
     <string name="new_canvas">קנבס חדש</string>
     <string name="about">מידע על האפליקציה</string>
     <string name="new_note_menu">פתק חדש</string>
+    <string name="temporary_note">פתק זמני</string>
+    <string name="keep_temporary_note">שמירה כפתק רגיל</string>
+    <string name="temporary_note_hint">נשאר באשפה עד לשמירה</string>
     <string name="new_canvas_menu">קנבס חדש</string>
     <string name="import_pdf">ייבוא PDF</string>
     <string name="create_new">חדש</string>

@@ -725,6 +725,9 @@
     <string name="new_canvas">Yeni tuval</string>
     <string name="about">Hakkında</string>
     <string name="new_note_menu">Yeni Not</string>
+    <string name="temporary_note">Geçici not</string>
+    <string name="keep_temporary_note">Normal not olarak kaydet</string>
+    <string name="temporary_note_hint">Siz kaydedene kadar çöp kutusunda kalır</string>
     <string name="new_canvas_menu">Yeni Tuval</string>
     <string name="import_pdf">PDF içe aktar</string>
     <string name="create_new">Yeni</string>

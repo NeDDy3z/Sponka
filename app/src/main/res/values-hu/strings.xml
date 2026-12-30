@@ -725,6 +725,9 @@
     <string name="new_canvas">Új vászon</string>
     <string name="about">Névjegy</string>
     <string name="new_note_menu">Új jegyzet</string>
+    <string name="temporary_note">Ideiglenes jegyzet</string>
+    <string name="keep_temporary_note">Mentés normál jegyzetként</string>
+    <string name="temporary_note_hint">A kukában marad, amíg el nem mented</string>
     <string name="new_canvas_menu">Új vászon</string>
     <string name="import_pdf">PDF importálása</string>
     <string name="create_new">Új</string>

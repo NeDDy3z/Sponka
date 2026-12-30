@@ -263,6 +263,14 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
         }
         NavRow(stringResource(R.string.title_view), viewSubtitle(editor), onClick = { go(NotePage.VIEW) }) { ViewPreview(vs.mode) }
     }
+    if (editor.openIsTemporary) {
+        PanelGap()
+        PanelCard(padding = PaddingValues(0.dp)) {
+            NavRow(stringResource(R.string.keep_temporary_note), stringResource(R.string.temporary_note_hint), onClick = { close(); editor.keepTemporaryNote() }) {
+                Icon(NnotesIcons.hourglass, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
+            }
+        }
+    }
     // A PDF opens in the editor too; this makes a note of it beside it and opens that.
     val pdfUri = editor.currentUri?.takeIf { editor.openIsPdf && !isPreviewUri(it) }
     if (pdfUri != null) {

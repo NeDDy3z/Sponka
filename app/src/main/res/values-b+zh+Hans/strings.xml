@@ -590,6 +590,9 @@
     <string name="new_canvas">新画布</string>
     <string name="about">关于</string>
     <string name="new_note_menu">新建笔记</string>
+    <string name="temporary_note">临时笔记</string>
+    <string name="keep_temporary_note">保存为普通笔记</string>
+    <string name="temporary_note_hint">保存之前会一直留在回收站</string>
     <string name="new_canvas_menu">新建画布</string>
     <string name="import_pdf">导入 PDF</string>
     <string name="create_new">新建</string>

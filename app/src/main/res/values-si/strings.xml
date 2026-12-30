@@ -725,6 +725,9 @@
     <string name="new_canvas">නව කැන්වසය</string>
     <string name="about">පිළිබඳව</string>
     <string name="new_note_menu">නව සටහන</string>
+    <string name="temporary_note">තාවකාලික සටහන</string>
+    <string name="keep_temporary_note">සාමාන්‍ය සටහනක් ලෙස සුරකින්න</string>
+    <string name="temporary_note_hint">ඔබ සුරකින තෙක් කුණු බඳුනේ පවතී</string>
     <string name="new_canvas_menu">නව කැන්වසය</string>
     <string name="import_pdf">PDF ආයාත කරන්න</string>
     <string name="create_new">නව</string>

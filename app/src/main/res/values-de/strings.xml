@@ -725,6 +725,9 @@
     <string name="new_canvas">Neue Leinwand</string>
     <string name="about">Über</string>
     <string name="new_note_menu">Neue Notiz</string>
+    <string name="temporary_note">Temporäre Notiz</string>
+    <string name="keep_temporary_note">Als normale Notiz speichern</string>
+    <string name="temporary_note_hint">Bleibt im Papierkorb, bis du sie speicherst</string>
     <string name="new_canvas_menu">Neue Leinwand</string>
     <string name="import_pdf">PDF importieren</string>
     <string name="create_new">Neu</string>

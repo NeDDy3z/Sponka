@@ -675,6 +675,9 @@
     <string name="new_canvas">Нове полотно</string>
     <string name="about">Про застосунок</string>
     <string name="new_note_menu">Нова нотатка</string>
+    <string name="temporary_note">Тимчасова нотатка</string>
+    <string name="keep_temporary_note">Зберегти як звичайну нотатку</string>
+    <string name="temporary_note_hint">Залишається в кошику, доки ви її не збережете</string>
     <string name="new_canvas_menu">Нове полотно</string>
     <string name="import_pdf">Імпортувати PDF</string>
     <string name="create_new">Створити</string>

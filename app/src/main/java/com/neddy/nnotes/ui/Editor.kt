@@ -5830,7 +5830,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val color = parent?.let { p ->
                 colors.getOrPut(p) { findChildDocId(tree, p, SIDECAR_DIR, dir = true)?.let { readSidecarColors(tree, it) }.orEmpty() }[name]
             }
-            val where = parent?.let { p -> folders.getOrPut(p) { queryDisplayName(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, p)) } }
+            val where = if (inTrash(uri.toString())) appContext.getString(R.string.trash) else parent?.let { p -> folders.getOrPut(p) { queryDisplayName(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, p)) } }
             val entry = BrowseEntry(
                 name, uri.toString(), false, stamp.size.coerceAtLeast(0), stamp.modified.coerceAtLeast(0),
                 createdStore.get(documentKey(uri.toString())) ?: 0, parent.orEmpty(), color,
@@ -6516,6 +6516,13 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         }
         if (result.isFailure) return false
         val resultUri = result.getOrNull()?.toString() ?: docUri
+        followOpenDocument(docUri, resultUri, newName)
+        onDocumentMoved(docUri, resultUri, newName)
+        return true
+    }
+
+    /** Points whichever pane has the document at [docUri] open at [resultUri], where it now lies as [newName]. */
+    private fun followOpenDocument(docUri: String, resultUri: String, newName: String) {
         listOfNotNull(this, secondary).forEach { pane ->
             if (pane.shownUri == docUri) pane.shownUri = resultUri
             if (pane.state.document.path == docUri) {
@@ -6529,8 +6536,6 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 if (pane.canvasAutosaveUri == docUri) pane.canvasAutosaveUri = resultUri
             }
         }
-        onDocumentMoved(docUri, resultUri, newName)
-        return true
     }
 
     /** Carry everything keyed by a document's identity across a rename or move; [newName] is set for a rename. */
@@ -8529,6 +8534,51 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         return trashed to failed
     }
 
+    /** Creates a blank note that lies in Trash from the start, to go to [parentDocId] when kept; returns its URI, or null. IO. */
+    fun createTemporaryNote(treeUri: String, parentDocId: String): String? = runCatching {
+        val tree = android.net.Uri.parse(treeUri)
+        val trash = trashDir(treeUri, create = true) ?: return@runCatching null
+        val now = System.currentTimeMillis()
+        val wrapper = android.provider.DocumentsContract.createDocument(
+            appContext.contentResolver, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, trash),
+            android.provider.DocumentsContract.Document.MIME_TYPE_DIR, "$now-${java.util.UUID.randomUUID().toString().take(6)}",
+        ) ?: return@runCatching null
+        val wrapperId = android.provider.DocumentsContract.getDocumentId(wrapper)
+        val name = appContext.getString(R.string.temporary_note)
+        val info = org.json.JSONObject()
+            .put("version", 1)
+            .put("name", DocumentKind.withSuffix(name, DocumentKind.NOTE))
+            .put("path", org.json.JSONArray(namesTo(treeUri, parentDocId).orEmpty()))
+            .put("deleted", java.time.Instant.ofEpochMilli(now).toString())
+            .put("temporary", true)
+        val uri = if (writeSidecarJson(tree, wrapperId, TRASH_INFO, info)) createBlankNoteFile(treeUri, wrapperId, name) else null
+        if (uri == null) runCatching { android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, wrapper) }
+        refreshTrashCount(treeUri)
+        uri
+    }.getOrNull()
+
+    private fun inTrash(uri: String): Boolean =
+        browseRoot?.let { pinPath(it, uri) }?.startsWith("$SIDECAR_DIR/$TRASH_DIR/") == true
+
+    /** Whether the open note still lies in Trash. */
+    val openIsTemporary: Boolean get() = currentUri?.let(::inTrash) == true
+
+    /** Moves the open temporary note out of Trash to the folder it was started in. */
+    fun keepTemporaryNote() {
+        val root = browseRoot ?: return
+        val key = documentKey(currentUri ?: return)
+        flushThen(showOverlay = true) {
+            autosaveScope.launch {
+                val kept = withContext(Dispatchers.IO) {
+                    listTrash(root).firstOrNull { documentKey(it.entry.documentUri) == key }?.let { restoreTrash(root, it) } == true
+                }
+                treeVersion++
+                val name = state.document.title
+                say(appContext.getString(if (kept) R.string.restored_item else R.string.err_restore_item, name))
+            }
+        }
+    }
+
     /** What waits in Trash, newest first. A wrapper whose item has gone is cleared away. IO. */
     fun listTrash(treeUri: String): List<TrashItem> {
         val tree = android.net.Uri.parse(treeUri)
@@ -8551,6 +8601,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val stamp = stampOf(itemUri)
             val deleted = info?.optString("deleted")?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
                 ?: wrapperName.substringBefore('-').toLongOrNull() ?: 0L
+                // A temporary note is still written to here, so its time in Trash counts from the last change.
+                .let { if (info?.optBoolean("temporary") == true) maxOf(it, stamp?.modified ?: 0L) else it }
             val path = info?.optJSONArray("path")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).ifEmpty { null } } }.orEmpty()
             val entry = BrowseEntry(
                 name = itemName, documentUri = itemUri, isDir = itemIsDir,
@@ -8591,6 +8643,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             resolver, uri, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, item.wrapperDocId),
             android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, dest),
         ) ?: return@runCatching false
+        followOpenDocument(item.entry.documentUri, moved.toString(), name)
         onDocumentMoved(item.entry.documentUri, moved.toString(), name.takeIf { it != item.entry.name })
         item.entry.color?.let { setItemColor(treeUri, dest, name, it) }
         item.entry.description?.let { setItemDescriptions(treeUri, dest, mapOf(name to it)) }

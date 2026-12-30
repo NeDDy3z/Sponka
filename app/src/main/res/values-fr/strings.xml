@@ -658,6 +658,9 @@
     <string name="new_canvas">Nouveau canevas</string>
     <string name="about">À propos</string>
     <string name="new_note_menu">Nouvelle note</string>
+    <string name="temporary_note">Note temporaire</string>
+    <string name="keep_temporary_note">Enregistrer comme note normale</string>
+    <string name="temporary_note_hint">Reste dans la corbeille jusqu\'à ce que vous l\'enregistriez</string>
     <string name="new_canvas_menu">Nouveau canevas</string>
     <string name="import_pdf">Importer un PDF</string>
     <string name="create_new">Nouveau</string>

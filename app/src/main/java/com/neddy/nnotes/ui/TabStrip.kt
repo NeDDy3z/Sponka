@@ -774,6 +774,7 @@ private fun TabCounter(
                     CounterPage.NEW -> ListPage {
                         MenuBack(stringResource(R.string.create_new)) { creating = false }
                         ListRow(NnotesIcons.edit, stringResource(R.string.new_note_menu)) { open = false; onCreate(CreateMode.FILE) }
+                        ListRow(NnotesIcons.hourglass, stringResource(R.string.temporary_note)) { open = false; onCreate(CreateMode.TEMPORARY) }
                         ListRow(NnotesIcons.canvas, stringResource(R.string.new_canvas_menu)) { open = false; onCreate(CreateMode.CANVAS) }
                         ListRow(NnotesIcons.pages, stringResource(R.string.use_template)) { open = false; onCreate(CreateMode.TEMPLATE) }
                         ListRow(NnotesIcons.importDoc, stringResource(R.string.import_file)) { open = false; onImport() }

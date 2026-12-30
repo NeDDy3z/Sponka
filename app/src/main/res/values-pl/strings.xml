@@ -726,6 +726,9 @@
     <string name="new_canvas">Nowa kanwa</string>
     <string name="about">O aplikacji</string>
     <string name="new_note_menu">Nowa notatka</string>
+    <string name="temporary_note">Notatka tymczasowa</string>
+    <string name="keep_temporary_note">Zapisz jako zwykłą notatkę</string>
+    <string name="temporary_note_hint">Pozostaje w koszu, dopóki jej nie zapiszesz</string>
     <string name="new_canvas_menu">Nowa kanwa</string>
     <string name="import_pdf">Importuj PDF</string>
     <string name="create_new">Utwórz</string>

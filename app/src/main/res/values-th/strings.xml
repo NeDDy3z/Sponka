@@ -724,6 +724,9 @@
     <string name="new_canvas">แคนวาสใหม่</string>
     <string name="about">เกี่ยวกับ</string>
     <string name="new_note_menu">โน้ตใหม่</string>
+    <string name="temporary_note">โน้ตชั่วคราว</string>
+    <string name="keep_temporary_note">บันทึกเป็นโน้ตปกติ</string>
+    <string name="temporary_note_hint">อยู่ในถังขยะจนกว่าคุณจะบันทึก</string>
     <string name="new_canvas_menu">แคนวาสใหม่</string>
     <string name="import_pdf">นำเข้า PDF</string>
     <string name="create_new">ใหม่</string>

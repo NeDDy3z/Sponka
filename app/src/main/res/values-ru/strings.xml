@@ -675,6 +675,9 @@
     <string name="new_canvas">Новый холст</string>
     <string name="about">О приложении</string>
     <string name="new_note_menu">Новая заметка</string>
+    <string name="temporary_note">Временная заметка</string>
+    <string name="keep_temporary_note">Сохранить как обычную заметку</string>
+    <string name="temporary_note_hint">Остаётся в корзине, пока вы её не сохраните</string>
     <string name="new_canvas_menu">Новый холст</string>
     <string name="import_pdf">Импорт PDF</string>
     <string name="create_new">Создать</string>

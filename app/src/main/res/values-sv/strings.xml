@@ -725,6 +725,9 @@
     <string name="new_canvas">Ny arbetsyta</string>
     <string name="about">Om</string>
     <string name="new_note_menu">Ny anteckning</string>
+    <string name="temporary_note">Tillfällig anteckning</string>
+    <string name="keep_temporary_note">Spara som vanlig anteckning</string>
+    <string name="temporary_note_hint">Ligger kvar i papperskorgen tills du sparar den</string>
     <string name="new_canvas_menu">Ny arbetsyta</string>
     <string name="import_pdf">Importera PDF</string>
     <string name="create_new">Ny</string>

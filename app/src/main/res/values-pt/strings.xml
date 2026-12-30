@@ -726,6 +726,9 @@
     <string name="new_canvas">Novo canvas</string>
     <string name="about">Sobre</string>
     <string name="new_note_menu">Nova nota</string>
+    <string name="temporary_note">Nota temporária</string>
+    <string name="keep_temporary_note">Salvar como nota normal</string>
+    <string name="temporary_note_hint">Fica na lixeira até você salvar</string>
     <string name="new_canvas_menu">Novo canvas</string>
     <string name="import_pdf">Importar PDF</string>
     <string name="create_new">Novo</string>

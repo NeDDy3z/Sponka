@@ -724,6 +724,9 @@
     <string name="new_canvas">새 캔버스</string>
     <string name="about">앱 정보</string>
     <string name="new_note_menu">새 노트</string>
+    <string name="temporary_note">임시 노트</string>
+    <string name="keep_temporary_note">일반 노트로 저장</string>
+    <string name="temporary_note_hint">저장할 때까지 휴지통에 보관됩니다</string>
     <string name="new_canvas_menu">새 캔버스</string>
     <string name="import_pdf">PDF 가져오기</string>
     <string name="create_new">새로 만들기</string>

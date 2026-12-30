@@ -726,6 +726,9 @@
     <string name="new_canvas">New canvas</string>
     <string name="about">About</string>
     <string name="new_note_menu">New Note</string>
+    <string name="temporary_note">Temporary note</string>
+    <string name="keep_temporary_note">Save as normal note</string>
+    <string name="temporary_note_hint">Stays in Trash until you save it</string>
     <string name="new_canvas_menu">New Canvas</string>
     <string name="import_pdf">Import PDF</string>
     <string name="create_new">New</string>

@@ -723,6 +723,9 @@
     <string name="new_canvas">Kanvas baru</string>
     <string name="about">Tentang</string>
     <string name="new_note_menu">Catatan baru</string>
+    <string name="temporary_note">Catatan sementara</string>
+    <string name="keep_temporary_note">Simpan sebagai catatan biasa</string>
+    <string name="temporary_note_hint">Tetap di Sampah sampai Anda menyimpannya</string>
     <string name="new_canvas_menu">Kanvas baru</string>
     <string name="import_pdf">Impor PDF</string>
     <string name="create_new">Baru</string>

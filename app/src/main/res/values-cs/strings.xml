@@ -658,6 +658,9 @@
     <string name="new_canvas">Nové plátno</string>
     <string name="about">O aplikaci</string>
     <string name="new_note_menu">Nová poznámka</string>
+    <string name="temporary_note">Dočasná poznámka</string>
+    <string name="keep_temporary_note">Uložit jako běžnou poznámku</string>
+    <string name="temporary_note_hint">Zůstává v koši, dokud ji neuložíš</string>
     <string name="new_canvas_menu">Nové plátno</string>
     <string name="import_pdf">Importovat PDF</string>
     <string name="create_new">Nové</string>

@@ -729,6 +729,9 @@
     <string name="new_canvas">لوحة جديدة</string>
     <string name="about">حول التطبيق</string>
     <string name="new_note_menu">ملاحظة جديدة</string>
+    <string name="temporary_note">ملاحظة مؤقتة</string>
+    <string name="keep_temporary_note">حفظ كملاحظة عادية</string>
+    <string name="temporary_note_hint">تبقى في سلة المهملات حتى تحفظها</string>
     <string name="new_canvas_menu">لوحة جديدة</string>
     <string name="import_pdf">استيراد PDF</string>
     <string name="create_new">جديد</string>

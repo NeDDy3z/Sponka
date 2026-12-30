@@ -181,7 +181,7 @@ import kotlin.math.roundToInt
 enum class BackstageView { HOME, PREFERENCES, ABOUT, TRASH }
 
 /** Whether the Home explorer is awaiting a new file/folder name. */
-internal enum class CreateMode { NONE, FILE, CANVAS, FOLDER, TEMPLATE }
+internal enum class CreateMode { NONE, FILE, TEMPORARY, CANVAS, FOLDER, TEMPLATE }
 
 /** Entries copied or cut in the explorer; each remembers the folder it was listed in. */
 private data class ClipItem(val entries: List<BrowseEntry>, val isCut: Boolean)
@@ -1022,6 +1022,7 @@ private fun NewItemMenuItems(
         modifier = Modifier.height(50.dp),
     )
     item(NnotesIcons.edit, stringResource(R.string.new_note_menu)) { onCreateMode(CreateMode.FILE) }
+    item(NnotesIcons.hourglass, stringResource(R.string.temporary_note)) { onCreateMode(CreateMode.TEMPORARY) }
     item(NnotesIcons.canvas, stringResource(R.string.new_canvas_menu)) { onCreateMode(CreateMode.CANVAS) }
     item(NnotesIcons.pages, stringResource(R.string.use_template)) { onCreateMode(CreateMode.TEMPLATE) }
     item(NnotesIcons.importDoc, stringResource(R.string.import_file)) { onImportPdf() }
@@ -2300,6 +2301,15 @@ private fun ExplorerSection(
     val pendingImport = editor.pendingImport
     // Clear any stale error when a fresh name dialog opens for a new operation.
     LaunchedEffect(createMode, pendingImport) { fieldError = null }
+    // A temporary note asks nothing: it opens straight away.
+    LaunchedEffect(createMode) {
+        if (createMode != CreateMode.TEMPORARY) return@LaunchedEffect
+        scope.launch {
+            val uri = withContext(Dispatchers.IO) { editor.createTemporaryNote(root, createDocId) }
+            if (uri != null) openCreated(uri) else opError = resources.getString(R.string.err_create_note)
+        }
+        onCreateMode(CreateMode.NONE)
+    }
     // A new note gets the full-screen New note; it opens once it is made.
     if (createMode == CreateMode.FILE && pendingImport == null && !editor.importing) {
         var busy by remember { mutableStateOf(false) }
