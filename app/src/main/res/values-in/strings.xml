@@ -1071,6 +1071,7 @@
     <string name="colour_drop_not_closed">Area ini tidak tertutup.</string>
     <string name="change_style_hint">Berlaku untuk goresan dan bentuk yang dipilih.</string>
     <string name="copy_as_image">Salin sebagai gambar</string>
+    <string name="extract_text">Ekstrak teks</string>
     <string name="unlock">Buka kunci</string>
     <string name="paste_here">Tempel di sini</string>
     <string name="paste_plain">Tempel sebagai teks biasa</string>
@@ -1699,6 +1700,10 @@
     <string name="ocr_recognizing_handwriting">Mengenali tulisan tangan...</string>
     <string name="ocr_handwriting_failed">Gagal mengenali tulisan tangan: %1$s</string>
     <string name="ocr_no_text">Tidak ada teks yang dikenali</string>
+    <string name="extract_text_working">Mengenali teks...</string>
+    <string name="extract_text_copied">Teks disalin. Tempelkan di mana saja.</string>
+    <string name="extract_text_failed">Pengenalan teks gagal: %1$s</string>
+    <string name="play_model_failed">Google Play tidak dapat mengunduh model. Periksa koneksi Anda dan pastikan Anda sudah masuk ke Google Play.</string>
     <string name="ocr_no_math">Tidak ada matematika yang dikenali</string>
     <string name="toast_cut">Dipotong</string>
     <string name="toast_inserted">Disisipkan</string>

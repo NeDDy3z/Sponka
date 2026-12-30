@@ -14,7 +14,7 @@ The app only talks to the services below, and only for the features you use.
 
 - **Cloud sync (Filen or Nextcloud).** If you turn on sync, your files go to the Filen account or Nextcloud server you sign in to. Filen data is end-to-end encrypted on your device before it is uploaded. Your login details are kept encrypted with the Android Keystore and are only sent to that service. Their own privacy policies apply to the data they store.
 - **Handwriting to LaTeX with your own LLM.** If you set up an LLM provider (for example OpenAI, Anthropic, Google Gemini, OpenRouter or a custom endpoint), the image of the handwriting you choose to convert is sent to that provider together with your API key. Nothing is sent unless you configure this and run a conversion. The provider's privacy policy applies.
-- **Model downloads.** Handwriting recognition models are downloaded through Google ML Kit, and the maths recognition model is downloaded from GitHub. Recognition itself runs on your device. Google and GitHub may log technical data such as your IP address when serving these files.
+- **Model downloads.** Handwriting recognition models are downloaded through Google ML Kit, the model for extracting text from pictures through Google Play Services, and the maths recognition model is downloaded from GitHub. Recognition itself runs on your device. Google and GitHub may log technical data such as your IP address when serving these files.
 - **Update checks.** By default the app asks GitHub for the latest release when it starts. You can turn this off in Settings. GitHub may log your IP address. The F-Droid version asks F-Droid instead, and only if you turn it on or press the button.
 - **Links.** Opening a link (for example to GitHub) opens it in your browser.
 

@@ -1088,6 +1088,7 @@
     <string name="colour_drop_not_closed">Dieser Bereich ist nicht geschlossen.</string>
     <string name="change_style_hint">Gilt für die ausgewählten Striche und Formen.</string>
     <string name="copy_as_image">Als Bild kopieren</string>
+    <string name="extract_text">Text extrahieren</string>
     <string name="unlock">Entsperren</string>
     <string name="paste_here">Hier einfügen</string>
     <string name="paste_plain">Als einfachen Text einfügen</string>
@@ -1725,6 +1726,10 @@
     <string name="ocr_recognizing_handwriting">Handschrift wird erkannt...</string>
     <string name="ocr_handwriting_failed">Handschrifterkennung fehlgeschlagen: %1$s</string>
     <string name="ocr_no_text">Kein Text erkannt</string>
+    <string name="extract_text_working">Text wird erkannt...</string>
+    <string name="extract_text_copied">Text kopiert. Du kannst ihn überall einfügen.</string>
+    <string name="extract_text_failed">Texterkennung fehlgeschlagen: %1$s</string>
+    <string name="play_model_failed">Google Play konnte das Modell nicht herunterladen. Prüfe deine Verbindung und ob du bei Google Play angemeldet bist.</string>
     <string name="ocr_no_math">Keine Mathematik erkannt</string>
     <string name="toast_cut">Ausgeschnitten</string>
     <string name="toast_inserted">Eingefügt</string>

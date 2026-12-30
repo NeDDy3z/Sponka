@@ -1088,6 +1088,7 @@
     <string name="colour_drop_not_closed">Ez a terület nem zárt.</string>
     <string name="change_style_hint">A kijelölt vonásokra és alakzatokra vonatkozik.</string>
     <string name="copy_as_image">Másolás képként</string>
+    <string name="extract_text">Szöveg kinyerése</string>
     <string name="unlock">Feloldás</string>
     <string name="paste_here">Beillesztés ide</string>
     <string name="paste_plain">Beillesztés egyszerű szövegként</string>
@@ -1725,6 +1726,10 @@
     <string name="ocr_recognizing_handwriting">Kézírás felismerése...</string>
     <string name="ocr_handwriting_failed">Nem sikerült felismerni a kézírást: %1$s</string>
     <string name="ocr_no_text">Nincs felismerhető szöveg</string>
+    <string name="extract_text_working">Szöveg felismerése...</string>
+    <string name="extract_text_copied">Szöveg másolva. Bárhová beillesztheted.</string>
+    <string name="extract_text_failed">A szövegfelismerés nem sikerült: %1$s</string>
+    <string name="play_model_failed">A Google Play nem tudta letölteni a modellt. Ellenőrizd a kapcsolatot, és hogy be vagy-e jelentkezve a Google Playbe.</string>
     <string name="ocr_no_math">Nincs felismerhető képlet</string>
     <string name="toast_cut">Kivágva</string>
     <string name="toast_inserted">Beszúrva</string>

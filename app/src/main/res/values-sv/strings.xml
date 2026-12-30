@@ -1088,6 +1088,7 @@
     <string name="colour_drop_not_closed">Det här området är inte slutet.</string>
     <string name="change_style_hint">Gäller de markerade strecken och formerna.</string>
     <string name="copy_as_image">Kopiera som bild</string>
+    <string name="extract_text">Extrahera text</string>
     <string name="unlock">Lås upp</string>
     <string name="paste_here">Klistra in här</string>
     <string name="paste_plain">Klistra in som oformaterad text</string>
@@ -1725,6 +1726,10 @@
     <string name="ocr_recognizing_handwriting">Känner igen handskrift...</string>
     <string name="ocr_handwriting_failed">Handskriftsigenkänningen misslyckades: %1$s</string>
     <string name="ocr_no_text">Ingen text kändes igen</string>
+    <string name="extract_text_working">Känner igen text...</string>
+    <string name="extract_text_copied">Texten har kopierats. Klistra in den var som helst.</string>
+    <string name="extract_text_failed">Textigenkänningen misslyckades: %1$s</string>
+    <string name="play_model_failed">Google Play kunde inte ladda ner modellen. Kontrollera anslutningen och att du är inloggad på Google Play.</string>
     <string name="ocr_no_math">Ingen matte kändes igen</string>
     <string name="toast_cut">Urklippt</string>
     <string name="toast_inserted">Infogat</string>

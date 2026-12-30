@@ -33,6 +33,7 @@ enum class SelectionAction(val id: String, val onBarByDefault: Boolean) {
     UNGROUP("ungroup", false),
     COPY_IMAGE("copy_image", false),
     SHARE_IMAGE("share_image", false),
+    EXTRACT_TEXT("extract_text", false),
     SAVE_STICKER("save_sticker", false);
 
     companion object {

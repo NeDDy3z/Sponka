@@ -1104,6 +1104,7 @@
     <string name="colour_drop_not_closed">Esta área não está fechada.</string>
     <string name="change_style_hint">Aplica-se aos traços e formas selecionados.</string>
     <string name="copy_as_image">Copiar como imagem</string>
+    <string name="extract_text">Extrair texto</string>
     <string name="unlock">Desbloquear</string>
     <string name="paste_here">Colar aqui</string>
     <string name="paste_plain">Colar como texto simples</string>
@@ -1750,6 +1751,10 @@
     <string name="ocr_recognizing_handwriting">Reconhecendo a escrita...</string>
     <string name="ocr_handwriting_failed">Falha no reconhecimento de escrita: %1$s</string>
     <string name="ocr_no_text">Nenhum texto reconhecido</string>
+    <string name="extract_text_working">Reconhecendo texto...</string>
+    <string name="extract_text_copied">Texto copiado. Cole onde quiser.</string>
+    <string name="extract_text_failed">Falha no reconhecimento de texto: %1$s</string>
+    <string name="play_model_failed">O Google Play não conseguiu baixar o modelo. Verifique sua conexão e se você está conectado ao Google Play.</string>
     <string name="ocr_no_math">Nenhuma matemática reconhecida</string>
     <string name="toast_cut">Recortado</string>
     <string name="toast_inserted">Inserido</string>

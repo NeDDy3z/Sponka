@@ -1057,6 +1057,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             it.imageDir = imageDir
             it.onMessage = { m, action -> say(m, action) }
             it.onSaveSticker = { items, dpi, thumb -> saveSticker(items, dpi, thumb) }
+            it.onExtractText = { picture -> extractText(picture) }
             it.boxDefaults = { boxDefaults }
             for (t in ToolDefaults.persistedTools) it.setToolConfig(t, settings.configFor(t))
             it.armShapeConfig(settings.shapeConfig)
@@ -2449,6 +2450,17 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         if (file == null) message = appContext.getString(R.string.err_share_image)
         return file
     }
+
+    fun extractScreenshotText() {
+        val rect = controller.screenshotRect ?: return
+        extractText(renderRegionBitmap(rect))
+        controller.clearScreenshot()
+        controller.switchBackAfterScreenshot()
+    }
+
+    override val selectionHasImage: Boolean get() = controller.selectedItems().any { it is ImageItem }
+
+    override fun extractSelectionText() = extractText(renderSelectionBitmap())
 
     // --- crop: a lone picture cut down to part of itself, for good ---
 

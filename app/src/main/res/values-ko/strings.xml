@@ -1072,6 +1072,7 @@
     <string name="colour_drop_not_closed">닫힌 영역이 아닙니다.</string>
     <string name="change_style_hint">선택한 획과 도형에 적용됩니다.</string>
     <string name="copy_as_image">이미지로 복사</string>
+    <string name="extract_text">텍스트 추출</string>
     <string name="unlock">잠금 해제</string>
     <string name="paste_here">여기에 붙여넣기</string>
     <string name="paste_plain">일반 텍스트로 붙여넣기</string>
@@ -1700,6 +1701,10 @@
     <string name="ocr_recognizing_handwriting">손글씨 인식 중...</string>
     <string name="ocr_handwriting_failed">손글씨 인식 실패: %1$s</string>
     <string name="ocr_no_text">인식된 텍스트 없음</string>
+    <string name="extract_text_working">텍스트 인식 중...</string>
+    <string name="extract_text_copied">텍스트를 복사했습니다. 원하는 곳에 붙여넣으세요.</string>
+    <string name="extract_text_failed">텍스트 인식 실패: %1$s</string>
+    <string name="play_model_failed">Google Play에서 모델을 다운로드하지 못했습니다. 연결 상태와 Google Play 로그인 여부를 확인하세요.</string>
     <string name="ocr_no_math">인식된 수식 없음</string>
     <string name="toast_cut">잘라냄</string>
     <string name="toast_inserted">삽입됨</string>

@@ -266,6 +266,12 @@ interface SelectionMenuHost : SwatchHost {
     /** That picture as a PNG ready for the share sheet, or null (with a message) when it could not be made. */
     fun selectionImageForShare(): java.io.File?
 
+    /** True when the selection holds a picture, whose text can be read. */
+    val selectionHasImage: Boolean
+
+    /** Read the printed text in the selection and put it on the clipboard (async). */
+    fun extractSelectionText()
+
     /** True when the selection is two or more items not already one group. */
     fun canGroupSelection(): Boolean
 
@@ -358,6 +364,7 @@ fun SelectionMenu(
         SelectionAction.GROUP -> regrouped >= 0 && host.canGroupSelection()
         SelectionAction.UNGROUP -> regrouped >= 0 && host.canUngroupSelection()
         SelectionAction.SHARE_IMAGE -> onShareImage != null
+        SelectionAction.EXTRACT_TEXT -> host.selectionHasImage && com.neddy.nnotes.BuildConfig.OCR
         else -> true
     }
 
@@ -402,6 +409,7 @@ fun SelectionMenu(
             SelectionAction.UNGROUP -> { host.ungroupSelection(); regrouped++ }
             SelectionAction.COPY_IMAGE -> host.copySelectionAsImage()
             SelectionAction.SHARE_IMAGE -> host.selectionImageForShare()?.let { onShareImage?.invoke(it) }
+            SelectionAction.EXTRACT_TEXT -> host.extractSelectionText()
             SelectionAction.SAVE_STICKER -> { host.saveSelectionAsSticker(); host.dismissSelectionMenu() }
         }
     }
@@ -555,6 +563,7 @@ val SelectionAction.icon: ImageVector
         SelectionAction.UNGROUP -> NnotesIcons.ungroup
         SelectionAction.COPY_IMAGE -> NnotesIcons.copyImage
         SelectionAction.SHARE_IMAGE -> NnotesIcons.share
+        SelectionAction.EXTRACT_TEXT -> NnotesIcons.scanText
         SelectionAction.SAVE_STICKER -> NnotesIcons.sticker
     }
 
@@ -1181,7 +1190,7 @@ private fun MatchDot(outline: Rgba, selected: Boolean, onClick: () -> Unit) {
 
 /**
  * The screenshot tool's floating actions, shown above the frozen capture rectangle: copy the region
- * as an image, place a copy of it beside the capture, or share it.
+ * as an image, place a copy of it beside the capture, share it, or read its text.
  */
 @Composable
 fun ScreenshotMenu(editor: Editor, onShare: (java.io.File) -> Unit) {
@@ -1190,7 +1199,7 @@ fun ScreenshotMenu(editor: Editor, onShare: (java.io.File) -> Unit) {
     val density = LocalDensity.current
 
     val barHeightPx = with(density) { 44.dp.toPx() }
-    val barWidthPx = with(density) { 270.dp.toPx() }
+    val barWidthPx = with(density) { (if (com.neddy.nnotes.BuildConfig.OCR) 316.dp else 270.dp).toPx() }
     val gap = with(density) { 10.dp.toPx() }
     val centerX = ((rect.left + rect.right) / 2.0).toFloat()
     val xPx = (centerX - barWidthPx / 2f).coerceAtLeast(with(density) { 8.dp.toPx() })
@@ -1226,6 +1235,7 @@ fun ScreenshotMenu(editor: Editor, onShare: (java.io.File) -> Unit) {
         Box(Modifier.width(1.dp).height(24.dp).background(palette.border.toComposeColor()))
         ActionIcon(NnotesIcons.duplicate, stringResource(R.string.duplicate)) { editor.duplicateScreenshot() }
         ActionIcon(NnotesIcons.share, stringResource(R.string.share)) { editor.screenshotImageForShare()?.let(onShare) }
+        if (com.neddy.nnotes.BuildConfig.OCR) ActionIcon(NnotesIcons.scanText, stringResource(R.string.extract_text)) { editor.extractScreenshotText() }
     }
 }
 

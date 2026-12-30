@@ -1104,6 +1104,7 @@
     <string name="colour_drop_not_closed">האזור הזה לא סגור.</string>
     <string name="change_style_hint">חל על המשיכות והצורות שנבחרו.</string>
     <string name="copy_as_image">העתקה כתמונה</string>
+    <string name="extract_text">חילוץ טקסט</string>
     <string name="unlock">ביטול הנעילה</string>
     <string name="paste_here">הדבקה כאן</string>
     <string name="paste_plain">הדבקה כטקסט פשוט</string>
@@ -1750,6 +1751,10 @@
     <string name="ocr_recognizing_handwriting">מתבצע זיהוי כתב יד...</string>
     <string name="ocr_handwriting_failed">זיהוי כתב היד נכשל: %1$s</string>
     <string name="ocr_no_text">לא זוהה טקסט</string>
+    <string name="extract_text_working">מזהה טקסט...</string>
+    <string name="extract_text_copied">הטקסט הועתק. אפשר להדביק אותו בכל מקום.</string>
+    <string name="extract_text_failed">זיהוי הטקסט נכשל: %1$s</string>
+    <string name="play_model_failed">Google Play לא הצליח להוריד את המודל. יש לבדוק את החיבור ושהתחברת ל-Google Play.</string>
     <string name="ocr_no_math">לא זוהתה מתמטיקה</string>
     <string name="toast_cut">נגזר</string>
     <string name="toast_inserted">נוסף</string>

@@ -1068,6 +1068,7 @@
     <string name="colour_drop_not_closed">Ця ділянка не замкнена.</string>
     <string name="change_style_hint">Застосовується до вибраних штрихів і фігур.</string>
     <string name="copy_as_image">Копіювати як зображення</string>
+    <string name="extract_text">Видобути текст</string>
     <string name="unlock">Розблокувати</string>
     <string name="paste_here">Вставити сюди</string>
     <string name="paste_plain">Вставити як простий текст</string>
@@ -1723,6 +1724,10 @@
     <string name="ocr_recognizing_handwriting">Розпізнавання рукописного тексту...</string>
     <string name="ocr_handwriting_failed">Не вдалося розпізнати рукописний текст: %1$s</string>
     <string name="ocr_no_text">Текст не розпізнано</string>
+    <string name="extract_text_working">Розпізнавання тексту...</string>
+    <string name="extract_text_copied">Текст скопійовано. Вставте його де завгодно.</string>
+    <string name="extract_text_failed">Не вдалося розпізнати текст: %1$s</string>
+    <string name="play_model_failed">Google Play не вдалося завантажити модель. Перевірте з\'єднання та вхід у Google Play.</string>
     <string name="ocr_no_math">Формулу не розпізнано</string>
     <string name="toast_cut">Вирізано</string>
     <string name="toast_inserted">Вставлено</string>

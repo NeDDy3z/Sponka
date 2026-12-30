@@ -1072,6 +1072,7 @@
     <string name="colour_drop_not_closed">พื้นที่นี้ไม่ใช่พื้นที่ปิด</string>
     <string name="change_style_hint">มีผลกับเส้นและรูปร่างที่เลือก</string>
     <string name="copy_as_image">คัดลอกเป็นรูปภาพ</string>
+    <string name="extract_text">ดึงข้อความ</string>
     <string name="unlock">ปลดล็อก</string>
     <string name="paste_here">วางที่นี่</string>
     <string name="paste_plain">วางเป็นข้อความธรรมดา</string>
@@ -1700,6 +1701,10 @@
     <string name="ocr_recognizing_handwriting">กำลังจดจำลายมือ...</string>
     <string name="ocr_handwriting_failed">จดจำลายมือไม่สำเร็จ: %1$s</string>
     <string name="ocr_no_text">ไม่พบข้อความ</string>
+    <string name="extract_text_working">กำลังจดจำข้อความ...</string>
+    <string name="extract_text_copied">คัดลอกข้อความแล้ว นำไปวางที่ใดก็ได้</string>
+    <string name="extract_text_failed">จดจำข้อความไม่สำเร็จ: %1$s</string>
+    <string name="play_model_failed">Google Play ดาวน์โหลดโมเดลไม่สำเร็จ ตรวจสอบการเชื่อมต่อและการลงชื่อเข้าใช้ Google Play</string>
     <string name="ocr_no_math">ไม่พบสูตรคณิต</string>
     <string name="toast_cut">ตัดแล้ว</string>
     <string name="toast_inserted">แทรกแล้ว</string>

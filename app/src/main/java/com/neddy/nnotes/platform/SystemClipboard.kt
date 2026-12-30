@@ -39,6 +39,10 @@ object SystemClipboard {
         true
     }.getOrDefault(false)
 
+    fun putText(context: Context, text: String) {
+        manager(context)?.setPrimaryClip(android.content.ClipData.newPlainText("nnotes text", text))
+    }
+
     /** The declared image's bytes, or copied SVG source. Reads from the app that copied it, so never call it on the main thread. */
     fun imageBytes(context: Context): ByteArray? {
         val clip = manager(context)?.primaryClip?.takeIf { it.itemCount > 0 } ?: return null

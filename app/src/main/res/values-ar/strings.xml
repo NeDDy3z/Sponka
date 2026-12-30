@@ -1152,6 +1152,7 @@
     <string name="colour_drop_not_closed">هذه المساحة غير مغلقة.</string>
     <string name="change_style_hint">يُطبَّق على الضربات والأشكال المحددة.</string>
     <string name="copy_as_image">نسخ كصورة</string>
+    <string name="extract_text">استخراج النص</string>
     <string name="unlock">إلغاء القفل</string>
     <string name="paste_here">لصق هنا</string>
     <string name="paste_plain">لصق كنص عادي</string>
@@ -1825,6 +1826,10 @@
     <string name="ocr_recognizing_handwriting">جارٍ التعرّف على خط اليد...</string>
     <string name="ocr_handwriting_failed">فشل التعرّف على خط اليد: %1$s</string>
     <string name="ocr_no_text">لم يتم التعرّف على أي نص</string>
+    <string name="extract_text_working">جارٍ التعرّف على النص...</string>
+    <string name="extract_text_copied">تم نسخ النص. الصقه في أي مكان.</string>
+    <string name="extract_text_failed">فشل التعرّف على النص: %1$s</string>
+    <string name="play_model_failed">تعذّر على Google Play تنزيل النموذج. تحقّق من اتصالك ومن تسجيل دخولك إلى Google Play.</string>
     <string name="ocr_no_math">لم يتم التعرّف على أي رياضيات</string>
     <string name="toast_cut">تم القص</string>
     <string name="toast_inserted">تم الإدراج</string>

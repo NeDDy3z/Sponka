@@ -1068,6 +1068,7 @@
     <string name="colour_drop_not_closed">Эта область не замкнута.</string>
     <string name="change_style_hint">Применяется к выбранным штрихам и фигурам.</string>
     <string name="copy_as_image">Копировать как изображение</string>
+    <string name="extract_text">Извлечь текст</string>
     <string name="unlock">Разблокировать</string>
     <string name="paste_here">Вставить сюда</string>
     <string name="paste_plain">Вставить как простой текст</string>
@@ -1723,6 +1724,10 @@
     <string name="ocr_recognizing_handwriting">Распознавание рукописного текста...</string>
     <string name="ocr_handwriting_failed">Не удалось распознать рукописный текст: %1$s</string>
     <string name="ocr_no_text">Текст не распознан</string>
+    <string name="extract_text_working">Распознавание текста...</string>
+    <string name="extract_text_copied">Текст скопирован. Вставьте его куда угодно.</string>
+    <string name="extract_text_failed">Не удалось распознать текст: %1$s</string>
+    <string name="play_model_failed">Google Play не удалось скачать модель. Проверьте подключение и вход в Google Play.</string>
     <string name="ocr_no_math">Формула не распознана</string>
     <string name="toast_cut">Вырезано</string>
     <string name="toast_inserted">Вставлено</string>

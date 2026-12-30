@@ -1088,6 +1088,7 @@
     <string name="colour_drop_not_closed">Bu alan kapalı değil.</string>
     <string name="change_style_hint">Seçili çizgilere ve şekillere uygulanır.</string>
     <string name="copy_as_image">Görsel olarak kopyala</string>
+    <string name="extract_text">Metni çıkar</string>
     <string name="unlock">Kilidi aç</string>
     <string name="paste_here">Buraya yapıştır</string>
     <string name="paste_plain">Düz metin olarak yapıştır</string>
@@ -1727,6 +1728,10 @@
     <string name="ocr_recognizing_handwriting">El yazısı tanınıyor...</string>
     <string name="ocr_handwriting_failed">El yazısı tanıma başarısız: %1$s</string>
     <string name="ocr_no_text">Metin tanınmadı</string>
+    <string name="extract_text_working">Metin tanınıyor...</string>
+    <string name="extract_text_copied">Metin kopyalandı. İstediğiniz yere yapıştırabilirsiniz.</string>
+    <string name="extract_text_failed">Metin tanıma başarısız: %1$s</string>
+    <string name="play_model_failed">Google Play modeli indiremedi. Bağlantınızı ve Google Play\'de oturum açtığınızı kontrol edin.</string>
     <string name="ocr_no_math">Matematik tanınmadı</string>
     <string name="toast_cut">Kesildi</string>
     <string name="toast_inserted">Eklendi</string>

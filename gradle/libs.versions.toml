@@ -13,6 +13,8 @@ androidsvg = "1.4"
 argon2kt = "1.6.0"
 work = "2.9.1"
 mlkitDigitalInk = "19.0.0"
+mlkitText = "19.0.2"
+mlkitTextCjk = "16.0.2"
 kxml2 = "2.3.0"
 latex = "1.6.3-kt2.1.0"
 onnxruntime = "1.30.0"
@@ -43,6 +45,9 @@ androidsvg = { group = "com.caverock", name = "androidsvg-aar", version.ref = "a
 argon2kt = { group = "com.lambdapioneer.argon2kt", name = "argon2kt", version.ref = "argon2kt" }
 androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 mlkit-digital-ink = { group = "com.google.mlkit", name = "digital-ink-recognition", version.ref = "mlkitDigitalInk" }
+mlkit-text = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition", version.ref = "mlkitText" }
+mlkit-text-japanese = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition-japanese", version.ref = "mlkitTextCjk" }
+mlkit-text-korean = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition-korean", version.ref = "mlkitTextCjk" }
 commonmark-autolink = { group = "org.commonmark", name = "commonmark-ext-autolink", version.ref = "commonmark" }
 latex-base = { group = "io.github.huarangmeng", name = "latex-base", version.ref = "latex" }
 latex-parser = { group = "io.github.huarangmeng", name = "latex-parser", version.ref = "latex" }
@@ -61,6 +66,7 @@ play-services-auth = { group = "com.google.android.gms", name = "play-services-a
 play-app-update = { group = "com.google.android.play", name = "app-update-ktx", version.ref = "playAppUpdate" }
 
 [bundles]
+mlkit-text = ["mlkit-text", "mlkit-text-japanese", "mlkit-text-korean"]
 commonmark = [
     "commonmark-core", "commonmark-tables", "commonmark-strikethrough", "commonmark-tasks",
     "commonmark-footnotes", "commonmark-frontmatter", "commonmark-alerts",

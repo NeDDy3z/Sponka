@@ -188,6 +188,8 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     "githubImplementation"(libs.mlkit.digital.ink)
     "playImplementation"(libs.mlkit.digital.ink)
+    "githubImplementation"(libs.bundles.mlkit.text)
+    "playImplementation"(libs.bundles.mlkit.text)
     "githubImplementation"(libs.play.services.auth)
     "playImplementation"(libs.play.services.auth)
     "playImplementation"(libs.play.app.update)

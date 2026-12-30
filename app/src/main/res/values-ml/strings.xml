@@ -1088,6 +1088,7 @@
     <string name="colour_drop_not_closed">ഈ ഭാഗം അടഞ്ഞതല്ല.</string>
     <string name="change_style_hint">തിരഞ്ഞെടുത്ത സ്ട്രോക്കുകൾക്കും ആകൃതികൾക്കും ബാധകമാണ്.</string>
     <string name="copy_as_image">ചിത്രമായി പകർത്തുക</string>
+    <string name="extract_text">ടെക്സ്റ്റ് വേർതിരിച്ചെടുക്കുക</string>
     <string name="unlock">അൺലോക്ക്</string>
     <string name="paste_here">ഇവിടെ ഒട്ടിക്കുക</string>
     <string name="paste_plain">പ്ലെയിൻ ടെക്സ്റ്റായി ഒട്ടിക്കുക</string>
@@ -1725,6 +1726,10 @@
     <string name="ocr_recognizing_handwriting">കൈയക്ഷരം തിരിച്ചറിയുന്നു...</string>
     <string name="ocr_handwriting_failed">കൈയക്ഷര തിരിച്ചറിയൽ പരാജയപ്പെട്ടു: %1$s</string>
     <string name="ocr_no_text">ടെക്സ്റ്റൊന്നും തിരിച്ചറിഞ്ഞില്ല</string>
+    <string name="extract_text_working">ടെക്സ്റ്റ് തിരിച്ചറിയുന്നു...</string>
+    <string name="extract_text_copied">ടെക്സ്റ്റ് പകർത്തി. എവിടെയും ഒട്ടിക്കാം.</string>
+    <string name="extract_text_failed">ടെക്സ്റ്റ് തിരിച്ചറിയൽ പരാജയപ്പെട്ടു: %1$s</string>
+    <string name="play_model_failed">Google Play-ക്ക് മോഡൽ ഡൗൺലോഡ് ചെയ്യാനായില്ല. കണക്ഷനും Google Play-യിൽ സൈൻ ഇൻ ചെയ്തിട്ടുണ്ടോ എന്നും പരിശോധിക്കുക.</string>
     <string name="ocr_no_math">ഗണിതമൊന്നും തിരിച്ചറിഞ്ഞില്ല</string>
     <string name="toast_cut">മുറിച്ചു</string>
     <string name="toast_inserted">ചേർത്തു</string>

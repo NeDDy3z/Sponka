@@ -927,6 +927,7 @@
     <string name="colour_drop_not_closed">此区域未闭合。</string>
     <string name="change_style_hint">应用于所选笔迹和形状。</string>
     <string name="copy_as_image">复制为图片</string>
+    <string name="extract_text">提取文本</string>
     <string name="share_as_image">分享为图片</string>
     <string name="err_share_image">无法分享图片。</string>
     <string name="unlock">解锁</string>
@@ -1560,6 +1561,10 @@
     <string name="ocr_recognizing_handwriting">正在识别手写内容...</string>
     <string name="ocr_handwriting_failed">手写识别失败：%1$s</string>
     <string name="ocr_no_text">未识别到文本</string>
+    <string name="extract_text_working">正在识别文本...</string>
+    <string name="extract_text_copied">文本已复制，可在任意位置粘贴。</string>
+    <string name="extract_text_failed">文本识别失败：%1$s</string>
+    <string name="play_model_failed">Google Play 无法下载模型。请检查网络连接，并确认已登录 Google Play。</string>
     <string name="ocr_no_math">未识别到公式</string>
     <string name="toast_cut">已剪切</string>
     <string name="toast_inserted">已插入</string>

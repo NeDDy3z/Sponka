@@ -806,6 +806,15 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         onMessage?.invoke(appContext.getString(if (ok) R.string.image_copied else R.string.err_copy_image), null)
     }
 
+    override val selectionHasImage: Boolean get() = selection.items.any { it is ImageItem }
+
+    /** Hands a picture to the paged editor to read its text. */
+    var onExtractText: ((android.graphics.Bitmap?) -> Unit)? = null
+
+    override fun extractSelectionText() {
+        onExtractText?.invoke(renderSelectionBitmap())
+    }
+
     /** Hands a saved selection to the sticker library the paged editor owns. */
     var onSaveSticker: ((List<CanvasItem>, Int, android.graphics.Bitmap?) -> Unit)? = null
 

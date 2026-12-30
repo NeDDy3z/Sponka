@@ -126,6 +126,7 @@ val com.neddy.nnotes.core.tools.SelectionAction.labelRes: Int
         com.neddy.nnotes.core.tools.SelectionAction.UNGROUP -> R.string.ungroup
         com.neddy.nnotes.core.tools.SelectionAction.COPY_IMAGE -> R.string.copy_as_image
         com.neddy.nnotes.core.tools.SelectionAction.SHARE_IMAGE -> R.string.share_as_image
+        com.neddy.nnotes.core.tools.SelectionAction.EXTRACT_TEXT -> R.string.extract_text
         com.neddy.nnotes.core.tools.SelectionAction.SAVE_STICKER -> R.string.save_as_sticker
     }
 

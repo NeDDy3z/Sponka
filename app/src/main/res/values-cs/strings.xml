@@ -1044,6 +1044,7 @@
     <string name="colour_drop_not_closed">Tato oblast není uzavřená.</string>
     <string name="change_style_hint">Platí pro vybrané tahy a tvary.</string>
     <string name="copy_as_image">Kopírovat jako obrázek</string>
+    <string name="extract_text">Získat text</string>
     <string name="unlock">Odemknout</string>
     <string name="paste_here">Vložit sem</string>
     <string name="paste_plain">Vložit jako prostý text</string>
@@ -1723,6 +1724,10 @@
     <string name="ocr_recognizing_handwriting">Rozpoznávám rukopis...</string>
     <string name="ocr_handwriting_failed">Rozpoznání rukopisu se nezdařilo: %1$s</string>
     <string name="ocr_no_text">Nebyl rozpoznán žádný text</string>
+    <string name="extract_text_working">Rozpoznávání textu...</string>
+    <string name="extract_text_copied">Text zkopírován. Vlož ho kamkoli.</string>
+    <string name="extract_text_failed">Rozpoznání textu selhalo: %1$s</string>
+    <string name="play_model_failed">Google Play nemohl stáhnout model. Zkontroluj připojení a jestli jsi přihlášen(a) do Google Play.</string>
     <string name="ocr_no_math">Nebyla rozpoznána žádná matematika</string>
     <string name="toast_cut">Vyjmuto</string>
     <string name="toast_inserted">Vloženo</string>

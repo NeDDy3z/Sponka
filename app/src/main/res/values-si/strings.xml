@@ -1088,6 +1088,7 @@
     <string name="colour_drop_not_closed">මෙම ප්‍රදේශය වසා නැත.</string>
     <string name="change_style_hint">තෝරාගත් ඉරි සහ හැඩවලට යෙදේ.</string>
     <string name="copy_as_image">රූපයක් ලෙස පිටපත් කරන්න</string>
+    <string name="extract_text">පෙළ උපුටා ගන්න</string>
     <string name="unlock">අගුළු හරින්න</string>
     <string name="paste_here">මෙහි අලවන්න</string>
     <string name="paste_plain">සරල පෙළ ලෙස අලවන්න</string>
@@ -1725,6 +1726,10 @@
     <string name="ocr_recognizing_handwriting">අත් අකුරු හඳුනා ගනිමින්...</string>
     <string name="ocr_handwriting_failed">අත් අකුරු හඳුනාගැනීම අසාර්ථකයි: %1$s</string>
     <string name="ocr_no_text">පෙළක් හඳුනා නොගත්තා</string>
+    <string name="extract_text_working">පෙළ හඳුනා ගනිමින්...</string>
+    <string name="extract_text_copied">පෙළ පිටපත් කළා. ඕනෑම තැනක අලවන්න.</string>
+    <string name="extract_text_failed">පෙළ හඳුනා ගැනීම අසාර්ථකයි: %1$s</string>
+    <string name="play_model_failed">Google Play හට ආකෘතිය බාගත කළ නොහැකි විය. ඔබේ සම්බන්ධතාව සහ Google Play වෙත පුරා ඇති බව පරීක්ෂා කරන්න.</string>
     <string name="ocr_no_math">ගණිතයක් හඳුනා නොගත්තා</string>
     <string name="toast_cut">කැපුවා</string>
     <string name="toast_inserted">ඇතුළු කළා</string>
