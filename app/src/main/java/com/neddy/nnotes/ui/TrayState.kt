@@ -40,6 +40,10 @@ class Tray internal constructor(private val store: JsonStore, val cast: Cast) {
     var showBattery by mutableStateOf(true)
         private set
 
+    /** The timers that are not idle show on a bar floating over the app. */
+    var floating by mutableStateOf(false)
+        private set
+
     /** The tab strip is put away from the gear panel, across launches. */
     var tabsHidden by mutableStateOf(false)
         private set
@@ -138,6 +142,11 @@ class Tray internal constructor(private val store: JsonStore, val cast: Cast) {
         showBattery = !showBattery
     }
 
+    fun toggleFloating() {
+        floating = !floating
+        persist()
+    }
+
     // --- across a restart ---
 
     fun persist() {
@@ -148,6 +157,7 @@ class Tray internal constructor(private val store: JsonStore, val cast: Cast) {
                     .put("order", JSONArray().apply { ordered.forEach { put(it.id) } })
                     .put("toolbarHidden", toolbarHidden)
                     .put("battery", showBattery)
+                    .put("floating", floating)
                     .put("tabsHidden", tabsHidden)
                     .put("singleTabShown", singleTabShown)
                     .put("castWholePage", cast.wholePage)
@@ -180,6 +190,7 @@ class Tray internal constructor(private val store: JsonStore, val cast: Cast) {
         reorder(stored)
         toolbarHidden = o.optBoolean("toolbarHidden", false) && has(TrayItem.HIDE_TOOLBAR)
         showBattery = o.optBoolean("battery", true)
+        floating = o.optBoolean("floating", false)
         tabsHidden = o.optBoolean("tabsHidden", false)
         singleTabShown = o.optBoolean("singleTabShown", false)
         cast.wholePage = o.optBoolean("castWholePage", true)

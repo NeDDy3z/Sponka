@@ -628,6 +628,7 @@
     <string name="tray_timer">කාල ගණකය</string>
     <string name="tray_pomodoro">පොමොඩෝරෝ</string>
     <string name="tray_stopwatch">නැවතුම් ඔරලෝසුව</string>
+    <string name="tray_floating_bar">ක්‍රියාත්මක වන විට පාවෙන තීරුව</string>
     <string name="tray_cast">විකාශනය</string>
     <string name="cast_screen">තිරය</string>
     <string name="cast_note">එකම ජාලයේ ඇති බ්‍රව්සරයක සබැඳිය විවෘත කරන්න. එම ජාලයේ සබැඳිය ඇති ඕනෑම අයෙකුට නැරඹිය හැක.</string>

@@ -629,6 +629,7 @@
     <string name="tray_timer">Minutnik</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Stoper</string>
+    <string name="tray_floating_bar">Pływający pasek podczas działania</string>
     <string name="tray_cast">Przesyłanie</string>
     <string name="cast_screen">Ekran</string>
     <string name="cast_note">Otwórz link w przeglądarce w tej samej sieci. Oglądać może każdy w tej sieci, kto ma link.</string>

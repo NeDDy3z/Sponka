@@ -1889,6 +1889,7 @@
     <string name="tray_timer">Таймер</string>
     <string name="tray_pomodoro">Помодоро</string>
     <string name="tray_stopwatch">Секундомір</string>
+    <string name="tray_floating_bar">Плаваюча панель під час роботи</string>
     <string name="tray_cast">Трансляція</string>
     <string name="cast_screen">Екран</string>
     <string name="cast_note">Відкрийте посилання в браузері в тій самій мережі. Дивитися може будь-хто в цій мережі, хто має посилання.</string>

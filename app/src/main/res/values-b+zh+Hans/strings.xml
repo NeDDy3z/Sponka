@@ -1811,6 +1811,7 @@
     <string name="tray_timer">计时器</string>
     <string name="tray_pomodoro">番茄钟</string>
     <string name="tray_stopwatch">秒表</string>
+    <string name="tray_floating_bar">运行时显示悬浮栏</string>
     <string name="tray_cast">投屏</string>
     <string name="cast_screen">屏幕</string>
     <string name="cast_note">在同一网络的浏览器中打开此链接。该网络中任何拥有链接的人都可以观看。</string>

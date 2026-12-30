@@ -626,6 +626,7 @@
     <string name="tray_timer">Timer</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Stopwatch</string>
+    <string name="tray_floating_bar">Bilah mengambang saat berjalan</string>
     <string name="tray_cast">Transmisi</string>
     <string name="cast_screen">Layar</string>
     <string name="cast_note">Buka link di browser pada jaringan yang sama. Siapa pun di jaringan itu yang memiliki link dapat menonton.</string>

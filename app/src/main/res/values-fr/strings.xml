@@ -1840,6 +1840,7 @@
     <string name="tray_timer">Minuteur</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Chronomètre</string>
+    <string name="tray_floating_bar">Barre flottante pendant le décompte</string>
     <string name="tray_cast">Diffuser</string>
     <string name="cast_screen">Écran</string>
     <string name="cast_note">Ouvrez le lien dans un navigateur sur le même réseau. Toute personne de ce réseau qui a le lien peut regarder.</string>

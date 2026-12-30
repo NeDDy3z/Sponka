@@ -628,6 +628,7 @@
     <string name="tray_timer">Zamanlayıcı</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Kronometre</string>
+    <string name="tray_floating_bar">Çalışırken kayan çubuk</string>
     <string name="tray_cast">Yansıt</string>
     <string name="cast_screen">Ekran</string>
     <string name="cast_note">Bağlantıyı aynı ağdaki bir tarayıcıda açın. O ağda bağlantıya sahip olan herkes izleyebilir.</string>

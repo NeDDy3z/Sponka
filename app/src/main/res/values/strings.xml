@@ -629,6 +629,7 @@
     <string name="tray_timer">Timer</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Stopwatch</string>
+    <string name="tray_floating_bar">Floating bar while running</string>
     <string name="tray_cast">Cast</string>
     <string name="cast_screen">Screen</string>
     <string name="cast_note">Open the link in a browser on the same network. Anyone on that network who has it can watch.</string>

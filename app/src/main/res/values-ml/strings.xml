@@ -628,6 +628,7 @@
     <string name="tray_timer">ടൈമർ</string>
     <string name="tray_pomodoro">പൊമോഡോറോ</string>
     <string name="tray_stopwatch">സ്റ്റോപ്പ് വാച്ച്</string>
+    <string name="tray_floating_bar">പ്രവർത്തിക്കുമ്പോൾ ഫ്ലോട്ടിംഗ് ബാർ</string>
     <string name="tray_cast">കാസ്റ്റ്</string>
     <string name="cast_screen">സ്ക്രീൻ</string>
     <string name="cast_note">അതേ നെറ്റ്‌വർക്കിലുള്ള ഒരു ബ്രൗസറിൽ ലിങ്ക് തുറക്കുക. ആ നെറ്റ്‌വർക്കിൽ ലിങ്ക് ഉള്ള ആർക്കും കാണാം.</string>

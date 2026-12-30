@@ -627,6 +627,7 @@
     <string name="tray_timer">타이머</string>
     <string name="tray_pomodoro">뽀모도로</string>
     <string name="tray_stopwatch">스톱워치</string>
+    <string name="tray_floating_bar">실행 중 플로팅 바 표시</string>
     <string name="tray_cast">캐스트</string>
     <string name="cast_screen">화면</string>
     <string name="cast_note">같은 네트워크의 브라우저에서 링크를 여세요. 그 네트워크에서 링크를 아는 사람은 누구나 볼 수 있습니다.</string>

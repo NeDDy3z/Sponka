@@ -1864,6 +1864,7 @@
     <string name="tray_timer">Temporizador</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Cronómetro</string>
+    <string name="tray_floating_bar">Barra flotante mientras funciona</string>
     <string name="tray_cast">Transmitir</string>
     <string name="cast_screen">Pantalla</string>
     <string name="cast_note">Abre el enlace en un navegador de la misma red. Cualquiera en esa red que lo tenga puede mirar.</string>

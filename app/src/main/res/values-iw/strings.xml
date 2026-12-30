@@ -629,6 +629,7 @@
     <string name="tray_timer">טיימר</string>
     <string name="tray_pomodoro">פומודורו</string>
     <string name="tray_stopwatch">שעון עצר</string>
+    <string name="tray_floating_bar">סרגל צף בזמן פעולה</string>
     <string name="tray_cast">שידור</string>
     <string name="cast_screen">מסך</string>
     <string name="cast_note">פתחו את הקישור בדפדפן באותה רשת. כל מי שנמצא ברשת הזו ויש לו את הקישור יכול לצפות.</string>

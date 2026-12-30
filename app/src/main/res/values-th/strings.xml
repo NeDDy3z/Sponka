@@ -627,6 +627,7 @@
     <string name="tray_timer">ตัวจับเวลา</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">นาฬิกาจับเวลา</string>
+    <string name="tray_floating_bar">แถบลอยขณะทำงาน</string>
     <string name="tray_cast">แคสต์</string>
     <string name="cast_screen">หน้าจอ</string>
     <string name="cast_note">เปิดลิงก์ในเบราว์เซอร์บนเครือข่ายเดียวกัน ทุกคนในเครือข่ายนั้นที่มีลิงก์สามารถรับชมได้</string>

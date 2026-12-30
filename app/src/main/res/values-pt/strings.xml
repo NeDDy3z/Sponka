@@ -629,6 +629,7 @@
     <string name="tray_timer">Timer</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Cronômetro</string>
+    <string name="tray_floating_bar">Barra flutuante durante a execução</string>
     <string name="tray_cast">Transmitir</string>
     <string name="cast_screen">Tela</string>
     <string name="cast_note">Abra o link em um navegador na mesma rede. Qualquer pessoa nessa rede que tenha o link pode assistir.</string>

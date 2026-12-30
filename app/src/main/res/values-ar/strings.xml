@@ -632,6 +632,7 @@
     <string name="tray_timer">مؤقّت</string>
     <string name="tray_pomodoro">بومودورو</string>
     <string name="tray_stopwatch">ساعة إيقاف</string>
+    <string name="tray_floating_bar">شريط عائم أثناء التشغيل</string>
     <string name="tray_cast">البث</string>
     <string name="cast_screen">الشاشة</string>
     <string name="cast_note">افتح الرابط في متصفح على الشبكة نفسها. يمكن لأي شخص على تلك الشبكة لديه الرابط المشاهدة.</string>

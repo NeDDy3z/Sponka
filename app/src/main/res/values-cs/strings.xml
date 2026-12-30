@@ -1889,6 +1889,7 @@
     <string name="tray_timer">Časovač</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Stopky</string>
+    <string name="tray_floating_bar">Plovoucí lišta při běhu</string>
     <string name="tray_cast">Vysílání</string>
     <string name="cast_screen">Obrazovka</string>
     <string name="cast_note">Otevřete odkaz v prohlížeči ve stejné síti. Sledovat může každý v této síti, kdo odkaz má.</string>

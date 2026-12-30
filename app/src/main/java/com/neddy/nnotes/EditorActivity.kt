@@ -133,6 +133,7 @@ import com.neddy.nnotes.ui.Toolbar
 import com.neddy.nnotes.ui.ReadingIslands
 import com.neddy.nnotes.ui.ToolbarAround
 import com.neddy.nnotes.ui.PinchZoomBar
+import com.neddy.nnotes.ui.TimersBar
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.Pencilcase
 import com.neddy.nnotes.ui.theme.LocalPalette
@@ -1782,6 +1783,7 @@ private fun EditorScreen(
                     onClose = { preferencesOpen = false },
                 )
             }
+            TimersBar(editor.tray)
             com.neddy.nnotes.ui.AudioRecording.session?.takeIf { it.owner == null || covered }?.let { recording ->
                 com.neddy.nnotes.ui.RecordingBar(
                     recording,

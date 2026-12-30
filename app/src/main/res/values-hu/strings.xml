@@ -628,6 +628,7 @@
     <string name="tray_timer">Időzítő</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Stopper</string>
+    <string name="tray_floating_bar">Lebegő sáv futás közben</string>
     <string name="tray_cast">Átküldés</string>
     <string name="cast_screen">Képernyő</string>
     <string name="cast_note">Nyisd meg a linket egy böngészőben ugyanazon a hálózaton. A hálózaton bárki nézheti, akinél megvan a link.</string>

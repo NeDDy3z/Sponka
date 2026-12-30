@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -126,6 +127,41 @@ internal fun TrayCells(tray: Tray) {
         }
     }
 }
+
+/** The timers that are not idle on a bar floating over the app, when asked for in their menus. */
+@Composable
+internal fun BoxScope.TimersBar(tray: Tray) {
+    if (!tray.floating) return
+    val shown = buildList {
+        if (tray.timer.run != Run.IDLE) add(TrayItem.TIMER)
+        if (tray.pomodoro.run != Run.IDLE) add(TrayItem.POMODORO)
+        if (tray.stopwatch.run != Run.IDLE) add(TrayItem.STOPWATCH)
+    }
+    if (shown.isEmpty()) return
+    // The strip's ticker may be hidden, so the bar keeps the clock going itself.
+    LaunchedEffect(tray) {
+        while (true) {
+            tray.tick()
+            delay(1000L - tray.now % 1000L)
+        }
+    }
+    var open by remember { mutableStateOf<TrayItem?>(null) }
+    FloatingBar("timersbar", start = Offset(0f, 0.15f)) {
+        for (item in shown) key(item) {
+            val onOpen = { open = item }
+            val onDismiss = { open = null }
+            when (item) {
+                TrayItem.TIMER -> TimerCell(tray, open == item, onOpen, onDismiss)
+                TrayItem.POMODORO -> PomodoroCell(tray, open == item, onOpen, onDismiss)
+                else -> StopwatchCell(tray, open == item, onOpen, onDismiss)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingBarSwitch(tray: Tray) =
+    MenuCard(listOf { MenuSwitch(stringResource(R.string.tray_floating_bar), tray.floating) { tray.toggleFloating() } })
 
 /** A toolbar button for a tray tool: lit while it counts or casts, opening the same menu as its cell. */
 @Composable
@@ -507,6 +543,7 @@ private fun TimerPopover(tray: Tray, onDismiss: () -> Unit) {
             MenuAction(stringResource(R.string.reset), NnotesIcons.restore, Modifier.weight(1f)) { tray.resetTimer() }
         }
     }
+    FloatingBarSwitch(tray)
 }
 
 @Composable
@@ -548,6 +585,7 @@ private fun PomodoroPopover(tray: Tray) {
         { MinutesRow(stringResource(R.string.tray_long_break), p.longMin, 5) { tray.setPomodoro(long = it) } },
     ))
     Caption(stringResource(R.string.tray_long_after, Pomodoro.ROUNDS), Modifier.padding(start = 14.dp, end = 14.dp, bottom = 6.dp))
+    FloatingBarSwitch(tray)
 }
 
 @Composable
@@ -632,4 +670,5 @@ private fun StopwatchPopover(tray: Tray, onDismiss: () -> Unit) {
         }
         if (w.run != Run.IDLE) MenuAction(stringResource(R.string.reset), NnotesIcons.restore, Modifier.weight(1f)) { tray.resetStopwatch() }
     }
+    FloatingBarSwitch(tray)
 }

@@ -628,6 +628,7 @@
     <string name="tray_timer">Timer</string>
     <string name="tray_pomodoro">Pomodoro</string>
     <string name="tray_stopwatch">Stoppur</string>
+    <string name="tray_floating_bar">Flytande fält medan den går</string>
     <string name="tray_cast">Casta</string>
     <string name="cast_screen">Skärm</string>
     <string name="cast_note">Öppna länken i en webbläsare på samma nätverk. Alla på det nätverket som har länken kan titta.</string>
