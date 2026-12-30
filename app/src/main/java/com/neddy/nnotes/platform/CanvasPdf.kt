@@ -62,7 +62,7 @@ object CanvasPdfExporter {
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
         title: String = doc.title,
-        layers: LayerStack = doc.layers,
+        layers: LayerStack,
     ) {
         PDFBoxResourceLoader.init(context.applicationContext)
         // A non-finite item is outside the page by construction (contentBounds skips it too), and

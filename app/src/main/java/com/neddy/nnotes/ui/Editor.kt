@@ -3393,7 +3393,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * (exports run off-thread and may target transient/subset documents, so the published
      * on-screen snapshot is never reused). Pages foreign to [doc] carry no flow.
      */
-    private fun flowExportHooks(doc: Document, allLayers: Boolean = settings.prefs.pdfAllLayers): com.neddy.nnotes.platform.PdfExporter.FlowExport {
+    private fun flowExportHooks(doc: Document, allLayers: Boolean): com.neddy.nnotes.platform.PdfExporter.FlowExport {
         if (doc.flow.isEmpty) return com.neddy.nnotes.platform.PdfExporter.FlowExport(doc.flow, com.neddy.nnotes.core.text.FlowFrame.EMPTY) { null }.also { it.layers = doc.layers.forExport(allLayers) }
         val frame = themedFlowLayout(doc)
             .layout(doc.flow, doc.pages.map { PageBox(it.sourceWidth, it.sourceHeight, it.textMargins) }, doc.dpi, firstPage = flowStart(doc))
@@ -3412,7 +3412,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         out: OutputStream,
         onProgress: (Int, Int) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
-        allLayers: Boolean = settings.prefs.pdfAllLayers,
+        allLayers: Boolean,
     ) {
         // A private PdfSource, not the live [pdfSource], which a note switch mid-export would
         // close. A plain note has no PDF and renders identically.
@@ -7744,8 +7744,9 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /**
      * The bundle [note] as an nnotes PDF named [pdfName] in [to]: its pages drawn the way Export PDF
-     * draws them, and [note] itself attached. The pages come from a private read of the bundle, so
-     * a note being edited is never drawn from while it changes. False when [isCancelled] stopped it.
+     * draws them, but always without hidden layers, and [note] itself attached. The pages come from a
+     * private read of the bundle, so a note being edited is never drawn from while it changes. False
+     * when [isCancelled] stopped it.
      */
     private fun exportNoteFile(
         note: java.io.File,
@@ -7767,7 +7768,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 { exportPaper(doc, it) },
                 { page, r -> paintExportRuling(doc, page, r) },
                 onProgress, isCancelled,
-                flow = flowExportHooks(doc),
+                flow = flowExportHooks(doc, allLayers = false),
                 title = stem,
                 headingBookmarks = settings.prefs.pdfHeadingBookmarks,
                 expand = settings.prefs.pdfIncludeExpand,
@@ -9158,7 +9159,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 { exportPaper(doc, it) },
                 { page, r -> paintExportRuling(doc, page, r) },
                 onProgress, isCancelled,
-                flow = flowExportHooks(doc),
+                flow = flowExportHooks(doc, settings.prefs.pdfAllLayers),
                 title = title.ifEmpty { doc.title },
                 headingBookmarks = settings.prefs.pdfHeadingBookmarks,
                 expand = settings.prefs.pdfIncludeExpand,
@@ -10807,7 +10808,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         out: OutputStream,
         onProgress: (Int, Int) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
-        allLayers: Boolean = settings.prefs.pdfAllLayers,
+        allLayers: Boolean,
     ) {
         val pages = indices.distinct().sorted().mapNotNull { pageAt(it) }
         if (pages.isEmpty()) return
