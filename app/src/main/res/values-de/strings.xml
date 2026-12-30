@@ -165,6 +165,9 @@
     <string name="caption_template">Vorlage</string>
     <string name="caption_accent_colour">Akzentfarbe</string>
     <string name="customize">Anpassen</string>
+    <string name="folder_change_icon">Symbol ändern</string>
+    <string name="folder_no_icon">Kein Symbol</string>
+    <string name="err_folder_icon">Das Symbol konnte nicht gespeichert werden.</string>
     <string name="import_template">Importieren</string>
     <string name="remove_template">Aus Bibliothek entfernen</string>
     <string name="keep_template">Zur Bibliothek hinzufügen</string>

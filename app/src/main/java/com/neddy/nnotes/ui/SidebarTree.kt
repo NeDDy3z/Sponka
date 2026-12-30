@@ -93,7 +93,8 @@ private fun TreeRow(e: BrowseEntry, depth: Int, open: Boolean, showExtensions: B
             Spacer(Modifier.width(16.dp))
         }
         Spacer(Modifier.width(4.dp))
-        Icon(treeIcon(e), null, tint = e.color?.let { codeTint(it, palette) } ?: dim, modifier = Modifier.size(18.dp))
+        val tint = e.color?.let { codeTint(it, palette) } ?: dim
+        if (e.isDir) FolderGlyph(e.icon, tint, 18.dp) else Icon(treeIcon(e), null, tint = tint, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
         ConflictMarked(e) {
             Text(
@@ -108,7 +109,6 @@ private fun TreeRow(e: BrowseEntry, depth: Int, open: Boolean, showExtensions: B
 }
 
 private fun treeIcon(e: BrowseEntry): ImageVector = when {
-    e.isDir -> NnotesIcons.folder
     DocumentKind.ofName(e.name) == DocumentKind.CANVAS -> NnotesIcons.canvas
     DocumentKind.ofName(e.name) == null -> NnotesIcons.lock
     else -> NnotesIcons.file

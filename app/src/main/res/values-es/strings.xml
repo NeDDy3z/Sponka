@@ -150,6 +150,9 @@
     <string name="caption_template">Plantilla</string>
     <string name="caption_accent_colour">Color de énfasis</string>
     <string name="customize">Personalizar</string>
+    <string name="folder_change_icon">Cambiar icono</string>
+    <string name="folder_no_icon">Sin icono</string>
+    <string name="err_folder_icon">No se pudo guardar el icono.</string>
     <string name="import_template">Importar</string>
     <string name="remove_template">Quitar de la biblioteca</string>
     <string name="keep_template">Añadir a la biblioteca</string>

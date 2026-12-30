@@ -166,6 +166,9 @@
     <string name="caption_template">Szablon</string>
     <string name="caption_accent_colour">Kolor akcentu</string>
     <string name="customize">Dostosuj</string>
+    <string name="folder_change_icon">Zmień ikonę</string>
+    <string name="folder_no_icon">Bez ikony</string>
+    <string name="err_folder_icon">Nie udało się zapisać ikony.</string>
     <string name="import_template">Importuj</string>
     <string name="remove_template">Usuń z biblioteki</string>
     <string name="keep_template">Dodaj do biblioteki</string>

@@ -163,6 +163,9 @@
     <string name="caption_template">Templat</string>
     <string name="caption_accent_colour">Warna aksen</string>
     <string name="customize">Sesuaikan</string>
+    <string name="folder_change_icon">Ubah ikon</string>
+    <string name="folder_no_icon">Tanpa ikon</string>
+    <string name="err_folder_icon">Ikon tidak dapat disimpan.</string>
     <string name="import_template">Impor</string>
     <string name="remove_template">Hapus dari pustaka</string>
     <string name="keep_template">Tambahkan ke pustaka</string>

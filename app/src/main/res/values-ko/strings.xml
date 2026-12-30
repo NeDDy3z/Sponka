@@ -164,6 +164,9 @@
     <string name="caption_template">템플릿</string>
     <string name="caption_accent_colour">강조 색상</string>
     <string name="customize">맞춤설정</string>
+    <string name="folder_change_icon">아이콘 변경</string>
+    <string name="folder_no_icon">아이콘 없음</string>
+    <string name="err_folder_icon">아이콘을 저장할 수 없습니다.</string>
     <string name="import_template">가져오기</string>
     <string name="remove_template">라이브러리에서 제거</string>
     <string name="keep_template">라이브러리에 추가</string>

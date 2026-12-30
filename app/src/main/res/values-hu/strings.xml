@@ -165,6 +165,9 @@
     <string name="caption_template">Sablon</string>
     <string name="caption_accent_colour">Kiemelőszín</string>
     <string name="customize">Testreszabás</string>
+    <string name="folder_change_icon">Ikon módosítása</string>
+    <string name="folder_no_icon">Nincs ikon</string>
+    <string name="err_folder_icon">Az ikont nem sikerült menteni.</string>
     <string name="import_template">Importálás</string>
     <string name="remove_template">Eltávolítás a könyvtárból</string>
     <string name="keep_template">Hozzáadás a könyvtárhoz</string>

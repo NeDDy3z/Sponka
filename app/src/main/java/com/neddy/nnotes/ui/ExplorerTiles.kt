@@ -106,6 +106,7 @@ internal class EntryActions(
     val moveTo: (BrowseEntry) -> Unit,
     val delete: (BrowseEntry) -> Unit,
     val color: (BrowseEntry, Rgba?) -> Unit,
+    val icon: (BrowseEntry) -> Unit,
     val nameColor: (Rgba) -> Unit,
     val togglePin: (BrowseEntry) -> Unit,
     val toggleNotePin: (BrowseEntry) -> Unit,
@@ -363,6 +364,7 @@ internal fun EntryMenuFor(b: ExplorerBody, e: BrowseEntry, expanded: Boolean, on
         convertLabel = convertLabel(e),
         onConvert = { m.convert(e) },
         onColor = { c -> m.color(e, c) },
+        onIcon = if (e.isDir) ({ m.icon(e) }) else null,
         pinned = e.isDir && b.host.isPinned(e),
         onTogglePin = if (e.isDir) ({ m.togglePin(e) }) else null,
         notePinned = !e.isDir && b.host.isNotePinned(e),
@@ -520,7 +522,7 @@ internal fun FolderChipTile(b: ExplorerBody, e: BrowseEntry, height: Dp = 60.dp)
             .padding(start = 12.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(NnotesIcons.folder, null, tint = if (active) onAccent else (code ?: palette.textDim.toComposeColor()), modifier = Modifier.size(22.dp))
+        FolderGlyph(e.icon, if (active) onAccent else (code ?: palette.textDim.toComposeColor()), 22.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(b.label(e), color = if (active) onAccent else palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -567,7 +569,7 @@ internal fun FolderCardTile(b: ExplorerBody, e: BrowseEntry) {
                 .border(if (active) 2.dp else 1.dp, if (active) accent else (code ?: palette.border.toComposeColor()), shape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(NnotesIcons.folder, null, tint = code ?: palette.textDim.toComposeColor(), modifier = Modifier.size(44.dp))
+            FolderGlyph(e.icon, code ?: palette.textDim.toComposeColor(), 44.dp)
             if (selecting) CheckRing(b.host.isSelected(e), Modifier.align(Alignment.TopStart).padding(8.dp))
         }
         Row(
@@ -622,7 +624,8 @@ internal fun ListRow(b: ExplorerBody, e: BrowseEntry, wide: Boolean) {
         val shape = MaterialTheme.shapes.small
         if (e.isDir || compact) {
             Box(Modifier.size(box).clip(shape).background(palette.surface.toComposeColor()), contentAlignment = Alignment.Center) {
-                Icon(kindIcon(kind), null, tint = code ?: dim, modifier = Modifier.size(if (compact) 17.dp else 22.dp))
+                val size = if (compact) 17.dp else 22.dp
+                if (e.isDir) FolderGlyph(e.icon, code ?: dim, size) else Icon(kindIcon(kind), null, tint = code ?: dim, modifier = Modifier.size(size))
             }
         } else {
             EntryThumb(b.editor, e, ThumbShape.TOP, Modifier.size(box).clip(shape).border(1.dp, palette.border.toComposeColor(), shape))
@@ -793,7 +796,7 @@ internal fun GalleryFolderChip(b: ExplorerBody, e: BrowseEntry) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val fg = if (active) palette.selectionForeground.toComposeColor() else palette.text.toComposeColor()
-        Icon(NnotesIcons.folder, null, tint = if (active) fg else (code ?: palette.textDim.toComposeColor()), modifier = Modifier.size(20.dp))
+        FolderGlyph(e.icon, if (active) fg else (code ?: palette.textDim.toComposeColor()), 20.dp)
         Text(b.label(e), color = fg, fontSize = 14.sp, maxLines = 1)
         b.counts[e.documentUri]?.let { Text("$it", color = if (active) fg else palette.textDim.toComposeColor(), fontSize = 12.sp) }
     }
@@ -851,7 +854,7 @@ internal fun HomeShelves(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(NnotesIcons.folder, null, tint = b.editor.pinColors[pin.uri]?.let { codeTint(it, palette) } ?: palette.textDim.toComposeColor(), modifier = Modifier.size(20.dp))
+                        FolderGlyph(b.editor.pinIcons[pin.uri], b.editor.pinColors[pin.uri]?.let { codeTint(it, palette) } ?: palette.textDim.toComposeColor(), 20.dp)
                         Text(pin.name, color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1)
                     }
                 }

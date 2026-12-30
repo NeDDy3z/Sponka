@@ -166,6 +166,9 @@
     <string name="caption_template">Modello</string>
     <string name="caption_accent_colour">Colore principale</string>
     <string name="customize">Personalizza</string>
+    <string name="folder_change_icon">Cambia icona</string>
+    <string name="folder_no_icon">Nessuna icona</string>
+    <string name="err_folder_icon">Impossibile salvare l\'icona.</string>
     <string name="import_template">Importa</string>
     <string name="remove_template">Rimuovi dalla libreria</string>
     <string name="keep_template">Aggiungi alla libreria</string>

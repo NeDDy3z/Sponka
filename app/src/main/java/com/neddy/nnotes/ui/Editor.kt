@@ -217,6 +217,8 @@ data class BrowseEntry(
     val parentDocId: String = "",
     val color: Rgba? = null,
     val description: String? = null,
+    /** The icon a folder wears, as [folderIcon] knows it. */
+    val icon: String? = null,
 )
 
 /** Every note and canvas under a folder, and the names of the folders they sit in, by document id. */
@@ -285,6 +287,8 @@ private const val SIDECAR_FILE = "colors.json"
 private const val COLOR_NAMES_FILE = "color-names.json"
 /** Beside colors.json: the user's short description of each folder in it (item name -> text). */
 private const val DESCRIPTIONS_FILE = "descriptions.json"
+/** Beside colors.json: the icon given to each folder in it (item name -> icon id). */
+private const val ICONS_FILE = "icons.json"
 
 /** The most a settings backup's entry may hold: fonts are the largest thing in one. */
 private const val SETTINGS_ENTRY_MAX = 32L * 1024 * 1024
@@ -5688,9 +5692,15 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     var pinColors by mutableStateOf<Map<String, Rgba>>(emptyMap())
         private set
 
-    /** Re-reads [pinColors] from each pin's parent sidecar, one read per parent. IO. */
+    /** The icon each pinned folder wears, by pin uri. */
+    var pinIcons by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    /** Re-reads [pinColors] and [pinIcons] from each pin's parent sidecar, one read per parent. IO. */
     fun loadPinColors() {
-        pinColors = readPinColors()
+        val (colors, icons) = readPinLooks()
+        pinColors = colors
+        pinIcons = icons
     }
 
     private var pinColorsJob: kotlinx.coroutines.Job? = null
@@ -5699,21 +5709,28 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         pinColorsJob?.cancel()
         pinColorsJob = autosaveScope.launch {
             delay(100)
-            val colors = withContext(Dispatchers.IO) { readPinColors() }
+            val (colors, icons) = withContext(Dispatchers.IO) { readPinLooks() }
             pinColors = colors
+            pinIcons = icons
         }
     }
 
-    private fun readPinColors(): Map<String, Rgba> {
-        val root = browseRoot ?: return emptyMap()
-        val tree = android.net.Uri.parse(root)
-        val colors = HashMap<String, Map<String, Rgba>>()
-        return sidebarPins.mapNotNull { pin ->
-            val parent = parentDocIdOf(pin.uri) ?: return@mapNotNull null
+    /** The colour and the icon of each pinned folder, by pin uri. */
+    private fun readPinLooks(): Pair<Map<String, Rgba>, Map<String, String>> {
+        val colors = HashMap<String, Rgba>()
+        val icons = HashMap<String, String>()
+        val tree = android.net.Uri.parse(browseRoot ?: return colors to icons)
+        val sidecars = HashMap<String, Pair<Map<String, Rgba>, Map<String, String>>>()
+        for (pin in sidebarPins) {
+            val parent = parentDocIdOf(pin.uri) ?: continue
             val name = queryDisplayName(android.net.Uri.parse(pin.uri)) ?: pin.name
-            val color = colors.getOrPut(parent) { findChildDocId(tree, parent, SIDECAR_DIR, dir = true)?.let { readSidecarColors(tree, it) }.orEmpty() }[name]
-            color?.let { pin.uri to it }
-        }.toMap()
+            val looks = sidecars.getOrPut(parent) {
+                findChildDocId(tree, parent, SIDECAR_DIR, dir = true)?.let { readSidecarColors(tree, it) to readSidecarTexts(tree, it, ICONS_FILE, "icons") } ?: (emptyMap<String, Rgba>() to emptyMap())
+            }
+            looks.first[name]?.let { colors[pin.uri] = it }
+            looks.second[name]?.let { icons[pin.uri] = it }
+        }
+        return colors to icons
     }
 
     fun isPinned(uri: String): Boolean {
@@ -6770,15 +6787,18 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     fun copyEntriesInto(treeUri: String, entries: List<BrowseEntry>, targetParentDocId: String): Int {
         val colors = HashMap<String, Rgba?>()
         val descriptions = HashMap<String, String?>()
+        val icons = HashMap<String, String?>()
         var copied = 0
         for (e in entries) {
             val name = copyDocumentAs(treeUri, e.documentUri, targetParentDocId) ?: continue
             copied++
             e.color?.let { colors[name] = it }
             e.description?.let { descriptions[name] = it }
+            e.icon?.let { icons[name] = it }
         }
         setItemColors(treeUri, targetParentDocId, colors)
         setItemDescriptions(treeUri, targetParentDocId, descriptions)
+        setItemIcons(treeUri, targetParentDocId, icons)
         return copied
     }
 
@@ -6792,6 +6812,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val cleared = HashMap<String, HashMap<String, Rgba?>>()
         val carriedText = HashMap<String, String?>()
         val clearedText = HashMap<String, HashMap<String, String?>>()
+        val carriedIcons = HashMap<String, String?>()
+        val clearedIcons = HashMap<String, HashMap<String, String?>>()
         var moved = 0
         for (e in entries) {
             if (e.parentDocId == targetParentDocId) { moved++; continue }
@@ -6802,6 +6824,10 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 carriedText[e.name] = it
                 clearedText.getOrPut(e.parentDocId) { HashMap() }[e.name] = null
             }
+            e.icon?.let {
+                carriedIcons[name] = it
+                clearedIcons.getOrPut(e.parentDocId) { HashMap() }[e.name] = null
+            }
             val c = e.color ?: continue
             carried[name] = c
             cleared.getOrPut(e.parentDocId) { HashMap() }[e.name] = null
@@ -6810,6 +6836,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         setItemColors(treeUri, targetParentDocId, carried)
         for ((parent, changes) in clearedText) setItemDescriptions(treeUri, parent, changes)
         setItemDescriptions(treeUri, targetParentDocId, carriedText)
+        for ((parent, changes) in clearedIcons) setItemIcons(treeUri, parent, changes)
+        setItemIcons(treeUri, targetParentDocId, carriedIcons)
         return moved
     }
 
@@ -8014,13 +8042,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             }
         }
         val colors = sidecarDocId?.let { readSidecarColors(tree, it) }.orEmpty()
-        val descriptions = sidecarDocId?.let { readSidecarDescriptions(tree, it) }.orEmpty()
+        val descriptions = sidecarDocId?.let { readSidecarTexts(tree, it, DESCRIPTIONS_FILE, "descriptions") }.orEmpty()
+        val icons = sidecarDocId?.let { readSidecarTexts(tree, it, ICONS_FILE, "icons") }.orEmpty()
         // SAF reports no creation time, so an item seen for the first time is stamped with the earlier of
         // now and its modified time: nothing was created after its last edit, and a fresh item gets now.
         val now = System.currentTimeMillis()
         createdStore.stampMissing(out.associate { documentKey(it.documentUri) to (com.neddy.nnotes.core.util.DocKeys.inferCreated(now, it.modified) ?: now) })
         val withCreated = out.map {
-            it.copy(created = createdStore.get(documentKey(it.documentUri)) ?: now, color = colors[it.name], description = descriptions[it.name])
+            it.copy(created = createdStore.get(documentKey(it.documentUri)) ?: now, color = colors[it.name], description = descriptions[it.name], icon = icons[it.name])
         }
         val result = withCreated.sortedWith(explorerComparator(explorerView.sortKey, explorerView.descending) { it.created })
         browseCache["$treeUri|$parentDocId"] = result
@@ -8104,26 +8133,33 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         writeSidecarColors(tree, sidecarId, map).also { reloadPinColorsSoon() }
     }.getOrDefault(false)
 
-    /** Reads the description map (item name -> text) from sidecar dir [sidecarDocId]. Forgiving. */
-    private fun readSidecarDescriptions(tree: android.net.Uri, sidecarDocId: String): Map<String, String> {
-        val fileId = findChildDocId(tree, sidecarDocId, DESCRIPTIONS_FILE, dir = false) ?: return emptyMap()
+    /** Reads the map (item name -> text) that [file] in sidecar dir [sidecarDocId] keeps under [key]. Forgiving. */
+    private fun readSidecarTexts(tree: android.net.Uri, sidecarDocId: String, file: String, key: String): Map<String, String> {
+        val fileId = findChildDocId(tree, sidecarDocId, file, dir = false) ?: return emptyMap()
         val fileUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, fileId)
         return runCatching {
             val text = appContext.contentResolver.openInputStream(fileUri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return emptyMap()
-            val obj = org.json.JSONObject(text).optJSONObject("descriptions") ?: return emptyMap()
+            val obj = org.json.JSONObject(text).optJSONObject(key) ?: return emptyMap()
             obj.keys().asSequence().associateWith { obj.optString(it) }.filterValues { it.isNotBlank() }
         }.getOrDefault(emptyMap())
     }
 
     /** Applies [changes] (item name to description, null or blank clears it) to [parentDocId]'s sidecar. IO. */
-    fun setItemDescriptions(treeUri: String, parentDocId: String, changes: Map<String, String?>): Boolean = runCatching {
+    fun setItemDescriptions(treeUri: String, parentDocId: String, changes: Map<String, String?>): Boolean =
+        setItemTexts(treeUri, parentDocId, changes, DESCRIPTIONS_FILE, "descriptions")
+
+    /** Applies [changes] (folder name to icon id, null clears it) to [parentDocId]'s sidecar. IO. */
+    fun setItemIcons(treeUri: String, parentDocId: String, changes: Map<String, String?>): Boolean =
+        setItemTexts(treeUri, parentDocId, changes, ICONS_FILE, "icons").also { reloadPinColorsSoon() }
+
+    private fun setItemTexts(treeUri: String, parentDocId: String, changes: Map<String, String?>, file: String, key: String): Boolean = runCatching {
         if (changes.isEmpty()) return@runCatching true
         val tree = android.net.Uri.parse(treeUri)
         val sidecarId = sidecarDir(tree, parentDocId, create = changes.values.any { !it.isNullOrBlank() })
             ?: return@runCatching true
-        val map = readSidecarDescriptions(tree, sidecarId).toMutableMap()
+        val map = readSidecarTexts(tree, sidecarId, file, key).toMutableMap()
         for ((name, d) in changes) if (d.isNullOrBlank()) map.remove(name) else map[name] = d.trim()
-        writeSidecarJson(tree, sidecarId, DESCRIPTIONS_FILE, org.json.JSONObject().put("version", 1).put("descriptions", org.json.JSONObject(map as Map<*, *>)))
+        writeSidecarJson(tree, sidecarId, file, org.json.JSONObject().put("version", 1).put(key, org.json.JSONObject(map as Map<*, *>)))
     }.getOrDefault(false)
 
     /** Carries a description across a rename: moves key [oldName] -> [newName] in [parentDocId]'s sidecar. IO. */
@@ -8511,6 +8547,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val failed = ArrayList<BrowseEntry>()
         val cleared = HashMap<String, HashMap<String, Rgba?>>()
         val clearedText = HashMap<String, HashMap<String, String?>>()
+        val clearedIcons = HashMap<String, HashMap<String, String?>>()
         for (e in entries) {
             val item = runCatching {
                 val now = System.currentTimeMillis()
@@ -8527,6 +8564,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                     .put("deleted", java.time.Instant.ofEpochMilli(now).toString())
                     .apply { e.color?.let { put("colour", Rgba.toHex(it)) } }
                     .apply { e.description?.let { put("description", it) } }
+                    .apply { e.icon?.let { put("icon", it) } }
                 val moved = if (writeSidecarJson(tree, wrapperId, TRASH_INFO, info)) {
                     runCatching {
                         android.provider.DocumentsContract.moveDocument(
@@ -8552,10 +8590,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 trashed.add(item)
                 if (e.color != null) cleared.getOrPut(e.parentDocId) { HashMap() }[e.name] = null
                 if (e.description != null) clearedText.getOrPut(e.parentDocId) { HashMap() }[e.name] = null
+                if (e.icon != null) clearedIcons.getOrPut(e.parentDocId) { HashMap() }[e.name] = null
             }
         }
         for ((parent, changes) in cleared) setItemColors(treeUri, parent, changes)
         for ((parent, changes) in clearedText) setItemDescriptions(treeUri, parent, changes)
+        for ((parent, changes) in clearedIcons) setItemIcons(treeUri, parent, changes)
         refreshTrashCount(treeUri)
         return trashed to failed
     }
@@ -8636,6 +8676,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
                 created = createdStore.get(documentKey(itemUri)) ?: 0, parentDocId = wrapperId,
                 color = info?.optString("colour")?.let { Rgba.fromHex(it) },
                 description = info?.optString("description")?.ifBlank { null },
+                icon = info?.optString("icon")?.ifBlank { null },
             )
             out.add(TrashItem(wrapperId, entry, path, deleted))
         }
@@ -8673,6 +8714,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         onDocumentMoved(item.entry.documentUri, moved.toString(), name.takeIf { it != item.entry.name })
         item.entry.color?.let { setItemColor(treeUri, dest, name, it) }
         item.entry.description?.let { setItemDescriptions(treeUri, dest, mapOf(name to it)) }
+        item.entry.icon?.let { setItemIcons(treeUri, dest, mapOf(name to it)) }
         runCatching { android.provider.DocumentsContract.deleteDocument(resolver, android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, item.wrapperDocId)) }
         refreshTrashCount(treeUri)
         true

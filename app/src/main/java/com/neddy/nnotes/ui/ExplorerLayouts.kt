@@ -352,7 +352,8 @@ internal fun ColumnsBody(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         val fg = (if (sel) palette.selectionForeground else palette.text).toComposeColor()
-                                        Icon(
+                                        if (e.isDir) FolderGlyph(e.icon, if (sel) fg else (code ?: palette.textDim.toComposeColor()), 18.dp)
+                                        else Icon(
                                             kindIcon(b.kind(e)), null,
                                             tint = if (sel) fg else (code ?: palette.textDim.toComposeColor()),
                                             modifier = Modifier.size(18.dp),

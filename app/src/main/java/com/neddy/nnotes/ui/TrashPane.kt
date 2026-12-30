@@ -318,7 +318,7 @@ private fun TrashRow(
         val shape = MaterialTheme.shapes.small
         if (e.isDir) {
             Box(Modifier.size(40.dp).clip(shape).background(palette.surface.toComposeColor()), contentAlignment = Alignment.Center) {
-                Icon(NnotesIcons.folder, null, tint = e.color?.let { codeTint(it, palette) } ?: dim, modifier = Modifier.size(22.dp))
+                FolderGlyph(e.icon, e.color?.let { codeTint(it, palette) } ?: dim, 22.dp)
             }
         } else {
             EntryThumb(editor, e, ThumbShape.TOP, Modifier.size(40.dp).clip(shape).border(1.dp, palette.border.toComposeColor(), shape))

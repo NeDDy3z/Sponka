@@ -150,6 +150,9 @@
     <string name="caption_template">Šablona</string>
     <string name="caption_accent_colour">Barva zvýraznění</string>
     <string name="customize">Přizpůsobit</string>
+    <string name="folder_change_icon">Změnit ikonu</string>
+    <string name="folder_no_icon">Bez ikony</string>
+    <string name="err_folder_icon">Ikonu se nepodařilo uložit.</string>
     <string name="import_template">Importovat</string>
     <string name="remove_template">Odebrat z knihovny</string>
     <string name="keep_template">Přidat do knihovny</string>

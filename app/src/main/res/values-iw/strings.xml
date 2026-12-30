@@ -166,6 +166,9 @@
     <string name="caption_template">תבנית</string>
     <string name="caption_accent_colour">צבע הדגשה</string>
     <string name="customize">התאמה אישית</string>
+    <string name="folder_change_icon">שינוי סמל</string>
+    <string name="folder_no_icon">ללא סמל</string>
+    <string name="err_folder_icon">לא ניתן לשמור את הסמל.</string>
     <string name="import_template">ייבוא</string>
     <string name="remove_template">הסרה מהספרייה</string>
     <string name="keep_template">הוספה לספרייה</string>

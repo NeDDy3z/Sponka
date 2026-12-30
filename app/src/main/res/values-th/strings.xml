@@ -164,6 +164,9 @@
     <string name="caption_template">เทมเพลต</string>
     <string name="caption_accent_colour">สีเน้น</string>
     <string name="customize">ปรับแต่ง</string>
+    <string name="folder_change_icon">เปลี่ยนไอคอน</string>
+    <string name="folder_no_icon">ไม่มีไอคอน</string>
+    <string name="err_folder_icon">บันทึกไอคอนไม่ได้</string>
     <string name="import_template">นำเข้า</string>
     <string name="remove_template">นำออกจากคลัง</string>
     <string name="keep_template">เพิ่มลงคลัง</string>

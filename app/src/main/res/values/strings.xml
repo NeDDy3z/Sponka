@@ -166,6 +166,9 @@
     <string name="caption_template">Template</string>
     <string name="caption_accent_colour">Accent colour</string>
     <string name="customize">Customize</string>
+    <string name="folder_change_icon">Change icon</string>
+    <string name="folder_no_icon">No icon</string>
+    <string name="err_folder_icon">Couldn\'t save the icon.</string>
     <string name="import_template">Import</string>
     <string name="remove_template">Remove from library</string>
     <string name="keep_template">Add to library</string>

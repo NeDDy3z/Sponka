@@ -119,7 +119,7 @@ internal fun FolderBrowser(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         val code = f.color?.let { codeTint(it, palette) }
-                        Icon(NnotesIcons.folder, null, tint = code ?: palette.textDim.toComposeColor(), modifier = Modifier.size(20.dp))
+                        FolderGlyph(f.icon, code ?: palette.textDim.toComposeColor(), 20.dp)
                         Text(f.name, color = palette.text.toComposeColor(), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Icon(NnotesIcons.next, null, tint = palette.textDim.toComposeColor(), modifier = Modifier.size(16.dp))
                     }

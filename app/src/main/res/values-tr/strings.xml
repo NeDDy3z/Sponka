@@ -165,6 +165,9 @@
     <string name="caption_template">Şablon</string>
     <string name="caption_accent_colour">Vurgu rengi</string>
     <string name="customize">Özelleştir</string>
+    <string name="folder_change_icon">Simgeyi değiştir</string>
+    <string name="folder_no_icon">Simge yok</string>
+    <string name="err_folder_icon">Simge kaydedilemedi.</string>
     <string name="import_template">İçe aktar</string>
     <string name="remove_template">Kütüphaneden kaldır</string>
     <string name="keep_template">Kütüphaneye ekle</string>

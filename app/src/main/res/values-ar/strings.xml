@@ -169,6 +169,9 @@
     <string name="caption_template">القالب</string>
     <string name="caption_accent_colour">اللون المميز</string>
     <string name="customize">تخصيص</string>
+    <string name="folder_change_icon">تغيير الأيقونة</string>
+    <string name="folder_no_icon">بلا أيقونة</string>
+    <string name="err_folder_icon">تعذّر حفظ الأيقونة.</string>
     <string name="import_template">استيراد</string>
     <string name="remove_template">إزالة من المكتبة</string>
     <string name="keep_template">إضافة إلى المكتبة</string>

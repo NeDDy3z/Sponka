@@ -150,6 +150,9 @@
     <string name="caption_template">Modèle</string>
     <string name="caption_accent_colour">Couleur d\'accent</string>
     <string name="customize">Personnaliser</string>
+    <string name="folder_change_icon">Changer l\'icône</string>
+    <string name="folder_no_icon">Sans icône</string>
+    <string name="err_folder_icon">Impossible d\'enregistrer l\'icône.</string>
     <string name="import_template">Importer</string>
     <string name="remove_template">Retirer de la bibliothèque</string>
     <string name="keep_template">Ajouter à la bibliothèque</string>

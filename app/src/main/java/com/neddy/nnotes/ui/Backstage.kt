@@ -385,7 +385,7 @@ private fun BackstageContent(
     val showTemplatesNav = prefs.sidebarTemplates && editor.browseRoot != null
     val showSync = prefs.sidebarSync && SyncManager.isConfigured(LocalContext.current)
     val syncAtFoot = prefs.sidebarOrder.last() == "sync"
-    val nav = remember(view, showSync, shownColors, activeColor, pins, editor.pinColors, activePin, trashCount, editor.browseRoot, showRecent, recentActive, showHiddenNav, hiddenActive, showTemplatesNav, templatesActive, compact, prefs) {
+    val nav = remember(view, showSync, shownColors, activeColor, pins, editor.pinColors, editor.pinIcons, activePin, trashCount, editor.browseRoot, showRecent, recentActive, showHiddenNav, hiddenActive, showTemplatesNav, templatesActive, compact, prefs) {
         SidebarNav(
             view = view,
             homeSelected = view == BackstageView.HOME && activePin < 0 && activeColor == null && !recentActive && !hiddenActive && !templatesActive,
@@ -399,6 +399,7 @@ private fun BackstageContent(
             activeColor = activeColor,
             pins = pins,
             pinColors = editor.pinColors,
+            pinIcons = editor.pinIcons,
             activePin = activePin,
             trashCount = trashCount,
             onHome = { selectView(BackstageView.HOME); explorerNav = ExplorerNav(null) },
@@ -544,6 +545,7 @@ private class SidebarNav(
     val activeColor: Rgba?,
     val pins: List<PinnedFolder>,
     val pinColors: Map<String, Rgba>,
+    val pinIcons: Map<String, String>,
     /** Index into [pins] of the folder the explorer is showing, or -1. */
     val activePin: Int,
     /** How many items wait in Trash, or -1 to leave Trash out of the sidebar. */
@@ -616,7 +618,7 @@ private fun BackstageSidebar(modifier: Modifier, editor: Editor, nav: SidebarNav
                         Command(NnotesIcons.pin, stringResource(R.string.pinned), folded = !pinsOpen) { pinsOpen = !pinsOpen }
                         if (pinsOpen) nav.pins.forEachIndexed { i, pin ->
                             key(pin.uri) {
-                                PinnedCommand(pin.name, nav.pinColors[pin.uri], selected = i == nav.activePin, onClick = { nav.onOpenPin(pin) }, onUnpin = { nav.onUnpin(pin) })
+                                PinnedCommand(pin.name, nav.pinColors[pin.uri], nav.pinIcons[pin.uri], selected = i == nav.activePin, onClick = { nav.onOpenPin(pin) }, onUnpin = { nav.onUnpin(pin) })
                             }
                         }
                     }
@@ -682,7 +684,7 @@ private fun BackstageRail(modifier: Modifier, nav: SidebarNav, onExpand: () -> U
                         key(pin.uri) {
                             var menuOpen by remember { mutableStateOf(false) }
                             Box {
-                                RailItem(NnotesIcons.folder, pin.name, selected = i == nav.activePin, labelled = true, color = nav.pinColors[pin.uri], onLongClick = { menuOpen = true }) { nav.onOpenPin(pin) }
+                                RailItem(NnotesIcons.folder, pin.name, selected = i == nav.activePin, labelled = true, color = nav.pinColors[pin.uri], folderIcon = nav.pinIcons[pin.uri], onLongClick = { menuOpen = true }) { nav.onOpenPin(pin) }
                                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                     MenuItem(stringResource(R.string.unpin_from_sidebar), NnotesIcons.pin, onClick = { menuOpen = false; nav.onUnpin(pin) })
                                 }
@@ -843,7 +845,7 @@ private fun Command(
 /** One rail destination: an icon in a pill that fills when selected. Only [labelled] ones show their name beneath; the rest name themselves in a tip. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RailItem(icon: ImageVector, label: String, selected: Boolean = false, labelled: Boolean = false, color: Rgba? = null, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun RailItem(icon: ImageVector, label: String, selected: Boolean = false, labelled: Boolean = false, color: Rgba? = null, folderIcon: String? = null, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val palette = LocalPalette.current
     val pill = MaterialTheme.shapes.large
     val item = @Composable {
@@ -856,7 +858,8 @@ private fun RailItem(icon: ImageVector, label: String, selected: Boolean = false
                     .background(if (selected) palette.selectionBackground.toComposeColor() else Color.Transparent),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, if (labelled) null else label, tint = color?.let { codeTint(it, palette) } ?: (if (selected) palette.selectionForeground else palette.accent).toComposeColor(), modifier = Modifier.size(20.dp))
+                val tint = color?.let { codeTint(it, palette) } ?: (if (selected) palette.selectionForeground else palette.accent).toComposeColor()
+                if (folderIcon != null) FolderGlyph(folderIcon, tint, 20.dp) else Icon(icon, if (labelled) null else label, tint = tint, modifier = Modifier.size(20.dp))
             }
             if (labelled) {
                 Spacer(Modifier.height(4.dp))
@@ -943,7 +946,7 @@ internal fun ColorNameDialog(editor: Editor, color: Rgba, onDone: () -> Unit) {
 /** A pinned folder in the sidebar; long-press offers to unpin it. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PinnedCommand(label: String, color: Rgba?, selected: Boolean, onClick: () -> Unit, onUnpin: () -> Unit) {
+private fun PinnedCommand(label: String, color: Rgba?, icon: String?, selected: Boolean, onClick: () -> Unit, onUnpin: () -> Unit) {
     val palette = LocalPalette.current
     var menuOpen by remember { mutableStateOf(false) }
     Box {
@@ -954,7 +957,7 @@ private fun PinnedCommand(label: String, color: Rgba?, selected: Boolean, onClic
                 .padding(sidebarRowPadding(start = 28.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(NnotesIcons.folder, null, tint = color?.let { codeTint(it, palette) } ?: (if (selected) palette.selectionForeground else palette.accent).toComposeColor(), modifier = Modifier.size(20.dp))
+            FolderGlyph(icon, color?.let { codeTint(it, palette) } ?: (if (selected) palette.selectionForeground else palette.accent).toComposeColor(), 20.dp)
             Spacer(Modifier.width(14.dp))
             Text(
                 label,
@@ -1207,6 +1210,7 @@ private fun ExplorerSection(
     var fieldError by remember(root) { mutableStateOf<String?>(null) }
     var renaming by remember(root) { mutableStateOf<BrowseEntry?>(null) }
     var describing by remember(root) { mutableStateOf<BrowseEntry?>(null) }
+    var iconing by remember { mutableStateOf(emptyList<BrowseEntry>()) }
     val selection = remember(root) { mutableStateListOf<BrowseEntry>() }
     // Notes picked for Merge, in pick order, while its review dialog is up.
     var merging by remember(root) { mutableStateOf<List<BrowseEntry>?>(null) }
@@ -1635,6 +1639,7 @@ private fun ExplorerSection(
                 moveTo = { moving = listOf(it) },
                 delete = { remove(listOf(it)) },
                 color = { e, c -> recolor(listOf(e), c) },
+                icon = { iconing = listOf(it) },
                 nameColor = { namingColor = it },
                 togglePin = { e -> if (editor.isPinned(e.documentUri)) editor.unpinFolder(e.documentUri) else editor.pinFolder(e.documentUri, e.name) },
                 toggleNotePin = { e ->
@@ -2230,6 +2235,7 @@ private fun ExplorerSection(
                                 onConvert = { convertAll(picked) },
                                 onSaveAsTemplate = if (templatable) ({ saveTemplates(picked) }) else null,
                                 onColor = { c -> recolor(picked, c) },
+                                onIcon = if (files.isEmpty()) ({ iconing = picked }) else null,
                                 onMoveTo = { moving = picked },
                                 deleteLabel = if (prefs.trashDays == 0) stringResource(R.string.delete) else stringResource(R.string.move_to_trash),
                                 hidden = hidden,
@@ -2426,6 +2432,19 @@ private fun ExplorerSection(
         }
     }
     namingColor?.let { c -> ColorNameDialog(editor, c) { namingColor = null } }
+    iconing.takeIf { it.isNotEmpty() }?.let { folders ->
+        FolderIconDialog(folders.map { it.icon }.distinct().singleOrNull(), onDismiss = { iconing = emptyList() }) { id ->
+            iconing = emptyList()
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    folders.groupBy { it.parentDocId }.map { (parent, list) -> editor.setItemIcons(root, parent, list.associate { it.name to id }) }.all { it }
+                }
+                if (!ok) opError = resources.getString(R.string.err_folder_icon)
+                refreshKey++
+                editor.relistTree()
+            }
+        }
+    }
     describing?.let { entry ->
         fun save(text: String?) {
             describing = null
@@ -2468,11 +2487,12 @@ private fun ExplorerSection(
                 renaming = null
                 if (ok) {
                     // Carry the colour code to the new name (sidecar is keyed by name), then re-list.
-                    if (entry.color != null || entry.description != null) {
+                    if (entry.color != null || entry.description != null || entry.icon != null) {
                         scope.launch {
                             withContext(Dispatchers.IO) {
                                 if (entry.color != null) editor.moveItemColor(root, entry.parentDocId, entry.name, newName)
                                 entry.description?.let { editor.moveItemDescription(root, entry.parentDocId, entry.name, newName, it) }
+                                entry.icon?.let { editor.setItemIcons(root, entry.parentDocId, mapOf(entry.name to null, newName to it)) }
                             }
                             refreshKey++
                         }
@@ -2527,6 +2547,7 @@ private fun ExplorerSection(
                                     // own sidecar goes with it).
                                     if (e.color != null) editor.setItemColor(root, e.parentDocId, e.name, null)
                                     if (e.description != null) editor.setItemDescriptions(root, e.parentDocId, mapOf(e.name to null))
+                                    if (e.icon != null) editor.setItemIcons(root, e.parentDocId, mapOf(e.name to null))
                                 } else {
                                     ok = false
                                 }
@@ -2664,6 +2685,7 @@ internal fun EntryMenu(
     convertLabel: Int? = null,
     onConvert: (() -> Unit)? = null,
     onColor: ((Rgba?) -> Unit)? = null,
+    onIcon: (() -> Unit)? = null,
     pinned: Boolean = false,
     onTogglePin: (() -> Unit)? = null,
     notePinned: Boolean = false,
@@ -2697,6 +2719,7 @@ internal fun EntryMenu(
     )
     val colour = listOfNotNull(
         onColor?.let { EntryMenuRow(stringResource(R.string.colour_code), NnotesIcons.palette) { showColors = true } },
+        onIcon?.let { EntryMenuRow(stringResource(R.string.folder_change_icon), NnotesIcons.sticker, run(it)) },
         onNameColor?.let { EntryMenuRow(stringResource(R.string.name_colour_ellipsis), NnotesIcons.tag, run(it)) },
     )
     val export = listOfNotNull(
@@ -2709,7 +2732,7 @@ internal fun EntryMenu(
         onImportInto?.let { EntryMenuRow(stringResource(R.string.import_into_note), NnotesIcons.importDoc, run(it)) },
     )
     val groups = listOf(
-        EntryMenuGroup(R.string.colour, NnotesIcons.palette, colour),
+        EntryMenuGroup(R.string.customize, NnotesIcons.palette, colour),
         EntryMenuGroup(R.string.menu_organize, NnotesIcons.moveToFolder, organize),
         EntryMenuGroup(R.string.menu_export, NnotesIcons.exportDoc, export),
     )

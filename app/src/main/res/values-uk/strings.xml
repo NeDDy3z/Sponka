@@ -167,6 +167,9 @@
     <string name="caption_template">Шаблон</string>
     <string name="caption_accent_colour">Акцентний колір</string>
     <string name="customize">Налаштувати</string>
+    <string name="folder_change_icon">Змінити значок</string>
+    <string name="folder_no_icon">Без значка</string>
+    <string name="err_folder_icon">Не вдалося зберегти значок.</string>
     <string name="import_template">Імпорт</string>
     <string name="remove_template">Видалити з бібліотеки</string>
     <string name="keep_template">Додати до бібліотеки</string>
