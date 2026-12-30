@@ -209,7 +209,7 @@ internal fun DocumentLinkDialog(editor: Editor, onDismiss: () -> Unit, onPick: (
 
 /** Picks any file under the top folder to open, by browsing folders or searching names. [onPick] gets its uri. */
 @Composable
-internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, onPick: (uri: String) -> Unit) {
+internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, listed: (String) -> Boolean = com.neddy.nnotes.core.util.ReaderKind::isListed, onPick: (uri: String) -> Unit) {
     val palette = LocalPalette.current
     val root = editor.browseRoot ?: return onDismiss()
     val rootId = remember(root) { editor.browseRootDocId(root) }
@@ -232,7 +232,7 @@ internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, onPick: (uri:
                 val (docId, where) = queue.removeFirst()
                 for (f in runCatching { editor.browseChildren(root, docId) }.getOrDefault(emptyList())) {
                     if (f.isDir) queue.addLast(editor.browseDocId(f.documentUri) to "$where${f.name}/")
-                    else if (f.name.contains(wanted, ignoreCase = true) && com.neddy.nnotes.core.util.ReaderKind.isListed(f.name)) out.add(f to "$rootName/$where")
+                    else if (f.name.contains(wanted, ignoreCase = true) && listed(f.name)) out.add(f to "$rootName/$where")
                 }
             }
             out
@@ -256,7 +256,7 @@ internal fun OpenNoteDialog(editor: Editor, onDismiss: () -> Unit, onPick: (uri:
                 Spacer(Modifier.height(8.dp))
             }
             val list = if (wanted.isEmpty()) {
-                entries?.filter { it.isDir || com.neddy.nnotes.core.util.ReaderKind.isListed(it.name) }
+                entries?.filter { it.isDir || listed(it.name) }
                     ?.sortedWith(compareBy<BrowseEntry> { !it.isDir }.thenBy(com.neddy.nnotes.core.util.NaturalOrder) { it.name })?.map { it to null }
             } else hits
             when {

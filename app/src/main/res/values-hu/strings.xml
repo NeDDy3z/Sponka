@@ -1183,6 +1183,9 @@
     <string name="table_borders_none">Nincs</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Beszúrás</string>
+    <string name="share_add_to">Hozzáadás ide</string>
+    <string name="share_other_note">Másik jegyzet vagy vászon</string>
+    <string name="share_new_page">Új oldal a végén</string>
     <string name="move">Áthelyezés</string>
 
     <!-- Canvas styles and waypoints -->

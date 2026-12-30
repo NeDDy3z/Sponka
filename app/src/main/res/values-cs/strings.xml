@@ -1138,6 +1138,9 @@
     <string name="table_borders_none">Žádné</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Vložit</string>
+    <string name="share_add_to">Přidat do</string>
+    <string name="share_other_note">Jiná poznámka nebo plátno</string>
+    <string name="share_new_page">Nová stránka na konci</string>
     <string name="move">Přesunout</string>
 
     <!-- Canvas styles and waypoints -->

@@ -1183,6 +1183,9 @@
     <string name="table_borders_none">Keine</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Einfügen</string>
+    <string name="share_add_to">Hinzufügen zu</string>
+    <string name="share_other_note">Andere Notiz oder Leinwand</string>
+    <string name="share_new_page">Neue Seite am Ende</string>
     <string name="move">Verschieben</string>
 
     <!-- Canvas styles and waypoints -->

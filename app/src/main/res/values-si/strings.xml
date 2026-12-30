@@ -1183,6 +1183,9 @@
     <string name="table_borders_none">කිසිවක් නැත</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">ඇතුළු කරන්න</string>
+    <string name="share_add_to">මෙයට එක් කරන්න</string>
+    <string name="share_other_note">වෙනත් සටහනක් හෝ කැන්වසයක්</string>
+    <string name="share_new_page">අවසානයේ නව පිටුවක්</string>
     <string name="move">ගෙන යන්න</string>
 
     <!-- Canvas styles and waypoints -->

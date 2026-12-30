@@ -1199,6 +1199,9 @@
     <string name="table_borders_none">Nessuno</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Inserisci</string>
+    <string name="share_add_to">Aggiungi a</string>
+    <string name="share_other_note">Un\'altra nota o tela</string>
+    <string name="share_new_page">Nuova pagina alla fine</string>
     <string name="move">Sposta</string>
 
     <!-- Canvas styles and waypoints -->

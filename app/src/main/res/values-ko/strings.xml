@@ -1167,6 +1167,9 @@
     <string name="table_borders_none">없음</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">삽입</string>
+    <string name="share_add_to">추가할 위치</string>
+    <string name="share_other_note">다른 노트 또는 캔버스</string>
+    <string name="share_new_page">끝에 새 페이지</string>
     <string name="move">이동</string>
 
     <!-- Canvas styles and waypoints -->

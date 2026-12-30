@@ -1247,6 +1247,9 @@
     <string name="table_borders_none">بدون</string>
     <string name="table_pt_value">%1$s نقطة</string>
     <string name="insert">إدراج</string>
+    <string name="share_add_to">إضافة إلى</string>
+    <string name="share_other_note">ملاحظة أو لوحة أخرى</string>
+    <string name="share_new_page">صفحة جديدة في النهاية</string>
     <string name="move">نقل</string>
 
     <!-- Canvas styles and waypoints -->

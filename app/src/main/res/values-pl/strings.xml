@@ -1214,6 +1214,9 @@
     <string name="table_borders_none">Brak</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Wstaw</string>
+    <string name="share_add_to">Dodaj do</string>
+    <string name="share_other_note">Inna notatka lub płótno</string>
+    <string name="share_new_page">Nowa strona na końcu</string>
     <string name="move">Przenieś</string>
 
     <!-- Canvas styles and waypoints -->

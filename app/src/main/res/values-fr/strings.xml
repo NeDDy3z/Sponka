@@ -1108,6 +1108,9 @@
     <string name="table_borders_none">Aucune</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Insérer</string>
+    <string name="share_add_to">Ajouter à</string>
+    <string name="share_other_note">Autre note ou canevas</string>
+    <string name="share_new_page">Nouvelle page à la fin</string>
     <string name="move">Déplacer</string>
 
     <!-- Canvas styles and waypoints -->

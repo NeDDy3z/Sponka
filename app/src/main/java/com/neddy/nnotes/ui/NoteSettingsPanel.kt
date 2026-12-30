@@ -693,7 +693,7 @@ internal fun LimitsLink(on: Boolean, onClick: () -> Unit) {
 
 /** Prev and next round a "3 of 12" that turns into a field when tapped, over where the page sits in the note. */
 @Composable
-private fun PageCard(index: Int, count: Int, prev: () -> Unit, next: () -> Unit, goTo: (Int) -> Unit) {
+internal fun PageCard(index: Int, count: Int, prev: () -> Unit, next: () -> Unit, goTo: (Int) -> Unit) {
     val palette = LocalPalette.current
     var editing by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf("") }

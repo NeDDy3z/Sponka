@@ -1162,6 +1162,9 @@
     <string name="table_borders_none">Нет</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Вставить</string>
+    <string name="share_add_to">Добавить в</string>
+    <string name="share_other_note">Другая заметка или холст</string>
+    <string name="share_new_page">Новая страница в конце</string>
     <string name="move">Переместить</string>
 
     <!-- Canvas styles and waypoints -->

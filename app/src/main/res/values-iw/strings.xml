@@ -1199,6 +1199,9 @@
     <string name="table_borders_none">ללא</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">הוספה</string>
+    <string name="share_add_to">הוספה אל</string>
+    <string name="share_other_note">פתק או קנבס אחר</string>
+    <string name="share_new_page">עמוד חדש בסוף</string>
     <string name="move">הזזה</string>
 
     <!-- Canvas styles and waypoints -->

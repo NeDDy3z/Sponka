@@ -2197,6 +2197,15 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         return true
     }
 
+    /** Place [text] in a box in the middle of the view. */
+    fun insertText(text: String) {
+        val item = TextItem(Pt(0.0, 0.0), viewport.visibleContentRect().w * 0.8, text, rgba = null, measurer = textMeasurer, autoWidth = true)
+        if (item.bounds().w > item.width) item.autoWidth = false
+        val at = viewport.centerContent
+        item.translate(at.x - item.bounds().w / 2.0, at.y - item.bounds().h / 2.0)
+        commitItem(item)
+    }
+
     /** Place [audio] as a pill in the middle of the view, sized for this zoom, selected so it can be dragged at once. */
     fun placeAudio(audio: com.neddy.nnotes.core.model.AudioData, name: String, rid: Int? = null): com.neddy.nnotes.core.model.AudioItem {
         val box = com.neddy.nnotes.core.model.AudioItem.boxAt(viewport.centerContent, document.dpi, viewport.zoom)

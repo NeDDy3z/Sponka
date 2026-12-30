@@ -1184,6 +1184,9 @@
     <string name="table_borders_none">None</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Insert</string>
+    <string name="share_add_to">Add to</string>
+    <string name="share_other_note">Another note or canvas</string>
+    <string name="share_new_page">New page at the end</string>
     <string name="move">Move</string>
 
     <!-- Canvas styles and waypoints -->

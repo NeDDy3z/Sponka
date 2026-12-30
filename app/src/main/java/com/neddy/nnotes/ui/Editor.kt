@@ -3102,6 +3102,27 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         view.requestRender()
     }
 
+    /** Places [text] in a box in the middle of page [index], opening [link] when tapped, and selects it so it can be dragged. */
+    fun insertTextOnPage(index: Int, text: String, link: String?) {
+        val page = state.document.pages.getOrNull(index) ?: return
+        val item = TextItem(Pt(0.0, 0.0), page.width * 0.8, text, palette.accent.takeIf { link != null }, measurer = textMeasurer, autoWidth = true)
+        if (item.bounds().w > item.width) item.autoWidth = false
+        if (link != null) {
+            for (run in item.flow.paragraphs.flatMap { it.runs }) run.style = run.style.copy(underline = true)
+            item.reflow()
+            item.link = link
+        }
+        item.translate((page.width - item.bounds().w) / 2.0, ((page.height - item.bounds().h) / 2.0).coerceAtLeast(0.0))
+        page.items.add(item)
+        state.appendToCache(page, item)
+        history.push(AddItem(page, item))
+        state.document.dirty = true
+        refreshContent()
+        selectTool(Tool.SELECT)
+        controller.selectSingle(index, item)
+        view.requestRender()
+    }
+
     /** Open the stored file a document link names, found by its name anywhere under the top folder. */
     private fun openDocumentLink(path: String) {
         val root = browseRoot ?: return

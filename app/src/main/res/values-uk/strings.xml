@@ -1162,6 +1162,9 @@
     <string name="table_borders_none">Немає</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Вставити</string>
+    <string name="share_add_to">Додати до</string>
+    <string name="share_other_note">Інша нотатка або полотно</string>
+    <string name="share_new_page">Нова сторінка в кінці</string>
     <string name="move">Перемістити</string>
 
     <!-- Canvas styles and waypoints -->

@@ -1183,6 +1183,9 @@
     <string name="table_borders_none">Yok</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">Ekle</string>
+    <string name="share_add_to">Şuraya ekle</string>
+    <string name="share_other_note">Başka bir not veya tuval</string>
+    <string name="share_new_page">Sonda yeni sayfa</string>
     <string name="move">Taşı</string>
 
     <!-- Canvas styles and waypoints -->

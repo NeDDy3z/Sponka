@@ -190,6 +190,8 @@ class EditorActivity : ComponentActivity() {
     private var editor: Editor? = null
     // Files handed to us by another app ("Open with" / Share); consumed once the editor is ready.
     private var pendingImport by mutableStateOf<List<Uri>>(emptyList())
+    // Pictures or a text shared to us, waiting for the note and page they go on.
+    private var pendingShare by mutableStateOf<com.neddy.nnotes.ui.SharedContent?>(null)
     // A file opened from another app ("Open with"), shown as a preview until it is saved.
     private var pendingPreview by mutableStateOf<Uri?>(null)
     // Whether the editor has composed; the first frame, and with it the system splash, waits for it.
@@ -261,6 +263,8 @@ class EditorActivity : ComponentActivity() {
                                 onToggleFullscreen = ed::toggleFullscreen,
                                 importUris = pendingImport,
                                 onImportConsumed = { pendingImport = emptyList() },
+                                shared = pendingShare.takeIf { !ed.onboardingOpen },
+                                onSharedDone = { pendingShare = null },
                                 previewUri = pendingPreview,
                                 onPreviewConsumed = { pendingPreview = null },
                                 openLastNote = starting && ed.preferences.startsOn == "note",
@@ -327,7 +331,19 @@ class EditorActivity : ComponentActivity() {
     private fun takeIntent(intent: Intent?) {
         if (intent?.action == com.neddy.nnotes.platform.RecordingService.ACTION_SHOW_NOTE) com.neddy.nnotes.ui.AudioRecording.showNote()
         else if (intent?.action == Intent.ACTION_VIEW) intent.data?.let { pendingPreview = it }
-        else importUris(intent).takeIf { it.isNotEmpty() }?.let { pendingImport = it }
+        else sharedContent(intent)?.let { pendingShare = it } ?: importUris(intent).takeIf { it.isNotEmpty() }?.let { pendingImport = it }
+    }
+
+    /** Pictures, or a text or link, shared to be put on a page rather than imported as a file of its own. */
+    private fun sharedContent(intent: Intent?): com.neddy.nnotes.ui.SharedContent? {
+        if (intent?.action != Intent.ACTION_SEND && intent?.action != Intent.ACTION_SEND_MULTIPLE) return null
+        if (intent.type?.startsWith("image/") == true) {
+            val one = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).takeIf { intent.action == Intent.ACTION_SEND }
+            val uris = one?.let(::listOf) ?: IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            return com.neddy.nnotes.ui.SharedContent(uris).takeIf { uris.isNotEmpty() }
+        }
+        if (intent.type != "text/plain" || intent.hasExtra(Intent.EXTRA_STREAM)) return null
+        return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { com.neddy.nnotes.ui.SharedContent.ofText(it.toString(), intent.getStringExtra(Intent.EXTRA_SUBJECT)) }
     }
 
     // The files carried by an inbound SEND or SEND_MULTIPLE ("Share") intent: PDFs, markdown,
@@ -427,6 +443,8 @@ private fun EditorScreen(
     onToggleFullscreen: () -> Unit,
     importUris: List<Uri> = emptyList(),
     onImportConsumed: () -> Unit = {},
+    shared: com.neddy.nnotes.ui.SharedContent? = null,
+    onSharedDone: () -> Unit = {},
     previewUri: Uri? = null,
     onPreviewConsumed: () -> Unit = {},
     openLastNote: Boolean = false,
@@ -1628,7 +1646,7 @@ private fun EditorScreen(
                 },
             )
             LaunchedEffect(Unit) {
-                if (!openLastNote || editor.noteOpen || editor.onboardingOpen || previewUri != null || importUris.isNotEmpty()) return@LaunchedEffect
+                if (!openLastNote || editor.noteOpen || editor.onboardingOpen || previewUri != null || shared != null || importUris.isNotEmpty()) return@LaunchedEffect
                 val root = editor.browseRoot ?: return@LaunchedEffect
                 val last = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { editor.recentEntries(root) }.firstOrNull() ?: return@LaunchedEffect
                 if (!editor.noteOpen) openTreeFile(last.entry.documentUri)
@@ -1785,6 +1803,13 @@ private fun EditorScreen(
                 )
             }
             TimersBar(editor.tray)
+            if (shared != null) {
+                LaunchedEffect(shared) {
+                    preferencesOpen = false
+                    if (editor.browseRoot == null) editor.useInternalStorage()
+                }
+                com.neddy.nnotes.ui.SharedContentDialogs(editor, shared, open = { uri, then -> uncover(); tabActions.switchTab(uri, then) }, onDone = onSharedDone)
+            }
             com.neddy.nnotes.ui.AudioRecording.session?.takeIf { it.owner == null || covered }?.let { recording ->
                 com.neddy.nnotes.ui.RecordingBar(
                     recording,
@@ -2810,7 +2835,7 @@ private val MARKDOWN_TYPES = setOf("text/markdown", "text/x-markdown")
 private val MARKDOWN_EXTENSIONS = setOf("md", "markdown")
 
 /** What the import filters take: a PDF becomes a note on its pages, markdown a note of its text. */
-private val IMPORT_TYPES = MARKDOWN_TYPES + "application/pdf"
+private val IMPORT_TYPES = MARKDOWN_TYPES + "application/pdf" + "text/plain"
 
 /** The name a file from "Open with" previews under, with an extension from its type when its name has none; null if it can't be shown. */
 private fun previewName(resolver: android.content.ContentResolver, uri: Uri): String? {

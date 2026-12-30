@@ -1167,6 +1167,9 @@
     <string name="table_borders_none">ไม่มี</string>
     <string name="table_pt_value">%1$s pt</string>
     <string name="insert">แทรก</string>
+    <string name="share_add_to">เพิ่มไปยัง</string>
+    <string name="share_other_note">โน้ตหรือผืนผ้าใบอื่น</string>
+    <string name="share_new_page">หน้าใหม่ที่ท้ายสุด</string>
     <string name="move">ย้าย</string>
 
     <!-- Canvas styles and waypoints -->
