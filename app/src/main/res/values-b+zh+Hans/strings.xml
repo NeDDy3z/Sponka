@@ -1752,6 +1752,8 @@
     <string name="unsupported_file_title">不支持的文件</string>
     <string name="unsupported_file_body">无法在 Sponka 中打开 %1$s。</string>
     <string name="open_in_split">在分屏中打开</string>
+    <string name="split_same_note">分屏查看此笔记</string>
+    <string name="split_same_note_hint">并排阅读另一页</string>
     <string name="close_split">关闭分屏</string>
     <string name="unsplit_tab">取消分屏</string>
     <string name="swap_sides">交换左右</string>

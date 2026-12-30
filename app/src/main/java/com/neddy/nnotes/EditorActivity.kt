@@ -875,7 +875,7 @@ private fun EditorScreen(
     }
 
     fun saveOrPrompt() {
-        val target = editor.active
+        val target = editor.active.let { it.mirrorOf ?: it }
         val uri = target.currentUri
         if (uri == null) { launchSaveAs(target); return }
         // The write is off the main thread now, so the Save-As fallback fires from its callback.
@@ -897,7 +897,7 @@ private fun EditorScreen(
     }
 
     /** Close [pane]; in a split that also ends its split tab, as the split was closed on purpose. */
-    fun closePane(pane: Editor) = guarded(pane) {
+    fun closePane(pane: Editor) = if (pane.closeSecondView()) Unit else guarded(pane) {
         if (editor.inSplit || readerSplit.size == 1) pane.shownUri?.let(editor::unpairTab)
         pane.goHome()
     }
@@ -1526,7 +1526,7 @@ private fun EditorScreen(
                     closePane(focused)
                 }
                 // Read-only is left before the note is.
-                BackHandler(enabled = focused.readOnly && !backDisabled) { focused.toggleReadOnly() }
+                BackHandler(enabled = focused.readOnly && focused.mirrorOf == null && !backDisabled) { focused.toggleReadOnly() }
             }
 
             val actions = PaneActions(
@@ -1697,7 +1697,7 @@ private fun EditorScreen(
                 if (if (reader != null) com.neddy.nnotes.ui.tabsShown(editor) else com.neddy.nnotes.ui.stripShown(editor)) {
                     com.neddy.nnotes.ui.TabStrip(
                         tabs = tabs,
-                        shown = reader?.uri ?: pane.shownUri,
+                        shown = reader?.uri ?: (pane.mirrorOf ?: pane).shownUri,
                         onScreen = reader?.let { listOf(it.uri) } ?: editor.openPanes.mapNotNull { it.shownUri },
                         same = editor::isSameDocument,
                         onSelect = { tabActions.switchTab(it.uri) },
@@ -1705,6 +1705,7 @@ private fun EditorScreen(
                         onMove = { t, to -> editor.moveTab(t.uri, to) },
                         onMoveFirst = { editor.moveTabFirst(it.uri) },
                         onSplit = { tabActions.splitTab(it.uri) },
+                        onSplitSelf = { pane.splitWithItself() }.takeIf { reader == null && readerSplit.isEmpty() && pane.canSplitWithItself },
                         onSwap = { lead ->
                             if (second != null && editor.tabPair(lead.uri)?.second?.let { tabActions.shownIn(it) } === second) tabActions.swapSides()
                             else editor.swapTabPair(lead.uri)

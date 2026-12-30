@@ -1860,6 +1860,8 @@
     <string name="unsupported_file_title">קובץ לא נתמך</string>
     <string name="unsupported_file_body">לא ניתן לפתוח את %1$s ב-Sponka.</string>
     <string name="open_in_split">פתיחה במסך מפוצל</string>
+    <string name="split_same_note">פיצול הפתק הזה</string>
+    <string name="split_same_note_hint">קריאת עמוד אחר שלו זה לצד זה</string>
     <string name="close_split">סגירת המסך המפוצל</string>
     <string name="unsplit_tab">ביטול הפיצול</string>
     <string name="swap_sides">החלפת צדדים</string>

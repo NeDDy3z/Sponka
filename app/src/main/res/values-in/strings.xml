@@ -1809,6 +1809,8 @@
     <string name="unsupported_file_title">File tidak didukung</string>
     <string name="unsupported_file_body">%1$s tidak dapat dibuka di Sponka.</string>
     <string name="open_in_split">Buka di layar terpisah</string>
+    <string name="split_same_note">Belah catatan ini</string>
+    <string name="split_same_note_hint">Baca halaman lainnya berdampingan</string>
     <string name="close_split">Tutup layar terpisah</string>
     <string name="unsplit_tab">Batalkan pisah</string>
     <string name="swap_sides">Tukar sisi</string>

@@ -183,6 +183,7 @@ internal fun TabStrip(
     onMove: (OpenTab, Int) -> Unit,
     onMoveFirst: (OpenTab) -> Unit,
     onSplit: (OpenTab) -> Unit,
+    onSplitSelf: (() -> Unit)?,
     onSwap: (OpenTab) -> Unit,
     onUnsplit: (OpenTab) -> Unit,
     onCloseSplit: (() -> Unit)?,
@@ -267,6 +268,7 @@ internal fun TabStrip(
                                 tab, range.first == active, below, if (fullName) Modifier.widthIn(min = TAB_MIN) else Modifier.width(width), { onSelect(tab) }, { onClose(tab) },
                                 first = s == 0, onMoveFirst = { onMoveFirst(tab) }, onColor = { onColor(tab, it) }, onRename = { onRename(tab) }, onPin = { onPin(tab) },
                                 onSplitWith = partner?.let { p -> { onSplit(p) } },
+                                onSplitSelf = onSplitSelf.takeIf { range.first == active },
                                 fullName = fullName, fill = fill,
                             )
                         }
@@ -434,6 +436,7 @@ private fun Tab(
     onRename: () -> Unit,
     onPin: () -> Unit,
     onSplitWith: (() -> Unit)?,
+    onSplitSelf: (() -> Unit)?,
     fullName: Boolean = false,
     fill: Boolean = false,
 ) {
@@ -499,6 +502,7 @@ private fun Tab(
                         ListTitle(DocumentKind.stripSuffix(tab.name))
                         if (!first) ListRow(NnotesIcons.arrowUp, stringResource(R.string.move_to_first)) { menu = false; onMoveFirst() }
                         ListRow(NnotesIcons.split, stringResource(R.string.open_in_split), enabled = onSplitWith != null) { menu = false; onSplitWith?.invoke() }
+                        if (onSplitSelf != null) ListRow(NnotesIcons.split, stringResource(R.string.split_same_note)) { menu = false; onSplitSelf() }
                         ListRow(NnotesIcons.edit, stringResource(R.string.rename)) { menu = false; onRename() }
                         ListRow(NnotesIcons.pin, stringResource(if (tab.pinned) R.string.unpin_tab else R.string.pin_tab)) { menu = false; onPin() }
                         ListRow(NnotesIcons.palette, stringResource(R.string.colour_code), next = true) { colours = true }

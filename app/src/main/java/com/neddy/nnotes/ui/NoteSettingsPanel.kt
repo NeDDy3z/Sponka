@@ -262,6 +262,12 @@ private fun ColumnScope.HomePage(editor: Editor, fullscreen: Boolean, onToggleFu
             CardDivider(60.dp)
         }
         NavRow(stringResource(R.string.title_view), viewSubtitle(editor), onClick = { go(NotePage.VIEW) }) { ViewPreview(vs.mode) }
+        if (editor.canSplitWithItself) {
+            CardDivider(60.dp)
+            NavRow(stringResource(R.string.split_same_note), stringResource(R.string.split_same_note_hint), onClick = { close(); editor.splitWithItself() }) {
+                Icon(NnotesIcons.split, null, tint = LocalPalette.current.accent.toComposeColor(), modifier = Modifier.size(22.dp))
+            }
+        }
     }
     if (editor.openIsTemporary) {
         PanelGap()

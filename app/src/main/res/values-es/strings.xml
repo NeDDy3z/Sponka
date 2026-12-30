@@ -1805,6 +1805,8 @@
     <string name="unsupported_file_title">Archivo no compatible</string>
     <string name="unsupported_file_body">%1$s no se puede abrir en Sponka.</string>
     <string name="open_in_split">Abrir en pantalla dividida</string>
+    <string name="split_same_note">Dividir esta nota</string>
+    <string name="split_same_note_hint">Leer otra de sus páginas al lado</string>
     <string name="close_split">Cerrar pantalla dividida</string>
     <string name="unsplit_tab">Separar</string>
     <string name="swap_sides">Intercambiar lados</string>

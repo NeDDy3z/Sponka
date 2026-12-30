@@ -1781,6 +1781,8 @@
     <string name="unsupported_file_title">Fichier non pris en charge</string>
     <string name="unsupported_file_body">%1$s ne peut pas être ouvert dans Sponka.</string>
     <string name="open_in_split">Ouvrir en écran partagé</string>
+    <string name="split_same_note">Scinder cette note</string>
+    <string name="split_same_note_hint">Lire une autre page côte à côte</string>
     <string name="close_split">Fermer l\'écran partagé</string>
     <string name="unsplit_tab">Séparer</string>
     <string name="swap_sides">Inverser les côtés</string>

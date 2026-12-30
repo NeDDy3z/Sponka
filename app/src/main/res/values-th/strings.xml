@@ -1810,6 +1810,8 @@
     <string name="unsupported_file_title">ไฟล์ที่ไม่รองรับ</string>
     <string name="unsupported_file_body">เปิด %1$s ใน Sponka ไม่ได้</string>
     <string name="open_in_split">เปิดในหน้าจอแยก</string>
+    <string name="split_same_note">แยกหน้าจอโน้ตนี้</string>
+    <string name="split_same_note_hint">อ่านหน้าอื่นเคียงข้างกัน</string>
     <string name="close_split">ปิดหน้าจอแยก</string>
     <string name="unsplit_tab">เลิกแยกหน้าจอ</string>
     <string name="swap_sides">สลับด้าน</string>

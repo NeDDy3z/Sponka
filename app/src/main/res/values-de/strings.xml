@@ -1835,6 +1835,8 @@
     <string name="unsupported_file_title">Nicht unterstützte Datei</string>
     <string name="unsupported_file_body">%1$s kann in Sponka nicht geöffnet werden.</string>
     <string name="open_in_split">In geteiltem Bildschirm öffnen</string>
+    <string name="split_same_note">Diese Notiz teilen</string>
+    <string name="split_same_note_hint">Eine andere Seite daneben lesen</string>
     <string name="close_split">Geteilten Bildschirm schließen</string>
     <string name="unsplit_tab">Teilung aufheben</string>
     <string name="swap_sides">Seiten tauschen</string>

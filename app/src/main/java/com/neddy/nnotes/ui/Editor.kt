@@ -856,6 +856,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** Turn read-only on or off; on, whatever was being edited is let go of first. */
     fun toggleReadOnly() {
+        mirrorOf?.let { tradePlaces(it); return }
         val on = !readOnly
         if (canvasOpen || (on && !canReadOnly)) return
         if (on) {
@@ -3782,7 +3783,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      *  reopens this note where the user left off, unsaved edits included. */
     private fun saveSession() {
         if (!sessionLoaded) return // don't overwrite the saved note before restore has applied
-        if (!noteOpen || canvasOpen) { session.clear(); return } // nothing paged on top: wipe any stale session
+        if (!noteOpen || canvasOpen || mirrorOf != null) { session.clear(); return } // nothing paged on top: wipe any stale session
         val contentChanged = contentVersion != lastSessionContentVersion
         lastSessionContentVersion = contentVersion
         // Snapshot on the main thread, then write the session off-thread, so saving a big note's
@@ -4235,6 +4236,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         refreshView()
         refreshSearch()
         if (autosaveUri != null && state.document.dirty) scheduleAutosave()
+        mirror?.followMirroredSoon()
     }
 
     // --- side panel ---
@@ -4560,6 +4562,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     private fun bookmarksChanged() {
+        mirrorOf?.let { it.bookmarksChanged(); bookmarkVersion++; return }
+        mirror?.let { it.bookmarkVersion++ }
         state.document.dirty = true
         bookmarkVersion++
         dirty = true
@@ -4570,9 +4574,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val found = state.document.bookmarks.firstOrNull { it === mark } ?: return
         if (label.isBlank() || label == found.label) return
         found.label = label
-        state.document.dirty = true
-        bookmarkVersion++
-        dirty = true
+        bookmarksChanged()
     }
 
     fun removeBookmark(mark: Bookmark) {
@@ -4727,6 +4729,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
 
     /** [goHome] for the paged note while a canvas takes its place on screen, with no stop at backstage between. */
     private fun leaveNoteInPlace() {
+        mirror?.goHome()
+        mirrorOf = null
         setAutoScroll(false)
         commitText()
         flowText.endSession()
@@ -6605,6 +6609,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      * a quick provider call. Returns false on a blank name or a failed file rename.
      */
     fun renameCurrentDocument(rawName: String): Boolean {
+        mirrorOf?.let { return it.renameCurrentDocument(rawName) }
         val name = rawName.trim()
         if (name.isEmpty()) return false
         // The file keeps the kind it has: renaming an open PDF must not turn its name into a note's.
@@ -9044,6 +9049,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
     }
 
     private fun replaceDocument(doc: Document) {
+        mirror?.goHome()
+        mirrorOf = null
         AudioRecording.leave(this)
         AudioPlayback.closeFor(this)
         endReadOnly()
@@ -12752,6 +12759,110 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         focusedPane = Pane.PRIMARY
     }
 
+    // One note in both panes: one edits it and this one mirrors it, read-only, on pages of its own
+    // choosing. The mirror has no file, so only the other pane ever saves, parks or remembers the note.
+
+    /** The pane whose note this one shows as a read-only second view. */
+    var mirrorOf: Editor? by mutableStateOf(null)
+        private set
+
+    private val mirror: Editor? get() = sibling?.takeIf { it.mirrorOf === this }
+
+    private var mirrorJob: kotlinx.coroutines.Job? = null
+    private var mirroredLook: Any? = null
+
+    // shortcut: a canvas has no second view, add one if it is asked for.
+    val canSplitWithItself: Boolean get() = noteOpen && !canvasOpen && sibling?.noteOpen != true
+
+    /** Open this pane's note a second time in the other pane. */
+    fun splitWithItself() {
+        if (!canSplitWithItself) return
+        val first = if (pane == Pane.PRIMARY) this else sibling ?: return
+        first.splitRatio = 0.5f
+        first.splitSwapped = pane != Pane.PRIMARY
+        (if (pane == Pane.PRIMARY) secondaryPane() else first).showMirrorOf(this)
+        first.focusPane(pane)
+    }
+
+    private fun showMirrorOf(source: Editor) {
+        val doc = source.state.document
+        val view = Document(dpi = doc.dpi, displayName = doc.displayName, bookmarks = doc.bookmarks, flow = doc.flow, created = doc.created)
+        copyMirrored(doc, view)
+        replaceDocument(view)
+        openPdfTemp = null // the other pane's to delete
+        mirroredLook = lookOf(view)
+        noteOpen = true
+        toggleReadOnly()
+        mirrorOf = source
+        val page = source.pageIndex
+        autosaveScope.launch {
+            repeat(120) { if (!state.didInitialFit) kotlinx.coroutines.delay(16L) }
+            if (mirrorOf === source) goToPage(page)
+        }
+    }
+
+    private fun copyMirrored(from: Document, to: Document) {
+        to.pages.clear()
+        to.pages.addAll(from.pages)
+        to.deletedPages.clear()
+        to.deletedPages.addAll(from.deletedPages)
+        to.displayName = from.displayName
+        to.pdfFile = from.pdfFile
+        to.style = from.style
+        to.margins = from.margins
+        to.templates = from.templates
+        to.templatePackages = from.templatePackages
+    }
+
+    /** What the page backgrounds are drawn from, so ink alone never makes the mirror draw a PDF again. */
+    private fun lookOf(doc: Document): Any =
+        listOf(doc.style, doc.margins, doc.templates, doc.templatePackages, doc.pages.map { listOf(it.style, it.margins, it.markups, it.pdfTurn, it.rooms) })
+
+    /** Catch up with the pane mirrored once it rests for a moment, so writing there is never held up. */
+    private fun followMirroredSoon() {
+        mirrorJob?.cancel()
+        mirrorJob = autosaveScope.launch {
+            kotlinx.coroutines.delay(250L)
+            val doc = mirrorOf?.state?.document ?: return@launch
+            val shown = state.document
+            val otherPdf = shown.pdfFile != doc.pdfFile
+            copyMirrored(doc, shown)
+            if (otherPdf) {
+                rebuildPdfSource()
+                openPdfTemp = null
+            }
+            val look = lookOf(shown)
+            if (look != mirroredLook) state.invalidateAllBackgrounds()
+            mirroredLook = look
+            state.relayout()
+            state.refreshAllInk()
+            refreshContent()
+            view.requestRender()
+        }
+    }
+
+    /** Closing the side that edits leaves the note open at the page the other side showed; false when nothing mirrors it. */
+    fun closeSecondView(): Boolean {
+        val view = mirror ?: return false
+        goToPage(view.pageIndex)
+        view.goHome()
+        return true
+    }
+
+    /** Editing moves to the mirror's side of the split: the panes trade sides and pages, so each side keeps its page. */
+    private fun tradePlaces(source: Editor) {
+        source.commitText()
+        source.flowText.endSession()
+        val here = pageIndex
+        val there = source.pageIndex
+        source.goToPage(here)
+        goToPage(there)
+        val first = if (pane == Pane.PRIMARY) this else source
+        first.splitSwapped = !first.splitSwapped
+        first.focusPane(source.pane)
+        if (source.readOnly) source.toggleReadOnly()
+    }
+
     private var trayOrNull: Tray? = null
 
     /** The top bar's tray; one for the app, held by the primary editor. */
@@ -12769,6 +12880,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
      *  [noteOpen] so the editor is removed from the stack. The document stays as an inert buffer. */
     fun goHome() {
         if (!noteOpen) return
+        mirror?.goHome()
         setAutoScroll(false)
         if (canvasOpen) {
             infinite.commitText() // an open label goes down with what was typed
@@ -12804,6 +12916,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             val closed = autosaveUri
             autosaveUri = null
             noteOpen = false
+            mirrorOf = null
             endReadOnly()
             // Off the screen, with its last save in the file: a PDF's pages are drawn again now.
             releaseOpenPdf()

@@ -1835,6 +1835,8 @@
     <string name="unsupported_file_title">പിന്തുണയില്ലാത്ത ഫയൽ</string>
     <string name="unsupported_file_body">%1$s Sponka-യിൽ തുറക്കാനാകില്ല.</string>
     <string name="open_in_split">സ്പ്ലിറ്റ് സ്ക്രീനിൽ തുറക്കുക</string>
+    <string name="split_same_note">ഈ കുറിപ്പ് വിഭജിക്കുക</string>
+    <string name="split_same_note_hint">മറ്റൊരു പേജ് അരികിൽ വായിക്കുക</string>
     <string name="close_split">സ്പ്ലിറ്റ് സ്ക്രീൻ അടയ്ക്കുക</string>
     <string name="unsplit_tab">വിഭജനം മാറ്റുക</string>
     <string name="swap_sides">വശങ്ങൾ മാറ്റുക</string>

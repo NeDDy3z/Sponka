@@ -1810,6 +1810,8 @@
     <string name="unsupported_file_title">지원되지 않는 파일</string>
     <string name="unsupported_file_body">%1$s은(는) Sponka에서 열 수 없습니다.</string>
     <string name="open_in_split">분할 화면으로 열기</string>
+    <string name="split_same_note">이 노트 분할 보기</string>
+    <string name="split_same_note_hint">다른 페이지를 나란히 읽기</string>
     <string name="close_split">분할 화면 닫기</string>
     <string name="unsplit_tab">분할 해제</string>
     <string name="swap_sides">좌우 바꾸기</string>

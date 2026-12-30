@@ -1837,6 +1837,8 @@
     <string name="unsupported_file_title">Desteklenmeyen dosya</string>
     <string name="unsupported_file_body">%1$s Sponka\'da açılamıyor.</string>
     <string name="open_in_split">Bölünmüş ekranda aç</string>
+    <string name="split_same_note">Bu notu böl</string>
+    <string name="split_same_note_hint">Başka bir sayfasını yan yana oku</string>
     <string name="close_split">Bölünmüş ekranı kapat</string>
     <string name="unsplit_tab">Bölmeyi ayır</string>
     <string name="swap_sides">Tarafları değiştir</string>

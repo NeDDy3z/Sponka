@@ -1835,6 +1835,8 @@
     <string name="unsupported_file_title">Nem támogatott fájl</string>
     <string name="unsupported_file_body">„%1$s” nem nyitható meg a Sponkában.</string>
     <string name="open_in_split">Megnyitás osztott képernyőn</string>
+    <string name="split_same_note">A jegyzet megosztott nézete</string>
+    <string name="split_same_note_hint">Egy másik oldalának olvasása mellette</string>
     <string name="close_split">Osztott képernyő bezárása</string>
     <string name="unsplit_tab">Osztás megszüntetése</string>
     <string name="swap_sides">Oldalak felcserélése</string>

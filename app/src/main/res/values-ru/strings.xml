@@ -1830,6 +1830,8 @@
     <string name="unsupported_file_title">Неподдерживаемый файл</string>
     <string name="unsupported_file_body">%1$s нельзя открыть в Sponka.</string>
     <string name="open_in_split">Открыть в разделённом экране</string>
+    <string name="split_same_note">Разделить эту заметку</string>
+    <string name="split_same_note_hint">Читать другую её страницу рядом</string>
     <string name="close_split">Закрыть разделённый экран</string>
     <string name="unsplit_tab">Убрать разделение</string>
     <string name="swap_sides">Поменять стороны</string>

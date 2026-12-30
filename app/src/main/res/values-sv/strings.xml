@@ -1835,6 +1835,8 @@
     <string name="unsupported_file_title">Filen stöds inte</string>
     <string name="unsupported_file_body">%1$s kan inte öppnas i Sponka.</string>
     <string name="open_in_split">Öppna i delad skärm</string>
+    <string name="split_same_note">Dela den här anteckningen</string>
+    <string name="split_same_note_hint">Läs en annan sida bredvid</string>
     <string name="close_split">Stäng delad skärm</string>
     <string name="unsplit_tab">Sluta dela</string>
     <string name="swap_sides">Byt sida</string>

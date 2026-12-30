@@ -1838,6 +1838,8 @@
     <string name="unsupported_file_title">Unsupported file</string>
     <string name="unsupported_file_body">%1$s can\'t be opened in Sponka.</string>
     <string name="open_in_split">Open in split screen</string>
+    <string name="split_same_note">Split this note</string>
+    <string name="split_same_note_hint">Read another page of it side by side</string>
     <string name="close_split">Close split screen</string>
     <string name="unsplit_tab">Unsplit</string>
     <string name="swap_sides">Swap sides</string>

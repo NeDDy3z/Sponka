@@ -1935,6 +1935,8 @@
     <string name="unsupported_file_title">ملف غير مدعوم</string>
     <string name="unsupported_file_body">لا يمكن فتح %1$s في Sponka.</string>
     <string name="open_in_split">فتح في شاشة مقسومة</string>
+    <string name="split_same_note">تقسيم هذه الملاحظة</string>
+    <string name="split_same_note_hint">اقرأ صفحة أخرى منها جنبًا إلى جنب</string>
     <string name="close_split">إغلاق الشاشة المقسومة</string>
     <string name="unsplit_tab">إلغاء التقسيم</string>
     <string name="swap_sides">تبديل الجانبين</string>

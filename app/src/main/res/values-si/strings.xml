@@ -1835,6 +1835,8 @@
     <string name="unsupported_file_title">සහාය නොදක්වන ගොනුව</string>
     <string name="unsupported_file_body">%1$s Sponka හි විවෘත කළ නොහැක.</string>
     <string name="open_in_split">බෙදුම් තිරයේ විවෘත කරන්න</string>
+    <string name="split_same_note">මෙම සටහන බෙදන්න</string>
+    <string name="split_same_note_hint">එහි වෙනත් පිටුවක් පැත්තකින් කියවන්න</string>
     <string name="close_split">බෙදුම් තිරය වසන්න</string>
     <string name="unsplit_tab">බෙදීම ඉවත් කරන්න</string>
     <string name="swap_sides">පැති මාරු කරන්න</string>

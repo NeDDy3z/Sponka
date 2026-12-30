@@ -1884,6 +1884,8 @@
     <string name="unsupported_file_title">Nieobsługiwany plik</string>
     <string name="unsupported_file_body">Nie można otworzyć %1$s w Sponka.</string>
     <string name="open_in_split">Otwórz na podzielonym ekranie</string>
+    <string name="split_same_note">Podziel tę notatkę</string>
+    <string name="split_same_note_hint">Czytaj obok inną jej stronę</string>
     <string name="close_split">Zamknij podzielony ekran</string>
     <string name="unsplit_tab">Cofnij podział</string>
     <string name="swap_sides">Zamień strony</string>
