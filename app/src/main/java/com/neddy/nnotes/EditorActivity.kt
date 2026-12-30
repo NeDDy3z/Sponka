@@ -133,6 +133,7 @@ import com.neddy.nnotes.ui.Toolbar
 import com.neddy.nnotes.ui.ReadingIslands
 import com.neddy.nnotes.ui.ToolbarAround
 import com.neddy.nnotes.ui.PinchZoomBar
+import com.neddy.nnotes.ui.RecordingBar
 import com.neddy.nnotes.ui.TimersBar
 import com.neddy.nnotes.ui.icons.NnotesIcons
 import com.neddy.nnotes.ui.Pencilcase
@@ -1811,7 +1812,7 @@ private fun EditorScreen(
                 com.neddy.nnotes.ui.SharedContentDialogs(editor, shared, open = { uri, then -> uncover(); tabActions.switchTab(uri, then) }, onDone = onSharedDone)
             }
             com.neddy.nnotes.ui.AudioRecording.session?.takeIf { it.owner == null || covered }?.let { recording ->
-                com.neddy.nnotes.ui.RecordingBar(
+                RecordingBar(
                     recording,
                     onOpen = { if (recording.owner != null) uncover() else recording.home.uri?.let(::openRecordingNote) ?: editor.say(resources.getString(R.string.err_recording_note_gone)) },
                     onStop = { com.neddy.nnotes.ui.AudioRecording.stop(); uncover() },
