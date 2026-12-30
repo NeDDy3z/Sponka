@@ -2498,23 +2498,41 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val image = item.image
         val source = com.neddy.nnotes.core.model.ImageCrop.sourceRect(item, image.width, image.height, part)
         val cutLine = outline?.let { com.neddy.nnotes.core.model.ImageCrop.sourceOutline(item, image.width, image.height, it) }
+        val doc = state.document
         autosaveScope.launch {
             val cut = withContext(Dispatchers.IO) {
                 if (com.neddy.nnotes.canvas.AnimatedGifs.movieOf(image) != null) image
                 else com.neddy.nnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, imageDir, cutLine)
             }
-            if (cut == null || item.image !== image) {
-                if (cut == null) message = appContext.getString(R.string.err_crop)
+            val left = state.document !== doc // another note was opened meanwhile
+            if (cut == null || left || item.image !== image) {
+                if (cut == null || left) message = appContext.getString(R.string.err_crop)
                 return@launch
             }
-            val cmd = com.neddy.nnotes.core.history.ReplaceImage(item, image to item.rect, cut to com.neddy.nnotes.core.model.ImageCrop.croppedRect(item, part), if (cut === image) com.neddy.nnotes.core.model.ImageCrop.partOf(item, part) else null)
-            val was = touchedRegions(cmd)
-            cmd.redo()
-            history.push(cmd)
-            state.document.dirty = true
-            spanning(was, touchedRegions(cmd))?.let { state.repairInkRegions(it) } ?: state.refreshAllInk()
-            refreshContent()
-            view.requestRender()
+            swapPicture(com.neddy.nnotes.core.history.ReplaceImage(item, image to item.rect, cut to com.neddy.nnotes.core.model.ImageCrop.croppedRect(item, part), if (cut === image) com.neddy.nnotes.core.model.ImageCrop.partOf(item, part) else null))
+        }
+    }
+
+    private fun swapPicture(cmd: com.neddy.nnotes.core.history.ReplaceImage) {
+        val was = touchedRegions(cmd)
+        cmd.redo()
+        history.push(cmd)
+        state.document.dirty = true
+        spanning(was, touchedRegions(cmd))?.let { state.repairInkRegions(it) } ?: state.refreshAllInk()
+        refreshContent()
+        view.requestRender()
+    }
+
+    override fun modifiablePicture(): ImageItem? =
+        (controller.selectedItems().singleOrNull() as? ImageItem)?.takeIf { com.neddy.nnotes.canvas.AnimatedGifs.movieOf(it.image) == null }
+
+    override fun modifyPicture(item: ImageItem, look: com.neddy.nnotes.platform.ImageLook, mask: android.graphics.Bitmap?) {
+        val image = item.image
+        val doc = state.document
+        autosaveScope.launch {
+            val done = withContext(Dispatchers.IO) { com.neddy.nnotes.platform.ImageRetouch.write(image, look, mask, imageDir) }
+            if (done == null || state.document !== doc) message = appContext.getString(R.string.err_modify_image)
+            else if (item.image === image) swapPicture(com.neddy.nnotes.core.history.ReplaceImage(item, image to item.rect, done to item.rect, item.part))
         }
     }
 

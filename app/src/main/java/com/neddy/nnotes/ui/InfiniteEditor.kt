@@ -778,24 +778,42 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         val image = item.image
         val source = com.neddy.nnotes.core.model.ImageCrop.sourceRect(item, image.width, image.height, part)
         val cutLine = outline?.let { com.neddy.nnotes.core.model.ImageCrop.sourceOutline(item, image.width, image.height, it) }
+        val doc = document
         decodeExecutor.execute {
             val cut = if (com.neddy.nnotes.canvas.AnimatedGifs.movieOf(image) != null) image
             else com.neddy.nnotes.platform.ImageCropper.crop(image.file, image.width, image.height, source, dir, cutLine)
             mainHandler.post {
-                if (cut == null || item.image !== image) {
-                    if (cut == null) onMessage?.invoke(appContext.getString(R.string.err_crop), null)
+                val left = document !== doc // another canvas was opened meanwhile
+                if (cut == null || left || item.image !== image) {
+                    if (cut == null || left) onMessage?.invoke(appContext.getString(R.string.err_crop), null)
                     return@post
                 }
-                val cmd = com.neddy.nnotes.core.infinite.OnCanvas(
-                    document,
-                    com.neddy.nnotes.core.history.ReplaceImage(item, image to item.rect, cut to com.neddy.nnotes.core.model.ImageCrop.croppedRect(item, part), if (cut === image) com.neddy.nnotes.core.model.ImageCrop.partOf(item, part) else null),
-                    listOf(item),
-                )
-                cmd.redo()
-                history.push(cmd)
-                markDirty()
-                refresh()
-                publishOverlay()
+                swapPicture(item, com.neddy.nnotes.core.history.ReplaceImage(item, image to item.rect, cut to com.neddy.nnotes.core.model.ImageCrop.croppedRect(item, part), if (cut === image) com.neddy.nnotes.core.model.ImageCrop.partOf(item, part) else null))
+            }
+        }
+    }
+
+    private fun swapPicture(item: ImageItem, swap: com.neddy.nnotes.core.history.ReplaceImage) {
+        val cmd = com.neddy.nnotes.core.infinite.OnCanvas(document, swap, listOf(item))
+        cmd.redo()
+        history.push(cmd)
+        markDirty()
+        refresh()
+        publishOverlay()
+    }
+
+    override fun modifiablePicture(): ImageItem? =
+        (selection.items.singleOrNull() as? ImageItem)?.takeIf { com.neddy.nnotes.canvas.AnimatedGifs.movieOf(it.image) == null }
+
+    override fun modifyPicture(item: ImageItem, look: com.neddy.nnotes.platform.ImageLook, mask: android.graphics.Bitmap?) {
+        val dir = imageDir ?: return
+        val image = item.image
+        val doc = document
+        decodeExecutor.execute {
+            val done = com.neddy.nnotes.platform.ImageRetouch.write(image, look, mask, dir)
+            mainHandler.post {
+                if (done == null || document !== doc) onMessage?.invoke(appContext.getString(R.string.err_modify_image), null)
+                else if (item.image === image) swapPicture(item, com.neddy.nnotes.core.history.ReplaceImage(item, image to item.rect, done to item.rect, item.part))
             }
         }
     }

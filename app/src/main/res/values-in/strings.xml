@@ -952,6 +952,15 @@
     <string name="err_export_settings">Tidak dapat mengekspor setelan.</string>
     <string name="err_import_settings">File itu tidak berisi setelan Sponka.</string>
     <string name="crop">Pangkas</string>
+    <string name="modify_image">Ubah gambar</string>
+    <string name="image_original">Asli</string>
+    <string name="image_greyscale">Skala abu-abu</string>
+    <string name="image_transparency">Transparansi</string>
+    <string name="image_remove_background">Hapus latar belakang</string>
+    <string name="image_clear_hint">Ketuk warna pada gambar untuk menghapusnya.</string>
+    <string name="image_clear_tolerance">Toleransi warna</string>
+    <string name="image_background_failed">Latar belakang tidak ditemukan. Ketuk warnanya saja.</string>
+    <string name="err_modify_image">Gambar tidak dapat disimpan.</string>
     <string name="group">Kelompokkan</string>
     <string name="ungroup">Pisahkan grup</string>
     <string name="err_crop">Tidak dapat memangkas gambar.</string>

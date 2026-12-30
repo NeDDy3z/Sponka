@@ -1003,6 +1003,15 @@
     <string name="err_export_settings">تعذّر تصدير الإعدادات.</string>
     <string name="err_import_settings">لا يحتوي هذا الملف على إعدادات Sponka.</string>
     <string name="crop">اقتصاص</string>
+    <string name="modify_image">تعديل الصورة</string>
+    <string name="image_original">الأصل</string>
+    <string name="image_greyscale">تدرج الرمادي</string>
+    <string name="image_transparency">الشفافية</string>
+    <string name="image_remove_background">إزالة الخلفية</string>
+    <string name="image_clear_hint">انقر على لون في الصورة لإزالته.</string>
+    <string name="image_clear_tolerance">تفاوت اللون</string>
+    <string name="image_background_failed">تعذّر العثور على الخلفية. انقر على لونها بدلاً من ذلك.</string>
+    <string name="err_modify_image">تعذّر حفظ الصورة.</string>
     <string name="group">تجميع</string>
     <string name="ungroup">فك التجميع</string>
     <string name="err_crop">تعذّر اقتصاص الصورة.</string>

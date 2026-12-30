@@ -103,6 +103,7 @@ val com.neddy.nnotes.core.tools.SelectionAction.labelRes: Int
         com.neddy.nnotes.core.tools.SelectionAction.LOCK -> R.string.lock
         com.neddy.nnotes.core.tools.SelectionAction.PLAY -> R.string.audio_play
         com.neddy.nnotes.core.tools.SelectionAction.CROP -> R.string.crop
+        com.neddy.nnotes.core.tools.SelectionAction.MODIFY_IMAGE -> R.string.modify_image
         com.neddy.nnotes.core.tools.SelectionAction.SIZE -> R.string.selection_size
         com.neddy.nnotes.core.tools.SelectionAction.MIRROR -> R.string.mirror
         com.neddy.nnotes.core.tools.SelectionAction.AUDIO_RENAME -> R.string.audio_rename

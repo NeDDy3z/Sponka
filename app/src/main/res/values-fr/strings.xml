@@ -888,6 +888,15 @@
     <string name="err_export_settings">Impossible d\'exporter les réglages.</string>
     <string name="err_import_settings">Ce fichier ne contient aucun réglage Sponka.</string>
     <string name="crop">Recadrer</string>
+    <string name="modify_image">Modifier l\'image</string>
+    <string name="image_original">Original</string>
+    <string name="image_greyscale">Niveaux de gris</string>
+    <string name="image_transparency">Transparence</string>
+    <string name="image_remove_background">Supprimer l\'arrière-plan</string>
+    <string name="image_clear_hint">Touchez une couleur de l\'image pour l\'effacer.</string>
+    <string name="image_clear_tolerance">Tolérance de couleur</string>
+    <string name="image_background_failed">Arrière-plan introuvable. Touchez plutôt sa couleur.</string>
+    <string name="err_modify_image">Impossible d\'enregistrer l\'image.</string>
     <string name="group">Grouper</string>
     <string name="ungroup">Dissocier</string>
     <string name="err_crop">Impossible de recadrer l\'image.</string>

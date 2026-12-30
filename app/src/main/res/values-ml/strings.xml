@@ -963,6 +963,15 @@
     <string name="err_export_settings">ക്രമീകരണങ്ങൾ എക്സ്പോർട്ട് ചെയ്യാനായില്ല.</string>
     <string name="err_import_settings">ആ ഫയലിൽ Sponka ക്രമീകരണങ്ങളൊന്നുമില്ല.</string>
     <string name="crop">ക്രോപ്പ്</string>
+    <string name="modify_image">ചിത്രം മാറ്റുക</string>
+    <string name="image_original">യഥാർത്ഥം</string>
+    <string name="image_greyscale">ഗ്രേസ്കെയിൽ</string>
+    <string name="image_transparency">സുതാര്യത</string>
+    <string name="image_remove_background">പശ്ചാത്തലം നീക്കുക</string>
+    <string name="image_clear_hint">ചിത്രത്തിലെ ഒരു നിറം മായ്ക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="image_clear_tolerance">നിറ വ്യത്യാസ പരിധി</string>
+    <string name="image_background_failed">പശ്ചാത്തലം കണ്ടെത്താനായില്ല. പകരം അതിന്റെ നിറത്തിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="err_modify_image">ചിത്രം സംരക്ഷിക്കാനായില്ല.</string>
     <string name="group">ഗ്രൂപ്പ്</string>
     <string name="ungroup">ഗ്രൂപ്പ് മാറ്റുക</string>
     <string name="err_crop">ചിത്രം ക്രോപ്പ് ചെയ്യാനായില്ല.</string>

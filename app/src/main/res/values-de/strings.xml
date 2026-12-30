@@ -963,6 +963,15 @@
     <string name="err_export_settings">Die Einstellungen konnten nicht exportiert werden.</string>
     <string name="err_import_settings">Diese Datei enthält keine Sponka-Einstellungen.</string>
     <string name="crop">Zuschneiden</string>
+    <string name="modify_image">Bild bearbeiten</string>
+    <string name="image_original">Original</string>
+    <string name="image_greyscale">Graustufen</string>
+    <string name="image_transparency">Transparenz</string>
+    <string name="image_remove_background">Hintergrund entfernen</string>
+    <string name="image_clear_hint">Tippe auf eine Farbe im Bild, um sie zu entfernen.</string>
+    <string name="image_clear_tolerance">Farbtoleranz</string>
+    <string name="image_background_failed">Der Hintergrund wurde nicht erkannt. Tippe stattdessen auf seine Farbe.</string>
+    <string name="err_modify_image">Das Bild konnte nicht gespeichert werden.</string>
     <string name="group">Gruppieren</string>
     <string name="ungroup">Gruppierung aufheben</string>
     <string name="err_crop">Das Bild konnte nicht zugeschnitten werden.</string>

@@ -10,6 +10,7 @@ enum class SelectionAction(val id: String, val onBarByDefault: Boolean) {
     LOCK("lock", true),
     PLAY("play", true),
     CROP("crop", true),
+    MODIFY_IMAGE("modify_image", true),
     SIZE("size", true),
     MIRROR("mirror", true),
     AUDIO_RENAME("audio_rename", false),

@@ -964,6 +964,15 @@
     <string name="err_export_settings">Couldn’t export the settings.</string>
     <string name="err_import_settings">That file holds no Sponka settings.</string>
     <string name="crop">Crop</string>
+    <string name="modify_image">Modify image</string>
+    <string name="image_original">Original</string>
+    <string name="image_greyscale">Greyscale</string>
+    <string name="image_transparency">Transparency</string>
+    <string name="image_remove_background">Remove background</string>
+    <string name="image_clear_hint">Tap a colour in the picture to clear it.</string>
+    <string name="image_clear_tolerance">Colour tolerance</string>
+    <string name="image_background_failed">Couldn\'t find the background. Tap its colour instead.</string>
+    <string name="err_modify_image">Couldn\'t save the image.</string>
     <string name="group">Group</string>
     <string name="ungroup">Ungroup</string>
     <string name="err_crop">Couldn’t crop the picture.</string>

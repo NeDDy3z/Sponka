@@ -963,6 +963,15 @@
     <string name="err_export_settings">Ayarlar dışa aktarılamadı.</string>
     <string name="err_import_settings">Bu dosya Sponka ayarı içermiyor.</string>
     <string name="crop">Kırp</string>
+    <string name="modify_image">Resmi düzenle</string>
+    <string name="image_original">Orijinal</string>
+    <string name="image_greyscale">Gri tonlama</string>
+    <string name="image_transparency">Saydamlık</string>
+    <string name="image_remove_background">Arka planı kaldır</string>
+    <string name="image_clear_hint">Silmek için resimdeki bir renge dokunun.</string>
+    <string name="image_clear_tolerance">Renk toleransı</string>
+    <string name="image_background_failed">Arka plan bulunamadı. Bunun yerine rengine dokunun.</string>
+    <string name="err_modify_image">Resim kaydedilemedi.</string>
     <string name="group">Grupla</string>
     <string name="ungroup">Grubu çöz</string>
     <string name="err_crop">Resim kırpılamadı.</string>

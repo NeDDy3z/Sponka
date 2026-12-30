@@ -982,6 +982,15 @@
     <string name="err_export_settings">Nie udało się wyeksportować ustawień.</string>
     <string name="err_import_settings">Ten plik nie zawiera ustawień Sponka.</string>
     <string name="crop">Przytnij</string>
+    <string name="modify_image">Modyfikuj obraz</string>
+    <string name="image_original">Oryginał</string>
+    <string name="image_greyscale">Skala szarości</string>
+    <string name="image_transparency">Przezroczystość</string>
+    <string name="image_remove_background">Usuń tło</string>
+    <string name="image_clear_hint">Stuknij kolor na obrazie, aby go usunąć.</string>
+    <string name="image_clear_tolerance">Tolerancja koloru</string>
+    <string name="image_background_failed">Nie znaleziono tła. Zamiast tego stuknij jego kolor.</string>
+    <string name="err_modify_image">Nie udało się zapisać obrazu.</string>
     <string name="group">Grupuj</string>
     <string name="ungroup">Rozgrupuj</string>
     <string name="err_crop">Nie udało się przyciąć obrazu.</string>

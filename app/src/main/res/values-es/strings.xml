@@ -897,6 +897,15 @@
     <string name="err_export_settings">No se pudieron exportar los ajustes.</string>
     <string name="err_import_settings">Ese archivo no contiene ajustes de Sponka.</string>
     <string name="crop">Recortar</string>
+    <string name="modify_image">Modificar imagen</string>
+    <string name="image_original">Original</string>
+    <string name="image_greyscale">Escala de grises</string>
+    <string name="image_transparency">Transparencia</string>
+    <string name="image_remove_background">Quitar fondo</string>
+    <string name="image_clear_hint">Toca un color de la imagen para borrarlo.</string>
+    <string name="image_clear_tolerance">Tolerancia de color</string>
+    <string name="image_background_failed">No se encontró el fondo. Toca su color.</string>
+    <string name="err_modify_image">No se pudo guardar la imagen.</string>
     <string name="group">Agrupar</string>
     <string name="ungroup">Desagrupar</string>
     <string name="err_crop">No se pudo recortar la imagen.</string>

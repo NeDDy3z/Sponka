@@ -826,6 +826,15 @@
     <string name="err_export_settings">无法导出设置。</string>
     <string name="err_import_settings">该文件不含 Sponka 设置。</string>
     <string name="crop">裁剪</string>
+    <string name="modify_image">修改图片</string>
+    <string name="image_original">原图</string>
+    <string name="image_greyscale">灰度</string>
+    <string name="image_transparency">透明度</string>
+    <string name="image_remove_background">移除背景</string>
+    <string name="image_clear_hint">点按图片中的颜色即可将其清除。</string>
+    <string name="image_clear_tolerance">颜色容差</string>
+    <string name="image_background_failed">找不到背景。请改为点按背景颜色。</string>
+    <string name="err_modify_image">无法保存图片。</string>
     <string name="group">组合</string>
     <string name="ungroup">取消组合</string>
     <string name="err_crop">无法裁剪图片。</string>

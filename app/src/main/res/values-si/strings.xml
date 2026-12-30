@@ -963,6 +963,15 @@
     <string name="err_export_settings">සැකසීම් අපනයනය කළ නොහැකි විය.</string>
     <string name="err_import_settings">එම ගොනුවේ Sponka සැකසීම් නැත.</string>
     <string name="crop">කප්පාදු කරන්න</string>
+    <string name="modify_image">රූපය වෙනස් කරන්න</string>
+    <string name="image_original">මුල් පිටපත</string>
+    <string name="image_greyscale">අළු පරිමාණය</string>
+    <string name="image_transparency">විනිවිදභාවය</string>
+    <string name="image_remove_background">පසුබිම ඉවත් කරන්න</string>
+    <string name="image_clear_hint">රූපයේ වර්ණයක් මැකීමට එය තට්ටු කරන්න.</string>
+    <string name="image_clear_tolerance">වර්ණ සහනය</string>
+    <string name="image_background_failed">පසුබිම සොයාගත නොහැකි විය. ඒ වෙනුවට එහි වර්ණය තට්ටු කරන්න.</string>
+    <string name="err_modify_image">රූපය සුරැකීමට නොහැකි විය.</string>
     <string name="group">සමූහ කරන්න</string>
     <string name="ungroup">සමූහය ඉවත් කරන්න</string>
     <string name="err_crop">පින්තූරය කප්පාදු කළ නොහැකි විය.</string>

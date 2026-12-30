@@ -953,6 +953,15 @@
     <string name="err_export_settings">설정을 내보낼 수 없습니다.</string>
     <string name="err_import_settings">이 파일에는 Sponka 설정이 없습니다.</string>
     <string name="crop">자르기</string>
+    <string name="modify_image">이미지 수정</string>
+    <string name="image_original">원본</string>
+    <string name="image_greyscale">회색조</string>
+    <string name="image_transparency">투명도</string>
+    <string name="image_remove_background">배경 제거</string>
+    <string name="image_clear_hint">그림에서 색을 탭하면 지워집니다.</string>
+    <string name="image_clear_tolerance">색상 허용 범위</string>
+    <string name="image_background_failed">배경을 찾지 못했습니다. 대신 배경색을 탭하세요.</string>
+    <string name="err_modify_image">이미지를 저장할 수 없습니다.</string>
     <string name="group">그룹화</string>
     <string name="ungroup">그룹 해제</string>
     <string name="err_crop">사진을 자를 수 없습니다.</string>

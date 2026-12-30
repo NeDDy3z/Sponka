@@ -953,6 +953,15 @@
     <string name="err_export_settings">ไม่สามารถส่งออกการตั้งค่าได้</string>
     <string name="err_import_settings">ไฟล์นั้นไม่มีการตั้งค่าของ Sponka</string>
     <string name="crop">ครอบตัด</string>
+    <string name="modify_image">ปรับแต่งรูปภาพ</string>
+    <string name="image_original">ต้นฉบับ</string>
+    <string name="image_greyscale">ระดับสีเทา</string>
+    <string name="image_transparency">ความโปร่งใส</string>
+    <string name="image_remove_background">ลบพื้นหลัง</string>
+    <string name="image_clear_hint">แตะสีในรูปภาพเพื่อลบออก</string>
+    <string name="image_clear_tolerance">ค่าความต่างของสี</string>
+    <string name="image_background_failed">ไม่พบพื้นหลัง ให้แตะสีของพื้นหลังแทน</string>
+    <string name="err_modify_image">บันทึกรูปภาพไม่ได้</string>
     <string name="group">จัดกลุ่ม</string>
     <string name="ungroup">ยกเลิกการจัดกลุ่ม</string>
     <string name="err_crop">ไม่สามารถครอบตัดรูปภาพได้</string>

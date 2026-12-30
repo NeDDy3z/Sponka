@@ -190,6 +190,8 @@ dependencies {
     "playImplementation"(libs.mlkit.digital.ink)
     "githubImplementation"(libs.bundles.mlkit.text)
     "playImplementation"(libs.bundles.mlkit.text)
+    "githubImplementation"(libs.mlkit.subject)
+    "playImplementation"(libs.mlkit.subject)
     "githubImplementation"(libs.play.services.auth)
     "playImplementation"(libs.play.services.auth)
     "playImplementation"(libs.play.app.update)

@@ -963,6 +963,15 @@
     <string name="err_export_settings">Det gick inte att exportera inställningarna.</string>
     <string name="err_import_settings">Filen innehåller inga Sponka-inställningar.</string>
     <string name="crop">Beskär</string>
+    <string name="modify_image">Ändra bild</string>
+    <string name="image_original">Original</string>
+    <string name="image_greyscale">Gråskala</string>
+    <string name="image_transparency">Genomskinlighet</string>
+    <string name="image_remove_background">Ta bort bakgrund</string>
+    <string name="image_clear_hint">Tryck på en färg i bilden för att ta bort den.</string>
+    <string name="image_clear_tolerance">Färgtolerans</string>
+    <string name="image_background_failed">Bakgrunden hittades inte. Tryck på dess färg i stället.</string>
+    <string name="err_modify_image">Det gick inte att spara bilden.</string>
     <string name="group">Gruppera</string>
     <string name="ungroup">Dela upp grupp</string>
     <string name="err_crop">Det gick inte att beskära bilden.</string>

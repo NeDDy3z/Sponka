@@ -930,6 +930,15 @@
     <string name="err_export_settings">Не вдалося експортувати налаштування.</string>
     <string name="err_import_settings">У цьому файлі немає налаштувань Sponka.</string>
     <string name="crop">Обрізати</string>
+    <string name="modify_image">Змінити зображення</string>
+    <string name="image_original">Оригінал</string>
+    <string name="image_greyscale">Відтінки сірого</string>
+    <string name="image_transparency">Прозорість</string>
+    <string name="image_remove_background">Видалити фон</string>
+    <string name="image_clear_hint">Торкніться кольору на зображенні, щоб прибрати його.</string>
+    <string name="image_clear_tolerance">Допуск кольору</string>
+    <string name="image_background_failed">Не вдалося знайти фон. Торкніться його кольору.</string>
+    <string name="err_modify_image">Не вдалося зберегти зображення.</string>
     <string name="group">Згрупувати</string>
     <string name="ungroup">Розгрупувати</string>
     <string name="err_crop">Не вдалося обрізати зображення.</string>

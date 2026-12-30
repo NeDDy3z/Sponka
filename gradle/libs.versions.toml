@@ -15,6 +15,7 @@ work = "2.9.1"
 mlkitDigitalInk = "19.0.0"
 mlkitText = "19.0.2"
 mlkitTextCjk = "16.0.2"
+mlkitSubject = "16.0.0-beta1"
 kxml2 = "2.3.0"
 latex = "1.6.3-kt2.1.0"
 onnxruntime = "1.30.0"
@@ -47,6 +48,7 @@ androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", ve
 mlkit-digital-ink = { group = "com.google.mlkit", name = "digital-ink-recognition", version.ref = "mlkitDigitalInk" }
 mlkit-text = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition", version.ref = "mlkitText" }
 mlkit-text-japanese = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition-japanese", version.ref = "mlkitTextCjk" }
+mlkit-subject = { group = "com.google.android.gms", name = "play-services-mlkit-subject-segmentation", version.ref = "mlkitSubject" }
 mlkit-text-korean = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition-korean", version.ref = "mlkitTextCjk" }
 commonmark-autolink = { group = "org.commonmark", name = "commonmark-ext-autolink", version.ref = "commonmark" }
 latex-base = { group = "io.github.huarangmeng", name = "latex-base", version.ref = "latex" }

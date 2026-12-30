@@ -290,6 +290,12 @@ interface SelectionMenuHost : SwatchHost {
     /** Put that picture in crop mode, the frame standing over it. */
     fun startCrop()
 
+    /** The selection when it is a lone picture that can be redrawn; null otherwise, and for a playing GIF. */
+    fun modifiablePicture(): com.neddy.nnotes.core.model.ImageItem?
+
+    /** Redraw [item]'s picture with [look], clear where [mask] is, as one undo step (async). */
+    fun modifyPicture(item: com.neddy.nnotes.core.model.ImageItem, look: com.neddy.nnotes.platform.ImageLook, mask: android.graphics.Bitmap?)
+
     /** Pixels per inch of the document's units, to show sizes in mm. */
     fun documentDpi(): Int
 
@@ -325,6 +331,7 @@ fun SelectionMenu(
     var mathDialogOpen by remember { mutableStateOf(false) }
     var renamingAudio by remember { mutableStateOf<com.neddy.nnotes.core.model.AudioItem?>(null) }
     var sizeDialogOpen by remember { mutableStateOf(false) }
+    var modifying by remember { mutableStateOf<com.neddy.nnotes.core.model.ImageItem?>(null) }
     // Grouping changes nothing the bar observes, so each run bumps this to swap Group and Ungroup.
     var regrouped by remember { mutableIntStateOf(0) }
 
@@ -348,6 +355,7 @@ fun SelectionMenu(
         SelectionAction.AUDIO_SAVE -> audio != null && onSaveAudio != null
         SelectionAction.AUDIO_SHARE -> audio != null && onShareAudio != null
         SelectionAction.CROP -> host.canCropSelection()
+        SelectionAction.MODIFY_IMAGE -> host.modifiablePicture() != null
         SelectionAction.SIZE -> size != null
         SelectionAction.MIRROR -> host.canMirrorSelection()
         // Nothing selected carries ink, a fill or text colour: an image has nothing to restyle.
@@ -389,6 +397,7 @@ fun SelectionMenu(
             SelectionAction.LOCK -> host.lockSelection()
             SelectionAction.PLAY -> host.playSelectedAudio()
             SelectionAction.CROP -> host.startCrop()
+            SelectionAction.MODIFY_IMAGE -> modifying = host.modifiablePicture()
             SelectionAction.SIZE -> sizeDialogOpen = true
             SelectionAction.AUDIO_RENAME -> renamingAudio = audio
             SelectionAction.AUDIO_SAVE -> audio?.let { onSaveAudio?.invoke(it) }
@@ -515,6 +524,9 @@ fun SelectionMenu(
                 onDismiss = { linkDialogOpen = false },
             )
         }
+        modifying?.let { item ->
+            ModifyImageDialog(item, onDismiss = { modifying = null }) { look, mask -> modifying = null; host.modifyPicture(item, look, mask) }
+        }
         if (sizeDialogOpen && size != null) {
             SizeDialog(
                 initial = size,
@@ -540,6 +552,7 @@ val SelectionAction.icon: ImageVector
         SelectionAction.LOCK -> NnotesIcons.lock
         SelectionAction.PLAY -> NnotesIcons.play
         SelectionAction.CROP -> NnotesIcons.crop
+        SelectionAction.MODIFY_IMAGE -> NnotesIcons.sliders
         SelectionAction.SIZE -> NnotesIcons.resize
         SelectionAction.MIRROR -> NnotesIcons.mirror
         SelectionAction.AUDIO_RENAME -> NnotesIcons.rename

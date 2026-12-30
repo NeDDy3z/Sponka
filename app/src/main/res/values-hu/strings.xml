@@ -963,6 +963,15 @@
     <string name="err_export_settings">Nem sikerült exportálni a beállításokat.</string>
     <string name="err_import_settings">Ez a fájl nem tartalmaz Sponka-beállításokat.</string>
     <string name="crop">Körülvágás</string>
+    <string name="modify_image">Kép módosítása</string>
+    <string name="image_original">Eredeti</string>
+    <string name="image_greyscale">Szürkeárnyalatos</string>
+    <string name="image_transparency">Átlátszóság</string>
+    <string name="image_remove_background">Háttér eltávolítása</string>
+    <string name="image_clear_hint">Koppints egy színre a képen az eltávolításához.</string>
+    <string name="image_clear_tolerance">Színtűrés</string>
+    <string name="image_background_failed">Nem található a háttér. Koppints inkább a színére.</string>
+    <string name="err_modify_image">A képet nem sikerült menteni.</string>
     <string name="group">Csoportosítás</string>
     <string name="ungroup">Csoportbontás</string>
     <string name="err_crop">Nem sikerült körülvágni a képet.</string>

@@ -906,6 +906,15 @@
     <string name="err_export_settings">Nastavení se nepodařilo exportovat.</string>
     <string name="err_import_settings">Tento soubor neobsahuje žádné nastavení Sponky.</string>
     <string name="crop">Oříznout</string>
+    <string name="modify_image">Upravit obrázek</string>
+    <string name="image_original">Původní</string>
+    <string name="image_greyscale">Stupně šedi</string>
+    <string name="image_transparency">Průhlednost</string>
+    <string name="image_remove_background">Odstranit pozadí</string>
+    <string name="image_clear_hint">Klepnutím na barvu v obrázku ji odstraníte.</string>
+    <string name="image_clear_tolerance">Tolerance barvy</string>
+    <string name="image_background_failed">Pozadí se nepodařilo najít. Klepněte místo toho na jeho barvu.</string>
+    <string name="err_modify_image">Obrázek se nepodařilo uložit.</string>
     <string name="group">Seskupit</string>
     <string name="ungroup">Zrušit seskupení</string>
     <string name="err_crop">Obrázek se nepodařilo oříznout.</string>

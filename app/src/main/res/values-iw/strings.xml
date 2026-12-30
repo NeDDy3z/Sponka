@@ -973,6 +973,15 @@
     <string name="err_export_settings">לא ניתן לייצא את ההגדרות.</string>
     <string name="err_import_settings">אין בקובץ הזה הגדרות של Sponka.</string>
     <string name="crop">חיתוך</string>
+    <string name="modify_image">עריכת תמונה</string>
+    <string name="image_original">מקור</string>
+    <string name="image_greyscale">גווני אפור</string>
+    <string name="image_transparency">שקיפות</string>
+    <string name="image_remove_background">הסרת הרקע</string>
+    <string name="image_clear_hint">הקישו על צבע בתמונה כדי להסיר אותו.</string>
+    <string name="image_clear_tolerance">סבילות צבע</string>
+    <string name="image_background_failed">הרקע לא נמצא. הקישו על הצבע שלו במקום זאת.</string>
+    <string name="err_modify_image">לא ניתן לשמור את התמונה.</string>
     <string name="group">קיבוץ</string>
     <string name="ungroup">ביטול הקיבוץ</string>
     <string name="err_crop">לא ניתן לחתוך את התמונה.</string>
