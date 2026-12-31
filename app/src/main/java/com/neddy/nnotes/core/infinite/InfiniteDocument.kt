@@ -86,11 +86,17 @@ class InfiniteDocument(
 
     val index = SpatialIndex()
 
+    /** The user's layers; items name theirs through [CanvasItem.layer], and [items] stays grouped in their order. */
+    val layers = com.neddy.nnotes.core.model.LayerStack()
+
     /** Lazily rebuilt map from item to z position, used to sort a culled query back into order. */
     private var order: IdentityHashMap<CanvasItem, Int>? = null
 
     private var cachedContentBounds: Rect? = null
     private var contentBoundsValid = false
+
+    /** The layers [cachedContentBounds] was measured under. */
+    private var boundsLayers: List<com.neddy.nnotes.core.model.Layer>? = null
 
     val isEmpty: Boolean get() = backing.isEmpty()
 
@@ -115,10 +121,22 @@ class InfiniteDocument(
     fun snapshotForWrite(): InfiniteDocument {
         val copy = InfiniteDocument(dpi, path, displayName, dirty, background, waypoints.toMutableList(), lastView, created)
         copy.backing.addAll(backing)
+        copy.layers.restore(layers)
         return copy
     }
 
     // --- structural mutation ---
+
+    /** Puts [item] on the [com.neddy.nnotes.core.model.LayerStack.landing] layer, above what that layer already holds. */
+    fun addOnLayer(item: CanvasItem) = addAllOnLayer(listOf(item))
+
+    /** [addOnLayer] for several items, kept in their order; with [keep], each on the layer it names while that is open. */
+    fun addAllOnLayer(newItems: List<CanvasItem>, keep: Boolean = false) {
+        for (item in newItems) {
+            if (!keep || !layers.open(item.layer)) item.layer = layers.landing()
+            add(layers.slotFor(backing, item), item)
+        }
+    }
 
     fun add(item: CanvasItem) {
         backing.add(item)
@@ -177,6 +195,15 @@ class InfiniteDocument(
      * undo and redo restore exact ordering however many splits happened in one drag.
      */
     fun replaceAll(newItems: List<CanvasItem>) {
+        if (newItems.size == backing.size && newItems.isNotEmpty() && newItems.all(::holds)) {
+            // The same items in another order: nothing to file or draw afresh.
+            val order = newItems.toList()
+            backing.clear()
+            backing.addAll(order)
+            invalidateDerived()
+            listener?.onOrderChanged()
+            return
+        }
         backing.clear()
         backing.addAll(newItems)
         index.clear()
@@ -280,16 +307,18 @@ class InfiniteDocument(
         return out
     }
 
-    /** Union of every item's paint bounds, or null on an empty canvas. Cached between edits. */
+    /** Union of every shown item's paint bounds, or null when there are none. Cached between edits. */
     fun contentBounds(): Rect? {
-        if (contentBoundsValid) return cachedContentBounds
+        if (contentBoundsValid && boundsLayers == layers.layers) return cachedContentBounds
         var acc: Rect? = null
         for (item in backing) {
+            if (!layers.shows(item)) continue
             val b = item.paintBounds()
             if (!b.isFinite()) continue
             acc = acc?.union(b) ?: b
         }
         cachedContentBounds = acc
+        boundsLayers = layers.layers.toList()
         contentBoundsValid = true
         return acc
     }
@@ -309,6 +338,6 @@ class InfiniteDocument(
 
     companion object {
         /** Extension of the on-disk bundle. */
-        const val EXTENSION = "xcanvas"
+        const val EXTENSION = "spkc"
     }
 }

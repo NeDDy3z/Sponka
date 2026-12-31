@@ -276,6 +276,16 @@ class EditorActivity : ComponentActivity() {
                         com.neddy.nnotes.ui.EyedropperOverlay()
                         SyncStrip(ed)
                     }
+                    LaunchedEffect(ready, ed.onboardingOpen, ed.browseRoot) { if (ready && !ed.onboardingOpen) ed.checkOldFiles() }
+                    LaunchedEffect(ready) {
+                        if (!ready) return@LaunchedEffect
+                        var running = SyncManager.status.value.running
+                        SyncManager.status.collect { s ->
+                            if (running && !s.running && !ed.onboardingOpen) ed.checkOldFiles()
+                            running = s.running
+                        }
+                    }
+                    com.neddy.nnotes.ui.ConvertPrompt(ed)
                     com.neddy.nnotes.ui.UpdatePrompt(ed, ready, rebuilt)
                 }
             }
@@ -890,7 +900,7 @@ private fun EditorScreen(
     /** Open the "Save as" picker for [target], remembering which pane its result belongs to. */
     fun launchSaveAs(target: Editor) {
         savePane = target
-        if (target.openIsPdf) createPdfLauncher.launch("${target.title}.pdf") else createLauncher.launch("${target.title}.xnote")
+        if (target.openIsPdf) createPdfLauncher.launch("${target.title}.pdf") else createLauncher.launch(target.title + com.neddy.nnotes.core.util.DocumentKind.NOTE.suffix)
     }
 
     fun saveOrPrompt() {
@@ -1006,11 +1016,12 @@ private fun EditorScreen(
     /** Read the file at [uriStr] into [target]. The extension picks the surface: the two document
      *  types share the explorer but not much else. Reads off-thread behind the "Opening note…"
      *  spinner so a big embedded PDF doesn't freeze the UI. */
-    suspend fun openInto(target: Editor, uriStr: String) {
+    suspend fun openInto(target: Editor, picked: String) {
         opensRunning++
         try {
             // Off the main thread: the provider query cost a frame on every tab switch.
-            val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(uriStr)) }
+            val shownName = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { displayNameOf(resolver, Uri.parse(picked)) }
+            val (uriStr, name) = if (editor.preferences.autoConvert == true) editor.convertOldFile(picked, shownName) else picked to shownName
             // A read-only file never opens as a note, e.g. from a tab left by a version that did so.
             if (name != null && com.neddy.nnotes.core.util.ReaderKind.isReadable(name)) {
                 readerStack.add(com.neddy.nnotes.ui.ReaderFile(uriStr, name))
@@ -1175,6 +1186,17 @@ private fun EditorScreen(
         }
     }
 
+    var askHiddenLayers by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    // Exports [pages] of an open note, or all of it, asking first about what it hides.
+    fun exportOpenPdf(from: Editor, pages: List<Int>?, shareDir: Boolean, onReady: (java.io.File) -> Unit) {
+        val export = { allLayers: Boolean ->
+            runPdfExport(from.title, shareDir,
+                render = { o, prog, cancel -> if (pages == null) from.exportPdf(o, prog, cancel, allLayers) else from.exportPagesToPdf(pages, o, prog, cancel, allLayers) },
+                onReady = onReady)
+        }
+        if (from.hidesSomething(pages)) askHiddenLayers = export else export(from.preferences.pdfAllLayers)
+    }
+
     nextSaveCopy = {
         saveCopyQueue.firstOrNull()?.let { src ->
             saveCopyQueue = saveCopyQueue.drop(1)
@@ -1303,8 +1325,7 @@ private fun EditorScreen(
         if (pages.isEmpty()) return
         val stem = from.title
         if (asPdf) {
-            runPdfExport(stem, shareDir = true,
-                render = { o, prog, cancel -> from.exportPagesToPdf(pages, o, prog, cancel) },
+            exportOpenPdf(from, pages, shareDir = true,
                 onReady = { temp -> runCatching { launchShare(temp, stem, "application/pdf") }.onFailure { editor.message = context.getString(R.string.err_share_pages) } })
             return
         }
@@ -1334,8 +1355,7 @@ private fun EditorScreen(
 
     fun savePagesAsPdf(from: Editor, pages: List<Int>) {
         if (pages.isEmpty()) return
-        runPdfExport(from.title, shareDir = false,
-            render = { o, prog, cancel -> from.exportPagesToPdf(pages, o, prog, cancel) },
+        exportOpenPdf(from, pages, shareDir = false,
             onReady = { temp -> pendingExportTemp = temp; savePdfLauncher.launch("${from.title}.pdf") })
     }
 
@@ -1356,8 +1376,7 @@ private fun EditorScreen(
             saveAs = { launchSaveAs(editor.active) },
             exportPdf = {
                 val from = editor.active
-                runPdfExport(from.title, shareDir = false,
-                    render = { o, prog, cancel -> from.exportPdf(o, prog, cancel) },
+                exportOpenPdf(from, null, shareDir = false,
                     onReady = { temp -> pendingExportTemp = temp; savePdfLauncher.launch("${from.title}.pdf") })
             },
             preferences = { backstageView = com.neddy.nnotes.ui.BackstageView.PREFERENCES; guardedAll { editor.goHomeAll() } },
@@ -1706,9 +1725,8 @@ private fun EditorScreen(
                         onDismiss = { renamingTab = null },
                         onConfirm = { name ->
                             renamingTab = null
-                            val kind = com.neddy.nnotes.core.util.DocumentKind.ofName(tab.name) ?: com.neddy.nnotes.core.util.DocumentKind.NOTE
                             val fileName = if (readable) name.trim() + "." + tab.name.substringAfterLast('.')
-                            else com.neddy.nnotes.core.util.DocumentKind.withSuffix(com.neddy.nnotes.core.util.DocumentKind.stripSuffix(name.trim()), kind)
+                            else com.neddy.nnotes.core.util.DocumentKind.renamed(name.trim(), tab.name)
                             if (!editor.renameDocument(tab.uri, fileName)) editor.message = failed
                         },
                     )
@@ -1754,6 +1772,7 @@ private fun EditorScreen(
                         onDropOut = { t, first -> tabActions.splitTab(t.uri, before = first) },
                     )
                 }
+                if (reader == null && pane.noteOpen && pane.oldFormatOpen) com.neddy.nnotes.ui.OldFormatBar(pane)
             }
             SplitHost(editor, actions, readerSplit, tabStrip, tabDrop, tabActions::swapSides) { file, modifier ->
                 Box(modifier) {
@@ -1926,6 +1945,9 @@ private fun EditorScreen(
                 }
             },
         )
+    }
+    askHiddenLayers?.let { export ->
+        com.neddy.nnotes.ui.HiddenLayersDialog(editor.preferences.pdfAllLayers, onDismiss = { askHiddenLayers = null }, onExport = export)
     }
     exportProgress?.let { p ->
         PdfExportDialog(done = p.done, total = p.total, counting = p.counting, onCancel = {

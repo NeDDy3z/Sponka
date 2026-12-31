@@ -143,6 +143,20 @@ class SettingsTest {
         }
     }
 
+    @Test fun aToolKeptToTheActiveLayerStaysSo() {
+        val eraser = Settings().configFor(Tool.ERASER)
+        assertTrue(eraser.allLayers)
+        val back = Settings.fromJson(Settings(tools = mapOf(Tool.ERASER to eraser.copy(allLayers = false))).toJson())
+        assertFalse(back.configFor(Tool.ERASER).allLayers)
+        assertTrue(back.configFor(Tool.SELECT).allLayers)
+    }
+
+    @Test fun aToolKeepsItsLayer() {
+        val back = Settings.fromJson(Settings(tools = mapOf(Tool.PEN to Settings().configFor(Tool.PEN).copy(layerName = "Sketch"))).toJson())
+        assertEquals("Sketch", back.configFor(Tool.PEN).layerName)
+        assertNull(back.configFor(Tool.HIGHLIGHTER).layerName)
+    }
+
     @Test fun roundTripPreservesValues() {
         val original = Settings(
             tools = mapOf(Tool.PEN to com.neddy.nnotes.core.tools.ToolConfig(5.0, false, 0.2, 0.1, Rgba(1, 2, 3, 255))),
@@ -345,6 +359,11 @@ class SettingsTest {
         assertTrue(Settings.fromJson(JSONObject()).prefs.pdfHeadingBookmarks)
         val back = Settings.fromJson(Settings(prefs = Preferences(pdfHeadingBookmarks = false)).toJson()).prefs
         assertFalse(back.pdfHeadingBookmarks)
+    }
+
+    @Test fun hiddenLayersStayOutOfAPdfUntilTurnedOn() {
+        assertFalse(Settings.fromJson(JSONObject()).prefs.pdfAllLayers)
+        assertTrue(Settings.fromJson(Settings(prefs = Preferences(pdfAllLayers = true)).toJson()).prefs.pdfAllLayers)
     }
 
     @Test fun autoScrollSpeedRoundTripsAndStaysInRange() {

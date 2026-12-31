@@ -47,6 +47,8 @@ import com.neddy.nnotes.core.tools.InkPalette
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConfig
 import com.neddy.nnotes.core.tools.ToolDefaults
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -168,6 +170,65 @@ class DocumentCodecTest {
         assertEquals(1, Regex("\"group\"").findAll(manifestOf(out.toByteArray())).count())
         val back = roundTrip(doc).pages[0].items
         assertEquals(listOf(4, null), back.map { it.group })
+    }
+
+    @Test fun anOldFileAndAPdfKeepTheFormatOlderAppsReadUntilTheyHaveLayers() {
+        fun head(name: String?, layers: List<Layer> = listOf(Layer(0))): String {
+            val doc = Document(dpi = 150).apply { displayName = name; pages.add(Page(10.0, 10.0)) }
+            doc.layers.restore(LayerStack(layers))
+            return manifestOf(bytesOf(doc)).take(40)
+        }
+        val old = "{\"format\":\"xnote\",\"version\":1,"
+        val new = "{\"format\":\"spkn\",\"version\":2,"
+        assertTrue(head("a.xnote").startsWith(old))
+        assertTrue(head("a.pdf").startsWith(old))
+        assertTrue(head("a.spkn").startsWith(new))
+        assertTrue(head(null).startsWith(new))
+        assertTrue(head("a.pdf", listOf(Layer(0), Layer(1))).startsWith(new))
+    }
+
+    @Test fun layersAndTheirItemsSurviveARoundTrip() {
+        val doc = Document.blank(count = 1)
+        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(3, "Sketch", visible = false), Layer(5, locked = true, opacity = 35, multiply = true))).also { it.active = 3; it.pdfHidden = true })
+        doc.pages[0].hiddenLayers = setOf(5, LayerStack.PDF)
+        val bottom = Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0)))
+        val sketch = Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(3.0, 4.0, 1.0))).also { it.layer = 3 }
+        doc.pages[0].items.addAll(listOf(bottom, sketch))
+        val back = roundTrip(doc)
+        assertEquals(doc.layers.layers, back.layers.layers)
+        assertEquals(3, back.layers.active)
+        assertTrue(back.layers.pdfHidden)
+        assertEquals(setOf(5, LayerStack.PDF), back.pages[0].hiddenLayers)
+        assertEquals(listOf(0, 3), back.pages[0].items.map { it.layer })
+    }
+
+    @Test fun aNoteWithoutLayersWritesNoneAndReadsOntoTheDefaultLayer() {
+        val doc = Document.blank(count = 1)
+        doc.pages[0].items.add(Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0))))
+        val out = ByteArrayOutputStream()
+        codec.write(doc, out)
+        val manifest = manifestOf(out.toByteArray())
+        assertFalse(manifest.contains("\"layers\"") || manifest.contains("\"layer\""))
+        val back = roundTrip(doc)
+        assertTrue(back.layers.isDefault)
+        assertEquals(listOf(0), back.pages[0].items.map { it.layer })
+    }
+
+    @Test fun itemsOnALayerTheFileDoesNotListLandOnTheBottomInLayerOrder() {
+        val out = ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use {
+            it.putNextEntry(java.util.zip.ZipEntry("manifest.json"))
+            it.write(
+                ("{\"format\":\"spkn\",\"version\":2,\"layers\":[{\"id\":0},{\"id\":1}],\"pages\":[" +
+                    "{\"width\":100,\"height\":100,\"items\":[" +
+                    "{\"kind\":\"text\",\"pos\":[1,2],\"text\":\"top\",\"layer\":1}," +
+                    "{\"kind\":\"text\",\"pos\":[1,2],\"text\":\"lost\",\"layer\":9}]}]}").toByteArray(),
+            )
+            it.closeEntry()
+        }
+        val items = codec.read(ByteArrayInputStream(out.toByteArray())).pages[0].items
+        assertEquals(listOf("lost", "top"), items.map { (it as TextItem).text })
+        assertEquals(listOf(0, 1), items.map { it.layer })
     }
 
     @Test fun aHighlighterKeptBehindStaysBehindThroughASave() {
@@ -832,7 +893,7 @@ class DocumentCodecTest {
             }
         }
         assertEquals(
-            "{\"format\":\"xnote\",\"version\":1,\"writer\":${DocumentCodec.WRITER},\"dpi\":150,\"has_pdf\":false," +
+            "{\"format\":\"spkn\",\"version\":2,\"writer\":${DocumentCodec.WRITER},\"dpi\":150,\"has_pdf\":false," +
                 "\"bookmarks\":[{\"page\":0,\"label\":\"Intro\"}]," +
                 "\"pages\":[{\"width\":100,\"height\":200,\"pdf_page\":null,\"items\":[" +
                 "{\"kind\":\"stroke\",\"tool\":\"speed\",\"config\":{\"base_width\":3.5," +
@@ -1312,8 +1373,8 @@ class DocumentCodecTest {
 
         val items = roundTrip(doc).pages[0].items
         assertTrue(items[0] is Stroke)
-        val back = items[1] as AudioItem
-        assertTrue(items[2] is TextItem)
+        assertTrue(items[1] is TextItem)
+        val back = items[2] as AudioItem // above every layer
         assertArrayEquals(byteArrayOf(9, 8, 7, 6, 5), back.audio.file.readBytes())
         assertEquals("mp3", back.audio.ext)
         assertEquals(125_000, back.audio.durationMs)

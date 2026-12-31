@@ -41,6 +41,8 @@ import com.neddy.nnotes.core.tools.InkPalette
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConfig
 import com.neddy.nnotes.core.tools.ToolDefaults
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -194,6 +196,23 @@ class CanvasCodecTest {
         assertNull(back.lastView)
         assertTrue(back.waypoints.isEmpty())
         assertEquals(PagePattern.GRID, back.background.pattern)
+    }
+
+    @Test fun anOldCanvasKeepsTheFormatOlderAppsRead() {
+        fun head(name: String) = manifestText(InfiniteDocument(displayName = name)).take(40)
+        assertTrue(head("a.xcanvas").startsWith("{\"format\":\"xcanvas\",\"version\":1,"))
+        assertTrue(head("a.spkc").startsWith("{\"format\":\"spkc\",\"version\":2,"))
+    }
+
+    @Test fun layersAndTheirItemsSurviveARoundTrip() {
+        val doc = InfiniteDocument()
+        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(2, "Ink", locked = true, opacity = 57))).also { it.active = 0 })
+        doc.add(Stroke(Tool.PEN, ToolDefaults.configFor(Tool.PEN), mutableListOf(Sample(1.0, 2.0, 1.0), Sample(3.0, 4.0, 1.0))))
+        doc.add(ImageItem(ImageData(imageFile(), 20, 10), Rect(0.0, 0.0, 20.0, 10.0)).apply { layer = 2 })
+        val back = roundTrip(doc)
+        assertEquals(doc.layers.layers, back.layers.layers)
+        assertEquals(0, back.layers.active)
+        assertEquals(listOf(0, 2), back.items.map { it.layer })
     }
 
     @Test fun lockedItemsSurviveARoundTrip() {
@@ -450,7 +469,7 @@ class CanvasCodecTest {
 
     @Test fun theManifestCarriesItsFormatTag() {
         val text = manifestText(InfiniteDocument())
-        assertTrue(text.startsWith("{\"format\":\"xcanvas\",\"version\":1,\"writer\":"))
+        assertTrue(text.startsWith("{\"format\":\"spkc\",\"version\":2,\"writer\":"))
         assertTrue("no page array belongs in a canvas manifest", !text.contains("\"pages\""))
     }
 
@@ -1036,7 +1055,7 @@ class CanvasCodecTest {
         val back = roundTrip(doc)
         assertEquals(3, back.itemCount)
         assertEquals(SyncMark(2, 61_000), back.items[0].sync)
-        val audio = back.items[1] as AudioItem
+        val audio = back.items[2] as AudioItem // above every layer
         assertEquals("ogg", audio.audio.ext)
         assertEquals(90_000, audio.audio.durationMs)
         assertArrayEquals(byteArrayOf(5, 5, 5), audio.audio.file.readBytes())
@@ -1044,7 +1063,7 @@ class CanvasCodecTest {
         assertEquals(Rect(-500.0, 9000.0, 120.0, 26.0), audio.rect)
         assertEquals("Kickoff", audio.name)
         assertEquals(2, audio.rid)
-        assertNull(back.items[2].sync)
+        assertNull(back.items[1].sync)
         assertTrue(manifestText(back).contains("\"rec\":2,\"rec_ms\":61000"))
     }
 

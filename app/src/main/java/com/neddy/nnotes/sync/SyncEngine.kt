@@ -1,16 +1,14 @@
 package com.neddy.nnotes.sync
 
-import android.content.Context
 import com.neddy.nnotes.core.util.DocumentKind
-import com.neddy.nnotes.platform.PdfExports
+import com.neddy.nnotes.platform.FormatConverter
 import com.neddy.nnotes.sync.SyncConflict.Reason
 import com.neddy.nnotes.sync.merge.SpknBundle
 import java.io.File
 
 /** Two-way sync of the local tree and a [CloudService] folder, against each side's baseline. Conflicts keep both copies; deletes propagate unless the other side changed. */
 class SyncEngine(
-    private val context: Context,
-    private val treeUri: String,
+    private val files: LocalFiles,
     private val storage: CloudStorage,
     private val remoteRootId: String,
     // Direction gates: [up] allows remote changes, [down] allows local ones.
@@ -25,6 +23,8 @@ class SyncEngine(
     private val takePriority: () -> String? = { null },
     /** Called after a priority note is synced, to save the baseline at once. */
     private val checkpoint: () -> Unit = {},
+    /** Called with the files renamed here because another device converted them. */
+    private val onConverted: (List<FormatConverter.Moved>) -> Unit = {},
 ) {
     /** A note whose two sides diverged: the edit was kept and the user should know. */
     data class ConflictNote(val path: String, val message: String)
@@ -52,7 +52,7 @@ class SyncEngine(
     /** Remote paths this run moved to the cloud trash, so a folder emptied by them counts as empty. */
     private val trashedRemote = HashSet<String>()
 
-    private val tmpDir = File(context.cacheDir, "sync").apply { mkdirs() }
+    private val tmpDir = files.tmpDir
 
     /** Paths a priority sync already settled; the full pass leaves them, since its listing may predate that. */
     private val handled = HashSet<String>()
@@ -63,26 +63,20 @@ class SyncEngine(
     /** The conflict copies this run kept, by copy path, written to [SyncConflict.RECORDS_PATH] once the files are done. */
     private val records = LinkedHashMap<String, SyncConflict.Record>()
 
-    /** How the conflict records name this device, e.g. "Erik's Galaxy S23"; the model when the user gave it no name. */
-    private val deviceName: String by lazy {
-        runCatching { android.provider.Settings.Global.getString(context.contentResolver, android.provider.Settings.Global.DEVICE_NAME) }
-            .getOrNull()?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL
-    }
-
     fun sync(state: SyncState): Summary {
         val summary = Summary()
         tmpDir.listFiles()?.forEach { it.delete() } // left behind if a run was killed mid-transfer
         syncPriority(state, summary)
         var phase = System.currentTimeMillis()
-        val localTree = LocalNoteStore.listTree(context, treeUri, recover = true)
-        val local = localTree.files.associateBy { it.relativePath }
+        val localTree = files.listTree()
+        val local = localTree.files.associateByTo(HashMap()) { it.relativePath }
         localTree.files.associateTo(localUris) { it.relativePath to it.documentUri }
         log("Listed ${local.size} files here in ${secondsSince(phase)}")
         phase = System.currentTimeMillis()
         val remoteTree = RemoteTree()
         walkRemote(remoteRootId, "", remoteTree, HashSet())
         knownFolders.putAll(remoteTree.folders)
-        val remote = matchCase(remoteTree.files, local.keys)
+        val remote = HashMap(matchCase(remoteTree.files, local.keys))
         log("Listed ${remote.size} files in ${remoteTree.folders.size + 1} cloud folders in ${secondsSince(phase)}")
         phase = System.currentTimeMillis()
 
@@ -91,6 +85,7 @@ class SyncEngine(
         val hadBaseline = state.filePaths().any { LocalNoteStore.syncsFile(it) }
         val suppressDeletes = hadBaseline && (local.isEmpty() || remote.isEmpty())
 
+        pairFormats(local, remote, state)
         val allPaths = LinkedHashSet<String>().apply { addAll(local.keys); addAll(remote.keys); addAll(state.filePaths()) }
         // Counted like the sidebar's file count: hidden paths (settings, sidecars, Trash) are synced but not shown.
         val total = allPaths.count { !LocalNoteStore.isHiddenPath(it) }
@@ -99,11 +94,18 @@ class SyncEngine(
             syncPriority(state, summary) // a note closed while this runs goes next, not after the whole pass
             if (path !in handled) try {
                 reconcile(path, local[path], remote[path], state, summary, suppressDeletes)
+                if (path in oldNamed) renameRemote(path, local.getValue(path), remote.getValue(path), state, summary)
             } catch (e: Exception) {
                 summary.errors.add("$path: ${e.message}")
                 log("Error $path: ${e.message}")
             }
             if (!LocalNoteStore.isHiddenPath(path)) onProgress(++done, total)
+        }
+        for ((old, rem) in returned) try {
+            settleReturned(old, rem, local.getValue(DocumentKind.converted(old)!!), summary)
+        } catch (e: Exception) {
+            summary.errors.add("$old: ${e.message}")
+            log("Error $old: ${e.message}")
         }
         log("Compared and transferred files in ${secondsSince(phase)}")
         saveRecords()
@@ -119,9 +121,13 @@ class SyncEngine(
             val path = takePriority()?.let(LocalNoteStore::nfc) ?: return
             val started = System.currentTimeMillis()
             try {
-                val loc = LocalNoteStore.entryAt(context, treeUri, path) ?: continue
+                val loc = files.entryAt(path) ?: continue
                 val name = path.substringAfterLast('/')
-                val rem = storage.list(remoteParent(path)).files.firstOrNull { LocalNoteStore.nfc(it.name) == name }
+                val beside = storage.list(remoteParent(path)).files
+                val rem = beside.firstOrNull { LocalNoteStore.nfc(it.name) == name }
+                // Converted on one side only: the full pass pairs the two names, which one file's view cannot.
+                val twin = DocumentKind.converted(path) ?: DocumentKind.beforeConversion(path)
+                if (twin != null && (state.get(twin) != null || beside.any { LocalNoteStore.nfc(it.name) == twin.substringAfterLast('/') })) continue
                 // Deletes are never applied from a single folder's view; the full pass judges those.
                 reconcile(path, loc, rem, state, summary, suppressDeletes = true)
                 handled.add(path)
@@ -133,6 +139,96 @@ class SyncEngine(
                 log("Error $path: ${e.message}")
             }
         }
+    }
+
+    /** Converted notes whose cloud file still has the old name, by the new path. */
+    private val oldNamed = HashSet<String>()
+
+    /** Cloud files that came back under a converted note's old name, by that old path. */
+    private val returned = LinkedHashMap<String, CloudStorage.RemoteFile>()
+
+    /**
+     * Makes a note converted from .xnote or .xcanvas on one side only show up under one path, its new
+     * one, so it is compared as the same note rather than deleted under the old name. The baseline
+     * moves along only when both sides hold the note: with the cloud side missing it would read as a
+     * deletion there.
+     */
+    private fun pairFormats(local: MutableMap<String, LocalNoteStore.LocalEntry>, remote: MutableMap<String, CloudStorage.RemoteFile>, state: SyncState) {
+        val moved = ArrayList<FormatConverter.Moved>()
+        for (old in (local.keys + remote.keys + state.filePaths()).filter { DocumentKind.isLegacy(it) && !LocalNoteStore.isTrashPath(it) }) {
+            val new = DocumentKind.converted(old) ?: continue
+            val was = state.get(old)
+            // Both synced before, or both here: two notes that only share a name.
+            if (was != null && state.get(new) != null || local[old] != null && local[new] != null) continue
+            val here = local[old]
+            val oldRemote = remote[old]
+            when {
+                here == null && local[new] != null && remote[new] == null && oldRemote != null -> {
+                    remote.remove(old)
+                    remote[new] = oldRemote
+                    oldNamed.add(new)
+                    state.move(old, new)
+                }
+                here == null && local[new] != null && remote[new] != null -> {
+                    val known = was ?: state.get(new) ?: continue
+                    if (oldRemote != null) {
+                        remote.remove(old)
+                        // The version already known here: only its removal was cut short, or another device converted it first.
+                        if (!remoteChanged(oldRemote, known)) {
+                            if (up) runCatching { storage.trashFile(oldRemote.id) }.onSuccess { trashedRemote.add(old) }
+                        } else returned[old] = oldRemote
+                    }
+                    state.move(old, new)
+                }
+                here != null && down && remote[new] != null && oldRemote == null -> {
+                    val name = new.substringAfterLast('/')
+                    val uri = if (files.isOpen(here.documentUri)) null else files.rename(here.documentUri, name)
+                    if (uri == null) {
+                        log("Skipped $old: converted on another device, but open or not renamable here")
+                        handled.add(old)
+                        handled.add(new)
+                        continue
+                    }
+                    moved.add(FormatConverter.Moved(here.documentUri, uri, old.substringAfterLast('/'), name))
+                    val modified = files.modifiedOf(uri)
+                    local.remove(old)
+                    local[new] = LocalNoteStore.LocalEntry(new, uri, here.size, modified)
+                    localUris.remove(old)
+                    localUris[new] = uri
+                    state.move(old, new)
+                    // The rename may have touched the file's time, which is no edit.
+                    if (was != null && was.localModified == here.modified) state.put(new, was.copy(localModified = modified))
+                    log("Renamed $old to $name, as on another device")
+                }
+            }
+        }
+        if (moved.isNotEmpty()) onConverted(moved)
+    }
+
+    /** Puts the note at [path] up under its new name, then trashes the cloud's old one, once both sides hold the same version. */
+    private fun renameRemote(path: String, loc: LocalNoteStore.LocalEntry, old: CloudStorage.RemoteFile, state: SyncState, summary: Summary) {
+        val st = state.get(path)
+        // Sent already with the note's own changes, or a newer version just came down: the next run does it then.
+        if (!up || st == null || st.remoteUuid != old.id || st.localModified != loc.modified) return
+        doUpload(path, loc, old, state, summary)
+    }
+
+    /** An app too old for the new formats sent [old] again: dropped when it says nothing new, else kept as a conflict copy. */
+    private fun settleReturned(old: String, rem: CloudStorage.RemoteFile, loc: LocalNoteStore.LocalEntry, summary: Summary) = Temps(tmpDir).use { t ->
+        if (!up || !down) return@use
+        val path = loc.relativePath
+        val theirs = t.file().also { storage.download(rem, it) }
+        val ours = t.file()
+        if (!files.copyTo(loc.documentUri, ours)) return@use
+        fun fingerprint(f: File) = if (isNote(path)) runCatching { SpknBundle.fingerprintsOf(f) }.getOrNull()?.let { it.pages to it.doc } else null
+        if (!sameContent(ours, theirs) && fingerprint(theirs).let { it == null || it != fingerprint(ours) }) {
+            val copyPath = SyncConflict.copyPath(path) { it in records || files.entryAt(it) != null }
+            files.writeNote(copyPath, theirs)
+            records[copyPath] = SyncConflict.Record(path, System.currentTimeMillis(), files.deviceName, Reason.OLD_APP)
+            note(summary, path, "was also changed on a device with an older version of the app; that version is saved as \"${copyPath.substringAfterLast('/')}\"")
+        }
+        storage.trashFile(rem.id)
+        trashedRemote.add(old)
     }
 
     private fun secondsSince(ms: Long) = "%.1f s".format(java.util.Locale.US, (System.currentTimeMillis() - ms) / 1000.0)
@@ -155,7 +251,7 @@ class SyncEngine(
                         key !in baseline -> if (up) state.putFolder(key, storage.ensureFolderPath(remoteRootId, loc.split("/"))) else summary.skipped++
                         suppressDeletes -> summary.skipped++
                         // Gone remotely: drop it here if emptied, else it still holds something and goes back up.
-                        down && LocalNoteStore.deleteDirIfEmpty(context, treeUri, loc) -> { state.removeFolder(key); summary.deleted++ }
+                        down && files.deleteDirIfEmpty(loc) -> { state.removeFolder(key); summary.deleted++ }
                         up -> state.putFolder(key, storage.ensureFolderPath(remoteRootId, loc.split("/")))
                         else -> summary.skipped++
                     }
@@ -164,11 +260,11 @@ class SyncEngine(
                             remote.foreign.none { under(it, key) } &&
                             remote.folders.keys.none { under(it, key) && it.lowercase() != key && it.lowercase() !in trashedFolders }
                         when {
-                            key !in baseline -> if (down && LocalNoteStore.ensureDir(context, treeUri, rem) != null) state.putFolder(key, remote.folders.getValue(rem)) else summary.skipped++
+                            key !in baseline -> if (down && files.ensureDir(rem)) state.putFolder(key, remote.folders.getValue(rem)) else summary.skipped++
                             suppressDeletes -> summary.skipped++
                             // Deleted here: trash it remotely only when nothing of it is left there.
                             up && emptied -> { storage.trashFolder(remote.folders.getValue(rem)); trashedFolders.add(key); state.removeFolder(key); summary.deleted++ }
-                            down && LocalNoteStore.ensureDir(context, treeUri, rem) != null -> state.putFolder(key, remote.folders.getValue(rem))
+                            down && files.ensureDir(rem) -> state.putFolder(key, remote.folders.getValue(rem))
                             else -> summary.skipped++
                         }
                     }
@@ -189,13 +285,9 @@ class SyncEngine(
         if (!LocalNoteStore.syncsFile(path)) return
         if (loc == null || DocumentKind.ofName(path) != DocumentKind.PDF) return reconcileFile(path, loc, rem, state, summary, suppressDeletes)
         // A PDF's pages are drawn again after its note closes: synced once that lands, and never while the export copies over it.
-        PdfExports.init(context)
-        if (PdfExports.isWaiting(loc.documentUri)) {
-            log("Skipped $path: its pages are still being drawn")
-            summary.skipped++
-            return
-        }
-        PdfExports.locked(loc.documentUri) { reconcileFile(path, loc, rem, state, summary, suppressDeletes) }
+        if (files.withPdf(loc.documentUri) { reconcileFile(path, loc, rem, state, summary, suppressDeletes) }) return
+        log("Skipped $path: its pages are still being drawn")
+        summary.skipped++
     }
 
     private fun reconcileFile(
@@ -206,7 +298,7 @@ class SyncEngine(
         // An open note is never rewritten or deleted under its editor; it is picked up once it closes.
         val writesHere = loc != null && if (rem == null) st != null && loc.modified == st.localModified
             else st == null || remoteChanged(rem, st)
-        if (writesHere && OpenNotes.isOpen(loc!!.documentUri)) {
+        if (writesHere && files.isOpen(loc!!.documentUri)) {
             log("Skipped $path: open in the editor")
             summary.skipped++
             return
@@ -228,7 +320,7 @@ class SyncEngine(
             }
             Action.BACKFILL -> backfillFingerprints(path, loc!!, st!!, state)
             Action.DELETE_LOCAL ->
-                if (LocalNoteStore.deleteLocal(context, treeUri, path)) { state.remove(path); localUris.remove(path); summary.deleted++; log("Deleted here $path") } else summary.skipped++
+                if (files.delete(path)) { state.remove(path); localUris.remove(path); summary.deleted++; log("Deleted here $path") } else summary.skipped++
             Action.TRASH_REMOTE -> {
                 // Not caught: a failed trash (connection lost) keeps the baseline, so the next run trashes it again instead of downloading it back.
                 storage.trashFile(rem!!.id)
@@ -246,7 +338,7 @@ class SyncEngine(
     /** Whether the local file already has the remote bytes, setting the baseline if so. Null if unreadable. Compares bytes when there is no remote hash. */
     private fun matchesRemote(path: String, loc: LocalNoteStore.LocalEntry, rem: CloudStorage.RemoteFile, state: SyncState): Boolean? = Temps(tmpDir).use { t ->
         val file = t.file()
-        if (!LocalNoteStore.copyTo(context, loc.documentUri, file)) return null
+        if (!files.copyTo(loc.documentUri, file)) return null
         val same = if (rem.hash != null) rem.hash == storage.hash(file)
             else t.file().also { storage.download(rem, it) }.let { sameContent(file, it) }
         if (same) state.put(path, withFingerprints(path, file, SyncState.Entry(rem.id, rem.lastModified, loc.modified, loc.size)))
@@ -273,7 +365,10 @@ class SyncEngine(
 
     private fun doUpload(path: String, loc: LocalNoteStore.LocalEntry, old: CloudStorage.RemoteFile?, state: SyncState, summary: Summary) = Temps(tmpDir).use { t ->
         val file = localCopy(loc, t)
-        val sent = storage.upload(remoteParent(path), path.substringAfterLast('/'), file, loc.modified, replacing = old, onlyIfNew = old == null)
+        val name = path.substringAfterLast('/')
+        // A converted note goes up under a name of its own, which another device may have taken since the listing.
+        val fresh = old == null || DocumentKind.converted(LocalNoteStore.nfc(old.name)) == name
+        val sent = storage.upload(remoteParent(path), name, file, loc.modified, replacing = old, onlyIfNew = fresh)
         old?.let { runCatching { storage.trashFile(it.id) } }
         state.put(path, withFingerprints(path, file, SyncState.Entry(sent.id, sent.lastModified, loc.modified, loc.size)))
         summary.uploaded++
@@ -284,9 +379,9 @@ class SyncEngine(
         val file = t.file()
         storage.download(rem, file)
         if (loc != null && !stillAsListed(path, loc, summary)) return@use
-        val uri = LocalNoteStore.writeNote(context, treeUri, path, file)
+        val uri = files.writeNote(path, file)
         localUris[path] = uri
-        val localMod = LocalNoteStore.modifiedOf(context, uri)
+        val localMod = files.modifiedOf(uri)
         state.put(path, withFingerprints(path, file, SyncState.Entry(rem.id, rem.lastModified, localMod, file.length())))
         summary.downloaded++
         log("Downloaded $path")
@@ -295,7 +390,7 @@ class SyncEngine(
     private fun doConflict(path: String, loc: LocalNoteStore.LocalEntry, rem: CloudStorage.RemoteFile, state: SyncState, summary: Summary) = Temps(tmpDir).use { t ->
         val remoteFile = t.file()
         storage.download(rem, remoteFile)
-        val copyPath = SyncConflict.copyPath(path) { it in records || LocalNoteStore.entryAt(context, treeUri, it) != null }
+        val copyPath = SyncConflict.copyPath(path) { it in records || files.entryAt(it) != null }
         val copyName = copyPath.substringAfterLast('/')
         val name = path.substringAfterLast('/')
         val localFile = localCopy(loc, t)
@@ -305,23 +400,23 @@ class SyncEngine(
             base == null -> SpknBundle.Refused(Reason.BOTH_NEW)
             !isNote(path) -> SpknBundle.Refused(Reason.NOT_A_NOTE)
             base.pages == null || base.doc == null -> SpknBundle.Refused(Reason.NO_BASELINE)
-            OpenNotes.isOpen(loc.documentUri) -> SpknBundle.Refused(Reason.OPEN)
+            files.isOpen(loc.documentUri) -> SpknBundle.Refused(Reason.OPEN)
             else -> runCatching { SpknBundle.merge(base.pages, base.doc, localFile, remoteFile, mergedFile) }
                 .getOrElse { SpknBundle.Refused(Reason.UNREADABLE) }
         }
         // Checked again right before writing: an edit saved since the listing, or a note opened meanwhile, must not be overwritten.
         val refused = when {
             outcome is SpknBundle.Refused -> outcome.reason
-            OpenNotes.isOpen(loc.documentUri) -> Reason.OPEN
-            LocalNoteStore.modifiedOf(context, loc.documentUri) != loc.modified -> Reason.SAVED_DURING
+            files.isOpen(loc.documentUri) -> Reason.OPEN
+            files.modifiedOf(loc.documentUri) != loc.modified -> Reason.SAVED_DURING
             else -> null
         }
         if (refused != null) {
-            LocalNoteStore.writeNote(context, treeUri, copyPath, remoteFile)
+            files.writeNote(copyPath, remoteFile)
             val sent = storage.upload(remoteParent(path), name, localFile, loc.modified, replacing = rem)
             runCatching { storage.trashFile(rem.id) }
             state.put(path, withFingerprints(path, localFile, SyncState.Entry(sent.id, sent.lastModified, loc.modified, loc.size)))
-            records[copyPath] = SyncConflict.Record(path, System.currentTimeMillis(), deviceName, refused)
+            records[copyPath] = SyncConflict.Record(path, System.currentTimeMillis(), files.deviceName, refused)
             val what = when (refused) {
                 Reason.BOTH_NEW -> "was also created on another device, with different content"
                 Reason.NOT_A_NOTE -> "was also changed on another device"
@@ -333,15 +428,15 @@ class SyncEngine(
         val merged = outcome as SpknBundle.Merged
         val clashed = merged.clashedPages
         // The other version is kept here before the remote one is trashed; a failed upload after it only leaves a spare copy.
-        if (clashed.isNotEmpty()) LocalNoteStore.writeNote(context, treeUri, copyPath, remoteFile)
+        if (clashed.isNotEmpty()) files.writeNote(copyPath, remoteFile)
         // Uploaded before the note is written here, so a failed upload leaves it as it was and the next run starts over.
         val sent = storage.upload(remoteParent(path), name, mergedFile, System.currentTimeMillis(), replacing = rem)
         runCatching { storage.trashFile(rem.id) }
         // The baseline stays as it was, so the next run merges the merged version with the newer edit here.
         if (!stillAsListed(path, loc, summary)) return@use
-        val uri = LocalNoteStore.writeNote(context, treeUri, path, mergedFile)
+        val uri = files.writeNote(path, mergedFile)
         localUris[path] = uri
-        val localMod = LocalNoteStore.modifiedOf(context, uri)
+        val localMod = files.modifiedOf(uri)
         val f = merged.fingerprints
         state.put(path, SyncState.Entry(sent.id, sent.lastModified, localMod, mergedFile.length(), f.pages, f.doc))
         if (clashed.isEmpty()) {
@@ -350,7 +445,7 @@ class SyncEngine(
             log("Merged $path: changed here and on another device, on different pages")
             return@use
         }
-        records[copyPath] = SyncConflict.Record(path, System.currentTimeMillis(), deviceName, Reason.SAME_PAGES, clashed)
+        records[copyPath] = SyncConflict.Record(path, System.currentTimeMillis(), files.deviceName, Reason.SAME_PAGES, clashed)
         val pages = if (clashed.size == 1) "page ${clashed[0]}" else "pages ${clashed.joinToString(", ")}"
         note(summary, path, "was also changed on another device, on $pages too; the rest was merged and the other version of $pages is in \"$copyName\"")
     }
@@ -361,10 +456,10 @@ class SyncEngine(
         try {
             Temps(tmpDir).use { t ->
                 val existing = localUris[SyncConflict.RECORDS_PATH]?.let { uri ->
-                    t.file().takeIf { LocalNoteStore.copyTo(context, uri, it) }?.readText()
+                    t.file().takeIf { files.copyTo(uri, it) }?.readText()
                 }
                 val out = t.file().apply { writeText(SyncConflict.withRecords(existing, records)) }
-                val uri = LocalNoteStore.writeNote(context, treeUri, SyncConflict.RECORDS_PATH, out)
+                val uri = files.writeNote(SyncConflict.RECORDS_PATH, out)
                 localUris[SyncConflict.RECORDS_PATH] = uri
             }
         } catch (e: Exception) {
@@ -381,8 +476,8 @@ class SyncEngine(
         val sent = storage.upload(remoteParent(path), path.substringAfterLast('/'), merged, System.currentTimeMillis(), replacing = rem)
         runCatching { storage.trashFile(rem.id) }
         if (!stillAsListed(path, loc, summary)) return@use
-        val uri = LocalNoteStore.writeNote(context, treeUri, path, merged)
-        state.put(path, SyncState.Entry(sent.id, sent.lastModified, LocalNoteStore.modifiedOf(context, uri), merged.length()))
+        val uri = files.writeNote(path, merged)
+        state.put(path, SyncState.Entry(sent.id, sent.lastModified, files.modifiedOf(uri), merged.length()))
         summary.uploaded++
         summary.downloaded++
         log("Merged $path")
@@ -390,7 +485,7 @@ class SyncEngine(
 
     /** Sync works on a private copy of the local file, so a save landing meanwhile cannot change what is sent. */
     private fun localCopy(loc: LocalNoteStore.LocalEntry, t: Temps): File =
-        t.file().also { if (!LocalNoteStore.copyTo(context, loc.documentUri, it)) throw IllegalStateException("cannot read local file") }
+        t.file().also { if (!files.copyTo(loc.documentUri, it)) throw IllegalStateException("cannot read local file") }
 
     private fun sameContent(a: File, b: File): Boolean {
         if (a.length() != b.length()) return false
@@ -406,7 +501,7 @@ class SyncEngine(
         override fun close() = files.forEach { it.delete() }
     }
 
-    private fun isNote(path: String) = path.endsWith(".xnote", ignoreCase = true)
+    private fun isNote(path: String) = DocumentKind.NOTE.suffixOf(path) != null
 
     /** Remembers a note's page fingerprints with its baseline, so the next conflict on it can be merged. */
     private fun withFingerprints(path: String, file: File, entry: SyncState.Entry): SyncState.Entry {
@@ -416,13 +511,7 @@ class SyncEngine(
     }
 
     private fun backfillFingerprints(path: String, loc: LocalNoteStore.LocalEntry, st: SyncState.Entry, state: SyncState) {
-        // Only the zip directory and the manifest are read, straight from the folder, however big the note.
-        // The stream is not closed: that would close the descriptor the provider owns, which use() closes once.
-        val f = runCatching {
-            context.contentResolver.openFileDescriptor(android.net.Uri.parse(loc.documentUri), "r")?.use { pfd ->
-                SpknBundle.fingerprintsOf(java.io.FileInputStream(pfd.fileDescriptor).channel)
-            }
-        }.getOrNull() ?: return
+        val f = files.fingerprintsOf(loc.documentUri) ?: return
         state.put(path, st.copy(pages = f.pages, doc = f.doc))
     }
 
@@ -435,7 +524,7 @@ class SyncEngine(
 
     /** Right before a local file is replaced: false (and skipped) when it was opened or saved since the listing. */
     private fun stillAsListed(path: String, loc: LocalNoteStore.LocalEntry, summary: Summary): Boolean {
-        if (!OpenNotes.isOpen(loc.documentUri) && LocalNoteStore.modifiedOf(context, loc.documentUri) == loc.modified) return true
+        if (!files.isOpen(loc.documentUri) && files.modifiedOf(loc.documentUri) == loc.modified) return true
         log("Skipped $path: opened or saved here during the sync")
         summary.skipped++
         return false

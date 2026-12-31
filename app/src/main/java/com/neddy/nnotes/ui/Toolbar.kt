@@ -223,6 +223,7 @@ private fun ToolbarItemView(
         ToolbarItem.ADD_PAGE -> ToolbarIcon(NnotesIcons.addPage, stringResource(R.string.add_page)) { editor.addPage() }
         ToolbarItem.MARGINS -> MarginsButton(editor)
         ToolbarItem.VIEW -> ViewButton(editor)
+        ToolbarItem.LAYERS -> LayersButton(editor, editor.layerActions, key = editor.contentVersion)
         ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST -> TrayToolButton(editor.tray, item)
 
         ToolbarItem.PENCILCASE ->
@@ -329,7 +330,7 @@ internal fun ToolbarTitle(owner: Editor, name: String, onRename: (String) -> Boo
     }
 }
 
-/** Renames a note from its tab's menu: a small prefilled text field; the ".xnote" suffix is implicit. */
+/** Renames a note from its tab's menu: a small prefilled text field; the extension is implicit. */
 @Composable
 internal fun RenameDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(initial) }

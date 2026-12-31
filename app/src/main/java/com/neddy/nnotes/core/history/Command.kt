@@ -12,6 +12,7 @@ import com.neddy.nnotes.core.model.GeometrySnapshot
 import com.neddy.nnotes.core.model.ImageData
 import com.neddy.nnotes.core.model.ImageItem
 import com.neddy.nnotes.core.model.Labelled
+import com.neddy.nnotes.core.model.LayerStack
 import com.neddy.nnotes.core.model.Page
 import com.neddy.nnotes.core.model.PageMarks
 import com.neddy.nnotes.core.model.PageShape
@@ -61,10 +62,12 @@ interface Command {
     fun reshaped(): List<Page> = emptyList()
 }
 
-/** Append an item to a page (finishing a stroke, pasting/inserting, new text). */
+/** Add an item to a page (finishing a stroke, pasting/inserting, new text); redo puts it back where it was put. */
 class AddItem(private val page: Page, private val item: CanvasItem) : Command {
+    private val at = page.items.indexOfFirst { it === item }
+
     override fun redo() {
-        if (!page.items.containsRef(item)) page.items.add(item)
+        if (!page.items.containsRef(item)) page.items.add(if (at < 0) page.items.size else at.coerceAtMost(page.items.size), item)
     }
 
     override fun undo() {
@@ -91,10 +94,15 @@ class InsertItem(private val page: Page, private val item: CanvasItem, private v
     override fun added() = listOf(item)
 }
 
-/** Append several items to a page as one edit (paste / duplicate). */
+/** Add several items to a page as one edit (paste / duplicate); redo puts them back where they were put. */
 class AddItems(private val page: Page, private val items: List<CanvasItem>) : Command {
+    // Where each one went, low slot first, so redo rebuilds the very same order.
+    private val slots = items.map { item -> page.items.indexOfFirst { it === item } to item }.sortedBy { it.first }
+
     override fun redo() {
-        for (item in items) if (!page.items.containsRef(item)) page.items.add(item)
+        for ((at, item) in slots) {
+            if (!page.items.containsRef(item)) page.items.add(if (at < 0) page.items.size else at.coerceAtMost(page.items.size), item)
+        }
     }
 
     override fun undo() {
@@ -106,17 +114,34 @@ class AddItems(private val page: Page, private val items: List<CanvasItem>) : Co
     override fun added() = items
 }
 
-/** Remove a set of (page, item) pairs (object erase, or delete selection). */
+/** Remove a set of (page, item) pairs (object erase, or delete selection). Build it **before** removing them, so undo puts each back in its place. */
 class EraseItems(private val removals: List<Pair<Page, CanvasItem>>) : Command {
+    private val slots = slotsOf(removals)
+
     override fun redo() {
         for ((page, item) in removals) page.items.removeRef(item)
     }
 
     override fun undo() {
-        for ((page, item) in removals) if (!page.items.containsRef(item)) page.items.add(item)
+        putBack(removals, slots)
     }
 
     override fun touched(locate: (CanvasItem) -> Page?) = removals
+}
+
+/** Each pair's place in its page's list, the end for an item that is not on it. */
+private fun slotsOf(pairs: List<Pair<Page, CanvasItem>>): List<Int> {
+    val places = java.util.IdentityHashMap<CanvasItem, Int>()
+    for (page in pairs.map { it.first }.distinct()) page.items.forEachIndexed { i, item -> places[item] = i }
+    return pairs.map { (_, item) -> places[item] ?: Int.MAX_VALUE }
+}
+
+/** Puts [pairs] back at their [slots], lowest first, so every slot means what it did when it was read. */
+private fun putBack(pairs: List<Pair<Page, CanvasItem>>, slots: List<Int>) {
+    for (i in pairs.indices.sortedBy { slots[it] }) {
+        val (page, item) = pairs[i]
+        if (!page.items.containsRef(item)) page.items.add(slots[i].coerceAtMost(page.items.size), item)
+    }
 }
 
 /**
@@ -162,10 +187,12 @@ class MoveItems(
 
 /**
  * Hand items over to another page (a selection dragged across a page boundary). Each item leaves
- * its old page's list, shifts by the delta between the two page spaces, and lands on top of the
- * new page. Paired with the [MoveItems] of the same drag in one composite step.
+ * its old page's list, shifts by the delta between the two page spaces, and lands on top of its
+ * layer on the new page. Paired with the [MoveItems] of the same drag in one composite step.
  */
-class TransferItems(private val transfers: List<Transfer>) : Command {
+class TransferItems(private val transfers: List<Transfer>, private val layers: LayerStack) : Command {
+    private val slots = slotsOf(transfers.map { it.from to it.item })
+
     class Transfer(
         val from: Page,
         val to: Page,
@@ -178,16 +205,13 @@ class TransferItems(private val transfers: List<Transfer>) : Command {
         for (t in transfers) {
             if (!t.from.items.removeRef(t.item)) continue
             t.item.translate(t.dx, t.dy)
-            if (!t.to.items.containsRef(t.item)) t.to.items.add(t.item)
+            if (!t.to.items.containsRef(t.item)) t.to.items.add(layers.slotFor(t.to.items, t.item), t.item)
         }
     }
 
     override fun undo() {
-        for (t in transfers.asReversed()) {
-            if (!t.to.items.removeRef(t.item)) continue
-            t.item.translate(-t.dx, -t.dy)
-            if (!t.from.items.containsRef(t.item)) t.from.items.add(t.item)
-        }
+        for (t in transfers) if (t.to.items.removeRef(t.item)) t.item.translate(-t.dx, -t.dy)
+        putBack(transfers.map { it.from to it.item }, slots)
     }
 
     /** Both pages: the item has to be rubbed out of the one it left and painted onto the one it joins. */
@@ -675,7 +699,7 @@ class MovePages(
  * command, but a stale reference would) has no cache to repair, so it drops out rather than forcing
  * the whole command to give up.
  */
-private fun pagedItems(
+internal fun pagedItems(
     items: List<CanvasItem>,
     locate: (CanvasItem) -> Page?,
 ): List<Pair<Page, CanvasItem>> = items.mapNotNull { item -> locate(item)?.let { it to item } }

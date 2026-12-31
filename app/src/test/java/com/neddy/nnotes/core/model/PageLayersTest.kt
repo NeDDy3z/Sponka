@@ -32,7 +32,7 @@ class PageLayersTest {
         val b = box()
         val c = fill()
         val order = ArrayList<Any>()
-        PageLayers.paint(listOf(a, b, c), { order.add("text") }) { order.add(it) }
+        PageLayers.paint(listOf(a, b, c), com.neddy.nnotes.core.FakeRenderer(), null, com.neddy.nnotes.core.geometry.Rect(0.0, 0.0, 1.0, 1.0), { order.add("text") }) { order.add(it) }
         assertEquals(listOf(a, "text", b, c), order)
     }
 }

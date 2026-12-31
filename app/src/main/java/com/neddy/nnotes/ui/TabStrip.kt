@@ -302,7 +302,7 @@ private val TAB_FADE = 16.dp
 private val OUT_SLACK = 24.dp
 
 /** A long-press drag that moves one of a row's or column's items, all in root coordinates. */
-private class TabDrag(val vertical: Boolean) {
+internal class TabDrag(val vertical: Boolean) {
     var grabbed by mutableStateOf<Int?>(null)
 
     /** How far the grabbed item has been carried from its place. */
@@ -334,7 +334,7 @@ private class TabDrag(val vertical: Boolean) {
 }
 
 @Composable
-private fun ReorderItem(
+internal fun ReorderItem(
     order: TabDrag,
     index: Int,
     key: String,
@@ -411,7 +411,7 @@ private fun ReorderItem(
 
 /** Where a carried tab would land. */
 @Composable
-private fun DropLine(vertical: Boolean, modifier: Modifier = Modifier) {
+internal fun DropLine(vertical: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier
             // In the strip under the carried tab, so it never paints over it; in a list above the
@@ -997,7 +997,7 @@ private fun ListSwitch(icon: ImageVector, label: String, checked: Boolean, onCha
 
 /** One row of the tabs list, on a card of its own as the tool menus' rows are. */
 @Composable
-private fun ListRow(
+internal fun ListRow(
     icon: ImageVector,
     label: String,
     tint: Color? = null,

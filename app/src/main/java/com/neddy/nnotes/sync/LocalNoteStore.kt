@@ -3,12 +3,12 @@ package com.neddy.nnotes.sync
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.neddy.nnotes.core.util.DocumentKind
 import com.neddy.nnotes.core.util.ReaderKind
 
 /** Reads and writes note files under the explorer browse root, a SAF tree uri.
  * Works without the Editor, so background sync can run. */
 object LocalNoteStore {
-    private val NOTE_EXTENSIONS = listOf(".xnote", ".xcanvas")
     private const val SIDECAR_DIR = ".xnote"
     /** In a folder's sidecar: its colours, descriptions and icons, and in the top one the colour names, pins and sync conflict records. */
     private val SIDECAR_FILES = setOf("colors.json", "color-names.json", "pins.json", "conflicts.json", "descriptions.json", "icons.json")
@@ -59,7 +59,7 @@ object LocalNoteStore {
     /** One spelling for accented names: Android matches "a"+accent and "á" as the same file, so sync keys must too. */
     fun nfc(name: String): String = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC)
 
-    fun isNote(name: String) = NOTE_EXTENSIONS.any { name.endsWith(it, ignoreCase = true) }
+    fun isNote(name: String) = DocumentKind.ofName(name).let { it == DocumentKind.NOTE || it == DocumentKind.CANVAS }
 
     /** Notes, canvases and PDFs, plus the read-only kinds (Markdown, Office, CSV, images) the reader opens. */
     fun isSynced(name: String) = ReaderKind.isListed(name)
@@ -186,6 +186,9 @@ object LocalNoteStore {
 
     /** Folders found unable to swap, so they are not probed with a throwaway temp on every write. */
     private val noSwap: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Renames the file at [documentUri]; its new uri, or null when that failed. */
+    fun rename(context: Context, documentUri: String, name: String): String? = rename(context, Uri.parse(documentUri), name)?.toString()
 
     private fun rename(context: Context, uri: Uri, name: String): Uri? =
         runCatching { DocumentsContract.renameDocument(context.contentResolver, uri, name) }.getOrNull()

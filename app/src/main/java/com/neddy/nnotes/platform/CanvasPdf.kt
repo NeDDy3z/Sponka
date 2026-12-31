@@ -1,7 +1,10 @@
 package com.neddy.nnotes.platform
 
 import com.neddy.nnotes.core.geometry.Rect
+import com.neddy.nnotes.core.model.byLook
+import com.neddy.nnotes.core.model.composite
 import com.neddy.nnotes.core.model.forExport
+import com.neddy.nnotes.core.model.shownOn
 import android.content.Context
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSName
@@ -12,6 +15,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.neddy.nnotes.core.infinite.BackgroundPattern
 import com.neddy.nnotes.core.infinite.CanvasPdfLayout
+import com.neddy.nnotes.core.model.LayerStack
 import com.neddy.nnotes.core.infinite.InfiniteDocument
 import com.neddy.nnotes.core.infinite.isFinite
 import com.neddy.nnotes.core.model.CanvasItem
@@ -58,12 +62,13 @@ object CanvasPdfExporter {
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
         title: String = doc.title,
+        layers: LayerStack,
     ) {
         PDFBoxResourceLoader.init(context.applicationContext)
         // A non-finite item is outside the page by construction (contentBounds skips it too), and
         // drawn anyway it would put a NaN coordinate into the content stream and corrupt the file.
         // Recordings are left out, and the page fits what is left.
-        val items = doc.items.filter { it.paintBounds().isFinite() }.forExport()
+        val items = doc.items.filter { it.paintBounds().isFinite() }.forExport().shownOn(layers)
         val bounds = if (items.size == doc.itemCount) doc.contentBounds() else items.fold(null as Rect?) { acc, it -> acc?.union(it.paintBounds()) ?: it.paintBounds() }
         val layout = CanvasPdfLayout.of(bounds, doc.dpi)
         onProgress(0, items.size)
@@ -114,25 +119,32 @@ object CanvasPdfExporter {
         r.beginMark(Mark.Decoration)
         paintRuling(doc, r, layout)
         r.endMark()
-        items.forEachIndexed { index, item ->
-            if (isCancelled()) return false
-            r.beginMark(PdfTags.markOf(item))
-            if (PdfItemRaster.needsRaster(item)) {
-                PdfItemRaster.item(item, cover)?.let { raster ->
-                    r.drawItemBitmap(raster.bmp, raster.rect)
-                    raster.bmp.recycle()
+        var done = 0
+        r.beginMark(Mark.Drawing) // what a layer that fades or blends is as a whole
+        items.byLook(doc.layers.looks()) { run, look ->
+            look.composite(r, cover) {
+                for (item in run) {
+                    if (isCancelled()) return false
+                    r.beginMark(PdfTags.markOf(item))
+                    if (PdfItemRaster.needsRaster(item)) {
+                        PdfItemRaster.item(item, cover)?.let { raster ->
+                            r.drawItemBitmap(raster.bmp, raster.rect)
+                            raster.bmp.recycle()
+                        }
+                        if (item is ShapeItem) item.paintLabel(r)
+                        if (item is ConnectorItem) item.paintLabel(r)
+                    } else {
+                        item.paint(r)
+                    }
+                    r.endMark()
+                    // Let the ribbon go the moment the single pass is past it, so a dense canvas's whole
+                    // worth of geometry is never resident at once — least of all during the write below.
+                    PdfItemRaster.releaseInkGeometry(item)
+                    onProgress(++done, items.size)
                 }
-                if (item is ShapeItem) item.paintLabel(r)
-                if (item is ConnectorItem) item.paintLabel(r)
-            } else {
-                item.paint(r)
             }
-            r.endMark()
-            // Let the ribbon go the moment the single pass is past it, so a dense canvas's whole
-            // worth of geometry is never resident at once — least of all during the write below.
-            PdfItemRaster.releaseInkGeometry(item)
-            onProgress(index + 1, items.size)
         }
+        r.endMark()
         r.endPage()
         return !isCancelled()
     }

@@ -6,6 +6,8 @@ import com.neddy.nnotes.core.geometry.Rect
 import com.neddy.nnotes.core.model.CanvasItem
 import com.neddy.nnotes.core.model.ImageData
 import com.neddy.nnotes.core.model.ImageItem
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.model.ShapeItem
 import com.neddy.nnotes.core.model.ShapeLabel
@@ -60,6 +62,17 @@ class EraseSessionTest {
         assertEquals(2, doc.itemCount)
         undo.redo()
         assertSame(b, doc.items.single())
+    }
+
+    @Test fun anEraserKeptToTheActiveLayerLeavesTheRest() {
+        val below = line(100.0)
+        val active = line(100.0).also { it.layer = 1 }
+        val doc = docOf(below, active)
+        doc.layers.restore(LayerStack(listOf(Layer(0), Layer(1))))
+        EraseSession(doc).erase(50.0, 0.0, 8.0, area = false, kinds = SelectKind.ALL, allLayers = false)
+        assertSame(below, doc.items.single())
+        EraseSession(doc).erase(50.0, 0.0, 8.0, area = false, kinds = SelectKind.ALL)
+        assertTrue(doc.isEmpty)
     }
 
     @Test fun anEraserOverInkOnAFillTakesBoth() {

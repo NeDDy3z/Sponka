@@ -87,6 +87,7 @@ class ConnectorItem(
     override val kind = KIND
     override val resizable = true
     override var locked = false
+    override var layer = 0
     override var group: Int? = null
     override var sync: SyncMark? = null
 

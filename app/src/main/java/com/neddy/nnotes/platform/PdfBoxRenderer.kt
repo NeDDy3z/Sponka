@@ -126,7 +126,7 @@ internal class PdfBoxRenderer(
     override fun saveLayerBlended(bounds: Rect, alpha: Double, blend: PalBlend) = saveLayer(bounds, alpha, when (blend) {
         PalBlend.MULTIPLY -> BlendMode.MULTIPLY
         PalBlend.SCREEN -> BlendMode.SCREEN
-        PalBlend.SRC_OVER -> null
+        PalBlend.SRC_OVER, PalBlend.PLUS -> null
     })
 
     /**

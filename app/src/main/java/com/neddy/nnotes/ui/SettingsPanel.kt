@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -89,7 +90,7 @@ internal fun panelColors(): PanelColors {
     }
 }
 
-/** The gear (or [icon]), and the panel [content] fills while [open]. */
+/** The gear (or [icon]), with a letter or number to [mark] it, and the panel [content] fills while [open]. */
 @Composable
 internal fun SettingsButton(
     open: Boolean,
@@ -99,13 +100,23 @@ internal fun SettingsButton(
     pinned: Boolean = false,
     /** Marks the button with a dot and adds this to its name, for something in the panel that wants attention. */
     notice: String? = null,
+    lit: Boolean = false,
+    mark: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Pinned, the panel lets the page be used and only the gear or Back closes it.
     BackHandler(enabled = open && pinned) { onOpen(false) }
     Box {
-        ToolbarIcon(icon, if (notice == null) label else "$label, $notice", active = open) { onOpen(!open) }
+        ToolbarIcon(icon, if (notice == null) label else "$label, $notice", active = open || lit) { onOpen(!open) }
         if (notice != null) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(8.dp).background(LocalPalette.current.accent.toComposeColor(), CircleShape))
+        if (mark != null) Text(
+            mark,
+            color = LocalPalette.current.let { if (open || lit) it.selectionForeground else it.textDim }.toComposeColor(),
+            fontSize = 10.sp,
+            lineHeight = 10.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 7.dp, bottom = 5.dp).clearAndSetSemantics {},
+        )
         DropdownMenu(
             expanded = open,
             onDismissRequest = { if (!pinned) onOpen(false) },

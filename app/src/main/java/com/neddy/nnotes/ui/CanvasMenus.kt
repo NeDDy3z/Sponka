@@ -105,6 +105,9 @@ interface SelectionMenuHost : SwatchHost {
     fun arrange(how: com.neddy.nnotes.core.model.Arrange)
     fun duplicateSelection()
 
+    /** The open file's layers, for Move to layer. */
+    val layerActions: LayerActions
+
     /** The text box selected on its own, which the bar offers to open and to frame. */
     fun selectedTextBox(): com.neddy.nnotes.core.model.TextItem? = null
 
@@ -354,6 +357,7 @@ fun SelectionMenu(
         SelectionAction.PLAY, SelectionAction.AUDIO_RENAME, SelectionAction.AUDIO_UNLINK -> audio != null
         SelectionAction.AUDIO_SAVE -> audio != null && onSaveAudio != null
         SelectionAction.AUDIO_SHARE -> audio != null && onShareAudio != null
+        SelectionAction.LAYER -> host.layerActions.stack.layers.size > 1
         SelectionAction.CROP -> host.canCropSelection()
         SelectionAction.MODIFY_IMAGE -> host.modifiablePicture() != null
         SelectionAction.SIZE -> size != null
@@ -393,7 +397,7 @@ fun SelectionMenu(
             SelectionAction.CUT -> host.cutSelection()
             SelectionAction.COPY -> { host.copySelection(); host.dismissSelectionMenu() }
             SelectionAction.DUPLICATE -> host.duplicateSelection()
-            SelectionAction.ARRANGE, SelectionAction.MIRROR -> subOpen = a
+            SelectionAction.ARRANGE, SelectionAction.LAYER, SelectionAction.MIRROR -> subOpen = a
             SelectionAction.LOCK -> host.lockSelection()
             SelectionAction.PLAY -> host.playSelectedAudio()
             SelectionAction.CROP -> host.startCrop()
@@ -423,13 +427,14 @@ fun SelectionMenu(
         }
     }
 
-    /** The rows Arrange and Mirror open: a dropdown on the bar, inline rows in the 3-dot menu. */
-    val subRows: @Composable (SelectionAction) -> List<Pair<String, () -> Unit>>? = { a ->
+    /** The rows Arrange, Move to layer and Mirror open: a dropdown on the bar, inline rows in the 3-dot menu. */
+    val subRows: @Composable (SelectionAction) -> List<SubRow>? = { a ->
         when (a) {
-            SelectionAction.ARRANGE -> ARRANGE_ROWS.map { (how, res) -> stringResource(res) to { host.arrange(how) } }
+            SelectionAction.ARRANGE -> ARRANGE_ROWS.map { (how, res) -> SubRow(stringResource(res)) { host.arrange(how) } }
+            SelectionAction.LAYER -> host.layerActions.stack.layers.reversed().map { SubRow(layerName(it), host.layerActions.canTakeSelection(it.id)) { host.layerActions.moveSelection(it.id) } }
             SelectionAction.MIRROR -> listOf(
-                stringResource(R.string.mirror_left_right) to { host.mirrorSelection(upsideDown = false) },
-                stringResource(R.string.mirror_upside_down) to { host.mirrorSelection(upsideDown = true) },
+                SubRow(stringResource(R.string.mirror_left_right)) { host.mirrorSelection(upsideDown = false) },
+                SubRow(stringResource(R.string.mirror_upside_down)) { host.mirrorSelection(upsideDown = true) },
             )
             else -> null
         }
@@ -467,7 +472,7 @@ fun SelectionMenu(
                         onDismissRequest = { subOpen = null },
                         properties = PopupProperties(focusable = false),
                     ) {
-                        for ((text, onClick) in rows) MenuItem(text, onClick = { subOpen = null; onClick() })
+                        for (row in rows) MenuItem(row.text, enabled = row.enabled, onClick = { subOpen = null; row.run() })
                     }
                 }
                 if (a == SelectionAction.CHANGE_STYLE && styleOpen) {
@@ -485,7 +490,8 @@ fun SelectionMenu(
                     for (a in moreActions) {
                         val rows = subRows(a)
                         if (rows != null) {
-                            for ((text, onClick) in rows) MenuItem(text, onClick = { overflowOpen = false; onClick() })
+                            // A bare layer name would not say what it does among the other rows.
+                            for (row in rows) MenuItem(if (a == SelectionAction.LAYER) "${label(a)}: ${row.text}" else row.text, enabled = row.enabled, onClick = { overflowOpen = false; row.run() })
                         } else {
                             MenuItem(label(a), a.icon, danger = a == SelectionAction.DELETE, onClick = {
                                 // Group and Ungroup keep the menu open, so the next action is one tap away.
@@ -549,6 +555,7 @@ val SelectionAction.icon: ImageVector
         SelectionAction.COPY -> NnotesIcons.copy
         SelectionAction.DUPLICATE -> NnotesIcons.duplicate
         SelectionAction.ARRANGE -> NnotesIcons.front
+        SelectionAction.LAYER -> NnotesIcons.toLayer
         SelectionAction.LOCK -> NnotesIcons.lock
         SelectionAction.PLAY -> NnotesIcons.play
         SelectionAction.CROP -> NnotesIcons.crop
@@ -579,6 +586,8 @@ val SelectionAction.icon: ImageVector
         SelectionAction.EXTRACT_TEXT -> NnotesIcons.scanText
         SelectionAction.SAVE_STICKER -> NnotesIcons.sticker
     }
+
+private class SubRow(val text: String, val enabled: Boolean = true, val run: () -> Unit)
 
 /** The Arrange menu's rows, top of the stack first. */
 private val ARRANGE_ROWS = listOf(

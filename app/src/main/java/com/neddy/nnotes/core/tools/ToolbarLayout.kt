@@ -54,6 +54,9 @@ enum class ToolbarItem(val id: String) {
     /** Notes only: opens the gear panel's View page on its own. Off by default. */
     VIEW("view"),
 
+    /** The note's or canvas's layers. */
+    LAYERS("layers"),
+
     /** The tab strip's timer, Pomodoro, stopwatch and cast, on the bar too. Off by default. */
     TIMER("timer"),
     POMODORO("pomodoro"),
@@ -162,6 +165,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             ToolbarItem.TABLE to ToolbarItem.IMAGE,
             ToolbarItem.TAPE to ToolbarItem.WAND,
             ToolbarItem.INSERT_SPACE to ToolbarItem.SELECT,
+            ToolbarItem.LAYERS to ToolbarItem.READER,
             ToolbarItem.MARKUP to ToolbarItem.TEXT_BOX,
             ToolbarItem.SEARCH to ToolbarItem.REDO,
             ToolbarItem.ADD_PAGE to ToolbarItem.SEARCH,
@@ -188,7 +192,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             ToolbarItem.PEN, ToolbarItem.HIGHLIGHTER, ToolbarItem.ERASER,
             ToolbarItem.PAN, ToolbarItem.SELECT, ToolbarItem.WAND, ToolbarItem.INSERT_SPACE,
             ToolbarItem.TAPE, ToolbarItem.SHAPE, ToolbarItem.TEXT_BOX,
-            ToolbarItem.IMAGE, ToolbarItem.COLORS, ToolbarItem.PENCILCASE, ToolbarItem.UNDO, ToolbarItem.REDO,
+            ToolbarItem.IMAGE, ToolbarItem.COLORS, ToolbarItem.LAYERS, ToolbarItem.PENCILCASE, ToolbarItem.UNDO, ToolbarItem.REDO,
             ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST,
         )
 
@@ -205,7 +209,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             listOf(ToolbarItem.IMAGE, ToolbarItem.TABLE),
             listOf(ToolbarItem.COLORS),
             listOf(ToolbarItem.UNDO, ToolbarItem.REDO),
-            listOf(ToolbarItem.SEARCH, ToolbarItem.ADD_PAGE, ToolbarItem.READER, ToolbarItem.MARGINS, ToolbarItem.VIEW),
+            listOf(ToolbarItem.SEARCH, ToolbarItem.ADD_PAGE, ToolbarItem.READER, ToolbarItem.LAYERS, ToolbarItem.MARGINS, ToolbarItem.VIEW),
             listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST),
         )
 
@@ -218,6 +222,7 @@ data class ToolbarLayout(val sections: List<ToolbarSection>) {
             listOf(ToolbarItem.IMAGE),
             listOf(ToolbarItem.COLORS),
             listOf(ToolbarItem.UNDO, ToolbarItem.REDO),
+            listOf(ToolbarItem.LAYERS),
             listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST),
         )
 

@@ -67,7 +67,7 @@ class HistoryTest {
         val to = Page(100.0, 100.0)
         val img = ImageItem(ImageData(java.io.File("test-image"), 10, 10), Rect(0.0, 90.0, 10.0, 10.0))
         from.items.add(img)
-        val cmd = TransferItems(listOf(TransferItems.Transfer(from, to, img, 0.0, -120.0)))
+        val cmd = TransferItems(listOf(TransferItems.Transfer(from, to, img, 0.0, -120.0)), com.neddy.nnotes.core.model.LayerStack())
 
         cmd.redo()
         assertTrue(from.items.isEmpty())
@@ -453,7 +453,7 @@ class HistoryTest {
         val from = Page(100.0, 100.0)
         val to = Page(100.0, 100.0)
         val img = ImageItem(ImageData(java.io.File("test-image"), 10, 10), Rect(0.0, 0.0, 10.0, 10.0))
-        val cmd = TransferItems(listOf(TransferItems.Transfer(from, to, img, 0.0, -120.0)))
+        val cmd = TransferItems(listOf(TransferItems.Transfer(from, to, img, 0.0, -120.0)), com.neddy.nnotes.core.model.LayerStack())
         assertEquals(listOf(from to img, to to img), cmd.touched(onPage(from)))
     }
 

@@ -49,6 +49,9 @@ interface ToolPopupHost : SwatchHost {
     /** Global "snap held strokes to shapes" (dwell shape detection), shared across every stroke tool. */
     var snapHeldToShapes: Boolean
 
+    /** The open file's layers, for Draw on. */
+    val layerActions: LayerActions
+
     /** The shape tool's style. */
     val hostShapeConfig: ShapeConfig
 

@@ -28,6 +28,7 @@ class AudioItem(
     override val mirrorable = false
     override val exported = false
     override var locked = false
+    override var layer = 0
     override var group: Int? = null
 
     /** Where the open player stands on this recording, in ms, or -1 while none is open on it. Never saved. */

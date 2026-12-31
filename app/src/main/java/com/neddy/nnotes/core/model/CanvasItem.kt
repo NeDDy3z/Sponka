@@ -42,6 +42,9 @@ interface CanvasItem {
         get() = null
         set(_) {}
 
+    /** The id of the document layer it sits on (see [LayerStack]); 0 is the first layer every older file lands on. */
+    var layer: Int
+
     /** The group it is in, an id shared by its fellow members on its page or canvas, or null for none. */
     var group: Int?
         get() = null

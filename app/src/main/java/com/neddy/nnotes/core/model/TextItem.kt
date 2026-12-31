@@ -99,6 +99,7 @@ class TextItem(
     override val mirrorable = false
     override val resizable = true
     override var locked = false
+    override var layer = 0
     override var link: String? = null
     override var group: Int? = null
     override var sync: SyncMark? = null

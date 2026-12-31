@@ -99,7 +99,7 @@ class InfiniteInteraction(
     /** The shape or connector being drawn, re-tessellated as it grows, or null to clear the preview. */
     private val onPendingShape: (CanvasItem?) -> Unit = {},
     /** A finished shape or connector: add it to the document and push the undo command. */
-    private val onCommitShape: (CanvasItem) -> Unit = {},
+    private val onCommitShape: (item: CanvasItem, layerName: String?) -> Unit = { _, _ -> },
     /** The shape tool's style, and the active ink colour it draws in. */
     private val shapeConfig: () -> ShapeConfig = { ShapeConfig() },
     private val inkColor: () -> Rgba = { InkPalette.DEFAULT },
@@ -109,6 +109,12 @@ class InfiniteInteraction(
     private val selection: () -> CanvasSelection? = { null },
     /** Items the selection may be drawn from, culled to a rect. */
     private val itemsIn: (Rect) -> List<CanvasItem> = { emptyList() },
+    /** Like [itemsIn], but with what is locked too: what shows. */
+    private val shownIn: (Rect) -> List<CanvasItem>,
+    private val onOpenLayer: (CanvasItem) -> Boolean,
+    private val onActiveLayer: (CanvasItem) -> Boolean,
+    /** Asked before drawing on the layer a tool is kept to, or with null the active one; true, having told the user, while it is hidden or locked. */
+    private val layerBlocked: (key: String?) -> Boolean,
     /** The selection or its overlay changed: rebuild the chrome geometry. */
     private val onSelectionChanged: () -> Unit = {},
     /** A finished selection drag: push its single undo command. */
@@ -946,6 +952,7 @@ class InfiniteInteraction(
     // --- drawing ---
 
     private fun beginDraw(vx: Double, vy: Double, drawTool: Tool, e: MotionEvent) {
+        if (!(wandEnabled && drawTool.isStroke) && layerBlocked(configFor(drawTool).layerName)) return
         val base = configFor(drawTool)
         // SCALE off: divide the width by the draw-time zoom so the stroke keeps a constant
         // on-screen thickness whatever zoom it was drawn at. Baked in, so it is ordinary ink after.
@@ -1085,7 +1092,7 @@ class InfiniteInteraction(
         val sel = selection() ?: return false
         val dpPerUnit = viewport.zoom / devicePxPerDp().coerceAtLeast(1e-9)
         val ring = CircleLasso.loop(List(stroke.sampleCount) { Pt(stroke.xAt(it), stroke.yAt(it)) }, dpPerUnit) ?: return false
-        val members = SelectionMath.lassoMembers(itemsIn(Rect.bounding(ring)), ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds)
+        val members = SelectionMath.lassoMembers(reachedIn(Rect.bounding(ring), Tool.SELECT), ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds)
         if (members.isEmpty()) return false
         onWetStroke(null)
         sel.select(members)
@@ -1103,7 +1110,7 @@ class InfiniteInteraction(
         val passes = Scribble.passes(path, dpPerUnit) ?: return false
         val radius = stroke.config.baseWidth / 2.0 + Scribble.TOUCH_DP / dpPerUnit
         // Only what the eraser may take; a scribble is ink, so it takes only lines.
-        val candidates = itemsIn(Rect.bounding(path).outset(radius)).filter { EraseRule.erasable(it, configFor(Tool.ERASER).erasableKinds) }
+        val candidates = reachedIn(Rect.bounding(path).outset(radius), Tool.ERASER).filter { EraseRule.erasable(it, configFor(Tool.ERASER).erasableKinds) }
         val taken = Scribble.taken(passes, radius, candidates) { c, x, y, r -> EraseRule.touchesLine(c, x, y, r) }
         if (taken.isEmpty()) return false
         onWetStroke(null)
@@ -1304,7 +1311,7 @@ class InfiniteInteraction(
         val sel = selection() ?: return false
         val slop = TAP_SLOP_PX / viewport.zoom
         val hit = grabbableAt(at)
-            ?: itemsIn(Rect(at.x - slop, at.y - slop, slop * 2, slop * 2)).lastOrNull { !it.locked && it.intersectsCircle(at.x, at.y, slop) }
+            ?: reachedIn(Rect(at.x - slop, at.y - slop, slop * 2, slop * 2), Tool.SELECT).lastOrNull { !it.locked && it.intersectsCircle(at.x, at.y, slop) }
             ?: return false
         sel.select(listOf(hit))
         onSelectionChanged()
@@ -1334,8 +1341,13 @@ class InfiniteInteraction(
         val pad = maxOf(TAP_SLOP_PX / viewport.zoom, reach)
         val near = Rect(content.x - pad, content.y - pad, pad * 2, pad * 2)
         // The index comes back in z-order, so the topmost item is the one picked.
-        return SelectionMath.pick(itemsIn(near), content, reach)
+        return SelectionMath.pick(shownIn(near).filter { onOpenLayer(it) && (it.locked || onReachedLayer(it, Tool.SELECT)) }, content, reach)
     }
+
+    /** Whether [tool], the eraser or Tool.SELECT for both selections, is set to reach the layer [item] is on. */
+    private fun onReachedLayer(item: CanvasItem, tool: Tool): Boolean = configFor(tool).allLayers || onActiveLayer(item)
+
+    private fun reachedIn(rect: Rect, tool: Tool): List<CanvasItem> = itemsIn(rect).filter { onReachedLayer(it, tool) }
 
     /** [itemAt] but skipping anything pinned, which is what a tap or a drag may actually grab. */
     private fun grabbableAt(content: Pt): CanvasItem? = itemAt(content)?.takeUnless { it.locked }
@@ -1352,7 +1364,7 @@ class InfiniteInteraction(
         val rect = bandRect
         bandRect = null
         if (sel != null && rect != null && (rect.w > 1e-6 || rect.h > 1e-6)) {
-            sel.select(SelectionMath.bandMembers(itemsIn(rect), rect, configFor(Tool.SELECT).selectWholeItems, configFor(Tool.SELECT).selectKinds))
+            sel.select(SelectionMath.bandMembers(reachedIn(rect, Tool.SELECT), rect, configFor(Tool.SELECT).selectWholeItems, configFor(Tool.SELECT).selectKinds))
         }
         onSelectionChanged()
         requestRender()
@@ -1385,7 +1397,7 @@ class InfiniteInteraction(
         val sel = selection()
         if (sel != null && lassoPoints.size >= 3) {
             val bounds = Rect.bounding(lassoPoints)
-            sel.select(SelectionMath.lassoMembers(itemsIn(bounds), lassoPoints.toList(), configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds))
+            sel.select(SelectionMath.lassoMembers(reachedIn(bounds, Tool.SELECT), lassoPoints.toList(), configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds))
         }
         lassoPoints.clear()
         onSelectionChanged()
@@ -1660,11 +1672,11 @@ class InfiniteInteraction(
         val c = edit.connector
         val area = Glue.routeArea(c.start.at, c.end.at, margin).union(Glue.routeArea(at, at, margin))
         val pivot = ConnectorEdit.pivot(c, edit.grab, edit.index)
-        edit.drag(at, itemsIn(area), reach, margin)
+        edit.drag(at, shownIn(area), reach, margin)
         // A straight run snaps to angle steps about its neighbour, unless an end is gluing.
         if (pivot != null && edit.hot == null) {
             val snapped = ResizeMath.snapAbout(pivot, at)
-            if (snapped != at) edit.drag(snapped, itemsIn(area), reach, margin)
+            if (snapped != at) edit.drag(snapped, shownIn(area), reach, margin)
         }
         showConnectorAngle(pivot, handleAt(edit))
         jointFollow.follow(Affine.IDENTITY)
@@ -1758,6 +1770,7 @@ class InfiniteInteraction(
 
     /** A press with the Free polygon chip: the first starts a draft, each one puts down a corner on release. */
     private fun beginPolygonTap(vx: Double, vy: Double) {
+        if (layerBlocked(shapeConfig().layerName)) return
         cancelLongPress()
         if (polygonDraft == null) polygonDraft = com.neddy.nnotes.core.shapes.PolygonDraft()
         mode = CanvasPointerMode.POLYGON
@@ -1796,7 +1809,7 @@ class InfiniteInteraction(
         if (draft.points.size >= (if (closed) 3 else 2)) {
             val cfg = shapeConfig().atZoom(viewport.zoom)
             val shape = cfg.placedShape(draft.points, closed, inkColor(), cfg.strokeWidth)
-            onCommitShape(shape)
+            onCommitShape(shape, shapeConfig().layerName)
             if (cfg.keepSelected) selection()?.select(listOf(shape))
             onSelectionChanged()
         }
@@ -1819,6 +1832,7 @@ class InfiniteInteraction(
     }
 
     private fun beginShape(vx: Double, vy: Double) {
+        if (layerBlocked(shapeConfig().layerName)) return
         val cfg = shapeConfig().atZoom(viewport.zoom)
         val at = viewport.viewportToContent(Pt(vx, vy))
         pendingShape = cfg.startShape(at, inkColor(), cfg.strokeWidth)
@@ -1859,7 +1873,7 @@ class InfiniteInteraction(
         // A tap makes no shape; only a real drag commits one. A new shape stays selected, so it can
         // be resized, turned or reshaped straight away; a tap picks up the shape under it instead.
         if (shape != null && shape.start.distanceTo(shape.end) > InteractionController.SHAPE_MIN_DRAG) {
-            onCommitShape(shape)
+            onCommitShape(shape, shapeConfig().layerName)
             if (shapeConfig().keepSelected) selection()?.select(listOf(shape))
             onSelectionChanged()
         } else if (shape != null) {
@@ -1910,7 +1924,7 @@ class InfiniteInteraction(
                 val eps = (TapeItem.FREEHAND_TOLERANCE / viewport.zoom).coerceAtMost(TapeItem.FREEHAND_TOLERANCE)
                 tape.shape = tape.shape.copy(points = TapeGeometry.simplify(tape.shape.points, eps))
             }
-            onCommitShape(tape)
+            onCommitShape(tape, null)
         } else if (start != null) {
             peelTapeAt(start)
         }
@@ -1927,7 +1941,7 @@ class InfiniteInteraction(
     /** The topmost tape at [at], within a fingertip of its edge, or null. */
     private fun tapeAt(at: Pt): TapeItem? {
         val reach = InteractionController.TAPE_TAP_REACH * devicePxPerDp() / viewport.zoom
-        return itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+        return shownIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
             .lastOrNull { it is TapeItem && it.under(at, reach) } as? TapeItem
     }
 
@@ -1935,9 +1949,9 @@ class InfiniteInteraction(
     private fun tapeOnTopAt(at: Pt): Boolean {
         val tape = tapeAt(at) ?: return false
         val reach = InteractionController.OUTLINE_GRAB / viewport.zoom
-        val near = itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+        val near = shownIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
         val above = near.subList(near.indexOf(tape) + 1, near.size)
-        return above.none { !it.locked && ((it is ShapeItem && it.touches(at, reach)) || (it is ConnectorItem && it.touches(at, reach))) }
+        return above.none { !it.locked && onOpenLayer(it) && ((it is ShapeItem && it.touches(at, reach)) || (it is ConnectorItem && it.touches(at, reach))) }
     }
 
     /** Peel back the tape at [at], or cover it again; false when there is none. */
@@ -1967,7 +1981,7 @@ class InfiniteInteraction(
 
     /** The glue targets near [at], for a pen within [reach] of their points. */
     private fun glueTargetsNear(at: Pt, reach: Double): List<CanvasItem> =
-        itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+        shownIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
 
     /** The connection point within reach of [at], if a connector would glue there. */
     private fun glueHitAt(at: Pt): Glue.Hit? {
@@ -1986,7 +2000,7 @@ class InfiniteInteraction(
         if (!marking) return emptyList()
         val out = ArrayList<Pt>()
         val drawing = connectorDraft?.connector ?: jointEdit?.connector
-        for (item in itemsIn(viewport.visibleContentRect())) {
+        for (item in shownIn(viewport.visibleContentRect())) {
             if (item === drawing) continue
             for (cp in Glue.points(item)) out += cp.at
             if (out.size > MAX_MARKS) return emptyList()
@@ -2007,6 +2021,7 @@ class InfiniteInteraction(
 
     /** A press with a connector chip: the connector sets off, glued to the point under the pen if there is one. */
     private fun beginConnector(vx: Double, vy: Double) {
+        if (layerBlocked(shapeConfig().layerName)) return
         val cfg = shapeConfig().atZoom(viewport.zoom)
         val at = viewport.viewportToContent(Pt(vx, vy))
         val reach = OverlayTessellator.DOT_TOUCH_PX / viewport.zoom
@@ -2028,10 +2043,10 @@ class InfiniteInteraction(
         val margin = routeMargin()
         val area = Glue.routeArea(draft.connector.start.at, at, margin).union(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
         val pivot = ConnectorEdit.pivot(draft.connector, ConnectorEdit.Grab.END, 0)
-        draft.drag(at, itemsIn(area), reach, margin)
+        draft.drag(at, shownIn(area), reach, margin)
         if (pivot != null && draft.hot == null) {
             val snapped = ResizeMath.snapAbout(pivot, at)
-            if (snapped != at) draft.drag(snapped, itemsIn(area), reach, margin)
+            if (snapped != at) draft.drag(snapped, shownIn(area), reach, margin)
         }
         showConnectorAngle(pivot, draft.connector.end.at)
         connectHot = listOfNotNull(draft.connector.start.takeIf { it.glued }?.at, draft.hot?.point?.at)
@@ -2047,7 +2062,7 @@ class InfiniteInteraction(
         connectHot = emptyList()
         onPendingShape(null)
         if (draft.worthKeeping(InteractionController.SHAPE_MIN_DRAG)) {
-            onCommitShape(draft.connector)
+            onCommitShape(draft.connector, shapeConfig().layerName)
             if (shapeConfig().keepSelected) selection()?.select(listOf(draft.connector))
         } else {
             selectShapeAt(draft.connector.start.at)
@@ -2102,7 +2117,7 @@ class InfiniteInteraction(
         onWetStroke(null)
         dwellEligible = false
         cancelDwell()
-        onCommitShape(shape)
+        onCommitShape(shape, stroke.config.layerName)
         mode = CanvasPointerMode.IDLE
         // Leave the new shape selected, as a note does, so it can be resized or turned straight
         // away. The chrome only shows over a settled selection, so the handles arrive at pen up.
@@ -2150,7 +2165,7 @@ class InfiniteInteraction(
         eraserSpeed.move(Pt(vx, vy) / devicePxPerDp(), System.nanoTime())
         onEraserCursor(Pt(vx, vy), eraserRadius() * viewport.zoom)
         val content = viewport.viewportToContent(Pt(vx, vy))
-        session.erase(content.x, content.y, eraserRadius(), areaErase(), configFor(Tool.ERASER).erasableKinds)
+        session.erase(content.x, content.y, eraserRadius(), areaErase(), configFor(Tool.ERASER).erasableKinds, configFor(Tool.ERASER).allLayers)
         requestRender()
     }
 
@@ -2160,7 +2175,7 @@ class InfiniteInteraction(
         eraseSession = null
         if (lassoErasing && lassoPoints.size >= 3) {
             val loop = lassoPoints.toList()
-            session.eraseWhole(SelectionMath.lassoMembers(itemsIn(Rect.bounding(loop)), loop, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.ERASER).erasableKinds))
+            session.eraseWhole(SelectionMath.lassoMembers(reachedIn(Rect.bounding(loop), Tool.ERASER), loop, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.ERASER).erasableKinds))
         }
         if (lassoErasing) {
             lassoErasing = false

@@ -3,6 +3,7 @@ package com.neddy.nnotes.sync.merge
 import com.neddy.nnotes.format.ZipTail
 import com.neddy.nnotes.sync.SyncConflict
 import com.neddy.nnotes.sync.SyncConflict.Reason
+import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -39,9 +40,10 @@ class SpknBundle private constructor(
     private fun pageFingerprint(page: String): String =
         hash(ASSET_REF.replace(page) { m -> byName[assetName(m)]?.let { "\"${it.crc}:${it.size}\"" } ?: m.value })
 
-    /** The manifest outside the pages (minus the writer's version, which differs between app builds) and the flow. */
+    /** The manifest outside the pages and the flow, minus what differs without the note having changed:
+     *  the writer's version, the format tag (a converted note gets the new one at its next save) and the layer in use. */
     private fun docFingerprint(): String =
-        hash(WRITER.replace(head, "") + "\u0000" + tail + "\u0000" + (byName[FLOW]?.crc ?: ""))
+        hash(NEW_FORMAT.replace(WRITER.replace(head, ""), OLD_FORMAT) + "\u0000" + ACTIVE_LAYER.replace(tail, "") + "\u0000" + (byName[FLOW]?.crc ?: ""))
 
     /** Entries the merge copies from one side as they are and so must match on both sides. */
     private fun sharedEntries(): Set<String> =
@@ -79,14 +81,37 @@ class SpknBundle private constructor(
                 if (isPageAsset(entry.name) || entry.name == MANIFEST) continue
                 zos.put(docFrom, entry, entry.name)
             }
-            val manifest = (docFrom.head + newPages.joinToString(",") + docFrom.tail).toByteArray(Charsets.UTF_8)
+            val manifest = (docFrom.head + newPages.joinToString(",") + keepLayersOf(newPages, docFrom, if (docFrom === this) remote else this)).toByteArray(Charsets.UTF_8)
             zos.putNextEntry(ZipEntry(MANIFEST).apply { method = ZipEntry.DEFLATED })
             zos.write(manifest)
             zos.closeEntry()
         }
     }
 
+    /** [docFrom]'s end of the manifest, with each layer it deleted put back from [other] when one of [pages] still has something on it. */
+    private fun keepLayersOf(pages: List<String>, docFrom: SpknBundle, other: SpknBundle): String {
+        val (open, kept, close) = layersIn(docFrom.tail) ?: return docFrom.tail
+        val ids = kept.mapTo(HashSet()) { JSONObject(it).getInt("id") }
+        val used = pages.flatMapTo(HashSet()) { page -> ITEM_LAYER.findAll(page).map { it.groupValues[1].toInt() } }
+        val merged = ArrayList(kept)
+        val theirs = layersIn(other.tail)?.second.orEmpty()
+        theirs.forEachIndexed { i, layer ->
+            val id = JSONObject(layer).getInt("id")
+            if (id in ids || id !in used) return@forEachIndexed
+            // Back over the layer it was over there.
+            merged.add(if (i == 0) 0 else merged.indexOf(theirs[i - 1]).let { if (it < 0) merged.size else it + 1 }, layer)
+        }
+        return docFrom.tail.substring(0, open + 1) + merged.joinToString(",") + docFrom.tail.substring(close)
+    }
+
     companion object {
+        private const val LAYERS = ",\"layers\":"
+        private val ITEM_LAYER = Regex("\"layer\":(\\d+)")
+
+        /** The "layers" array of a manifest's end, split like [splitPages]. A quote inside a string is escaped, so the key can only match as a key. */
+        private fun layersIn(tail: String): Triple<Int, List<String>, Int>? =
+            tail.indexOf(LAYERS).takeIf { it >= 0 }?.let { splitArray(tail, it + LAYERS.length) }
+
         private const val MANIFEST = "manifest.json"
         private const val FLOW = "flow.xml"
         private const val MARKUPS = "markups.xfdf"
@@ -95,6 +120,9 @@ class SpknBundle private constructor(
         // The codec escapes the slash ("assets\\/image-000.png"), so both spellings are matched.
         private val ASSET_REF = Regex("\"assets(\\\\?/)((?:image|audio)-[^\"\\\\]*)\"")
         private val WRITER = Regex("\"writer\"\\s*:\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|[^,}]*)")
+        private val NEW_FORMAT = Regex("^\\{\"format\":\"spkn\",\"version\":\\d+")
+        private const val OLD_FORMAT = "{\"format\":\"xnote\",\"version\":1"
+        private val ACTIVE_LAYER = Regex(",\"active_layer\":-?\\d+")
         private val NO_BOOKMARKS = Regex("\"bookmarks\"\\s*:\\s*\\[\\s*]")
 
         private fun assetName(m: MatchResult) = "assets/" + m.groupValues[2]

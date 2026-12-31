@@ -4,6 +4,7 @@ import com.neddy.nnotes.core.audio.RecordingIds
 import com.neddy.nnotes.core.geometry.Affine
 import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.pal.TextMeasurer
+import com.neddy.nnotes.core.util.DocumentKind
 
 /**
  * Pages lifted out of a note to go into another, carrying what they need there: each its own look,
@@ -25,6 +26,7 @@ class PageCargo private constructor(
     val bookmarks: List<Bookmark>,
     /** The first page was its note's cover. */
     val cover: Boolean,
+    private val layers: LayerStack,
 ) {
     /** A PDF of just the [pdfIndices] pages, in that order; null until the caller makes one, or without PDF pages. */
     var pdf: java.io.File? = null
@@ -51,6 +53,7 @@ class PageCargo private constructor(
             }
         }
         val items = copies.flatMap { it.items }
+        target.layers.receive(layers, copies, grow = !DocumentKind.savesOldFormat(target.displayName))
         val rids = items.filterIsInstance<AudioItem>().mapTo(HashSet()) { it.rid }
         for (item in items) if (item.sync?.rid?.let { it !in rids } == true) item.sync = null
         RecordingIds.adopt(items, target.storedPages.flatMap { it.items }, moves = true)
@@ -62,6 +65,7 @@ class PageCargo private constructor(
     /** Fresh copies of the pages as they were, for [home], the note they came from. */
     fun unpackHome(home: Document, measurer: TextMeasurer): List<Page> {
         val copies = pages.map { it.deepCopy(measurer) }
+        for (page in copies) home.layers.fit(page.items)
         RecordingIds.adopt(copies.flatMap { it.items }, home.pages.flatMap { it.items }, moves = true)
         return copies
     }
@@ -79,7 +83,7 @@ class PageCargo private constructor(
             return PageCargo(
                 pages, looks, doc.dpi, pages.mapNotNull { it.pdfPage }.distinct(),
                 doc.templates.filterKeys { it in keys }, doc.templatePackages.filterKeys { it in keys },
-                bookmarks, cover,
+                bookmarks, cover, doc.layers.copy(),
             )
         }
 

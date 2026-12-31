@@ -13,6 +13,8 @@ import com.neddy.nnotes.core.infinite.Minimap
 import com.neddy.nnotes.core.infinite.MeshPart
 import com.neddy.nnotes.core.model.CanvasItem
 import com.neddy.nnotes.core.model.ImageItem
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import com.neddy.nnotes.core.model.Rgba
 import com.neddy.nnotes.core.model.TextItem
 import java.util.IdentityHashMap
@@ -161,6 +163,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
     private var minimapShader: MinimapShader? = null
     private var glowShader: GlowShader? = null
     private val glowTarget = GlowTarget()
+    private var layerBlend: LayerBlend? = null
 
     /** Textures for placed images, decoded at the size the current zoom needs. */
     val textures = TextureCache()
@@ -175,6 +178,10 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
      */
     @Volatile
     var fade: com.neddy.nnotes.core.audio.InkFade? = null
+
+    /** The canvas's layers while one fades or blends, set from the main thread and read each frame; null draws every item as it is. */
+    @Volatile
+    var looks: LayerStack? = null
 
     /** Told on the render thread when committed items start or stop being left out for memory. */
     var onOutOfMemory: ((Boolean) -> Unit)? = null
@@ -304,6 +311,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         imageShader = null
         minimapShader = null
         glowShader = null
+        layerBlend = null
         glowTarget.onContextCreated(contextGen)
         try {
             ink = InkShader(contextGen)
@@ -311,6 +319,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
             imageShader = ImageShader(contextGen)
             minimapShader = MinimapShader(contextGen)
             glowShader = GlowShader(contextGen)
+            layerBlend = LayerBlend(contextGen)
         } catch (e: GlShaderException) {
             Log.e(TAG, "ink shaders unavailable", e)
         }
@@ -368,6 +377,21 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         var runStart = -1
         var runCount = 0
         val fade = fade
+        val looks = looks
+        var look: Layer? = null
+        // A layer that fades or blends is drawn as any other, over a copy of what was there, which then goes back in.
+        fun enter(next: Layer?) {
+            if (next === look) return
+            flushRun(runStart, runCount)
+            runStart = -1
+            runCount = 0
+            look?.let { layerBlend?.end(it, cover) }
+            look = next
+            next?.let { layerBlend?.begin(it, cover, frame.widthPx, frame.heightPx) }
+            rebind(program, frame, camChunkX, camChunkY)
+            store.bindForDraw(contextGen)
+            store.bindAttributes(program)
+        }
         val dragged = lifted.mapNotNull { records[it] }.sortedBy { it.z }
         var nextDragged = 0
         val onTop = ArrayList<Record>()
@@ -382,6 +406,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
                     onTop.add(record)
                     continue
                 }
+                enter(looks?.lookOf(record.item))
                 flushRun(runStart, runCount)
                 runStart = -1
                 runCount = 0
@@ -390,6 +415,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         }
         for (record in visible) {
             drawDraggedBelow(record.z)
+            enter(looks?.lookOf(record.item))
             val faded = fade != null && fade.fades(record.item)
             if (record.image != null || record.text != null) {
                 flushRun(runStart, runCount)
@@ -471,13 +497,15 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         }
         drawDraggedBelow(Int.MAX_VALUE)
         flushRun(runStart, runCount)
+        runStart = -1
+        enter(null)
 
         for (d in deferred) {
-            drawMasked(store, d.part.slice, d.record.bounds, d.part.coverColor, d.part.coverAlpha, frame, d.part.pass, d.under)
+            drawMasked(store, d.part.slice, d.record.bounds, d.part.coverColor, d.part.coverAlpha * alphaOf(d.record), frame, d.part.pass, d.under)
             rebind(program, frame, camChunkX, camChunkY)
         }
 
-        for (record in onTop) drawLifted(record, program, frame, camChunkX, camChunkY)
+        for (record in onTop) drawLifted(record, program, frame, camChunkX, camChunkY, alphaOf(record))
         drawWet(program, frame, camChunkX, camChunkY)
         if (frame.minimapVisible) drawMinimap(frame)
 
@@ -516,6 +544,9 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
         lastDrawCalls += 9
     }
 
+    /** How far the layer [record] is on fades it. */
+    private fun alphaOf(record: Record): Double = looks?.lookOf(record.item)?.alpha ?: 1.0
+
     /** A dragged highlight blends over the finished picture, as does tape laid over a highlight already held back. */
     private fun drawsOverHighlights(record: Record): Boolean =
         (!record.item.isBehindHighlighter() && record.parts.any { it.pass == InkPass.MULTIPLY || it.pass == InkPass.SCREEN }) ||
@@ -528,7 +559,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
      * dragging is the same for one stroke and for a hundred. The opaque batching the main loop does
      * is skipped, since a selection is a handful of items rather than a screenful.
      */
-    private fun drawLifted(record: Record, program: InkShader, frame: FrameState, camChunkX: Double, camChunkY: Double) {
+    private fun drawLifted(record: Record, program: InkShader, frame: FrameState, camChunkX: Double, camChunkY: Double, alpha: Double = 1.0) {
         val bounds = liftAt.bounds(record.bounds)
         if (!bounds.intersects(viewRect(frame))) return
         applyView(program, frame, camChunkX, camChunkY, liftAt)
@@ -546,7 +577,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
                     }
                     InkPass.TRANSLUCENT, InkPass.EVEN_ODD, InkPass.MULTIPLY, InkPass.SCREEN -> {
                         drawMasked(
-                            store, part.slice, bounds, part.coverColor, part.coverAlpha,
+                            store, part.slice, bounds, part.coverColor, part.coverAlpha * alpha,
                             frame, part.pass,
                         )
                         applyView(program, frame, camChunkX, camChunkY, liftAt)
@@ -589,7 +620,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
             liftHaloKey = null
             return
         }
-        val key = "$revision|${frame.zoom}|${frame.scrollX}|${frame.scrollY}|${frame.widthPx}x${frame.heightPx}"
+        val key = "$revision|${System.identityHashCode(looks)}|${frame.zoom}|${frame.scrollX}|${frame.scrollY}|${frame.widthPx}x${frame.heightPx}"
         val since = liftAt.since(liftHaloAt)
         val driftPx = kotlin.math.hypot(since.dx, since.dy) * frame.zoom
         val turned = kotlin.math.abs(kotlin.math.atan2(since.b, since.a))
@@ -824,7 +855,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
             haloKey = null
             return
         }
-        val key = "$revision|${frame.zoom}|${frame.scrollX}|${frame.scrollY}|${frame.widthPx}x${frame.heightPx}"
+        val key = "$revision|${System.identityHashCode(looks)}|${frame.zoom}|${frame.scrollX}|${frame.scrollY}|${frame.widthPx}x${frame.heightPx}"
         if (key != haloKey) {
             buildHaloLayer(program, glowing, frame, camChunkX, camChunkY)
             haloKey = key
@@ -897,7 +928,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
 
         for (halo in 0 until 2) {
             val radius = if (halo == 0) spec.wideRadius else spec.tightRadius
-            val alpha = if (halo == 0) spec.wideAlpha else spec.tightAlpha
+            val alpha = (if (halo == 0) spec.wideAlpha else spec.tightAlpha) * alphaOf(record)
             if (alpha <= 0.0 || radius <= 0.0) continue
             // The blur works in the buffer's own pixels, so the content radius comes through the
             // zoom and then the buffer's own ratio to the screen.
@@ -1365,6 +1396,7 @@ class CanvasScene(private val store: GeometryStore = GeometryStore()) : GlScene 
             override val kind = "wet"
             override val resizable = false
             override var locked = false
+            override var layer = 0
             override var link: String? = null
             override fun paint(r: com.neddy.nnotes.core.pal.Renderer) = Unit
             override fun bounds() = Rect(0.0, 0.0, 0.0, 0.0)

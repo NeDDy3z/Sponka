@@ -31,8 +31,8 @@ class ToolbarLayoutTest {
             d.sections[4].entries.map { it.item },
         )
         assertEquals(listOf(ToolbarItem.UNDO, ToolbarItem.REDO), d.sections[7].entries.map { it.item })
-        assertEquals(listOf(ToolbarItem.SEARCH, ToolbarItem.ADD_PAGE, ToolbarItem.READER, ToolbarItem.MARGINS, ToolbarItem.VIEW), d.sections[8].entries.map { it.item })
-        assertEquals(listOf(true, false, true, false, false), d.sections[8].entries.map { it.visible })
+        assertEquals(listOf(ToolbarItem.SEARCH, ToolbarItem.ADD_PAGE, ToolbarItem.READER, ToolbarItem.LAYERS, ToolbarItem.MARGINS, ToolbarItem.VIEW), d.sections[8].entries.map { it.item })
+        assertEquals(listOf(true, false, true, true, false, false), d.sections[8].entries.map { it.visible })
         assertEquals(listOf(ToolbarItem.TIMER, ToolbarItem.POMODORO, ToolbarItem.STOPWATCH, ToolbarItem.CAST), d.sections[9].entries.map { it.item })
         assertTrue(d.sections[9].entries.none { it.visible })
     }
@@ -86,6 +86,11 @@ class ToolbarLayoutTest {
         val sec = back.sections.first { s -> s.entries.any { it.item == ToolbarItem.TEXT } }
         val items = sec.entries.map { it.item }
         assertEquals(items.indexOf(ToolbarItem.TEXT) + 1, items.indexOf(ToolbarItem.TEXT_BOX))
+    }
+
+    @Test fun missingLayersSlotInAfterReader() {
+        val raw = ToolbarLayout.DEFAULT.toRaw().map { s -> s.filterNot { it.first == ToolbarItem.LAYERS.id } }
+        assertEquals(ToolbarLayout.DEFAULT, ToolbarLayout.fromRaw(raw))
     }
 
     @Test fun missingMarkupSlotsInAfterTextBox() {

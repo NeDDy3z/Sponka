@@ -49,6 +49,15 @@ class ViewStateStore(private val store: JsonStore) {
         if (views.remove(key) != null) store.write(toJson())
     }
 
+    /** [rekeyTree] for many single files at once, old key to new, with one write. */
+    @Synchronized
+    fun rekey(moves: Map<String, String>) {
+        val values = moves.mapNotNull { (from, to) -> views.remove(from)?.let { to to it } }
+        if (values.isEmpty()) return
+        views.putAll(values)
+        store.write(toJson())
+    }
+
     /** Forget the remembered view for every note whose key matches [predicate] — a deleted file, or a deleted folder's whole subtree. */
     @Synchronized
     fun removeMatching(predicate: (String) -> Boolean) {

@@ -3,6 +3,11 @@ package com.neddy.nnotes.canvas
 import com.neddy.nnotes.core.geometry.Affine
 import com.neddy.nnotes.core.geometry.Pt
 import com.neddy.nnotes.core.geometry.Rect
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
+import com.neddy.nnotes.core.model.byLook
+import com.neddy.nnotes.core.model.composite
+import com.neddy.nnotes.core.pal.BlendMode
 import com.neddy.nnotes.core.model.CanvasItem
 import com.neddy.nnotes.core.model.Document
 import com.neddy.nnotes.core.model.Page
@@ -41,13 +46,23 @@ internal fun CanvasItem.isHighlighterInk(): Boolean = this is Stroke && this.too
 /** A highlighter kept in the ink's stacking order ([ToolConfig.highlighterBehind]): cached like ink, usually under it. */
 internal fun CanvasItem.isBehindHighlighter(): Boolean = this is Stroke && this.tool == Tool.HIGHLIGHTER && config.highlighterBehind
 
-/** One band of a page layer: its pixels, and how current they are. Main thread only once published. */
-class Band(val surface: RasterSurface) {
+/**
+ * One band of a page layer: its pixels, and how current they are. Main thread only once published.
+ * Ink that multiplies onto the page has to know the page, which its cache does not hold. Painting
+ * over an opaque page only ever scales it and adds to it, so such a band keeps the two apart: the
+ * page is multiplied by [tint] and [surface], opaque on black, is added.
+ */
+class Band(val surface: RasterSurface, val tint: RasterSurface? = null) {
     /** Out of date: drawn until the rebuild asked for lands, never taken as built. */
     var stale = false
 
     /** A background band's last markup edit held (see [CanvasState.rebakeBackground]). */
     var seq: Int = 0
+
+    fun recycle() {
+        surface.recycle()
+        tint?.recycle()
+    }
 }
 
 /**
@@ -67,7 +82,7 @@ class PageLayer(val grid: BandGrid) {
 
     /** Give band [k]'s pixels back, if it is built: it has left the caches. */
     fun free(k: Int) {
-        bands[k]?.surface?.recycle()
+        bands[k]?.recycle()
         bands[k] = null
     }
 
@@ -78,7 +93,7 @@ class PageLayer(val grid: BandGrid) {
 
     fun bytes(): Long {
         var n = 0L
-        for (k in bands.indices) if (bands[k] != null) n += grid.bytes(k)
+        for (k in bands.indices) bands[k]?.let { n += grid.bytes(k) * if (it.tint == null) 1 else 2 }
         return n
     }
 }
@@ -452,7 +467,7 @@ class CanvasState(
         }
         return Page(
             page.width + if (v.sideways) v.shift else 0.0, page.height + if (v.sideways) 0.0 else v.shift,
-            pdfPage = page.pdfPage, style = page.style, margins = page.margins, pdfTurn = page.pdfTurn, rooms = rooms,
+            pdfPage = page.pdfPage, style = page.style, margins = page.margins, pdfTurn = page.pdfTurn, rooms = rooms, hiddenLayers = page.hiddenLayers,
         ).also { it.cover = page.cover }
     }
 
@@ -773,6 +788,7 @@ class CanvasState(
     private class SharpFrame(
         val base: RasterSurface,
         val ink: RasterSurface,
+        val tint: RasterSurface?,
         val sx: Double,
         val sy: Double,
         val z: Double,
@@ -1571,7 +1587,7 @@ class CanvasState(
                     // The build painted from what it read then; a repair since, as a playhead crossing ink, would be lost.
                     meanwhile?.let { repaintBand(grid, k, band, page, it) }
                 } else {
-                    band.surface.recycle()
+                    band.recycle()
                     // Thrown away for an edit made since, with the band it was to replace still showing: ask again.
                     if (store.now[page] === layer && layer.bands[k]?.stale == true) schedule(store, page, layer, k)
                 }
@@ -1605,8 +1621,43 @@ class CanvasState(
         }
     }
 
-    /** A page's cached ink either side of its typed text (see [PageLayers]). */
-    private class InkItems(val under: List<CanvasItem>, val over: List<CanvasItem>)
+    /** A page's cached ink either side of its typed text (see [PageLayers]), and the layers that fade or blend, if any. */
+    private class InkItems(val under: List<CanvasItem>, val over: List<CanvasItem>, val looks: LayerStack?)
+
+    /** What a raster of ink holds: all of it, or what it adds to the page or leaves of it (see [Band]). */
+    private enum class Ink { WHOLE, ADDED, TINT }
+
+    /** Runs [paint] for each raster [surface] and [tint] make up. */
+    private inline fun eachRaster(surface: RasterSurface, tint: RasterSurface?, paint: (Renderer, Ink) -> Unit) {
+        paint(surface.renderer(), if (tint == null) Ink.WHOLE else Ink.ADDED)
+        if (tint != null) paint(tint.renderer(), Ink.TINT)
+    }
+
+    /** A raster for [looks] beside [surface] when one of them multiplies, both filled as bare as they start. */
+    private fun startInk(surface: RasterSurface, looks: LayerStack?): RasterSurface? {
+        val split = looks?.multiplies == true && surface.renderer().blends
+        surface.fill(if (split) BLACK else TRANSPARENT)
+        return if (split) surfaceFactory.create(surface.width, surface.height, 1.0).also { it.fill(WHITE) } else null
+    }
+
+    /** Runs [paint], what [look] fades or blends as a whole, or null for the rest, the way [ink] takes it. */
+    private inline fun composite(r: Renderer, ink: Ink, look: Layer?, area: Rect, paint: () -> Unit) {
+        when {
+            ink == Ink.WHOLE || ink == Ink.ADDED && look != null || look?.multiply == true -> return look.composite(r, area, paint)
+            ink == Ink.ADDED -> r.saveLayerAlpha(area, 1.0)
+            else -> r.saveLayerShade(area, look?.alpha ?: 1.0)
+        }
+        paint()
+        r.restore()
+    }
+
+    /** Paints those of [items] that [include] takes, faint where the playback fades them, each layer as it looks. */
+    private inline fun paintItems(items: List<CanvasItem>, looks: LayerStack?, r: Renderer, ink: Ink, area: Rect, include: (CanvasItem) -> Boolean) {
+        val f = fade
+        items.byLook(looks) { run, look ->
+            if (run.isNotEmpty()) composite(r, ink, look, area) { InkFade.paint(run, r, f, include) { it.paint(r) } }
+        }
+    }
 
     /**
      * The ink a playback fades, read by every painter of a page, off the main thread too; immutable
@@ -1615,11 +1666,23 @@ class CanvasState(
     @Volatile
     var fade: InkFade? = null
 
-    /** Paint one item, faint if the playback fades it. */
+    /** True for an item of [page] on a layer hidden there or everywhere: no painter of the page draws it. */
+    fun hides(item: CanvasItem, page: Page): Boolean = !document.layers.shows(item, page)
+
+    /** How much of [item] its layer and the playback leave to see. */
+    fun alphaOf(item: CanvasItem): Double =
+        (document.layers.lookOf(item)?.alpha ?: 1.0) * if (fade?.fades(item) == true) InkFade.ALPHA else 1.0
+
+    /**
+     * Paint one item, as faint as [alphaOf] it.
+     * shortcut: on its own, not with its layer, so picked items on a faded layer darken where they cross; group them if that shows.
+     */
     fun paintItem(item: CanvasItem, r: Renderer) {
-        val f = fade
-        if (f == null || !f.fades(item)) return item.paint(r)
-        r.saveLayerAlpha(item.paintBounds(), InkFade.ALPHA)
+        val look = document.layers.lookOf(item)
+        val alpha = alphaOf(item)
+        if (look == null && alpha == 1.0) return item.paint(r)
+        val own = if (item.isHighlighterInk()) (item as Stroke).blendMode else BlendMode.SRC_OVER
+        r.saveLayerBlended(item.paintBounds(), alpha, if (own == BlendMode.SRC_OVER && look != null) look.blend else own)
         item.paint(r)
         r.restore()
     }
@@ -1631,24 +1694,29 @@ class CanvasState(
      */
     private fun cacheItems(page: Page): InkItems {
         val n = PageLayers.underText(page.items)
-        val under = if (flowLifted) emptyList() else page.items.subList(0, n).filter { !isLiftedItem(it) }
-        val over = page.items.subList(n, page.items.size).filter { !isLiftedItem(it) && !it.isHighlighterInk() }
-        return InkItems(under, over)
+        val under = if (flowLifted) emptyList() else page.items.subList(0, n).filter { !isLiftedItem(it) && !hides(it, page) }
+        val over = page.items.subList(n, page.items.size).filter { !isLiftedItem(it) && !hides(it, page) && !it.isHighlighterInk() }
+        return InkItems(under, over, document.layers.looks())
     }
 
     /** Rasterize band [k] of [grid] of [page]'s ink: what of [items] and the flow its surface holds. */
     private fun renderInk(page: Page, grid: BandGrid, k: Int, items: InkItems, includeFlow: Boolean): Band {
         val surface = surfaceFactory.create(grid.surfaceW(k), grid.surfaceH(k), 1.0)
-        surface.fill(TRANSPARENT)
-        val r = surface.renderer()
-        grid.enter(r, k) // the grid covers the margins, so page space starts inset
+        val tint = startInk(surface, items.looks)
         val held = grid.held(k)
-        val f = fade
-        InkFade.paint(items.under, r, f, { it.paintBounds().intersects(held) }) { it.paint(r) }
-        if (includeFlow) paintFlow?.invoke(page, r, held)
-        InkFade.paint(items.over, r, f, { it.paintBounds().intersects(held) }) { it.paint(r) }
+        eachRaster(surface, tint) { r, ink ->
+            grid.enter(r, k) // the grid covers the margins, so page space starts inset
+            paintInkItems(page, r, ink, items, held, includeFlow) { it.paintBounds().intersects(held) }
+        }
         noteGeometryBuilt(page)
-        return Band(surface)
+        return Band(surface, tint)
+    }
+
+    /** Paints [items] with [page]'s typed text in its place among them. */
+    private inline fun paintInkItems(page: Page, r: Renderer, ink: Ink, items: InkItems, area: Rect, withFlow: Boolean, include: (CanvasItem) -> Boolean) {
+        paintItems(items.under, items.looks, r, ink, area, include)
+        if (withFlow) paintFlow?.let { flow -> composite(r, ink, null, area) { flow(page, r, area) } }
+        paintItems(items.over, items.looks, r, ink, area, include)
     }
 
     /** Record that [page]'s strokes now hold ribbon geometry. Called from the cache threads too, so
@@ -1774,7 +1842,7 @@ class CanvasState(
             val band = layer.bands[k]
             if (band == null || band.stale) schedule(store, page, layer, k)
             if (band != null) {
-                r.drawRaster(band.surface, g.shown(k), g.source(k))
+                drawInkRaster(r, band.surface, band.tint, g.shown(k), g.source(k))
             } else if (old != null) {
                 r.save()
                 r.clipRect(g.shown(k))
@@ -1788,8 +1856,15 @@ class CanvasState(
     fun drawBands(r: Renderer, layer: PageLayer, seen: Rect? = null) {
         val g = layer.grid
         for (k in if (seen == null) layer.bands.indices else g.meeting(seen)) {
-            layer.bands[k]?.let { r.drawRaster(it.surface, g.shown(k), g.source(k)) }
+            layer.bands[k]?.let { drawInkRaster(r, it.surface, it.tint, g.shown(k), g.source(k)) }
         }
+    }
+
+    /** Puts [surface], and [tint] when it has one, onto the page (see [Band]). */
+    fun drawInkRaster(r: Renderer, surface: RasterSurface, tint: RasterSurface?, dest: Rect, src: Rect? = null) {
+        if (tint == null) return r.drawRaster(surface, dest, src)
+        r.drawRasterBlended(tint, dest, 1.0, BlendMode.MULTIPLY, src)
+        r.drawRasterBlended(surface, dest, 1.0, BlendMode.PLUS, src)
     }
 
     /** Ask for the bands of [page]'s layers that show in [seen] (page space) and are missing, without drawing. */
@@ -1867,8 +1942,11 @@ class CanvasState(
     /** Append a single just-committed stroke into an existing cache (cheap), else rebuild. */
     fun appendToCache(page: Page, item: CanvasItem) {
         if (item.isHighlighterInk()) return // composited live over the page, never cached
-        // Sits under ink already in the cache, so painting it on top would be wrong: repaint its area in order.
-        if (item.isBehindHighlighter()) {
+        // Sits under ink already in the cache (a behind-highlighter, or anything on a lower layer than
+        // the top one), so painting it on top would be wrong: repaint its area in order.
+        // On a layer that fades or blends, or with one that blends about, it is no plain top coat either.
+        val looks = document.layers.looks()
+        if (looks != null && (looks.multiplies || looks.lookOf(item) != null) || page.items.lastOrNull() !== item && coveredOn(page, item)) {
             repairRegion(page, item.paintBounds())
             return
         }
@@ -1877,6 +1955,18 @@ class CanvasState(
         val bounds = item.paintBounds()
         ink.now[page]?.let { appendTo(it, page, item, bounds) }
         ink.before[page]?.let { appendTo(it, page, item, bounds) }
+    }
+
+    /** Whether cached ink over [item] on [page] meets it, or typed text might. */
+    private fun coveredOn(page: Page, item: CanvasItem): Boolean {
+        val at = page.items.indexOfLast { it === item }
+        val bounds = item.paintBounds()
+        if (at < PageLayers.underText(page.items)) return true
+        for (i in at + 1 until page.items.size) {
+            val over = page.items[i]
+            if (!over.isHighlighterInk() && !hides(over, page) && over.paintBounds().intersects(bounds)) return true
+        }
+        return false
     }
 
     /** Paint [item] onto the bands of [layer] that hold it; a band whose build is in flight gets it again when that lands. */
@@ -1927,27 +2017,24 @@ class CanvasState(
 
     /** Clear [rect] (page-local) of [band]'s ink and paint [page]'s items there again. */
     private fun repaintBand(grid: BandGrid, k: Int, band: Band, page: Page, rect: Rect) {
-        val r = band.surface.renderer()
-        r.save()
-        grid.enter(r, k)
-        r.clipRect(rect)
-        r.clear()
-        paintInk(page, r, rect)
-        r.restore()
+        eachRaster(band.surface, band.tint) { r, ink ->
+            r.save()
+            grid.enter(r, k)
+            repaintInk(page, r, ink, rect)
+            r.restore()
+        }
         noteGeometryBuilt(page) // a repaint builds ribbons too, on a page that may be out of reach by now
     }
 
-    /** Repaint [page]'s cached ink where it meets [region]: the fills under its typed text, the text, then the rest. */
-    private fun paintInk(page: Page, r: Renderer, region: Rect) {
+    /** Clear [region] of [page]'s cached ink and paint it again: the fills under its typed text, the text, then the rest. */
+    private fun repaintInk(page: Page, r: Renderer, ink: Ink, region: Rect) {
+        r.clipRect(region)
+        if (ink == Ink.WHOLE) r.clear() else r.fillRect(region.outset(1.0), if (ink == Ink.TINT) WHITE else BLACK)
         val n = PageLayers.underText(page.items)
-        val f = fade
-        if (!flowLifted) {
-            InkFade.paint(page.items.subList(0, n), r, f, { !isLiftedItem(it) && it.paintBounds().intersects(region) }) { it.paint(r) }
-            paintFlow?.invoke(page, r, region)
+        val items = InkItems(if (flowLifted) emptyList() else page.items.subList(0, n), page.items.subList(n, page.items.size), document.layers.looks())
+        paintInkItems(page, r, ink, items, region, withFlow = !flowLifted) {
+            !isLiftedItem(it) && !hides(it, page) && !it.isHighlighterInk() && it.paintBounds().intersects(region)
         }
-        InkFade.paint(page.items.subList(n, page.items.size), r, f, {
-            !isLiftedItem(it) && !it.isHighlighterInk() && it.paintBounds().intersects(region)
-        }) { it.paint(r) }
     }
 
     /**
@@ -1957,7 +2044,7 @@ class CanvasState(
     fun paintUnderText(page: Page, r: Renderer, region: Rect) {
         if (!flowLifted) return
         val n = PageLayers.underText(page.items)
-        InkFade.paint(page.items.subList(0, n), r, fade, { !isLiftedItem(it) && it.paintBounds().intersects(region) }) { it.paint(r) }
+        paintItems(page.items.subList(0, n), document.layers.looks(), r, Ink.WHOLE, region) { !isLiftedItem(it) && !hides(it, page) && it.paintBounds().intersects(region) }
     }
 
     /** True when [item] is one of the fills under [page]'s typed text. */
@@ -2080,6 +2167,16 @@ class CanvasState(
         ink.gen++
         sharpGen++
         for (page in pages) staleInk(page, null)
+    }
+
+    /**
+     * The layers look different while a slider is dragged: the bands are built again as fast as they
+     * can be, but none under way is thrown away, or a drag quicker than a build would show nothing.
+     * The edit that ends the drag calls [refreshAllInk], which leaves nothing stale.
+     */
+    fun previewInk() {
+        sharpGen++
+        for (page in ink.now.keys.toList()) staleInk(page, null)
     }
 
     /** Mark [page]'s ink bands that hold [rect] (all of them when null) out of date, to be built again nearest the screen first. */
@@ -2355,7 +2452,7 @@ class CanvasState(
      * Ready sharp layers (background then ink) plus the affine transform to blit them at: each is
      * drawn into `Rect(dx, dy, base.width * scale, base.height * scale)`.
      */
-    class SharpBlit(val base: RasterSurface, val ink: RasterSurface, val scale: Double, val dx: Double, val dy: Double)
+    class SharpBlit(val base: RasterSurface, val ink: RasterSurface, val tint: RasterSurface?, val scale: Double, val dx: Double, val dy: Double)
 
     /**
      * The sharp viewport layers to blit, or null when there isn't a usable one. It stays usable
@@ -2376,7 +2473,7 @@ class CanvasState(
         val o = origin() // live origin, incl. overscroll lift, so the sharp page rides the pull too
         val o0 = originFor(f.sx, f.sy, f.z)
         // Surface pixel p maps to screen scale*p + (o - scale*o0).
-        return SharpBlit(f.base, f.ink, scale, o.x - scale * o0.x, o.y - scale * o0.y)
+        return SharpBlit(f.base, f.ink, f.tint, scale, o.x - scale * o0.x, o.y - scale * o0.y)
     }
 
     /** Drop the sharp viewport surface (e.g. once the zoom falls back below the cap). */
@@ -2428,14 +2525,15 @@ class CanvasState(
         val withFlow = !flowLifted // snapshot; a session toggle bumps sharpGen and discards this
         runAsync {
             val base = surfaceFactory.create(vw, vh, 1.0).also { it.fill(bg) }
-            val ink = surfaceFactory.create(vw, vh, 1.0).also { it.fill(TRANSPARENT) }
-            renderSharpFrame(base, ink, o, z, res, draws, withFlow)
+            val ink = surfaceFactory.create(vw, vh, 1.0)
+            val tint = startInk(ink, draws[0].items.looks)
+            renderSharpFrame(base, ink, tint, o, z, res, draws, withFlow)
             postToMain {
                 pendingSharp = false
                 if (gen == sharpGen && row == currentRow && !pageFlipAnimating &&
                     sx == scrollX && sy == scrollY && z == zoom
                 ) {
-                    sharpFrame = SharpFrame(base, ink, sx, sy, z, gen, row, seq)
+                    sharpFrame = SharpFrame(base, ink, tint, sx, sy, z, gen, row, seq)
                     // Replay edits committed during the build; the item snapshot predates them.
                     for ((p, rect) in pendingSharpEdits) repairSharpInk(p, rect)
                     onCacheReady?.invoke(null)
@@ -2453,6 +2551,7 @@ class CanvasState(
     private fun renderSharpFrame(
         base: RasterSurface,
         ink: RasterSurface,
+        tint: RasterSurface?,
         o: Pt,
         z: Double,
         res: Double,
@@ -2462,9 +2561,6 @@ class CanvasState(
         val rb = base.renderer()
         rb.translate(o.x, o.y)
         rb.scale(z, z)
-        val ri = ink.renderer()
-        ri.translate(o.x, o.y)
-        ri.scale(z, z)
         for (d in draws) {
             fillPaper(rb, d.page, d.pr, d.page)
             rb.save()
@@ -2475,17 +2571,18 @@ class CanvasState(
                 paintPageBackground?.invoke(d.page, rb, res, d.region)
             }
             rb.restore()
-            ri.save()
-            ri.clipRect(d.pr)
-            ri.translate(d.pr.left, d.pr.top)
-            applyPageTransform(ri, d.page)
-            val f = fade
-            InkFade.paint(d.items.under, ri, f) { it.paint(ri) }
-            if (withFlow && d.region.w > 0.0 && d.region.h > 0.0) {
-                paintFlow?.invoke(d.page, ri, d.region)
+        }
+        eachRaster(ink, tint) { r, side ->
+            r.translate(o.x, o.y)
+            r.scale(z, z)
+            for (d in draws) {
+                r.save()
+                r.clipRect(d.pr)
+                r.translate(d.pr.left, d.pr.top)
+                applyPageTransform(r, d.page)
+                paintInkItems(d.page, r, side, d.items, d.region, withFlow && d.region.w > 0.0 && d.region.h > 0.0) { true }
+                r.restore()
             }
-            InkFade.paint(d.items.over, ri, f) { it.paint(ri) }
-            ri.restore()
         }
     }
 
@@ -2512,17 +2609,16 @@ class CanvasState(
         val idx = document.pages.indexOf(page)
         val pr = pageRects.getOrNull(idx) ?: return
         val o0 = originFor(f.sx, f.sy, f.z)
-        val r = f.ink.renderer()
-        r.save()
-        r.translate(o0.x, o0.y)
-        r.scale(f.z, f.z)
-        r.clipRect(pr)
-        r.translate(pr.left, pr.top)
-        applyPageTransform(r, page)
-        r.clipRect(dirtyRect)
-        r.clear()
-        paintInk(page, r, dirtyRect)
-        r.restore()
+        eachRaster(f.ink, f.tint) { r, side ->
+            r.save()
+            r.translate(o0.x, o0.y)
+            r.scale(f.z, f.z)
+            r.clipRect(pr)
+            r.translate(pr.left, pr.top)
+            applyPageTransform(r, page)
+            repaintInk(page, r, side, dirtyRect)
+            r.restore()
+        }
     }
 
     internal fun originFor(sx: Double, sy: Double, z: Double): Pt {
@@ -2680,5 +2776,7 @@ class CanvasState(
         /** Gap (viewport px) left above the page top so nothing hides behind the toolbar. */
         const val TOP_GAP = 16.0
         val TRANSPARENT = Rgba(0, 0, 0, 0)
+        private val BLACK = Rgba(0, 0, 0, 255)
+        private val WHITE = Rgba(255, 255, 255, 255)
     }
 }

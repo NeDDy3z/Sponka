@@ -1,5 +1,10 @@
 package com.neddy.nnotes.canvas
 
+import com.neddy.nnotes.core.model.addAllOnLayer
+import com.neddy.nnotes.core.model.addOnLayer
+import com.neddy.nnotes.core.model.shownOn
+import com.neddy.nnotes.core.history.layerFor
+import com.neddy.nnotes.core.history.withLayer
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -126,7 +131,7 @@ enum class PointerMode {
 }
 
 /** Column/row counts and line width for the next table drawn with the table tool. */
-data class TableToolDefaults(val cols: Int, val rows: Int, val look: com.neddy.nnotes.core.model.TableLook, val color: Rgba? = null)
+data class TableToolDefaults(val cols: Int, val rows: Int, val look: com.neddy.nnotes.core.model.TableLook, val color: Rgba? = null, val layerName: String? = null)
 
 /**
  * Geometry of the live text editor field: [x]/[y] place its top-left in viewport pixels, while
@@ -489,7 +494,6 @@ class InteractionController(
     private var shotGrabAt = Pt.ZERO
 
     // ERASE
-    private val eraseRemovals = mutableListOf<Pair<Page, CanvasItem>>()
     /** AREA mode: each touched page's item list snapshotted on first contact this gesture, so the
      *  whole split-and-trim drag undoes/redoes as one [ReplacePageItems] step. */
     private val eraseSnapshots = linkedMapOf<Page, List<CanvasItem>>()
@@ -1156,7 +1160,7 @@ class InteractionController(
     private fun beginMarkup(content: Pt) {
         val text = pdfText ?: return
         val (page, local) = state.pagePointAt(content) ?: return
-        if (state.document.pages.getOrNull(page)?.pdfPage == null) return
+        if (state.document.pages.getOrNull(page)?.let(state.document::shownPdf) == null) return
         mode = PointerMode.PDF_TEXT
         markupPressAt = state.contentToViewport(content)
         text.beginToolDrag(page, local, mark = configFor(Tool.MARKUP).markupMode != MarkupMode.SELECT)
@@ -1468,6 +1472,7 @@ class InteractionController(
     // --- DRAW ---
 
     private fun beginDraw(content: Pt, pressure: Double, drawTool: Tool, timeMs: Long, downViewport: Pt) {
+        if (!(wandMode && drawTool.isStroke) && layerBlocked(configFor(drawTool).layerName, content)) return
         val pageIndex = state.pageIndexAtContent(content) ?: return
         // Reaching here with a live selection means the press landed off it (on it the stylus would
         // have grabbed it): dismiss it. A bare tap that only dismissed is dropped in endDraw.
@@ -1704,18 +1709,57 @@ class InteractionController(
         onContentChanged()
     }
 
+    /** Told when a press would draw on a hidden or locked layer, which draws nothing. */
+    var onLayerBlocked: () -> Unit = {}
+
+    /** The layer list changed because a tool's layer was made, or that was undone. */
+    var onLayersChanged: (toggled: Set<Int>) -> Unit = {}
+
+    /** Whether the note can be given layers: the old format has none. */
+    val holdsLayers: Boolean get() = !com.neddy.nnotes.core.util.DocumentKind.isLegacy(state.document.displayName.orEmpty())
+
+    /** Puts [item] on the layer its tool is kept to, or without a [key] the active one; gives the step to record. */
+    private fun addOnToolLayer(page: Page, item: CanvasItem, key: String?): Command {
+        val layers = state.document.layers
+        val (layer, made) = layers.layerFor(key, holdsLayers, page, onLayersChanged)
+        page.addOnLayer(layers, item, layer)
+        return withLayer(made, AddItem(page, item))
+    }
+
+    private fun layerBlocked(key: String?, content: Pt): Boolean = layerBlocked(key, state.pageIndexAtContent(content)?.let(state.document.pages::getOrNull))
+
+    private fun layerBlocked(key: String?, page: Page?): Boolean {
+        if (state.document.layers.takes(key, holdsLayers, page)) return false
+        mode = PointerMode.IDLE
+        onLayerBlocked()
+        return true
+    }
+
+    /** Can be picked, erased or moved: unlocked, on a shown and unlocked layer. */
+    private fun editable(item: CanvasItem, page: Page): Boolean = state.document.layers.editable(item, page)
+
+    /** [editable], on the layers the select tools are set to reach. */
+    private fun selectable(item: CanvasItem, page: Page): Boolean = state.document.layers.reaches(item, configFor(Tool.SELECT).allLayers, page)
+
+    /** [editable], on the layers the eraser is set to reach. */
+    private fun erasable(item: CanvasItem, page: Page): Boolean = state.document.layers.reaches(item, configFor(Tool.ERASER).allLayers, page)
+
     /** Add a finished stroke to its page and its cache; returns the command that undoes it. */
     private fun fileStroke(stroke: Stroke, pageIndex: Int): Command {
         simplifyForCommit(stroke)
         val page = state.document.pages[pageIndex]
         // A highlighter kept behind goes under all the ink, just above the fills under the typed text.
-        val at = if (stroke.isBehindHighlighter()) PageLayers.underText(page.items) else page.items.size
+        val layers = state.document.layers
+        val (layer, made) = layers.layerFor(stroke.config.layerName, holdsLayers, page, onLayersChanged)
+        stroke.layer = layer
+        val top = layers.insertIndex(page.items, layer)
+        val at = if (stroke.isBehindHighlighter()) maxOf(PageLayers.underText(page.items), layers.bottomIndex(page.items, layer)).coerceAtMost(top) else top
         page.items.add(at, stroke)
         // The front buffer is still showing this stroke, and drawing it here as well would put two
         // antialiased edges over each other. It goes into the cache once the pad has let go.
         if (frontInk?.hold(stroke, page) != true) state.appendToCache(page, stroke)
         state.document.dirty = true
-        return if (stroke.isBehindHighlighter()) InsertItem(page, stroke, at) else AddItem(page, stroke)
+        return withLayer(made, if (stroke.isBehindHighlighter()) InsertItem(page, stroke, at) else AddItem(page, stroke))
     }
 
     private fun endDraw(e: MotionEvent) {
@@ -1839,9 +1883,9 @@ class InteractionController(
     /** Swap the live [stroke] for [item], as one undoable add, and select it. */
     private fun commitSnapped(stroke: Stroke, pageIndex: Int, item: CanvasItem) {
         val page = state.document.pages.getOrNull(pageIndex) ?: return
-        page.items.add(item)
+        val add = addOnToolLayer(page, item, stroke.config.layerName)
         state.appendToCache(page, item)
-        history.push(AddItem(page, item))
+        history.push(add)
         state.document.dirty = true
         // The stroke was never added to the page, so clearing liveStroke makes the live ink preview
         // vanish the instant it snaps; the eventual pen-up in endDraw then commits nothing.
@@ -1866,7 +1910,7 @@ class InteractionController(
         val page = state.document.pages.getOrNull(pageIndex) ?: return false
         val dpPerUnit = state.zoom / state.devicePxPerDp
         val ring = CircleLasso.loop(List(stroke.sampleCount) { Pt(stroke.xAt(it), stroke.yAt(it)) }, dpPerUnit) ?: return false
-        val members = SelectionMath.lassoMembers(page.items, ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds)
+        val members = SelectionMath.lassoMembers(page.items, ring, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds).filter { selectable(it, page) }
         if (members.isEmpty()) return false
         setSelection(members.map { Selected(pageIndex, it) })
         refreshSelectionMenu()
@@ -1889,8 +1933,8 @@ class InteractionController(
         val radius = stroke.config.baseWidth / 2.0 + Scribble.TOUCH_DP / dpPerUnit
         val reach = Rect.bounding(path).outset(radius)
         val candidates = ArrayList<Any>()
-        page.items.filterTo(candidates) { EraseRule.erasable(it, eraser.erasableKinds) && it.paintBounds().intersects(reach) }
-        if (eraser.eraseMarkups) candidates.addAll(page.markups)
+        page.items.filterTo(candidates) { EraseRule.erasable(it, eraser.erasableKinds) && erasable(it, page) && it.paintBounds().intersects(reach) }
+        if (eraser.eraseMarkups && !state.document.hidesPdf(page)) candidates.addAll(page.markups)
         val ptPerPx = 72.0 / state.document.dpi
         // A scribble is ink, so it takes only lines, never a fill.
         val taken = Scribble.taken(passes, radius, candidates) { c, x, y, r ->
@@ -1903,20 +1947,20 @@ class InteractionController(
         if (taken.isEmpty()) return false
         simplifyForCommit(stroke)
         val items = taken.filterIsInstance<CanvasItem>().sortedBy { item -> page.items.indexOfFirst { it === item } }
+        page.addOnLayer(state.document.layers, stroke)
+        history.push(AddItem(page, stroke))
+        // The scribble rides with the erase, so undoing it comes back on top of the ink, as drawn.
+        val cmds = ArrayList<Command>()
+        cmds += EraseItems(items.map { page to it } + (page to stroke)).also { it.redo() }
         var dirty: Rect? = null
         for (item in items) {
-            page.items.remove(item)
             val b = item.paintBounds()
             dirty = dirty?.union(b) ?: b
         }
         dirty?.let { if (!state.repairRegion(page, it.outset(REPAIR_PAD))) state.invalidatePage(page) }
-        // The scribble rides with the erase, so undoing it comes back on top of the ink, as drawn.
-        val cmds = ArrayList<Command>()
-        cmds += EraseItems(items.map { page to it } + (page to stroke))
         val marks = taken.filterIsInstance<TextMarkup>()
         for (m in marks) cmds += RemoveMarkup(page, m).also { it.redo() }
         if (marks.isNotEmpty()) state.rebakeBackground(page, emptyList())
-        history.push(AddItem(page, stroke))
         history.push(cmds.singleOrNull() ?: CompositeCommand(cmds))
         state.document.dirty = true
         onContentChanged()
@@ -1939,7 +1983,6 @@ class InteractionController(
     private fun areaErase(): Boolean = configFor(Tool.ERASER).eraseMode == EraseMode.AREA
 
     private fun beginErase(vx: Double, vy: Double) {
-        eraseRemovals.clear()
         eraseSnapshots.clear()
         eraseMarkups.clear()
         eraseUnfilled.clear()
@@ -1986,7 +2029,7 @@ class InteractionController(
 
     /** Takes off [page]'s text markups the eraser circle touches, when the eraser is set to; true if any. */
     private fun eraseMarkupsFromPage(page: Page, cx: Double, cy: Double, radius: Double): Boolean {
-        if (page.markups.isEmpty() || !configFor(Tool.ERASER).eraseMarkups) return false
+        if (page.markups.isEmpty() || state.document.hidesPdf(page) || !configFor(Tool.ERASER).eraseMarkups) return false
         val ptPerPx = 72.0 / state.document.dpi
         // Markups lie on the page as it was before room was inserted; the eraser in room touches none.
         val at = page.sourcePoint(Pt(cx, cy)) ?: return false
@@ -2001,11 +2044,11 @@ class InteractionController(
      *  at all. Returns the repaint region, or null if nothing changed. */
     private fun eraseStrokesFromPage(page: Page, cx: Double, cy: Double, radius: Double, kinds: Set<SelectKind>): Rect? {
         var dirty = unfillOnPage(page, cx, cy, radius, kinds)
-        val toRemove = page.items.filter { EraseRule.takes(it, cx, cy, radius, kinds) }
+        val toRemove = page.items.filter { EraseRule.takes(it, cx, cy, radius, kinds) && erasable(it, page) }
         if (toRemove.isEmpty()) return dirty
+        if (!eraseSnapshots.containsKey(page)) eraseSnapshots[page] = page.items.toList()
         for (item in toRemove) {
             page.items.remove(item)
-            eraseRemovals.add(page to item)
             val b = item.paintBounds()
             dirty = dirty?.union(b) ?: b
         }
@@ -2020,7 +2063,7 @@ class InteractionController(
         var i = 0
         while (i < page.items.size) {
             val item = page.items[i]
-            val frags: List<CanvasItem>? = if (!EraseRule.erasable(item, kinds)) {
+            val frags: List<CanvasItem>? = if (!EraseRule.erasable(item, kinds) || !erasable(item, page)) {
                 null
             } else if (EraseRule.whole(item)) {
                 // Only lines are cut: whatever the eraser touches of anything else, it takes whole.
@@ -2044,6 +2087,7 @@ class InteractionController(
             for (f in frags) {
                 f.sync = item.sync // pieces were written when the whole was
                 f.group = item.group
+                f.layer = item.layer
             }
             val b = frags.fold(item.paintBounds()) { acc, f -> acc.union(f.paintBounds()) }
             dirty = dirty?.union(b) ?: b
@@ -2058,7 +2102,7 @@ class InteractionController(
     private fun unfillOnPage(page: Page, cx: Double, cy: Double, radius: Double, kinds: Set<SelectKind>): Rect? {
         var dirty: Rect? = null
         for (item in page.items) {
-            if (!EraseRule.takesFill(item, cx, cy, radius, kinds)) continue
+            if (!EraseRule.takesFill(item, cx, cy, radius, kinds) || !erasable(item, page)) continue
             val shape = item as ShapeItem
             eraseUnfilled += RefillShapes.Entry(shape, shape.fillRgba, null)
             shape.fillRgba = null
@@ -2075,15 +2119,11 @@ class InteractionController(
         val cmds = ArrayList<Command>()
         // A fill came off before any cut or removal of its shape, so it goes back after them.
         if (eraseUnfilled.isNotEmpty()) cmds += RefillShapes(eraseUnfilled.toList())
-        if (areaErase()) {
-            // One drag may split/trim many strokes across pages; commit each touched page's
-            // net before/after as one undo step.
-            eraseSnapshots.mapNotNullTo(cmds) { (page, before) ->
-                val after = page.items.toList()
-                if (after != before) ReplacePageItems(page, before, after) else null
-            }
-        } else if (eraseRemovals.isNotEmpty()) {
-            cmds += EraseItems(eraseRemovals.toList())
+        // One drag may take or split many strokes across pages; commit each touched page's
+        // net before/after as one undo step.
+        eraseSnapshots.mapNotNullTo(cmds) { (page, before) ->
+            val after = page.items.toList()
+            if (after != before) ReplacePageItems(page, before, after) else null
         }
         cmds += eraseMarkups
         if (cmds.isNotEmpty()) {
@@ -2091,7 +2131,6 @@ class InteractionController(
             state.document.dirty = true
             onContentChanged()
         }
-        eraseRemovals.clear()
         eraseSnapshots.clear()
         eraseMarkups.clear()
         eraseUnfilled.clear()
@@ -2311,9 +2350,9 @@ class InteractionController(
         if (pageIndex !in state.drawablePageRange()) return false
         val local = state.toPageSpace(pageIndex, content)
         val slop = TAP_SLOP / state.zoom
-        val items = state.document.pages[pageIndex].items
-        val hit = items.lastOrNull { !it.locked && it.contains(local) }
-            ?: items.lastOrNull { !it.locked && it.intersectsCircle(local.x, local.y, slop) }
+        val page = state.document.pages[pageIndex]
+        val hit = page.items.lastOrNull { selectable(it, page) && it.contains(local) }
+            ?: page.items.lastOrNull { selectable(it, page) && it.intersectsCircle(local.x, local.y, slop) }
             ?: return false
         setSelection(listOf(Selected(pageIndex, hit)))
         refreshSelectionMenu()
@@ -2337,8 +2376,9 @@ class InteractionController(
             val local = state.toPageSpace(pageIndex, content)
             // A table is grabbed by its lines, so a press inside a cell can start a band over what's in it.
             val slop = TAP_SLOP / state.zoom
-            val hit = SelectionMath.pick(state.document.pages[pageIndex].items, local, pickReach()) {
-                !it.locked && (it !is TableItem || it.intersectsCircle(local.x, local.y, slop))
+            val page = state.document.pages[pageIndex]
+            val hit = SelectionMath.pick(page.items, local, pickReach()) {
+                selectable(it, page) && (it !is TableItem || it.intersectsCircle(local.x, local.y, slop))
             }
             if (hit != null) {
                 if (selection.none { it.item === hit }) setSelection(listOf(Selected(pageIndex, hit)))
@@ -2363,7 +2403,7 @@ class InteractionController(
             setSelection(
                 SelectionMath.bandMembers(state.document.pages, state.pageRects, band, configFor(Tool.SELECT).selectWholeItems, configFor(Tool.SELECT).selectKinds) { i, p ->
                     state.toPageSpace(i, p)
-                }.filter { it.pageIndex in drawable }, // hidden paginated neighbours don't select
+                }.filter { it.pageIndex in drawable && selectable(it.item, state.document.pages[it.pageIndex]) }, // hidden paginated neighbours don't select
             )
         }
         bandRect = null
@@ -2382,7 +2422,7 @@ class InteractionController(
             val drawable = state.drawablePageRange()
             val members = SelectionMath.lassoMembers(state.document.pages, state.pageRects, lassoPoints, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.ERASER).erasableKinds) { i, p ->
                 state.toPageSpace(i, p)
-            }.filter { it.pageIndex in drawable }
+            }.filter { it.pageIndex in drawable && erasable(it.item, state.document.pages[it.pageIndex]) }
             val markups = lassoEraseMarkups(drawable)
             took = members.isNotEmpty() || markups.isNotEmpty()
             if (members.isNotEmpty()) {
@@ -2406,7 +2446,7 @@ class InteractionController(
         val removed = ArrayList<RemoveMarkup>()
         for (pi in drawable) {
             val page = state.document.pages.getOrNull(pi) ?: continue
-            if (page.markups.isEmpty()) continue
+            if (page.markups.isEmpty() || state.document.hidesPdf(page)) continue
             val ring = lassoPoints.map { state.toPageSpace(pi, it) }
             val hit = page.markups.filter { m ->
                 m.quads.any { q -> MarkupPainter.corners(q).any { c -> Geometry.pointInPolygon(ring, page.displayPoint(Pt(c.x * pxPerPt, c.y * pxPerPt))) } }
@@ -2445,7 +2485,7 @@ class InteractionController(
             val drawable = state.drawablePageRange()
             val members = SelectionMath.lassoMembers(state.document.pages, state.pageRects, lassoPoints, configFor(Tool.LASSO).selectWholeItems, configFor(Tool.SELECT).selectKinds) { i, p ->
                 state.toPageSpace(i, p)
-            }.filter { it.pageIndex in drawable } // hidden paginated neighbours don't select
+            }.filter { it.pageIndex in drawable && selectable(it.item, state.document.pages[it.pageIndex]) } // hidden paginated neighbours don't select
             if (members.isEmpty()) {
                 clearSelection()
             } else {
@@ -3027,6 +3067,7 @@ class InteractionController(
     }
 
     private fun beginShape(content: Pt) {
+        if (layerBlocked(shapeConfig.layerName, content)) return
         val pageIndex = state.pageIndexAtContent(content) ?: return
         // A draft this press finished left its polygon selected; the new shape takes over from it.
         clearSelection()
@@ -3069,9 +3110,9 @@ class InteractionController(
         mode = PointerMode.IDLE
         if (shape != null && pi != null && shape.start.distanceTo(shape.end) > SHAPE_MIN_DRAG) {
             val page = state.document.pages[pi]
-            page.items.add(shape)
+            val add = addOnToolLayer(page, shape, shapeConfig.layerName)
             state.appendToCache(page, shape)
-            history.push(AddItem(page, shape))
+            history.push(add)
             state.document.dirty = true
             onContentChanged()
             // A new shape stays selected, so it can be resized, turned or reshaped straight away.
@@ -3136,7 +3177,7 @@ class InteractionController(
                 tape.shape = tape.shape.copy(points = TapeGeometry.simplify(tape.shape.points, eps))
             }
             val page = state.document.pages[pi]
-            page.items.add(tape)
+            page.addOnLayer(state.document.layers, tape)
             state.appendToCache(page, tape)
             history.push(AddItem(page, tape))
             state.document.dirty = true
@@ -3164,11 +3205,12 @@ class InteractionController(
 
     /** Whether the tape at [local] on page [pi] lies over every shape a shape-tool tap there would pick. */
     private fun tapeOnTopAt(pi: Int, local: Pt): Boolean {
-        val items = state.document.pages.getOrNull(pi)?.items ?: return false
+        val page = state.document.pages.getOrNull(pi) ?: return false
+        val items = page.items
         val tape = tapeAt(pi, local) ?: return false
         val reach = OUTLINE_GRAB / state.zoom
         val above = items.subList(items.indexOf(tape) + 1, items.size)
-        return above.none { !it.locked && ((it is ShapeItem && it.touches(local, reach)) || (it is ConnectorItem && it.touches(local, reach))) }
+        return above.none { editable(it, page) && ((it is ShapeItem && it.touches(local, reach)) || (it is ConnectorItem && it.touches(local, reach))) }
     }
 
     /** Peel back the tape at page point [local] on page [pi], or cover it again; false when there is none. Never an edit. */
@@ -3183,8 +3225,9 @@ class InteractionController(
     /** Select the topmost shape on page [pi] whose outline or fill is under page point [local], if any. */
     private fun selectShapeAt(pi: Int, local: Pt) {
         val reach = OUTLINE_GRAB / state.zoom
-        val hit = state.document.pages.getOrNull(pi)?.items?.lastOrNull {
-            !it.locked && ((it is ShapeItem && it.touches(local, reach)) || (it is ConnectorItem && it.touches(local, reach)))
+        val page = state.document.pages.getOrNull(pi) ?: return
+        val hit = page.items.lastOrNull {
+            editable(it, page) && ((it is ShapeItem && it.touches(local, reach)) || (it is ConnectorItem && it.touches(local, reach)))
         } ?: return
         setSelection(listOf(Selected(pi, hit)))
         refreshSelectionMenu()
@@ -3196,8 +3239,11 @@ class InteractionController(
     private fun glueHitAt(content: Pt): Pair<Int, Glue.Hit>? {
         val pi = state.pageIndexAtContent(content) ?: return null
         val page = state.document.pages.getOrNull(pi) ?: return null
-        return Glue.nearest(page.items, state.toPageSpace(pi, content), dotReach())?.let { pi to it }
+        return Glue.nearest(glueTargets(page), state.toPageSpace(pi, content), dotReach())?.let { pi to it }
     }
+
+    /** What a connector may glue to or go round on [page]: what shows. */
+    private fun glueTargets(page: Page): List<CanvasItem> = page.items.shownOn(state.document.layers, page)
 
     /** How far a route keeps clear of what it goes round: a fixed distance on screen. */
     private fun routeMargin(): Double = ROUTE_MARGIN_DP * state.devicePxPerDp / state.zoom
@@ -3216,11 +3262,12 @@ class InteractionController(
 
     /** A press with a connector chip: the connector sets off on the page under it, glued to the point under the pen if any. */
     private fun beginConnector(content: Pt) {
+        if (layerBlocked(shapeConfig.layerName, content)) return
         val pi = state.pageIndexAtContent(content) ?: return
         val page = state.document.pages[pi]
         clearSelection()
         val cfg = shapeConfig.atZoom(state.zoom)
-        val draft = ConnectorDraft.startAt(state.toPageSpace(pi, content), page.items, dotReach()) {
+        val draft = ConnectorDraft.startAt(state.toPageSpace(pi, content), glueTargets(page), dotReach()) {
             cfg.startConnector(it, inkColor, cfg.strokeWidth)
         } ?: return
         connectorDraft = draft
@@ -3240,11 +3287,11 @@ class InteractionController(
         if (state.pageRects.getOrNull(pi) == null) return
         val at = state.toPageSpace(pi, content)
         val pivot = ConnectorEdit.pivot(draft.connector, ConnectorEdit.Grab.END, 0)
-        draft.drag(at, page.items, dotReach(), routeMargin())
+        draft.drag(at, glueTargets(page), dotReach(), routeMargin())
         // A straight run snaps to angle steps about where it set off, unless its end is gluing.
         if (pivot != null && draft.hot == null) {
             val snapped = ResizeMath.snapAbout(pivot, at)
-            if (snapped != at) draft.drag(snapped, page.items, dotReach(), routeMargin())
+            if (snapped != at) draft.drag(snapped, glueTargets(page), dotReach(), routeMargin())
         }
         connectorAngle = pivot?.let { Triple(pi, it, draft.connector.end.at) }
         val c = draft.connector
@@ -3261,9 +3308,9 @@ class InteractionController(
         val page = state.document.pages.getOrNull(pi)
         if (page != null && draft.worthKeeping(SHAPE_MIN_DRAG)) {
             val c = draft.connector
-            page.items.add(c)
+            val add = addOnToolLayer(page, c, shapeConfig.layerName)
             state.appendToCache(page, c)
-            history.push(AddItem(page, c))
+            history.push(add)
             state.document.dirty = true
             onContentChanged()
             if (shapeConfig.keepSelected) {
@@ -3319,6 +3366,7 @@ class InteractionController(
 
     /** A press with the Free polygon chip: the first starts a draft on its page, each one a corner on release. */
     private fun beginPolygonTap(content: Pt) {
+        if (layerBlocked(shapeConfig.layerName, content)) return
         if (polygonDraft == null) {
             polygonPage = state.pageIndexAtContent(content) ?: return
             polygonDraft = com.neddy.nnotes.core.shapes.PolygonDraft()
@@ -3362,9 +3410,9 @@ class InteractionController(
         if (draft != null && pi != null && draft.points.size >= (if (closed) 3 else 2)) {
             val page = state.document.pages[pi]
             val shape = shapeConfig.atZoom(state.zoom).let { it.placedShape(draft.points, closed, inkColor, it.strokeWidth) }
-            page.items.add(shape)
+            val add = addOnToolLayer(page, shape, shapeConfig.layerName)
             state.appendToCache(page, shape)
-            history.push(AddItem(page, shape))
+            history.push(add)
             state.document.dirty = true
             onContentChanged()
             if (shapeConfig.keepSelected) {
@@ -3383,6 +3431,7 @@ class InteractionController(
     // --- TABLE (drawn) ---
 
     private fun beginTable(content: Pt) {
+        if (layerBlocked(tableToolDefaults().layerName, content)) return
         val pageIndex = state.pageIndexAtContent(content) ?: return
         // Off-selection press with the table tool: like the shape tool, drop the current selection so
         // dragging out a new table also clears the old one (a tap makes nothing; endTable gates it).
@@ -3408,9 +3457,9 @@ class InteractionController(
         val pi = tableDrawPageIndex
         if (table != null && pi != null && table.rect.w > SHAPE_MIN_DRAG && table.rect.h > SHAPE_MIN_DRAG) {
             val page = state.document.pages[pi]
-            page.items.add(table)
+            val add = addOnToolLayer(page, table, tableToolDefaults().layerName)
             state.appendToCache(page, table)
-            history.push(AddItem(page, table))
+            history.push(add)
             state.document.dirty = true
             onContentChanged()
             selectSingle(pi, table)
@@ -3473,7 +3522,7 @@ class InteractionController(
 
     /** The topmost text box at page point [local] that can be picked up. */
     private fun textBoxAt(pi: Int, local: Pt): TextItem? =
-        state.document.pages[pi].items.lastOrNull { it is TextItem && !it.locked && it.contains(local) } as? TextItem
+        state.document.pages[pi].let { page -> page.items.lastOrNull { it is TextItem && editable(it, page) && it.contains(local) } } as? TextItem
 
     private fun extendTextDrag(content: Pt) {
         textDragRect = Rect.fromPoints(textDragStart, content)
@@ -3510,6 +3559,7 @@ class InteractionController(
     internal fun startEditing(item: TextItem, pi: Int, isNew: Boolean, at: Pt?) {
         val ft = flowText ?: return
         val page = state.document.pages.getOrNull(pi) ?: return
+        if (isNew && layerBlocked(null, page)) return
         commitTextEdit()
         ft.endSession() // the note's own text, if its caret was open
         val wasSelected = selection.any { it.item === item }
@@ -3519,7 +3569,7 @@ class InteractionController(
         editingWas = item.paintBounds()
         editingAdd = null
         if (isNew) {
-            page.items.add(item)
+            page.addOnLayer(state.document.layers, item)
             editingAdd = AddItem(page, item).also { history.push(it) }
             state.document.dirty = true
         }
@@ -3607,8 +3657,8 @@ class InteractionController(
         if (page != null && onPage) {
             if (item.text.isBlank()) {
                 val steps = history.takeLastWhile { it === add || (surface != null && it in surface.recorded) }
-                page.items.removeAll { it === item }
-                if (!isNew) history.push(CompositeCommand(steps + EraseItems(listOf(page to item))))
+                val erase = EraseItems(listOf(page to item)).also { it.redo() }
+                if (!isNew) history.push(CompositeCommand(steps + erase))
             } else {
                 followTyped(page, item, was)
                 // A new caption joins the image or shape it was made for in one group.
@@ -3874,10 +3924,10 @@ class InteractionController(
         jointMoved = true
         val at = state.toPageSpace(jointPage, content)
         val pivot = ConnectorEdit.pivot(edit.connector, edit.grab, edit.index)
-        edit.drag(at, page.items, dotReach(), routeMargin())
+        edit.drag(at, glueTargets(page), dotReach(), routeMargin())
         if (pivot != null && edit.hot == null) {
             val snapped = ResizeMath.snapAbout(pivot, at)
-            if (snapped != at) edit.drag(snapped, page.items, dotReach(), routeMargin())
+            if (snapped != at) edit.drag(snapped, glueTargets(page), dotReach(), routeMargin())
         }
         val c = edit.connector
         val pen = when (edit.grab) {
@@ -4182,7 +4232,8 @@ class InteractionController(
         val pi = state.pageIndexAtContent(content) ?: return
         val local = state.toPageSpace(pi, content)
         val reach = OUTLINE_GRAB / state.zoom
-        val shape = state.document.pages[pi].items.lastOrNull { !it.locked && labelTargetHit(it, local, reach) } as? Labelled ?: return
+        val page = state.document.pages[pi]
+        val shape = page.items.lastOrNull { editable(it, page) && labelTargetHit(it, local, reach) } as? Labelled ?: return
         if (shape in selectedBefore) return
         startLabelEdit(shape, pi)
     }
@@ -4199,7 +4250,9 @@ class InteractionController(
             tool == Tool.LASSO || tool == Tool.SHAPE || tool == Tool.TEXT || tool == Tool.TEXT_BOX || tool == Tool.TAPE)
         val pageIndex = state.pageIndexAtContent(content)
         val hit = if (pageIndex != null) {
-            SelectionMath.pick(state.document.pages[pageIndex].items, state.toPageSpace(pageIndex, content), pickReach())
+            state.document.pages[pageIndex].let { page ->
+                SelectionMath.pick(page.items.filter { state.document.layers.open(it, page) && (it.locked || selectable(it, page)) }, state.toPageSpace(pageIndex, content), pickReach())
+            }
         } else {
             null
         }
@@ -4209,11 +4262,11 @@ class InteractionController(
         // the only way back: it is out of reach of the band, the lasso and every tap.
         longPressLocked = hit?.takeIf { it.locked && !readOnly }
         longPressCandidate =
-            if (grabEligible && hit != null && !hit.locked) Selected(pageIndex!!, hit) else null
+            if (grabEligible && hit != null && editable(hit, state.document.pages[pageIndex!!])) Selected(pageIndex, hit) else null
         // An item on top wins; a free pointer on the bare PDF selects its text. Read-only, nothing
         // can be picked up, so the text under ink is selected too.
         val text = pdfText
-        if (free && text != null && (hit == null || readOnly) && pageIndex != null && state.document.pages[pageIndex].pdfPage != null) {
+        if (free && text != null && (hit == null || readOnly) && pageIndex != null && state.document.shownPdf(state.document.pages[pageIndex]) != null) {
             longPressTextPage = pageIndex
             text.prefetch(pageIndex)
         }
@@ -4287,7 +4340,7 @@ class InteractionController(
         // A member picked brings its whole group along, from its own page: a group never spans pages.
         val onPages = picked.map { it.pageIndex }.distinct().asSequence()
             .flatMap { i -> state.document.pages.getOrNull(i)?.items.orEmpty().asSequence().map { Selected(i, it) } }
-        val items = com.neddy.nnotes.core.model.Groups.withMembers(picked, onPages.asIterable()) { it.item }
+        val items = com.neddy.nnotes.core.model.Groups.withMembers(picked, onPages.asIterable()) { it.item }.filter { editable(it.item, state.document.pages[it.pageIndex]) }
         // Items whose lifted state flips: those leaving the old selection (repainted back
         // into the cache) and those entering it (lifted out of it). Update the selection
         // first so the in-place repair below sees the new lifted set.
@@ -4383,7 +4436,7 @@ class InteractionController(
             rehomed.add(Selected(target, sel.item))
         }
         if (transfers.isEmpty()) return null
-        val cmd = TransferItems(transfers)
+        val cmd = TransferItems(transfers, state.document.layers)
         cmd.redo()
         // The items stay lifted, so no cache is out of date: the old page never held them, and the
         // new one bakes them in when the selection clears (dirtyRegions now names the new page).
@@ -4455,8 +4508,8 @@ class InteractionController(
     fun deleteSelection(alongWith: List<Command> = emptyList()) {
         if (selection.isEmpty()) return
         val removals = selection.map { state.document.pages[it.pageIndex] to it.item }
-        for ((page, item) in removals) page.items.remove(item)
-        history.push(if (alongWith.isEmpty()) EraseItems(removals) else CompositeCommand(listOf(EraseItems(removals)) + alongWith))
+        val erase = EraseItems(removals).also { it.redo() }
+        history.push(if (alongWith.isEmpty()) erase else CompositeCommand(listOf(erase) + alongWith))
         state.document.dirty = true
         // clearSelection repairs the vacated regions in place; the removed items were lifted
         // (already out of the ink cache) so they simply stop being drawn. The background/PDF
@@ -4469,7 +4522,7 @@ class InteractionController(
     fun selectAll() {
         val all = ArrayList<Selected>()
         state.document.pages.forEachIndexed { i, page ->
-            page.items.forEach { if (!it.locked) all.add(Selected(i, it)) }
+            page.items.forEach { if (selectable(it, page)) all.add(Selected(i, it)) }
         }
         setSelection(all)
     }
@@ -4488,7 +4541,8 @@ class InteractionController(
             val old = page.items.toList()
             // The page's own image stays the bottom, so nothing is sent under the paper.
             val paper = old.takeWhile { (it as? ImageItem)?.paper == true && it !in picked }
-            val new = paper + arrangeOrder(old.drop(paper.size), { it in picked }, how) { it.paintBounds() }
+            // Arranging stays inside each item's layer: the result is regrouped by layer, keeping its order within each.
+            val new = state.document.layers.sorted(paper + arrangeOrder(old.drop(paper.size), { it in picked }, how) { it.paintBounds() })
             if (sameOrder(old, new)) continue
             cmds.add(ReorderItems(page, old, new))
             page.items.clear()
@@ -4766,7 +4820,7 @@ class InteractionController(
         // Offset slightly from the originals, leaving the clipboard as it was.
         val clones = selection.map { it.item }.deepCopyAll(textMeasurer)
         for (c in clones) c.translate(DUPLICATE_NUDGE, DUPLICATE_NUDGE)
-        landClones(pageIndex, clones, moves = false)
+        landClones(pageIndex, clones, moves = false, keepLayers = true)
         maybeSwitchBackAfterSelect()
     }
 
@@ -4806,16 +4860,16 @@ class InteractionController(
         // A cut's clipboard is spent by the paste that lands it: the items were taken from where
         // they were, so putting them down finishes the move rather than starting a series of copies.
         if (clip.cut && ItemClipboard.clip === clip) ItemClipboard.clip = null
-        landClones(pageIndex, clones, moves = clip.cut)
+        landClones(pageIndex, clones, moves = clip.cut, keepLayers = clip.isFrom(state.document))
     }
 
     /** Put [clones] on page [pageIndex] as one undo step, in groups of their own, and leave them selected. */
-    private fun landClones(pageIndex: Int, clones: List<CanvasItem>, moves: Boolean) {
+    private fun landClones(pageIndex: Int, clones: List<CanvasItem>, moves: Boolean, keepLayers: Boolean) {
         val page = state.document.pages.getOrNull(pageIndex) ?: return
         val existing = state.document.pages.flatMap { it.items }
         com.neddy.nnotes.core.model.Groups.refresh(clones, existing)
         com.neddy.nnotes.core.audio.RecordingIds.adopt(clones, existing, moves = moves)
-        page.items.addAll(clones)
+        page.addAllOnLayer(state.document.layers, clones, keepLayers)
         history.push(AddItems(page, clones))
         state.document.dirty = true
         // The clones are immediately selected (lifted) below; setSelection repairs their
@@ -5697,7 +5751,7 @@ class InteractionController(
             r.withSave {
                 r.translate(pr.left, pr.top)
                 state.applyPageTransform(r, page)
-                LiftedPainter.paint(r, page.items, live, state.isLiftedItem, state::paintItem)
+                LiftedPainter.paint(r, page.items, live, { state.isLiftedItem(it) || state.hides(it, page) }, state::paintItem)
             }
         }
     }

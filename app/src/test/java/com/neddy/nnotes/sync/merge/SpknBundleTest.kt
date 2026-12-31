@@ -14,6 +14,8 @@ import com.neddy.nnotes.core.stroke.Sample
 import com.neddy.nnotes.core.tools.Tool
 import com.neddy.nnotes.core.tools.ToolConfig
 import com.neddy.nnotes.format.DocumentCodec
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -71,6 +73,60 @@ class SpknBundleTest {
         val second = encode(decode(first))
         assertEquals(fingerprints(first).pages, fingerprints(second).pages)
         assertEquals(fingerprints(first).doc, fingerprints(second).doc)
+    }
+
+    @Test fun convertingANoteOrSwitchingLayersIsNoChangeToSync() {
+        val old = note(2).apply { displayName = "a.xnote" }
+        val new = note(2).apply { displayName = "a.spkn" }
+        assertEquals(fingerprints(encode(old)).doc, fingerprints(encode(new)).doc)
+        new.layers.restore(LayerStack(listOf(Layer(0), Layer(1))))
+        val layered = fingerprints(encode(new)).doc
+        assertNotEquals(fingerprints(encode(old)).doc, layered)
+        new.layers.active = 0
+        assertEquals(layered, fingerprints(encode(new)).doc)
+    }
+
+    private fun layered(vararg layers: Layer) = note(3).apply { this.layers.restore(LayerStack(layers.toList())) }
+
+    @Test fun aLayerDeletedHereComesBackWhenTheOtherDeviceDrewOnIt() {
+        val base = encode(layered(Layer(0), Layer(1, "Harmony"), Layer(2)))
+        val baseF = fingerprints(base)
+        val deleted = encode(decode(base).apply { layers.restore(LayerStack(listOf(Layer(0), Layer(2)))) })
+        val drawn = encode(decode(base).apply { pages[2].items.add(stroke(50.0).also { it.layer = 1 }) })
+        for ((local, remote) in listOf(deleted to drawn, drawn to deleted)) {
+            val doc = decode(merge(baseF.pages, baseF.doc, local, remote)!!.bytes)
+            assertEquals(listOf(0, 1, 2), doc.layers.layers.map { it.id })
+            assertEquals("Harmony", doc.layers.byId(1)!!.name)
+            assertEquals(1, doc.pages[2].items.last().layer)
+        }
+    }
+
+    @Test fun layersDeletedOnOneDeviceStayGoneWhenNothingIsOnThem() {
+        val base = encode(layered(Layer(0), Layer(1)))
+        val baseF = fingerprints(base)
+        val local = decode(base).apply { layers.restore(LayerStack(listOf(Layer(0)))) }
+        val remote = decode(base).apply { pages[2].items.add(stroke(50.0)) }
+        val doc = decode(merge(baseF.pages, baseF.doc, encode(local), encode(remote))!!.bytes)
+        assertEquals(listOf(Layer(0)), doc.layers.layers.toList())
+        assertEquals(2, doc.pages[2].items.size)
+    }
+
+    @Test fun hidingALayerOnAPageMergesWithDrawingOnAnother() {
+        val base = encode(layered(Layer(0), Layer(1)))
+        val baseF = fingerprints(base)
+        val local = decode(base).apply { pages[0].hiddenLayers = setOf(1) }
+        val remote = decode(base).apply { pages[2].items.add(stroke(50.0).also { it.layer = 1 }) }
+        val doc = decode(merge(baseF.pages, baseF.doc, encode(local), encode(remote))!!.bytes)
+        assertEquals(setOf(1), doc.pages[0].hiddenLayers)
+        assertEquals(1, doc.pages[2].items.last().layer)
+    }
+
+    @Test fun layersChangedOnBothDevicesAreLeftToAConflictCopy() {
+        val base = encode(layered(Layer(0)))
+        val baseF = fingerprints(base)
+        val local = decode(base).apply { layers.restore(LayerStack(listOf(Layer(0), Layer(1, "Harmony")))) }
+        val remote = decode(base).apply { layers.restore(LayerStack(listOf(Layer(0), Layer(1, "Doublings")))) }
+        assertNull(merge(baseF.pages, baseF.doc, encode(local), encode(remote)))
     }
 
     @Test fun anImageAddedEarlierDoesNotChangeLaterPages() {

@@ -100,6 +100,7 @@ val com.neddy.nnotes.core.tools.SelectionAction.labelRes: Int
         com.neddy.nnotes.core.tools.SelectionAction.COPY -> R.string.copy
         com.neddy.nnotes.core.tools.SelectionAction.DUPLICATE -> R.string.duplicate
         com.neddy.nnotes.core.tools.SelectionAction.ARRANGE -> R.string.arrange
+        com.neddy.nnotes.core.tools.SelectionAction.LAYER -> R.string.move_to_layer
         com.neddy.nnotes.core.tools.SelectionAction.LOCK -> R.string.lock
         com.neddy.nnotes.core.tools.SelectionAction.PLAY -> R.string.audio_play
         com.neddy.nnotes.core.tools.SelectionAction.CROP -> R.string.crop
@@ -158,6 +159,7 @@ val ToolbarItem.labelRes: Int
         ToolbarItem.SEARCH -> R.string.search
         ToolbarItem.ADD_PAGE -> R.string.add_page
         ToolbarItem.MARGINS -> R.string.title_margins
+        ToolbarItem.LAYERS -> R.string.layers
         ToolbarItem.VIEW -> R.string.toolbar_view
         ToolbarItem.TIMER -> R.string.tray_timer
         ToolbarItem.POMODORO -> R.string.tray_pomodoro

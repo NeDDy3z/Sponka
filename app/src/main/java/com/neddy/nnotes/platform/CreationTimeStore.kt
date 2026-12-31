@@ -54,6 +54,15 @@ class CreationTimeStore(private val store: JsonStore) {
         store.write(toJson())
     }
 
+    /** [rekeyTree] for many single files at once, old key to new, with one write. */
+    @Synchronized
+    fun rekey(moves: Map<String, String>) {
+        val values = moves.mapNotNull { (from, to) -> times.remove(from)?.let { to to it } }
+        if (values.isEmpty()) return
+        times.putAll(values)
+        store.write(toJson())
+    }
+
     /** Forget the created time for every key matching [predicate] — a deleted file, or a deleted folder's whole subtree. */
     @Synchronized
     fun removeMatching(predicate: (String) -> Boolean) {

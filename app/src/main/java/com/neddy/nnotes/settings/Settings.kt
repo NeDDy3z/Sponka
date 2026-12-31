@@ -368,6 +368,7 @@ data class Settings(
                         put("border_width", box.borderWidth).put("corner", box.corner)
                         put("dashed", lines.dashed).put("dash_length", lines.dashLength).put("dash_gap", lines.dashGap)
                         put("neon", lines.neon).put("neon_strength", lines.neonStrength)
+                        item.table.layerName?.let { put("layer", it) }
                     })
                     else -> put("config", toolConfigJson(item.config))
                 }
@@ -401,6 +402,7 @@ data class Settings(
                                     t.optBoolean("neon", false), t.optDouble("neon_strength", 0.6),
                                 ),
                             ),
+                            layerName = layerName(t),
                         )
                     } ?: PencilcaseItem.DEFAULT_TABLE,
                     name = o.optString("name").takeIf { it.isNotBlank() },
@@ -670,6 +672,8 @@ data class Settings(
             .put("select_kinds_off", kindsJson(SelectKind.ALL - c.selectKinds))
             .put("snap_to_margins", c.snapToMargins)
             .put("straight_line", c.straightLine)
+            .put("all_layers", c.allLayers)
+            .apply { c.layerName?.let { put("layer", it) } }
             .put("scale", c.scale)
             .put("highlighter_alpha", c.highlighterAlpha)
             .put("highlighter_inverse", c.highlighterInverse)
@@ -684,6 +688,8 @@ data class Settings(
             .put("tape_pattern", c.tapePattern.id)
             .put("rgba", rgbaArr(c.rgba))
             .apply { c.colorOverride?.let { put("color_override", rgbaArr(it)) } }
+
+        private fun layerName(o: JSONObject): String? = o.optString("layer").takeIf { it.isNotBlank() }
 
         private fun kindsJson(kinds: Set<SelectKind>) = JSONArray(kinds.map { it.id })
 
@@ -732,6 +738,8 @@ data class Settings(
                 lockPanY = o.optBoolean("lock_pan_y", d.lockPanY),
                 panSensitivity = o.optInt("pan_sensitivity", d.panSensitivity).coerceIn(1, 10),
                 panGlide = o.optBoolean("pan_glide", d.panGlide),
+                allLayers = o.optBoolean("all_layers", d.allLayers),
+                layerName = layerName(o),
                 straightLine = o.optBoolean("straight_line", d.straightLine),
                 scale = o.optBoolean("scale", d.scale),
                 highlighterAlpha = o.optDouble("highlighter_alpha", d.highlighterAlpha),
@@ -766,6 +774,7 @@ data class Settings(
             .apply { if (!c.scale) put("scale", false) }
             .put("shape_page", c.shapePage)
             .put("connector_page", c.connectorPage)
+            .apply { c.layerName?.let { put("layer", it) } }
             .put("expand_range", c.expandRange)
 
         private fun shapeConfig(o: JSONObject): ShapeConfig {
@@ -795,6 +804,7 @@ data class Settings(
                 shapePage = o.optInt("shape_page", com.neddy.nnotes.core.shapes.ShapePresets.pageOf(chip)),
                 connectorPage = o.optInt("connector_page", connector?.let { com.neddy.nnotes.core.shapes.ConnectorPresets.pageOf(it) } ?: 0),
                 expandRange = o.optBoolean("expand_range", false),
+                layerName = layerName(o),
             )
         }
 

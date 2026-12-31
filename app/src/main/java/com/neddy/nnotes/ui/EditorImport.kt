@@ -34,7 +34,7 @@ enum class ImportKind {
         fun classify(name: String, mime: String?): ImportKind {
             val ext = name.substringAfterLast('.', "").lowercase()
             return when {
-                ext == "xnote" || ext == "xcanvas" -> OPEN
+                com.neddy.nnotes.core.util.DocumentKind.ofName(name).let { it != null && it != com.neddy.nnotes.core.util.DocumentKind.PDF } -> OPEN
                 ext == "pdf" || mime == "application/pdf" -> PDF
                 com.neddy.nnotes.core.util.ReaderKind.isBook(name) -> BOOK
                 ext in IMAGE_EXT || mime?.startsWith("image/") == true -> IMAGE
@@ -259,8 +259,9 @@ private fun Editor.appendDocument(target: Document, src: Document, at: Int, plan
         cmds.add(com.neddy.nnotes.core.history.SetPdfFile(target, target.pdfFile, plan.file, onPdfSwap))
         target.pdfFile = plan.file
     }
-    src.pages.forEachIndexed { k, p ->
-        val page = p.deepCopy(textMeasurer)
+    val pages = src.pages.map { it.deepCopy(textMeasurer) }
+    target.layers.receive(src.layers, pages, grow = !com.neddy.nnotes.core.util.DocumentKind.savesOldFormat(target.displayName))
+    pages.forEachIndexed { k, page ->
         page.style = page.style.over(src.style)
         page.pdfPage = page.pdfPage?.let { it + plan.offset }
         cmds.add(AddPage(target, page, insertAt + k).also { it.redo() })

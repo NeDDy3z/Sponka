@@ -61,6 +61,8 @@ import com.neddy.nnotes.core.tools.ToolConfig
 import com.neddy.nnotes.core.tools.ToolDefaults
 import com.neddy.nnotes.core.util.Svg
 import com.neddy.nnotes.core.vector.PathFlattener
+import com.neddy.nnotes.core.model.Layer
+import com.neddy.nnotes.core.model.LayerStack
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -310,8 +312,10 @@ class DocumentCodec(
 
     private fun writeManifest(j: JsonWrite, doc: Document, assets: List<Pair<String, File>>, audio: List<Pair<String, File>>) {
         j.beginObject()
-        j.name("format").value(FORMAT)
-        j.name("version").value(VERSION)
+        // The old tag has no layers behind it, so an older app loses nothing by saving over the file.
+        val old = doc.layers.isDefault && com.neddy.nnotes.core.util.DocumentKind.savesOldFormat(doc.displayName)
+        j.name("format").value(if (old) LEGACY_FORMAT else FORMAT)
+        j.name("version").value(if (old) LEGACY_VERSION else VERSION)
         j.name("writer").value(WRITER)
         doc.created?.let { j.name("created").value(java.time.Instant.ofEpochMilli(it).toString()) }
         j.name("dpi").value(doc.dpi)
@@ -335,6 +339,7 @@ class DocumentCodec(
         writeMargins(j, doc.margins)
         doc.newPageSize?.let { writeNewPageSize(j, it) }
         if (doc.newPageCopiesStyle) j.name("new_page_style").value("previous")
+        LayerJson.write(j, doc.layers)
         j.endObject()
     }
 
@@ -363,6 +368,11 @@ class DocumentCodec(
         page.pdfPage?.let { j.value(it) } ?: j.nullValue()
         if (page.pdfPage != null && page.pdfTurn != 0) j.name("pdf_turn").value(page.pdfTurn)
         if (page.cover) j.name("cover").value(true)
+        if (page.hiddenLayers.isNotEmpty()) {
+            j.name("hidden_layers").beginArray()
+            for (id in page.hiddenLayers.sorted()) j.value(id)
+            j.endArray()
+        }
         j.name("items").beginArray()
         // Ids only for what a connector on this page glues to; a page without connectors writes none.
         val ids = GlueIds.of(page.items)
@@ -482,6 +492,7 @@ class DocumentCodec(
         if (s.locked) j.name("locked").value(true)
         s.link?.let { j.name("link").value(it) }
         s.group?.let { j.name("group").value(it) }
+        if (s.layer != 0) j.name("layer").value(s.layer)
         j.endObject()
     }
 
@@ -504,6 +515,7 @@ class DocumentCodec(
         if (item.paper) j.name("paper").value(true)
         item.link?.let { j.name("link").value(it) }
         item.group?.let { j.name("group").value(it) }
+        if (item.layer != 0) j.name("layer").value(item.layer)
         j.endObject()
     }
 
@@ -518,6 +530,7 @@ class DocumentCodec(
         if (a.audio.peaks.isNotEmpty()) j.name("peaks").value(java.util.Base64.getEncoder().encodeToString(a.audio.peaks))
         if (a.locked) j.name("locked").value(true)
         a.group?.let { j.name("group").value(it) }
+        if (a.layer != 0) j.name("layer").value(a.layer)
         j.endObject()
     }
 
@@ -568,6 +581,7 @@ class DocumentCodec(
         if (t.locked) j.name("locked").value(true)
         t.link?.let { j.name("link").value(it) }
         t.group?.let { j.name("group").value(it) }
+        if (t.layer != 0) j.name("layer").value(t.layer)
         j.endObject()
     }
 
@@ -656,6 +670,7 @@ class DocumentCodec(
         if (s.locked) j.name("locked").value(true)
         s.link?.let { j.name("link").value(it) }
         s.group?.let { j.name("group").value(it) }
+        if (s.layer != 0) j.name("layer").value(s.layer)
         more()
         j.endObject()
     }
@@ -674,6 +689,7 @@ class DocumentCodec(
             it.locked = t.locked
             it.link = t.link
             it.group = t.group
+            it.layer = t.layer
         }
         writeShape(j, standIn, null) {
             j.name("table")
@@ -750,6 +766,7 @@ class DocumentCodec(
         if (t.pattern != TapePattern.SOLID) j.name("pattern").value(t.pattern.id)
         if (t.locked) j.name("locked").value(true)
         t.group?.let { j.name("group").value(it) }
+        if (t.layer != 0) j.name("layer").value(t.layer)
         j.endObject()
     }
 
@@ -810,6 +827,7 @@ class DocumentCodec(
         c.sync?.let { writeSync(j, it) }
         if (c.locked) j.name("locked").value(true)
         c.group?.let { j.name("group").value(it) }
+        if (c.layer != 0) j.name("layer").value(c.layer)
         j.endObject()
     }
 
@@ -1012,6 +1030,7 @@ class DocumentCodec(
         doc.margins = m.margins
         doc.newPageSize = m.newPageSize
         doc.newPageCopiesStyle = m.newPageCopiesStyle
+        doc.layers.restore(LayerStack(m.layers).also { s -> m.activeLayer?.let { s.active = it }; s.pdfHidden = m.pdfHidden })
 
         if (m.hasPdf) {
             doc.pdfFile = pdfFile
@@ -1080,6 +1099,10 @@ class DocumentCodec(
             }
             timing?.compactMs = (System.nanoTime() - compactStart) / 1_000_000L
         }
+        for (page in doc.pages) {
+            doc.layers.adopt(page.items)
+            if (!doc.layers.inOrder(page.items)) doc.layers.sorted(page.items).let { page.items.clear(); page.items.addAll(it) }
+        }
         return doc
     }
 
@@ -1087,6 +1110,9 @@ class DocumentCodec(
 
     private class ParsedManifest {
         var formatOk = false
+        var layers: List<Layer> = emptyList()
+        var activeLayer: Int? = null
+        var pdfHidden = false
         var writer = 0
         var created: Long? = null
         var dpi = PageSize.DEFAULT_DPI
@@ -1106,7 +1132,9 @@ class DocumentCodec(
     }
 
     /** An item parsed before its asset entry has streamed out of the zip, and the slot it goes back to. */
-    private sealed class Pending(val index: Int, val asset: String)
+    private sealed class Pending(val index: Int, val asset: String) {
+        var layer = 0
+    }
 
     private class PendingImage(
         index: Int,
@@ -1169,7 +1197,7 @@ class DocumentCodec(
         p.beginObject()
         while (p.hasNext()) {
             when (p.nextName()) {
-                "format" -> isNote = stringOr(p, "") == FORMAT
+                "format" -> isNote = stringOr(p, "") in FORMATS
                 "created" -> created = stringOrNull(p)?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
                 "has_pdf" -> hasPdf = boolOr(p, false)
                 "pages" -> {
@@ -1205,7 +1233,7 @@ class DocumentCodec(
         while (p.hasNext()) {
             when (p.nextName()) {
                 "format" -> {
-                    if (stringOr(p, "") != FORMAT) throw SpknFormatException(NOT_SPKN)
+                    if (stringOr(p, "") !in FORMATS) throw SpknFormatException(NOT_SPKN)
                     m.formatOk = true
                 }
                 "writer" -> m.writer = intOr(p, 0)
@@ -1217,6 +1245,9 @@ class DocumentCodec(
                 "new_page_size" -> m.newPageSize = parseNewPageSize(p)
                 "new_page_style" -> m.newPageCopiesStyle = stringOr(p, "") == "previous"
                 "bookmarks" -> parseBookmarks(p, m.bookmarks)
+                "layers" -> m.layers = LayerJson.read(p)
+                "active_layer" -> m.activeLayer = LayerJson.activeOrNull(p)
+                "pdf_hidden" -> m.pdfHidden = boolOr(p, false)
                 "pages" -> parsePages(p, m)
                 else -> p.skipValue()
             }
@@ -1272,6 +1303,7 @@ class DocumentCodec(
             var pdfPage: Int? = null
             var pdfTurn = 0
             var cover = false
+            var hiddenLayers = emptySet<Int>()
             var deletedAt: Double? = null
             var deletedFrom = 0
             var deletedBookmarks = emptyList<String>()
@@ -1290,6 +1322,7 @@ class DocumentCodec(
                     "pdf_page" -> pdfPage = intOrNull(p)
                     "pdf_turn" -> pdfTurn = intOrNull(p) ?: 0
                     "cover" -> cover = boolOr(p, false)
+                    "hidden_layers" -> hiddenLayers = LayerJson.readIds(p)
                     "deleted" -> deletedAt = doubleOrNull(p)
                     "deleted_from" -> deletedFrom = intOr(p, 0)
                     "deleted_bookmarks" -> deletedBookmarks = parseLabels(p)
@@ -1312,7 +1345,7 @@ class DocumentCodec(
             val page = Page(
                 width = width, height = height, items = items, pdfPage = pdfPage, style = style, margins = margins,
                 pdfTurn = if (pdfPage == null) 0 else PageTurn.normalize(pdfTurn),
-                rooms = roomsWithin(rooms, width, height), textMargins = textMargins,
+                rooms = roomsWithin(rooms, width, height), textMargins = textMargins, hiddenLayers = hiddenLayers,
             )
             // Only the first page can be the cover, or have been it; a flag anywhere else is dropped.
             page.cover = cover && (deletedAt != null || m.pages.isEmpty())
@@ -1337,6 +1370,7 @@ class DocumentCodec(
         var paper = false
         var link: String? = null
         var group: Int? = null
+        var layer = 0
         var kind: String? = null
         var id: Int? = null
         var connector: ConnectorScratch? = null
@@ -1449,6 +1483,7 @@ class DocumentCodec(
         parseFields(p, s)
         p.endObject()
         val before = items.size
+        val pendingBefore = pending.size
         val sync = s.rec?.let { SyncMark(it, s.recMs) }
         when (s.kind) {
             Stroke.KIND -> items.add(buildStroke(s))
@@ -1486,6 +1521,8 @@ class DocumentCodec(
         // Links are additive too; images carry theirs on the PendingImage since they materialize later.
         if (s.link != null && items.size > before) items[before].link = s.link
         if (s.group != null && items.size > before) items[before].group = s.group
+        if (items.size > before) items[before].layer = s.layer
+        if (pending.size > pendingBefore) pending.last().layer = s.layer
         if (sync != null && items.size > before) items[before].sync = sync
     }
 
@@ -1569,6 +1606,7 @@ class DocumentCodec(
                 "paper" -> s.paper = boolOr(p, false)
                 "link" -> s.link = stringOr(p, "").ifEmpty { null }
                 "group" -> s.group = intOrNull(p)
+                "layer" -> s.layer = intOr(p, 0)
                 "rid" -> s.rid = intOr(p, 0)
                 "name" -> s.name = stringOr(p, "")
                 "duration_ms" -> s.durationMs = intOr(p, 0)
@@ -2037,6 +2075,7 @@ class DocumentCodec(
                 it.link = spec.link
                 it.sync = spec.sync
                 it.group = spec.group
+                it.layer = spec.layer
                 it.paper = spec.paper
             }
     }
@@ -2049,6 +2088,7 @@ class DocumentCodec(
             .also {
                 it.locked = spec.locked
                 it.group = spec.group
+                it.layer = spec.layer
             }
     }
 
@@ -2380,8 +2420,11 @@ class DocumentCodec(
         /** Big reads for the multi-gigabyte PDF a note can carry; SAF streams are slow in small chunks. */
         private const val COPY_BUFFER = 1 shl 20
 
-        const val FORMAT = "xnote"
-        const val VERSION = 1
+        const val FORMAT = "spkn"
+        const val LEGACY_FORMAT = "xnote"
+        private val FORMATS = setOf(FORMAT, LEGACY_FORMAT)
+        const val VERSION = 2
+        private const val LEGACY_VERSION = 1
 
         /** The com.neddy.nnotes versionCode stamped into manifests this build writes ("writer"), kept
          *  in step with the release that carries it. Old readers ignore the unknown key. */

@@ -848,8 +848,8 @@ internal fun ToolbarLookControls(editor: Editor, prefs: Preferences, updateHome:
 internal fun ToolbarLayoutControls(drag: ToolbarDrag, tabs: Boolean = true) {
     if (tabs) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Chip("xnote", selected = !drag.canvasTab) { drag.showTab(false) }
-            Chip("xcanvas", selected = drag.canvasTab) { drag.showTab(true) }
+            Chip("spkn", selected = !drag.canvasTab) { drag.showTab(false) }
+            Chip("spkc", selected = drag.canvasTab) { drag.showTab(true) }
         }
     }
     PrefHelp(stringResource(R.string.pref_toolbar_help))

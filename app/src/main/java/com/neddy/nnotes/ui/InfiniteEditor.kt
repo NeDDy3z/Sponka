@@ -10,6 +10,11 @@ import com.neddy.nnotes.R
 import com.neddy.nnotes.canvas.InteractionController
 import com.neddy.nnotes.canvas.ItemClipboard
 import com.neddy.nnotes.canvas.isBehindHighlighter
+import com.neddy.nnotes.core.history.layerFor
+import com.neddy.nnotes.core.model.byLook
+import com.neddy.nnotes.core.model.composite
+import com.neddy.nnotes.core.model.layerless
+import com.neddy.nnotes.core.history.withLayer
 import com.neddy.nnotes.core.fill.ColorDrop
 import com.neddy.nnotes.core.fill.DropAction
 import com.neddy.nnotes.core.fill.FillGrid
@@ -47,6 +52,7 @@ import com.neddy.nnotes.core.infinite.GlowSpec
 import com.neddy.nnotes.core.infinite.InkPass
 import com.neddy.nnotes.core.infinite.ItemMesher
 import com.neddy.nnotes.core.infinite.Waypoint
+import com.neddy.nnotes.core.model.shownOn
 import com.neddy.nnotes.core.model.CanvasItem
 import com.neddy.nnotes.core.model.DrawStyle
 import com.neddy.nnotes.core.model.FunctionSpec
@@ -134,12 +140,16 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         onEraseLifted = { maybeSwitchBackAfterErase() },
         onEraserCursor = { at, radius -> view.setEraserCursor(at, radius) },
         onPendingShape = { publishPendingShape(it) },
-        onCommitShape = { commitItem(it) },
+        onCommitShape = { item, key -> commitItem(item, key) },
         shapeConfig = { shapeConfig },
         inkColor = { inkColor },
         detectShapes = { detectShapes },
         selection = { selection },
-        itemsIn = { rect -> document.itemsIn(rect) },
+        itemsIn = { rect -> document.itemsIn(rect).filter(document.layers::editable) },
+        shownIn = { rect -> document.itemsIn(rect).shownOn(document.layers) },
+        onOpenLayer = { document.layers.open(it) },
+        onActiveLayer = { it.layerless || it.layer == document.layers.active },
+        layerBlocked = { layerBlocked(it) },
         onSelectionChanged = { publishOverlay() },
         onCommitSelection = { commitSelection(it) },
         onLiftSelection = { items, at -> scene.setLift(items, at) },
@@ -401,6 +411,11 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
 
     /** Tessellate [item] and hand the triangles to the renderer, or drop it if it draws nothing. */
     private fun pushItem(item: CanvasItem) {
+        // An item on a hidden layer has no triangles; showing the layer again rebuilds the scene.
+        if (!document.layers.shows(item)) {
+            scene.remove(item)
+            return
+        }
         // Held back while the front buffer is still the only thing showing this stroke. The
         // document and the history already have it; only its triangles wait.
         for (h in heldItems) if (h === item) return
@@ -483,6 +498,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     /** Re-tessellate the whole document, after a load or a wholesale list replacement. */
     private fun rebuildScene() {
         scene.reset()
+        scene.looks = document.layers.looks()
         vectorMeshGen.clear()
         scene.batch { for (item in document.items) pushItem(item) }
         scene.setOrder(document.items)
@@ -600,6 +616,72 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         selectionMenuRect = null
     }
 
+    /** The canvas's layers; each change is one undo step, and showing or hiding one rebuilds the scene. */
+    override val layerActions = object : LayerActions() {
+        override val stack get() = document.layers
+
+        override fun selected() = selection.items.toList()
+
+        override fun itemsOn(layer: Int) = document.items.filter { it.layer == layer && !it.layerless }
+
+        override val home get() = document
+        override val holdsLayers get() = !com.neddy.nnotes.core.util.DocumentKind.isLegacy(document.displayName.orEmpty())
+        override val dpi get() = document.dpi
+        override val paged get() = false
+        override val measurer get() = textMeasurer
+
+        override fun pagesOf(layer: Int) = listOf(itemsOn(layer))
+
+        override fun put(pages: List<List<CanvasItem>>, to: Int, moves: Boolean): List<Command> {
+            val added = pages.flatten()
+            if (added.isEmpty()) return emptyList()
+            com.neddy.nnotes.core.model.Groups.refresh(added, document.items)
+            com.neddy.nnotes.core.audio.RecordingIds.adopt(added, document.items, moves)
+            for (item in added) {
+                item.layer = to
+                document.add(document.layers.insertIndex(document.items, to), item)
+            }
+            return listOf(AddCanvasItems(document, added))
+        }
+
+        override fun regroup(onTop: Set<CanvasItem>): List<Command> {
+            val old = document.items.toList()
+            val new = ordered(old, onTop)
+            if (new == old) return emptyList()
+            document.replaceAll(new)
+            return listOf(com.neddy.nnotes.core.infinite.ReplaceCanvasItems(document, old, new))
+        }
+
+        override fun removeItemsOn(layer: Int): Command? =
+            itemsOn(layer).takeIf { it.isNotEmpty() }?.let { gone ->
+                EraseCanvasItems.capture(document, gone).also { document.removeAll(gone) }
+            }
+
+        override fun relayer(items: List<CanvasItem>, layer: Int): Command =
+            OnCanvas(document, com.neddy.nnotes.core.history.SetItemLayer(items, layer), items).also(Command::redo)
+
+        override fun commit(build: () -> Command?) {
+            interaction.clearSelection()
+            val command = build() ?: return
+            history.push(command)
+            markDirty()
+            refresh()
+        }
+
+        override fun repaint(toggled: Set<Int>) {
+            scene.batch { for (item in document.items) if (item.layer in toggled && !item.layerless) pushItem(item) }
+            scene.setOrder(document.items)
+            view.publish()
+        }
+
+        override fun restyled(preview: Boolean) {
+            scene.looks = stack.looks()
+            view.publish()
+        }
+
+        override fun touched() = markDirty()
+    }
+
     /** Delete whatever is selected, as one undoable edit. */
     override fun deleteSelection() {
         val items = selection.items
@@ -642,7 +724,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         com.neddy.nnotes.core.model.Groups.refresh(clones, document.items)
         for (clone in clones) clone.translate(DUPLICATE_NUDGE, DUPLICATE_NUDGE)
         com.neddy.nnotes.core.audio.RecordingIds.adopt(clones, document.items, moves = false)
-        document.addAll(clones)
+        document.addAllOnLayer(clones, keep = true)
         history.push(AddCanvasItems(document, clones))
         selection.select(clones)
         markDirty()
@@ -707,7 +789,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         for (clone in clones) clone.translate(dx, dy)
         com.neddy.nnotes.core.model.Groups.refresh(clones, document.items)
         com.neddy.nnotes.core.audio.RecordingIds.adopt(clones, document.items, moves = clip.cut)
-        document.addAll(clones)
+        document.addAllOnLayer(clones, keep = home)
         history.push(AddCanvasItems(document, clones))
         showToast(appContext.getString(R.string.toast_inserted))
         if (clip.cut && ItemClipboard.clip === clip) ItemClipboard.clip = null
@@ -873,7 +955,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
             val period = spacing * com.neddy.nnotes.core.infinite.BackgroundPattern.levelMultiplier(spacing, res, bg.limitedGrid)
             com.neddy.nnotes.core.model.paintPagePattern(r, bg.pattern, bg.patternColor, period, bounds, bounds)
         }
-        for (item in items) item.paint(r)
+        items.byLook(document.layers.looks()) { run, look -> look.composite(r, bounds) { for (item in run) item.paint(r) } }
         return surface.bitmap
     }
 
@@ -905,7 +987,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         if (selection.isEmpty) return
         val before = document.items.toList()
         val picked = HashSet(selection.items)
-        val after = com.neddy.nnotes.core.model.arrangeOrder(before, { it in picked }, how) { it.paintBounds() }
+        val after = document.layers.sorted(com.neddy.nnotes.core.model.arrangeOrder(before, { it in picked }, how) { it.paintBounds() })
         val back = how == com.neddy.nnotes.core.model.Arrange.BACK || how == com.neddy.nnotes.core.model.Arrange.BACKWARD
         // A highlighter otherwise paints over all ink whatever its depth, so going back keeps it behind.
         val behind = if (back) {
@@ -1150,7 +1232,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
                 }
             }
         }
-        for (piece in pieces) document.add(piece)
+        for (piece in pieces) document.add(document.layers.slotFor(document.items, piece), piece)
         follow.follow(com.neddy.nnotes.core.geometry.Affine.IDENTITY)
         val changed = touched + follow.items
         document.itemsChanged(changed)
@@ -1174,7 +1256,15 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     /** What a new text box starts as; the Text box tool's popup, owned by the paged editor. */
     var boxDefaults: () -> com.neddy.nnotes.core.model.BoxDefaults = { com.neddy.nnotes.core.model.BoxDefaults() }
 
+    /** True, with a word on why, while the layer a tool is kept to, or without a [key] the active one, is hidden or locked. */
+    private fun layerBlocked(key: String? = null): Boolean {
+        if (document.layers.takes(key, layerActions.holdsLayers)) return false
+        onMessage?.invoke(appContext.getString(R.string.layer_blocked), null)
+        return true
+    }
+
     private fun startBoxEdit(box: TextItem, isNew: Boolean) {
+        if (isNew && layerBlocked()) return
         commitText()
         interaction.clearSelection()
         editingBox = box
@@ -1587,7 +1677,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
             val seen = viewport.visibleContentRect()
             val window = seen.outset(maxOf(seen.w, seen.h) * DROP_MARGIN)
             dropWindow = window
-            dropItems = document.itemsIn(window)
+            dropItems = document.itemsIn(window).filter(document.layers::shows) // a hidden layer bounds nothing
         }
 
         override fun spotAt(view: Pt): DropSpot? {
@@ -1651,18 +1741,18 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         }
         val command: Command = when (action) {
             is DropAction.Recolour -> {
-                val item = action.item.takeIf { document.containsRef(it) } ?: return
+                val item = action.item.takeIf { document.containsRef(it) && document.layers.editable(it) } ?: return
                 val before = DrawStyle.of(item) ?: return
                 OnCanvas(document, RestyleItems(listOf(RestyleItems.Entry(item, before, before.copy(color = color)))), listOf(item))
             }
             is DropAction.FillShape -> refillCommand(action.shape, color) ?: return
             is DropAction.Refill -> refillCommand(action.fill, color) ?: return
             is DropAction.AddFill -> {
-                val gone = action.replaced.filter { document.containsRef(it) }
+                val gone = action.replaced.filter { document.containsRef(it) && document.layers.editable(it) }
                 val after = document.items.filter { item -> gone.none { it === item } }
                 // A canvas has no typed text, but its fills keep to the bottom just as a page's do.
-                val at = action.above?.let { a -> after.indexOfFirst { it === a } + 1 }?.takeIf { it > 0 }
-                    ?: PageLayers.underText(after)
+                val (layer, at) = document.layers.fillSlot(after, action.above) ?: return Unit.also { layerBlocked() }
+                action.fill.layer = layer
                 val insert = InsertCanvasItem(document, action.fill, at)
                 if (gone.isEmpty()) insert else CompositeCommand(listOf(EraseCanvasItems.capture(document, gone), insert))
             }
@@ -1683,7 +1773,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
 
     /** The edit that gives [shape] the dropped [color] as its fill, or null when it is no longer on the canvas. */
     private fun refillCommand(shape: ShapeItem, color: Rgba): Command? {
-        if (!document.containsRef(shape)) return null
+        if (!document.containsRef(shape) || !document.layers.editable(shape)) return null
         val refill = RefillShapes(listOf(ColorDrop.refill(shape, color)))
         return OnCanvas(document, refill, listOf(shape))
     }
@@ -2168,17 +2258,21 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         publishOverlay()
     }
 
-    /** Add a finished item and record the edit, the common tail of every creating tool. */
-    private fun commitItem(item: CanvasItem) {
-        // A highlighter kept behind goes under everything already drawn.
+    /** Add a finished item and record the edit, the common tail of every creating tool; [key] is the layer that tool is kept to. */
+    private fun commitItem(item: CanvasItem, key: String? = (item as? Stroke)?.config?.layerName) {
+        // A highlighter kept behind goes under everything already drawn on its layer.
         val behind = item.isBehindHighlighter()
+        val layers = document.layers
+        val (layer, made) = layers.layerFor(key, layerActions.holdsLayers, onChange = layerActions::changed)
+        item.layer = layer
+        val at = if (behind) layers.bottomIndex(document.items, item.layer) else layers.slotFor(document.items, item)
         committingWetStroke = true
         try {
-            if (behind) document.add(0, item) else document.add(item)
+            document.add(at, item)
         } finally {
             committingWetStroke = false
         }
-        history.push(if (behind) com.neddy.nnotes.core.infinite.InsertCanvasItem(document, item, 0) else AddCanvasItem(document, item))
+        history.push(withLayer(made, if (behind) com.neddy.nnotes.core.infinite.InsertCanvasItem(document, item, at) else AddCanvasItem(document, item)))
         markDirty()
         refresh()
     }
@@ -2230,7 +2324,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         // A recording keeps its own id, so the ink written during it stays tied, unless a pill took it meanwhile.
         val taken = rid != null && document.items.any { it is com.neddy.nnotes.core.model.AudioItem && it.rid == rid }
         val item = com.neddy.nnotes.core.model.AudioItem(audio, box, name, rid?.takeUnless { taken } ?: freshRecordingId(), textMeasurer)
-        document.add(item)
+        document.addOnLayer(item)
         history.push(AddCanvasItem(document, item))
         selection.select(listOf(item))
         markDirty()
@@ -2298,7 +2392,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
      */
     fun tapAudio(at: Pt): Boolean {
         val reach = INK_TAP_DP * devicePxPerDp / viewport.zoom
-        val near = document.itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach))
+        val near = document.itemsIn(Rect(at.x - reach, at.y - reach, 2 * reach, 2 * reach)).shownOn(document.layers)
         val item = near.lastOrNull { it is com.neddy.nnotes.core.model.AudioItem && it.contains(at) } as? com.neddy.nnotes.core.model.AudioItem
         if (item != null) {
             AudioPlayback.tap(this, item, at)
@@ -2455,7 +2549,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
      * steps, so one undo says "that was not an erase" and gives both back.
      */
     private fun commitScribbleErase(stroke: Stroke, taken: List<CanvasItem>) {
-        document.add(stroke)
+        document.addOnLayer(stroke)
         history.push(AddCanvasItem(document, stroke))
         val erase = EraseCanvasItems.capture(document, taken + stroke)
         erase.redo()
@@ -2758,7 +2852,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
     /** Select everything unlocked on the canvas, which on an unbounded one means most of it. */
     fun selectAll() {
         if (document.isEmpty) return
-        selection.select(document.items.filter { !it.locked })
+        selection.select(document.items.filter { document.layers.reaches(it, configFor(Tool.SELECT).allLayers) })
         armTool(Tool.SELECT)
         publishOverlay()
     }
