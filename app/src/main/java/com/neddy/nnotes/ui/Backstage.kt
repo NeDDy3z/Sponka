@@ -1205,7 +1205,6 @@ private fun ExplorerSection(
     val rootDocId = remember(root) { editor.browseRootDocId(root) }
     val stack = remember(root) { mutableStateListOf<Pair<String, String>>() }
     val currentDocId = if (stack.isEmpty()) rootDocId else stack.last().first
-    var refreshKey by remember(root) { mutableIntStateOf(0) }
     var fieldError by remember(root) { mutableStateOf<String?>(null) }
     var renaming by remember(root) { mutableStateOf<BrowseEntry?>(null) }
     var describing by remember(root) { mutableStateOf<BrowseEntry?>(null) }
@@ -1219,7 +1218,7 @@ private fun ExplorerSection(
             editor.mergeNotes(order.map { it.documentUri }, name) { made ->
                 if (made == null) return@mergeNotes
                 selection.clear()
-                refreshKey++
+                editor.relistTree()
                 editor.say(
                     context.getString(R.string.merged_into, com.neddy.nnotes.core.util.DocumentKind.stripSuffix(made.name)),
                     context.getString(R.string.open) to { calls.openFile(made.uri) },
@@ -1347,33 +1346,33 @@ private fun ExplorerSection(
 
     // Listing. Re-keyed on noteOpen so returning from the editor re-queries the folder, picking up
     // the just-closed note's new mtime (its tile refreshes) and any newly created/discovered items.
-    val entries by produceState(editor.cachedChildren(root, currentDocId), root, currentDocId, refreshKey, editor.noteOpen, editor.treeVersion) {
+    val entries by produceState(editor.cachedChildren(root, currentDocId), root, currentDocId, editor.noteOpen, editor.treeVersion) {
         value = withContext(Dispatchers.IO) { editor.browseChildren(root, currentDocId) }
     }
     val trimmed = query.trim()
     // When searching, recurse the whole subtree (debounced) and show only the matching notes — no
     // folders, since a deep hit doesn't belong to the folder the breadcrumb is sitting in.
-    val results by produceState<List<BrowseEntry>?>(emptyList(), root, currentDocId, trimmed, refreshKey, editor.noteOpen, editor.treeVersion) {
+    val results by produceState<List<BrowseEntry>?>(emptyList(), root, currentDocId, trimmed, editor.noteOpen, editor.treeVersion) {
         if (trimmed.isEmpty()) { value = emptyList(); return@produceState }
         value = null
         delay(250) // debounce keystrokes before walking the tree
         value = withContext(Dispatchers.IO) { editor.searchNotes(root, currentDocId, trimmed) }
     }
-    val colorResults by produceState<List<BrowseEntry>?>(null, root, colorFilter, refreshKey, editor.noteOpen, editor.treeVersion) {
+    val colorResults by produceState<List<BrowseEntry>?>(null, root, colorFilter, editor.noteOpen, editor.treeVersion) {
         val c = colorFilter ?: run { value = emptyList(); return@produceState }
         value = null
         value = withContext(Dispatchers.IO) { editor.findByColor(root, c) }
     }
-    val timeline by produceState<TreeFiles?>(null, root, currentDocId, includeSubfolders, refreshKey, editor.noteOpen, editor.treeVersion, layout == ExplorerLayout.TIMELINE) {
+    val timeline by produceState<TreeFiles?>(null, root, currentDocId, includeSubfolders, editor.noteOpen, editor.treeVersion, layout == ExplorerLayout.TIMELINE) {
         if (layout != ExplorerLayout.TIMELINE) return@produceState
         value = withContext(Dispatchers.IO) { editor.filesUnder(root, currentDocId, includeSubfolders) }
     }
     val shelves = prefs.homeOpensTo == "shelves" && stack.isEmpty() && !flat &&
         (layout == ExplorerLayout.GRID || layout == ExplorerLayout.GALLERY || layout == ExplorerLayout.LIST)
-    val recents by produceState<List<RecentEntry>?>(null, root, showRecent || shelves, editor.recentDocs, refreshKey, editor.noteOpen, editor.treeVersion) {
+    val recents by produceState<List<RecentEntry>?>(null, root, showRecent || shelves, editor.recentDocs, editor.noteOpen, editor.treeVersion) {
         if (showRecent || shelves) value = withContext(Dispatchers.IO) { editor.recentEntries(root) }
     }
-    val hiddenList by produceState<List<BrowseEntry>?>(null, root, showHiddenList, refreshKey, editor.treeVersion) {
+    val hiddenList by produceState<List<BrowseEntry>?>(null, root, showHiddenList, editor.treeVersion) {
         if (showHiddenList) value = withContext(Dispatchers.IO) { editor.hiddenEntries(root) }
     }
     // In the Templates view, what's created or pasted becomes a template.
@@ -1382,14 +1381,14 @@ private fun ExplorerSection(
     }
     // shortcut: a create tapped before the folder id loads lands in the open folder; a few ms after the Templates view opens.
     val createDocId = if (showTemplates) templatesDocId ?: currentDocId else currentDocId
-    val templateList by produceState<List<BrowseEntry>?>(null, root, showTemplates, refreshKey, editor.treeVersion) {
+    val templateList by produceState<List<BrowseEntry>?>(null, root, showTemplates, editor.treeVersion) {
         if (showTemplates) value = withContext(Dispatchers.IO) { editor.noteTemplateEntries(root) }
     }
     val recentByUri = remember(recents) { recents.orEmpty().associateBy { it.entry.documentUri } }
     // Pinned notes head the top folder, and those lying in a subfolder head it too, in the layouts that read top to bottom.
     val showPinned = !flat &&
         (layout == ExplorerLayout.GRID || layout == ExplorerLayout.GALLERY || layout == ExplorerLayout.LIST)
-    val pinnedRaw by produceState(emptyList<BrowseEntry>(), root, showPinned, editor.notePins, refreshKey, editor.noteOpen, editor.treeVersion) {
+    val pinnedRaw by produceState(emptyList<BrowseEntry>(), root, showPinned, editor.notePins, editor.noteOpen, editor.treeVersion) {
         value = if (showPinned && editor.notePins.isNotEmpty()) withContext(Dispatchers.IO) { editor.pinnedEntries(root) } else emptyList()
     }
     val pinnedHere = remember(pinnedRaw, currentDocId, stack.isEmpty()) { if (stack.isEmpty()) pinnedRaw else pinnedRaw.filter { it.parentDocId == currentDocId } }
@@ -1546,7 +1545,7 @@ private fun ExplorerSection(
         selection.clear(); opError = null
         scope.launch {
             val (trashed, failed) = withContext(Dispatchers.IO) { editor.trashEntries(root, items) }
-            refreshKey++
+            editor.relistTree()
             if (trashed.isNotEmpty()) {
                 val what = if (trashed.size == 1) context.getString(R.string.moved_one_to_trash, entryLabel(trashed.first().entry)) else context.resources.getQuantityString(R.plurals.moved_items_to_trash, trashed.size, trashed.size)
                 editor.say(what, context.getString(R.string.undo) to { editor.undoTrash(root, trashed) })
@@ -1585,13 +1584,13 @@ private fun ExplorerSection(
             withContext(Dispatchers.IO) {
                 items.groupBy { it.parentDocId }.forEach { (parent, list) -> editor.setItemColors(root, parent, list.associate { it.name to c }) }
             }
-            refreshKey++
+            editor.relistTree()
         }
     }
     // One after another: each conversion holds the busy screen, and a cancel stops the rest.
     fun convertAll(entries: List<BrowseEntry>) {
         val e = entries.firstOrNull() ?: return
-        editor.convertDocument(e.documentUri) { refreshKey++; if (!editor.importCancelled.get()) convertAll(entries.drop(1)) }
+        editor.convertDocument(e.documentUri) { editor.relistTree(); if (!editor.importCancelled.get()) convertAll(entries.drop(1)) }
     }
 
     fun saveTemplates(entries: List<BrowseEntry>) {
@@ -1599,7 +1598,7 @@ private fun ExplorerSection(
         scope.launch {
             val ok = entries.all { e -> withContext(Dispatchers.IO) { editor.saveAsNoteTemplate(root, e.documentUri) } }
             if (ok) editor.message = resources.getString(R.string.saved_as_template) else opError = resources.getString(R.string.err_save_template)
-            refreshKey++
+            editor.relistTree()
         }
     }
 
@@ -1645,7 +1644,7 @@ private fun ExplorerSection(
                     scope.launch {
                         val ok = withContext(Dispatchers.IO) { editor.setNotePinned(e.documentUri, !editor.isNotePinned(e.documentUri)) }
                         if (!ok) opError = context.getString(R.string.err_pin_note)
-                        refreshKey++
+                        editor.relistTree()
                     }
                 },
                 share = { callsNow.value.shareFile(it.documentUri) },
@@ -1656,7 +1655,7 @@ private fun ExplorerSection(
                 convertToNote = { convertToNote(ReaderFile(it.documentUri, it.name), it.parentDocId) },
                 importInto = { callsNow.value.importInto(it.documentUri) },
                 syncConflict = { conflictOf = it },
-                toggleHidden = { e -> editor.setHidden(e.documentUri, !editor.isHidden(e.documentUri)); refreshKey++ },
+                toggleHidden = { e -> editor.setHidden(e.documentUri, !editor.isHidden(e.documentUri)); editor.relistTree() },
                 saveAsTemplate = { e -> saveTemplates(listOf(e)) },
             ),
         )
@@ -1713,7 +1712,7 @@ private fun ExplorerSection(
                 else editor.copyEntriesInto(root, clip.entries, createDocId)
                 done == clip.entries.size
             }
-            refreshKey++
+            editor.relistTree()
             if (allOk) clipboard = null else opError = context.getString(R.string.err_paste_some)
         }
     }
@@ -1962,7 +1961,7 @@ private fun ExplorerSection(
                                     val carried = items.filter { it.documentUri != target }
                                     editor.moveEntriesInto(root, carried, targetDocId) == carried.size
                                 }
-                                selection.clear(); refreshKey++
+                                selection.clear(); editor.relistTree()
                                 if (!ok) opError = context.getString(R.string.err_move_some)
                             }
                         }
@@ -2012,7 +2011,7 @@ private fun ExplorerSection(
                     ColumnsBody(
                         body, root,
                         levels = listOf(rootDocId to (rootName ?: stringResource(R.string.folder))) + stack,
-                        refreshKey = refreshKey,
+                        refreshKey = editor.treeVersion,
                         arrange = columnsArrange,
                         picked = columnsPick,
                         onOpenFolder = { level, e ->
@@ -2228,7 +2227,7 @@ private fun ExplorerSection(
     fun landImports(keepOriginal: Boolean) {
         scope.launch {
             val n = editor.commitImportsAsync(root, createDocId, keepOriginal)
-            refreshKey++
+            editor.relistTree()
             if (n > 0) editor.message = context.resources.getQuantityString(R.plurals.imported_pdfs, n, n)
         }
     }
@@ -2294,7 +2293,7 @@ private fun ExplorerSection(
                         editor.rememberTemplateUse(setup.cover?.template)
                         fieldError = null
                         onCreateMode(CreateMode.NONE)
-                        refreshKey++
+                        editor.relistTree()
                         openCreated(uri)
                     } else {
                         fieldError = context.getString(R.string.err_create_note)
@@ -2339,7 +2338,7 @@ private fun ExplorerSection(
                 scope.launch {
                     val uri = editor.commitImportAsync(root, target, n, keepOriginal = true)
                     when {
-                        uri != null -> refreshKey++
+                        uri != null -> editor.relistTree()
                         editor.pendingImport != null -> fieldError = context.getString(
                             if (editor.lastImportError == PdfOpenError.PASSWORD) R.string.err_pdf_password else R.string.err_save_that_note,
                         )
@@ -2359,7 +2358,7 @@ private fun ExplorerSection(
                         // commitImportAsync drives the "Importing…" dialog and runs the copy off-thread.
                         val uri = editor.commitImportAsync(root, target, n, keepOriginal = keepOriginal)
                         when {
-                            uri != null -> refreshKey++
+                            uri != null -> editor.relistTree()
                             editor.pendingImport != null -> fieldError = context.getString( // genuine failure; keep the prompt
                                 if (editor.lastImportError == PdfOpenError.PASSWORD) R.string.err_pdf_password else R.string.err_save_that_note,
                             )
@@ -2368,11 +2367,11 @@ private fun ExplorerSection(
                     }
                     isFolder -> scope.launch {
                         val ok = withContext(Dispatchers.IO) { editor.createFolder(root, currentDocId, n) }
-                        if (ok) { onCreateMode(CreateMode.NONE); refreshKey++ } else fieldError = context.getString(R.string.err_create_folder)
+                        if (ok) { onCreateMode(CreateMode.NONE); editor.relistTree() } else fieldError = context.getString(R.string.err_create_folder)
                     }
                     createMode == CreateMode.CANVAS -> scope.launch {
                         val uri = withContext(Dispatchers.IO) { editor.createBlankCanvasFile(root, createDocId, n) }
-                        if (uri != null) { onCreateMode(CreateMode.NONE); refreshKey++; openCreated(uri) } else fieldError = resources.getString(R.string.err_create_canvas)
+                        if (uri != null) { onCreateMode(CreateMode.NONE); editor.relistTree(); openCreated(uri) } else fieldError = resources.getString(R.string.err_create_canvas)
                     }
                 }
             },
@@ -2385,7 +2384,7 @@ private fun ExplorerSection(
             scope.launch {
                 val uri = withContext(Dispatchers.IO) { editor.createFromNoteTemplate(root, createDocId, t) }
                 onCreateMode(CreateMode.NONE)
-                if (uri != null) { refreshKey++; openCreated(uri) } else opError = resources.getString(R.string.err_create_note)
+                if (uri != null) { editor.relistTree(); openCreated(uri) } else opError = resources.getString(R.string.err_create_note)
             }
         }
     }
@@ -2398,7 +2397,6 @@ private fun ExplorerSection(
                     folders.groupBy { it.parentDocId }.map { (parent, list) -> editor.setItemIcons(root, parent, list.associate { it.name to id }) }.all { it }
                 }
                 if (!ok) opError = resources.getString(R.string.err_folder_icon)
-                refreshKey++
                 editor.relistTree()
             }
         }
@@ -2409,7 +2407,7 @@ private fun ExplorerSection(
             scope.launch {
                 val ok = withContext(Dispatchers.IO) { editor.setItemDescriptions(root, entry.parentDocId, mapOf(entry.name to text)) }
                 if (!ok) opError = resources.getString(R.string.err_folder_description)
-                refreshKey++
+                editor.relistTree()
             }
         }
         NameDialog(
@@ -2452,10 +2450,10 @@ private fun ExplorerSection(
                                 entry.description?.let { editor.moveItemDescription(root, entry.parentDocId, entry.name, newName, it) }
                                 entry.icon?.let { editor.setItemIcons(root, entry.parentDocId, mapOf(entry.name to null, newName to it)) }
                             }
-                            refreshKey++
+                            editor.relistTree()
                         }
                     } else {
-                        refreshKey++
+                        editor.relistTree()
                     }
                 }
             },
@@ -2475,7 +2473,7 @@ private fun ExplorerSection(
                 moving = null
                 scope.launch {
                     val moved = withContext(Dispatchers.IO) { editor.moveEntriesInto(root, items, target) }
-                    selection.clear(); refreshKey++
+                    selection.clear(); editor.relistTree()
                     opError = if (moved < items.size) context.getString(R.string.err_move_some) else null
                 }
             },
@@ -2512,7 +2510,7 @@ private fun ExplorerSection(
                             }
                             ok
                         }
-                        refreshKey++
+                        editor.relistTree()
                         if (!allOk) opError = context.getString(R.string.err_delete_some)
                     }
                 }
