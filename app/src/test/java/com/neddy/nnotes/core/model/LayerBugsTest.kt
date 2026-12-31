@@ -30,6 +30,17 @@ class LayerBugsTest {
     private fun stack(n: Int = 3) = LayerStack(List(n) { Layer(it) })
     private fun page(vararg items: CanvasItem) = Page(100.0, 100.0).also { it.items.addAll(items) }
 
+    @Test fun aPainterReadingTheLayersOutlivesAnEdit() {
+        val live = stack()
+        val seen = ArrayList<Int>()
+        for (layer in live.layers) {
+            seen += layer.id
+            live.restore(stack(5))
+        }
+        assertEquals(listOf(0, 1, 2), seen)
+        assertEquals(5, live.layers.size)
+    }
+
     @Test fun undoingAnEraseKeepsTheOrder() {
         val (a, b, c) = listOf(ink(0), ink(1), ink(2))
         val page = page(a, b, c)

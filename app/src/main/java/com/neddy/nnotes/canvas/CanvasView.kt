@@ -892,8 +892,7 @@ class CanvasView @JvmOverloads constructor(
             for (item in page.items) {
                 if (item !is Stroke || !item.isHighlighterInk() || st.isLiftedItem(item) || st.hides(item, page)) continue
                 val hc = st.highlighterCacheFor(item, page)
-                val faint = if (st.fade?.fades(item) == true) com.neddy.nnotes.core.audio.InkFade.ALPHA else 1.0
-                val alpha = item.renderColor.a / 255.0 * faint
+                val alpha = item.renderColor.a / 255.0 * st.alphaOf(item)
                 r.withSave {
                     r.clipRect(if (v.sideways) Rect.ltrb(-far, -far, v.split, far) else Rect.ltrb(-far, -far, far, v.split))
                     r.drawRasterBlended(hc.surface, hc.cover, alpha, item.blendMode)

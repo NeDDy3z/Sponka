@@ -39,7 +39,10 @@ val CanvasItem.layerless: Boolean get() = this is TapeItem || this is AudioItem
  * order, so everything that reads z-order from list order keeps working unchanged.
  */
 class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
-    val layers: MutableList<Layer> = layers.ifEmpty { listOf(Layer(DEFAULT_ID)) }.toMutableList()
+    /** Swapped whole when a document's own stack changes size, so thumbnails can read it off the main thread. */
+    @Volatile
+    var layers: MutableList<Layer> = layers.ifEmpty { listOf(Layer(DEFAULT_ID)) }.toMutableList()
+        private set
 
     var active: Int = this.layers.last().id
         set(value) {
@@ -170,7 +173,7 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
             theirs.id to when {
                 same != null -> same.id
                 single || !grow -> landing()
-                else -> theirs.copy(id = nextId()).also(layers::add).id
+                else -> theirs.copy(id = nextId()).also { layers = (layers + it).toMutableList() }.id
             }
         }
     }
@@ -201,8 +204,7 @@ class LayerStack(layers: List<Layer> = listOf(Layer(DEFAULT_ID))) {
     }
 
     fun restore(from: LayerStack) {
-        layers.clear()
-        layers.addAll(from.layers)
+        layers = from.layers.toMutableList()
         active = from.active
         pdfHidden = from.pdfHidden
     }

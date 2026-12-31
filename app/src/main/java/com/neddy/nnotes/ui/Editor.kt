@@ -3143,7 +3143,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
             item.link = link
         }
         item.translate((page.width - item.bounds().w) / 2.0, ((page.height - item.bounds().h) / 2.0).coerceAtLeast(0.0))
-        page.items.add(item)
+        page.addOnLayer(state.document.layers, item)
         state.appendToCache(page, item)
         history.push(AddItem(page, item))
         state.document.dirty = true
@@ -8405,7 +8405,7 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         val sidecarId = runCatching { sidecarDir(tree, parentDocId, create = false) }.getOrNull() ?: return
         val colors = readSidecarColors(tree, sidecarId)
         setItemColors(treeUri, parentDocId, names.filterKeys { it in colors }.flatMap { (old, new) -> listOf(old to null, new to colors[old]) }.toMap())
-        val texts = readSidecarDescriptions(tree, sidecarId)
+        val texts = readSidecarTexts(tree, sidecarId, DESCRIPTIONS_FILE, "descriptions")
         setItemDescriptions(treeUri, parentDocId, names.filterKeys { it in texts }.flatMap { (old, new) -> listOf(old to null, new to texts[old]) }.toMap())
     }
 
@@ -13132,11 +13132,12 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         to.margins = from.margins
         to.templates = from.templates
         to.templatePackages = from.templatePackages
+        to.layers.restore(from.layers)
     }
 
     /** What the page backgrounds are drawn from, so ink alone never makes the mirror draw a PDF again. */
     private fun lookOf(doc: Document): Any =
-        listOf(doc.style, doc.margins, doc.templates, doc.templatePackages, doc.pages.map { listOf(it.style, it.margins, it.markups, it.pdfTurn, it.rooms) })
+        listOf(doc.style, doc.margins, doc.templates, doc.templatePackages, doc.pages.map { listOf(it.style, it.margins, it.markups, it.pdfTurn, it.rooms, doc.hidesPdf(it)) })
 
     /** Catch up with the pane mirrored once it rests for a moment, so writing there is never held up. */
     private fun followMirroredSoon() {

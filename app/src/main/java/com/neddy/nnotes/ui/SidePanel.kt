@@ -143,9 +143,9 @@ private fun hasTrashTab(editor: Editor): Boolean {
     return editor.preferences.pageTrashDays != 0 || editor.deletedPages().isNotEmpty()
 }
 
-/** The tabs along the panel's top: Annotations only on a note with a PDF. */
+/** The tabs along the panel's top: Annotations only on a note with a PDF, Layers only while it can be edited. */
 private fun shownTabs(editor: Editor): List<SidePanelTab> =
-    listOfNotNull(SidePanelTab.PAGES, SidePanelTab.CONTENTS, SidePanelTab.BOOKMARKS, SidePanelTab.LAYERS, SidePanelTab.ANNOTATIONS.takeIf { editor.hasPdf }, SidePanelTab.SEARCH, SidePanelTab.TRASH.takeIf { hasTrashTab(editor) })
+    listOfNotNull(SidePanelTab.PAGES, SidePanelTab.CONTENTS, SidePanelTab.BOOKMARKS, SidePanelTab.LAYERS.takeIf { !editor.readOnly }, SidePanelTab.ANNOTATIONS.takeIf { editor.hasPdf }, SidePanelTab.SEARCH, SidePanelTab.TRASH.takeIf { hasTrashTab(editor) })
 
 /**
  * The side panel. The Pages tab shows page thumbnails with a per-page three-dot menu (add / copy /
@@ -337,7 +337,7 @@ private fun PanelTabs(editor: Editor, current: SidePanelTab) {
         PanelTab(editor, SidePanelTab.PAGES, NnotesIcons.thumbnails, stringResource(R.string.pages))
         PanelTab(editor, SidePanelTab.CONTENTS, NnotesIcons.contents, stringResource(R.string.contents))
         PanelTab(editor, SidePanelTab.BOOKMARKS, NnotesIcons.bookmark, stringResource(R.string.bookmarks))
-        PanelTab(editor, SidePanelTab.LAYERS, NnotesIcons.layers, stringResource(R.string.layers))
+        if (SidePanelTab.LAYERS in tabs) PanelTab(editor, SidePanelTab.LAYERS, NnotesIcons.layers, stringResource(R.string.layers))
         if (SidePanelTab.ANNOTATIONS in tabs) PanelTab(editor, SidePanelTab.ANNOTATIONS, NnotesIcons.markup, stringResource(R.string.annotations))
         PanelTab(editor, SidePanelTab.SEARCH, NnotesIcons.search, stringResource(R.string.search), Keys.SEARCH)
         if (SidePanelTab.TRASH in tabs) PanelTab(editor, SidePanelTab.TRASH, NnotesIcons.trash, stringResource(R.string.trash))

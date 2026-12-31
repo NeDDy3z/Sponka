@@ -616,7 +616,6 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         selectionMenuRect = null
     }
 
-    /** Delete whatever is selected, as one undoable edit. */
     /** The canvas's layers; each change is one undo step, and showing or hiding one rebuilds the scene. */
     override val layerActions = object : LayerActions() {
         override val stack get() = document.layers
@@ -683,6 +682,7 @@ class InfiniteEditor(context: Context, private val textMeasurer: com.neddy.nnote
         override fun touched() = markDirty()
     }
 
+    /** Delete whatever is selected, as one undoable edit. */
     override fun deleteSelection() {
         val items = selection.items
         if (items.isEmpty()) return
