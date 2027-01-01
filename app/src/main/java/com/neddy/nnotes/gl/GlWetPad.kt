@@ -43,6 +43,19 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
 
     private val ink = GlWetPadInk()
 
+    /**
+     * Whether every present is queued to the compositor as a frame of its own.
+     *
+     * Some devices accept the single buffered mode and never show what is drawn in it. There the
+     * ink goes into [mirrorFbo], which keeps its pixels between presents the way the front buffer
+     * does, and each present copies that into the back buffer and swaps. It costs about a refresh
+     * of latency and asks nothing of the display beyond what any other surface does.
+     */
+    private val queued = needsQueuedFrames()
+
+    /** What a queued pad paints into, or 0. The swap chain's own buffers do not keep their pixels. */
+    private var mirrorFbo = 0
+
     private var cover: GlWetPadCover? = null
     private var coverTex = 0
 
@@ -498,7 +511,7 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
      * the blend leaves every pixel the ink already claimed alone.
      */
     private fun drawCover(capture: Bitmap, box: Rect) {
-        if (!single || surfaceW <= 0 || surfaceH <= 0) return
+        if (!(single || mirrorFbo != 0) || surfaceW <= 0 || surfaceH <= 0) return
         val painter = cover ?: return
         if (coverTex == 0) {
             val tex = IntArray(1)
@@ -511,12 +524,12 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
         GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, capture, 0)
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, mirrorFbo)
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
         // The surface counts up from the bottom and the box counts down from the top.
         GLES30.glViewport(box.left, surfaceH - box.bottom, box.width(), box.height())
         painter.drawUnder(coverTex)
-        GLES30.glFlush()
+        publish()
         covered = true
     }
 
@@ -553,10 +566,56 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
         // Once, and for the life of the surface. Going back to the back buffer and forward again
         // leaves the compositor showing a buffer this is no longer writing to, so the mode stays
         // and only the refresh is switched.
+        if (queued) {
+            measureSurface()
+            if (!createMirror()) return fail("no image to queue frames from")
+            ready = true
+            clearSurface()
+            Log.i(TAG, "wet pad queues its frames on this device")
+            return
+        }
         enterSingleBuffer()
         setAutoRefresh(false)
         measureSurface()
         ready = single
+    }
+
+    /** The image a queued pad paints into, the size of the surface and starting out transparent. */
+    private fun createMirror(): Boolean {
+        if (surfaceW <= 0 || surfaceH <= 0) return false
+        val fbo = IntArray(1)
+        val rb = IntArray(1)
+        GLES30.glGenFramebuffers(1, fbo, 0)
+        GLES30.glGenRenderbuffers(1, rb, 0)
+        GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, rb[0])
+        GLES30.glRenderbufferStorage(GLES30.GL_RENDERBUFFER, GLES30.GL_RGBA8, surfaceW, surfaceH)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo[0])
+        GLES30.glFramebufferRenderbuffer(
+            GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_RENDERBUFFER, rb[0],
+        )
+        if (GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) != GLES30.GL_FRAMEBUFFER_COMPLETE) return false
+        // Both go with the context, in [destroyEgl].
+        mirrorFbo = fbo[0]
+        ink.targetFbo = mirrorFbo
+        return true
+    }
+
+    /**
+     * Put what has been drawn on the glass: a flush where the buffer drawn into is already there,
+     * a whole new frame where it is not.
+     */
+    private fun publish() {
+        if (!queued) return GLES30.glFlush()
+        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, mirrorFbo)
+        GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, 0)
+        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+        GLES30.glBlitFramebuffer(
+            0, 0, surfaceW, surfaceH, 0, 0, surfaceW, surfaceH,
+            GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST,
+        )
+        if (!EGL14.eglSwapBuffers(eglDisplay, eglSurface)) {
+            Log.w(TAG, "wet pad frame not queued: ${EGL14.eglGetError()}")
+        }
     }
 
     /** What the buffer actually is, which is the frame every present and its y flip are in. */
@@ -579,7 +638,7 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
             attrs += listOf(EGL14.EGL_RENDERABLE_TYPE, MsaaConfigChooser.EGL_OPENGL_ES3_BIT)
             attrs += listOf(
                 EGL14.EGL_SURFACE_TYPE,
-                EGL14.EGL_WINDOW_BIT or FrontBufferProbe.MUTABLE_RENDER_BUFFER_BIT,
+                if (queued) EGL14.EGL_WINDOW_BIT else EGL14.EGL_WINDOW_BIT or FrontBufferProbe.MUTABLE_RENDER_BUFFER_BIT,
             )
             attrs += listOf(EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8)
             attrs += listOf(EGL14.EGL_ALPHA_SIZE, 8)
@@ -667,8 +726,8 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
         samplePresent()
         // The whole publish step: nothing is queued and nobody is waited on. Some devices only
         // composite this layer when another one queues a buffer, so the host keeps posting frames
-        // under it while a stroke is live.
-        GLES30.glFlush()
+        // under it while a stroke is live. A queued pad posts its own.
+        publish()
     }
 
     private fun samplePresent() {
@@ -688,7 +747,7 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
     private fun clearSurface() {
         if (!ready) return
         ink.clearSurface()
-        GLES30.glFlush()
+        publish()
     }
 
     /**
@@ -745,6 +804,8 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
         surfaceH = 0
         cover = null
         coverTex = 0
+        mirrorFbo = 0
+        ink.targetFbo = 0
         covered = false
         single = false
         ready = false
@@ -758,7 +819,7 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
      */
     val hud: String
         get() = buildString {
-            append(if (single) "single" else "back")
+            append(if (queued) "queued" else if (single) "single" else "back")
             append(if (frontBuffered) " live" else " idle")
             if (surfaceW != width || surfaceH != height) append(" !${surfaceW}x$surfaceH")
             if (ink.lastDamage.isNotEmpty()) append(" d${ink.lastDamage}")
@@ -784,6 +845,14 @@ class GlWetPad(context: Context, onTop: Boolean = false) : SurfaceView(context),
         const val EGL_SINGLE_BUFFER = 0x3085
         const val EGL_BACK_BUFFER = 0x3084
         const val EGL_FRONT_BUFFER_AUTO_REFRESH = 0x314C
+
+        /**
+         * Devices whose display accepts the single buffered mode and then does not show it, which
+         * nothing in the app can detect: the Amazon Fire Max 11 on LineageOS (MT8188).
+         */
+        private fun needsQueuedFrames(): Boolean =
+            android.os.Build.DEVICE.equals("sunstone", ignoreCase = true) ||
+                android.os.Build.HARDWARE.startsWith("mt8188", ignoreCase = true)
 
         const val RATE_WINDOW_NS = 500_000_000L
 

@@ -70,6 +70,12 @@ class GlWetPadInk {
 
     // --- render thread ---
 
+    /**
+     * The framebuffer presents land in: 0, the surface itself, while that is the buffer on the
+     * glass, or the pad's own image when its frames are queued (see [GlWetPad.queued]).
+     */
+    var targetFbo = 0
+
     private var current: Session? = null
     private var contextGen = -1
     private var ink: InkShader? = null
@@ -314,7 +320,7 @@ class GlWetPadInk {
         // The surface counts up from the bottom and the damage counts down from the top.
         val bottom = surfaceH - damage.bottom
         GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, resolveFbo)
-        GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, 0)
+        GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, targetFbo)
         GLES30.glBlitFramebuffer(
             0, 0, dw, dh,
             damage.left, bottom, damage.left + dw, bottom + dh,
@@ -332,7 +338,7 @@ class GlWetPadInk {
 
     /** Wipe the whole surface, for the moment the canvas takes the stroke back. */
     fun clearSurface() {
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
         GLES30.glClearColor(0f, 0f, 0f, 0f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
